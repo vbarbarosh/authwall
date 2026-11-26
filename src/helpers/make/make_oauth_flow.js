@@ -308,6 +308,7 @@ async function callback_get(oauth_provider, req, res)
         });
     }
     else {
+        await assert_emails_held_by_no_account(oauth_provider, verified_emails);
         assert_sign_up_enabled();
         // The provider's word proves its address; its pending one claims only (AW-82).
         if (verified_emails[0]) {
@@ -375,6 +376,24 @@ async function callback_get(oauth_provider, req, res)
         const {token, code} = await create_pending_email_token(user_id);
         const oauth_ident = {type: oauth_provider.user_identity_type, value: sub, value_normalized: sub};
         await complete_sign_up(req, res, user, token, oauth_ident, {}, code);
+    }
+}
+
+// A sign-in with an address the provider vouches for, which another account
+// holds verified, makes no second account: its owner signs in to that one and
+// connects the provider from the profile (oauth_account_linking.md). A
+// pending holder stops nothing (AW-82). An address the provider gave
+// unconfirmed (Facebook's) is never asked about: the answer would tell anyone
+// which addresses have an account.
+async function assert_emails_held_by_no_account(oauth_provider, verified_emails)
+{
+    const held = await db('user_identities')
+        .where({type: const_user_identity.email})
+        .whereIn('value_normalized', verified_emails.map(v => v.email_normalized))
+        .whereNotNull('verified_at')
+        .first('id');
+    if (held) {
+        throw new UserFriendlyError(oauth_provider.error_email_held_by_another_account);
     }
 }
 

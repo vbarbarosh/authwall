@@ -11,6 +11,7 @@ const oauth_provider_facebook = {
     email_connected: const_email.facebook_connected,
     email_disconnected: const_email.facebook_disconnected,
     error_already_linked_to_another_user: 'Facebook account already linked to another user',
+    error_email_held_by_another_account: 'An account already uses this address. Sign in to it, then connect Facebook from your profile.',
     error_already_connected: 'A Facebook account is already connected; disconnect it first',
     error_last_auth_method: 'Cannot disconnect Facebook: it is your only sign-in method',
     route_authorize: '/auth/facebook',

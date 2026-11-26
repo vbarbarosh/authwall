@@ -154,6 +154,15 @@
 
 ### Changed
 
+- A first provider sign-in makes no second account
+  when another account holds the verified address:
+  the sign-in page asks to sign in to that account,
+  then connect the provider from its profile.
+  It made an account with no address of its own,
+  which met "No unverified email found" when it asked to verify one.
+  Google, GitHub, Microsoft, X and Discord vouch for addresses;
+  Facebook vouches for none, and its sign-in is never told,
+  or the answer would say to anyone which addresses have an account.
 - `bin/build` ends with `bin/self-check`: the image is started as a fresh
   deployment starts it and probed, and one that fails is never pushed.
   Trivy scans that image, not the checkout.

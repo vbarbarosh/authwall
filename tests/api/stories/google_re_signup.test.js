@@ -1,5 +1,6 @@
 const assert = require('assert');
 const config = require('../../../config');
+const db = require('../../../db');
 const nock = require('nock').default;
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
@@ -15,8 +16,9 @@ function mock_google({sub = 'google-sub-123', email = null} = {})
 }
 
 // Edge case: user signed up using Google, then connected GitHub, then disconnected Google.
-// Later, sign-up with the same Google account should create a brand-new user.
-// If the email is already attached to another user, the new Google-only account is created without email.
+// Later, a sign-in with the same Google account makes no second account: its
+// address is the first account's, so the person is asked to sign in to that
+// one and connect Google again from the profile (oauth_account_linking.md).
 describe('Google re-signup after disconnect | stories', function () {
 
     beforeEach(function () {
@@ -35,7 +37,7 @@ describe('Google re-signup after disconnect | stories', function () {
         await client.get_json(urlmod('/auth/google/callback', {state: sess.oauth_state, code: 'fake_code'}));
     }
 
-    it('creates a new user when the disconnected Google account signs up again', async function () {
+    it('asks the disconnected Google account to sign in and connect it again', async function () {
         // Sign up via Google with email
         await sign_in_via_google(this.client, {sub: 'google-sub-123', email: 'google-user@authwall.test'});
         const status1 = await this.http_get_json('/auth/status');
@@ -49,9 +51,11 @@ describe('Google re-signup after disconnect | stories', function () {
         });
         nock('https://api.github.com').get('/user').reply(200, {id: 9919, name: 'Test', avatar_url: null});
         nock('https://api.github.com').get('/user/emails').reply(200, []);
+        await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_github', subject: '9919'});
         await this.client.get_json_no_redirects('/auth/github?connect=1');
         const sess_gh = await this.client.get_session();
         await this.http_get_json(urlmod('/auth/github/callback', {state: sess_gh.oauth_state, code: 'fake_code'}));
+        assert.ok((await this.http_get_json('/auth/status')).providers.find(v => v.type === 'oauth_github'));
 
         // Disconnect Google
         await this.mark_confirmed({reason: 'provider_disconnect', disconnect: 'oauth_google'});
@@ -60,16 +64,31 @@ describe('Google re-signup after disconnect | stories', function () {
         // Sign out
         await this.http_post_json('/auth/sign-out');
 
-        // Sign up again with the same Google account
+        // Sign in again with the same Google account: no second account
         await sign_in_via_google(this.client, {sub: 'google-sub-123', email: 'google-user@authwall.test'});
+        assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {
+            error: 'An account already uses this address. Sign in to it, then connect Google from your profile.',
+            authenticated: false,
+        });
+        assert.strictEqual((await db('users')).length, 1);
 
-        const status2 = await this.http_get_json('/auth/status');
-        assert.strictEqual(status2.error, null);
-        assert.strictEqual(status2.authenticated, true);
-        // Must be a NEW user, not the original one
-        assert.notStrictEqual(status2.user_uid, original_uid);
-        // Email is already taken by original user, so new user should not have it
-        assert.strictEqual(status2.providers.find(v => v.type === 'email'), undefined);
+        // Signed in by GitHub, the owner connects Google again
+        nock('https://github.com').post('/login/oauth/access_token').reply(200, {access_token: 'fake-token', token_type: 'bearer', scope: 'user:email'});
+        nock('https://api.github.com').get('/user').reply(200, {id: 9919, name: 'Test', avatar_url: null});
+        nock('https://api.github.com').get('/user/emails').reply(200, []);
+        await this.client.get_json_no_redirects('/auth/github');
+        const {oauth_state} = await this.client.get_session();
+        await this.http_get_json(urlmod('/auth/github/callback', {state: oauth_state, code: 'fake_code'}));
+        // Connecting asks "confirm it is you" as it always did (AW-24).
+        await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_google', subject: 'google-sub-123'});
+        mock_google({sub: 'google-sub-123', email: 'google-user@authwall.test'});
+        await this.client.get_json_no_redirects('/auth/google?connect=1');
+        const connect_session = await this.client.get_session();
+        await this.http_get_json(urlmod('/auth/google/callback', {state: connect_session.oauth_state, code: 'fake_code'}));
+
+        const status3 = await this.http_get_json('/auth/status');
+        assert.partialDeepStrictEqual(status3, {error: null, authenticated: true, user_uid: original_uid});
+        assert.ok(status3.providers.find(v => v.type === 'oauth_google' && v.value === 'google-sub-123'));
     });
 
 });

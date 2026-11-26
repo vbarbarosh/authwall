@@ -26,9 +26,8 @@ describe('OAuth account linking by matching email is blocked | stories', functio
         config.flows.google.redirect_url = 'mocha_google_redirect_url';
     });
 
-    it('creates a separate Google user when the email belongs to an existing local account', async function () {
+    it('asks the Google user to sign in to the account that holds the address', async function () {
         const local = await this.add_user({email: 'shared@example.com', password: 'pass123'});
-        const local_user = await db('users').where({id: local.user_id}).first();
 
         mock_google({sub: 'google-sub-same-email', email: 'shared@example.com'});
         await this.client.get_json_no_redirects('/auth/google');
@@ -37,24 +36,12 @@ describe('OAuth account linking by matching email is blocked | stories', functio
             state: await this.client.get_session().then(v => v.oauth_state),
         }));
 
-        const status = await this.http_get_json('/auth/status');
-        assert.strictEqual(status.error, null);
-        assert.strictEqual(status.authenticated, true);
-        assert.notStrictEqual(status.user_uid, local_user.uid);
-        assert.ok(status.providers.find(v => v.type === const_user_identity.oauth_google && v.value === 'google-sub-same-email'));
-        assert.strictEqual(status.providers.find(v => v.type === const_user_identity.email), undefined);
-
-        const email_ident = await db('user_identities').where({
-            type: const_user_identity.email,
-            value_normalized: 'shared@example.com',
-        }).first();
-        const google_ident = await db('user_identities').where({
-            type: const_user_identity.oauth_google,
-            value_normalized: 'google-sub-same-email',
-        }).first();
-
-        assert.strictEqual(email_ident.user_id, local.user_id);
-        assert.notStrictEqual(google_ident.user_id, local.user_id);
+        assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {
+            error: 'An account already uses this address. Sign in to it, then connect Google from your profile.',
+            authenticated: false,
+        });
+        assert.deepStrictEqual((await db('users')).map(v => v.id), [local.user_id]);
+        assert.strictEqual(await db('user_identities').where({type: const_user_identity.oauth_google}).first(), undefined);
     });
 
 });

@@ -8,9 +8,8 @@ Testable now
 - [x] prevent user from removing the last authentication method → `last_auth_method.test.js`
   - [x] user signed up using Google, then connected GitHub, then disconnected Google; GitHub should not be disconnectable → `last_auth_method.test.js`
 - [x] Bea signs up with Google, adds an address she never confirms, and disconnects Google; it is refused, since a link for an unconfirmed address is refused and she has no password; with a password, an unconfirmed address stays as her way in → `a_disconnect_leaves_a_way_in.md`, `a_disconnect_leaves_a_way_in.test.js`
-- [x] edge case: user signed up using Google, then connected GitHub, then disconnected Google → `google_re_signup.test.js`
-  - [x] later sign-up using the same Google account should create a new user
-  - [x] if that email is already attached to another user, the new Google-only account should be created without email
+- [x] edge case: user signed up using Google, then connected GitHub, then disconnected Google; a sign-in with that Google account makes no second account, it is asked to sign in and connect Google again → `google_re_signup.test.js`
+  - [x] signed in by GitHub, the owner connects Google again and is back on the original account
 - [x] user signed up using GitHub without email; he wants to set password; since no email nor username exists this should be impossible → `github_no_email.test.js`
 - [x] user signed up using GitHub without email, then later connected Google with verified email; now password setup should become possible → `github_no_email.test.js`
 - [x] user signed up using Google with verified email, then connected GitHub with the same email; both providers should attach to the same user → `oauth_same_email.test.js`
@@ -31,7 +30,7 @@ Testable now
 - [x] on that same instance the user disconnects Google, then tries to reconnect it choosing an address outside the allow-list; the session survives, `Email is not allowed` is shown, and nothing is linked → `basic_google_login_only2.md`, `basic_google_login_only2.test.js`
 - [x] with access rules configured, Google and GitHub sign-ins are rejected when the provider returns no verified email, and every verified email is checked, not just the first → `google_login_with_allow_list.md`, `google_login_with_allow_list.test.js`
 - [x] the mailer is disabled and Google sign-in is enabled; a sign-in by a user with a verified email must not attempt to send anything → `disabled_mailer_google_sign_in_flow.md`, `disabled_mailer_google_sign_in_flow.test.js`
-- [x] a Google sign-in returning an email that already belongs to a local account must not be linked to it automatically; linking happens only from an authenticated session → `oauth_account_linking.md`, `oauth_account_linking.test.js`
+- [x] a Google sign-in returning an email that already belongs to a local account must not be linked to it automatically, nor make a second account: it is asked to sign in to that account; linking happens only from an authenticated session → `oauth_account_linking.md`, `oauth_account_linking.test.js`
 - [x] user signed up with Google and never set a password, then tries email+password sign-in; it fails as `Invalid username or password` without revealing that the account exists → `oauth_no_password.md`, `oauth_no_password.test.js`
 - [x] signed-in user adds an email the access rules reject; no identity is attached and no verification is sent → `user_adds_disallowed_email.md`, `user_adds_disallowed_email.test.js`
 - [x] with email access rules configured, a username account may not remove its last verified address; without one it could neither sign in nor recover → `user_removes_last_email_under_access_rules.md`, `user_removes_last_email_under_access_rules.test.js`
@@ -90,11 +89,11 @@ Testable now
 - [x] an operator's `AUTHWALL_DB` names PostgreSQL or a SQLite file of its own, and they run `bin/migrate` or `bin/migrate-rollback`; both work on that database, the server's, and say which one, never on `data/db.sqlite3` → `migrations_run_on_the_configured_database.md`, `migrations_run_on_the_configured_database.test.js`
 - [x] Sam signed up by username before the rules; once `AUTHWALL_ALLOWED_DOMAINS` is set his session, token, sidecar check and WebSocket are refused as his sign-in is, and work again once it is lifted; Ann, with Google and no stored address, keeps hers while Google is enabled; Pat waits at confirmation → `a_username_account_under_a_new_email_rule.md`, `a_username_account_under_a_new_email_rule.test.js`
 - [x] Ann changes her password from her phone, on the password or the profile form, and the database fails after the new password is written; the old password, the laptop's session and her token all stay, and a working change ends them together → `a_password_change_is_all_or_nothing.md`, `a_password_change_is_all_or_nothing.test.js`
+- [x] Ann has a password account and presses Continue with Google, which vouches for her address; no second account is made, she is asked to sign in, connects Google from her profile, and Google then signs her in to her one account; GitHub, Microsoft, X and Discord alike, Facebook is never told → `oauth_same_email_asks_to_sign_in.md`, `oauth_same_email_asks_to_sign_in.test.js`; every provider → `tests/api/security/oauth_held_address.test.js`
 - [ ] the owner lost access to the primary address and recovers the account (planned, no story yet)
 
 Needs product decision
 
-- user signed up using email+password, then chose Continue with Google using the same verified email; the account should be linked instead of duplicated (currently creates a new Google-only account)
 - user signed up using GitHub, no verified email was found; now he tries to change password via profile page; what should happen?
 - user signed up using email+password with unverified email, then chose Continue with Google with a verified email of the same address; should the email become verified automatically?
 - user signed up using Google, signed out, then tried GitHub with the same email but GitHub returned no email; should this link to the existing account or create a new email-less account?
@@ -102,4 +101,3 @@ Needs product decision
 - user has only magic-link email auth, removes email or changes it to an unverified address; should this be blocked until another sign-in method exists?
 - user has Google linked and username set but no password; should disconnecting Google still be forbidden?
 - user has GitHub linked and unverified email+password added; should disconnecting GitHub be forbidden until email verification is complete?
-- one user owns an email+password account; another social login returns the same email from a provider; should the system block linking, require prior sign-in, or merge after extra proof?

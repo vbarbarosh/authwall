@@ -28,6 +28,9 @@ A few behaviors are the same for every provider:
   creating an account on first use. From the profile page a signed-in user can
   instead *connect* a provider to their existing account; that path is rejected
   if the provider account is already linked to a different user.
+  A first sign-in whose verified email another account already holds makes no
+  account: the sign-in page asks the user to sign in to that account,
+  then connect the provider from its profile.
 - **Verified emails** — when a provider reports a verified email address,
   Authwall adds it as an email identity on the account (unless another account
   already owns it). Unverified emails are ignored.
