@@ -135,11 +135,19 @@ async function magic_link_confirm_post(req, res)
     }
 
     const {code} = req.body;
-    if (!req.body.email || !code) {
+    if (!code) {
         throw new UserFriendlyError('Missing fields');
     }
 
-    const email_normalized = normalize_email(req.body.email);
+    // A code page reloaded, or opened in another tab of the browser that
+    // asked, knows no address: the code is that browser's (AW-36), and so is
+    // the address it was sent to.
+    const email = req.body.email || await magic_link_email_of_session(req);
+    if (!email) {
+        throw new UserFriendlyError('This browser asked for no code. Ask for one here.');
+    }
+
+    const email_normalized = normalize_email(email);
     if (!email_normalized) {
         throw new UserFriendlyError('Invalid email');
     }
@@ -163,7 +171,7 @@ async function magic_link_confirm_post(req, res)
         wrong_codes.record_failure(req.ip);
         // A guess at a code that was sent counts against the address.
         if (found) {
-            await insert_auth_event({req, user: null, ident: {type: const_user_identity.email, value: req.body.email, value_normalized: email_normalized}, event_type: const_auth_event.sign_in, event_status: const_auth_event_status.failure, custom: {method: 'magic_link_by_code', reason: 'wrong_code'}});
+            await insert_auth_event({req, user: null, ident: {type: const_user_identity.email, value: email, value_normalized: email_normalized}, event_type: const_auth_event.sign_in, event_status: const_auth_event_status.failure, custom: {method: 'magic_link_by_code', reason: 'wrong_code'}});
         }
         throw new UserFriendlyError('Invalid or expired code');
     }
@@ -179,6 +187,15 @@ async function magic_link_confirm_post(req, res)
     else {
         await complete_sign_in(req, res, proven.user, proven.ident, {method: 'magic_link_by_code'});
     }
+}
+
+// The address this browser last asked a code for, spent or expired too: the
+// lookup that follows answers those as any wrong code. Null when it asked
+// for none.
+async function magic_link_email_of_session(req)
+{
+    const magic_link = await db('magic_links').where({id: req.session.magic_link_id ?? 0}).first('email');
+    return magic_link?.email ?? null;
 }
 
 async function find_magic_link_to_open(token, now)

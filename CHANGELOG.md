@@ -162,6 +162,13 @@
 
 ### Fixed
 
+- A magic code signs in after its page reloads, and in another tab of the
+  browser that asked, as the page promises.
+  The page said "Session expired" without asking the server:
+  the address it was sent to lived only in the page.
+  `POST /auth/magic-link/confirm` now takes the address from the browser
+  that asked when none is given,
+  and a browser that asked for none is told so.
 - A profile form refused for its own reason shows its own error. After a
   "confirm it is you" left unanswered, such as for Disconnect, the next
   form refused for anything (a wrong current password, the last way in)

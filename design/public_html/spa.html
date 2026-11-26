@@ -2135,7 +2135,6 @@ document.getElementById('mc-submit').addEventListener('click', async () => {
   hide_error('mc-error');
   const code = [...document.querySelectorAll('[data-view="magic-confirm"] .otp-input')].map(i => i.value).join('');
   if (code.length < 6) return show_error('mc-error-msg', 'mc-error', 'Please enter all 6 digits of the code.');
-  if (!_magic_email) return show_error('mc-error-msg', 'mc-error', 'Session expired. Please request a new magic link.');
   set_loading('mc-submit', true);
   const { final_url, error } = await http_post_urlencoded('/auth/magic-link/confirm' + window.location.search, { email: _magic_email, code });
   set_loading('mc-submit', false);
