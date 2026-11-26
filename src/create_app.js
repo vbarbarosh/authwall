@@ -807,18 +807,21 @@ function host_from_upstream_url(upstream_url)
 }
 
 // Node gives the request's header names in lowercase; a header Authwall sets
-// keeps its own spelling, and replaces the one of any case.
+// keeps its own spelling, and replaces the one of any case or spelling.
 function header_set(headers, name, value)
 {
     header_unset(headers, name);
     headers[name] = value;
 }
 
+// A header goes in every spelling the upstream reads as it: underscores read
+// as dashes, as for the identity and the forwarded headers. PHP and Apache
+// fold Remote_User onto Remote-User (AW-83).
 function header_unset(headers, name)
 {
-    const lower = name.toLowerCase();
+    const folded = name.toLowerCase().replace(/_/g, '-');
     for (const key of Object.keys(headers)) {
-        if (key.toLowerCase() === lower) {
+        if (key.toLowerCase().replace(/_/g, '-') === folded) {
             delete headers[key];
         }
     }

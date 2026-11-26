@@ -494,6 +494,8 @@ Headers to add to requests before Authwall forwards them to `AUTHWALL_UPSTREAM_U
 
 Use this for static headers the upstream expects on every proxied request.
 Header values may be empty.
+A header set here replaces the client's copy in any case or spelling,
+its underscore one too: PHP and Apache read `X_Team` as `X-Team`.
 
 Outgoing headers are assembled in this order, so later steps override earlier ones:
 
@@ -519,6 +521,9 @@ applied — see the order in [AUTHWALL_SET_HEADERS](#authwall_set_headers).
 
 Use this to drop headers the upstream should not see — typically session cookies or upstream-trusted
 authorization headers leaking through from the client.
+A header goes in any case or spelling, its underscore one too:
+`Remote-User` removes a client's `Remote_User`,
+which PHP and Apache read as `Remote-User`.
 Authwall already strips every `x-auth-*` header from incoming requests in middleware,
 so client-supplied `X-Auth-User` cannot reach the proxy in any case.
 

@@ -20,6 +20,12 @@
 
 ### Security
 
+- `AUTHWALL_UNSET_HEADERS` removes a client's header in any spelling:
+  `Remote-User` removes `Remote_User` too, over HTTP and WebSockets.
+  `AUTHWALL_SET_HEADERS` replaces a client's `X_Team` like `X-Team`.
+  Only the dash spelling was compared,
+  so a client still handed the app a header the operator removed:
+  PHP and Apache read the two spellings as one.
 - Every answer of `/auth/sidecar` says `Cache-Control: no-store`, so a
   cache in front of it never keeps a decision, with the user it names, for
   another request. It said nothing, where `/auth/status` said `no-store`.
