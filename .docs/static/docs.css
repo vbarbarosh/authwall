@@ -180,15 +180,19 @@ pre::-webkit-scrollbar-track {
 
 /* === Header =============================================================== */
 
+/* The header continues the columns below it (UI-06): the project over the
+   sidebar, the search over the content, the links and the theme switch over
+   the table of contents; the columns, gap and width of .docs-shell. */
 .site-header {
     position: sticky;
     top: 0;
     z-index: 20;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(232px, 264px) minmax(0, 1fr) minmax(190px, 230px);
     align-items: center;
-    gap: 18px;
+    gap: 40px;
     min-height: var(--header-h);
-    padding: 8px 24px;
+    padding: 8px max(24px, calc((100% - 1440px) / 2 + 24px));
     background: color-mix(in srgb, var(--panel) 86%, transparent);
     border-bottom: 1px solid var(--border);
     backdrop-filter: saturate(160%) blur(14px);
@@ -243,61 +247,75 @@ pre::-webkit-scrollbar-track {
 .header-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
-    flex: 0 0 auto;
-    margin-left: auto;
+    justify-content: flex-end;
+    gap: 4px;
 }
 
+.mode-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 8px;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 500;
+}
+
+.mode-link:hover {
+    color: var(--text-strong);
+}
+
+/* The icons on the right look alike (UI-08): one size, no frame on any. */
 .github-link,
-.mode-link,
 .theme-toggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 36px;
-    padding: 0 13px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--panel);
-    color: var(--text);
-    font: inherit;
-    font-size: 13.5px;
-    font-weight: 500;
-    line-height: 1;
-    box-shadow: var(--shadow-sm);
-    transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
-}
-
-.github-link {
-    width: 38px;
+    width: 36px;
+    height: 36px;
     padding: 0;
+    border: 0;
+    background: none;
     color: var(--muted);
-}
-
-.github-link svg {
-    width: 20px;
-    height: 20px;
-    fill: currentColor;
+    transition: color 120ms ease;
 }
 
 .theme-toggle {
     cursor: pointer;
 }
 
+.github-link svg,
+.theme-toggle svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+
 .github-link:hover,
-.mode-link:hover,
 .theme-toggle:hover {
-    border-color: var(--border-strong);
-    background: var(--panel-soft);
     color: var(--text-strong);
     text-decoration: none;
+}
+
+/* The switch shows the current theme (UI-02): the sun in light, the
+   crescent in dark. */
+.theme-toggle .theme-moon {
+    display: none;
+}
+
+:root[data-theme="dark"] .theme-toggle .theme-sun {
+    display: none;
+}
+
+:root[data-theme="dark"] .theme-toggle .theme-moon {
+    display: block;
 }
 
 /* === Search =============================================================== */
 
 .search {
     position: relative;
-    flex: 1 1 auto;
+    width: 100%;
     max-width: 480px;
 }
 
@@ -963,6 +981,11 @@ hr {
         gap: 32px;
     }
 
+    .site-header {
+        grid-template-columns: minmax(200px, 250px) minmax(0, 1fr) auto;
+        gap: 32px;
+    }
+
     .toc {
         display: none;
     }
@@ -977,9 +1000,14 @@ hr {
 
     .site-header {
         position: sticky;
+        display: flex;
         flex-wrap: wrap;
         gap: 10px;
         padding: 10px 16px;
+    }
+
+    .header-actions {
+        margin-left: auto;
     }
 
     .search {

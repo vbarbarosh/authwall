@@ -12,6 +12,12 @@ const pkg = require('../package.json');
 const repo_root = path.resolve(__dirname, '..');
 const config_file = path.join(repo_root, '.docs', 'config.yaml');
 const github_url = normalize_github_url(pkg.homepage || pkg.repository?.url || '');
+// The rulebook's sun and crescent (img/theme-sun.svg, img/theme-moon.svg),
+// copied as they are into .docs/static and inlined, so they take currentColor.
+const theme_icons = {
+    sun: icon_svg_from_file('theme-sun.svg', 'theme-sun'),
+    moon: icon_svg_from_file('theme-moon.svg', 'theme-moon'),
+};
 
 // Local images referenced from the docs (absolute path -> output-relative path),
 // collected while rendering and copied into the output dir at the end.
@@ -662,6 +668,7 @@ function render_shell({config, nav, page, mode, page_output, content, toc})
     const title = page.title === config.title ? config.title : `${page.title} - ${config.title}`;
     const css_href = relative_output_href(page_output, 'static/docs.css');
     const js_href = relative_output_href(page_output, 'static/docs.js');
+    const theme_href = relative_output_href(page_output, 'static/theme.js');
     const filter_href = relative_output_href(page_output, 'static/filter1_from_spec_fuzzy.js');
     const search_index_href = relative_output_href(page_output, 'static/search-index.json');
     const mode_href = mode === 'single'
@@ -677,6 +684,7 @@ function render_shell({config, nav, page, mode, page_output, content, toc})
     <meta name="description" content="${escape_html(config.description || '')}">
     <meta name="version" content="${escape_html(pkg.version)}">
     <title>${escape_html(title)}</title>
+    <script src="${escape_html(theme_href)}"></script>
     <link rel="stylesheet" href="${escape_html(css_href)}">
 </head>
 <body>
@@ -692,8 +700,8 @@ function render_shell({config, nav, page, mode, page_output, content, toc})
         </div>
         <div class="header-actions">
             <a class="mode-link" href="${escape_html(mode_href)}">${escape_html(mode_label)}</a>
-            <button class="theme-toggle" type="button" data-theme-toggle>Theme</button>
             ${render_github_link()}
+            ${render_theme_switch()}
         </div>
     </header>
     <div class="docs-shell">
@@ -728,6 +736,26 @@ function render_github_link()
         '</svg>',
         '</a>',
     ].join('');
+}
+
+// The light/dark switch (UI-02): one button showing the current theme, the
+// sun in light and the crescent in dark, as docs.css draws them by
+// data-theme; docs.js names it and toggles it. It comes last on the right,
+// after the links (UI-08).
+function render_theme_switch()
+{
+    return [
+        '<button class="theme-toggle" type="button" data-theme-toggle aria-label="Light theme. Switch to dark theme.">',
+        theme_icons.sun,
+        theme_icons.moon,
+        '</button>',
+    ].join('');
+}
+
+function icon_svg_from_file(name, class_name)
+{
+    const svg = fs.readFileSync(path.join(repo_root, '.docs', 'static', name), 'utf8').trim();
+    return svg.replace('<svg ', `<svg class="${class_name}" aria-hidden="true" focusable="false" `);
 }
 
 function normalize_github_url(value)

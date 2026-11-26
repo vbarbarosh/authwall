@@ -180,6 +180,13 @@
 
 ### Fixed
 
+- The documentation's header follows the rulebook: GitHub, then the theme
+  switch, last at the right edge; the switch is one icon showing the
+  current theme, the sun or the crescent, the size of the GitHub icon, and
+  no icon has a frame. The search sits over the content column. The theme
+  is set before the page shows, and with site data blocked the page still
+  works: its script stopped at its first line, taking the search, Copy and
+  the switch with it.
 - A mistyped `AUTHWALL_PUBLIC_URL` stops the start, naming it:
   `AUTHWALL_PUBLIC_URL must be an http:// or https:// URL`.
   Authwall started, and every sign-in answered 500.

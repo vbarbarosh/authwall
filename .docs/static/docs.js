@@ -4,15 +4,6 @@
     const button = document.querySelector('[data-theme-toggle]');
     let mermaid_rerender = null;
 
-    function preferred_theme()
-    {
-        const stored = localStorage.getItem(theme_key);
-        if (stored === 'light' || stored === 'dark') {
-            return stored;
-        }
-        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-
     function apply_theme(theme)
     {
         root.dataset.theme = theme;
@@ -22,13 +13,15 @@
             source.dataset.dark = '1';
             source.setAttribute('media', theme === 'dark' ? 'all' : 'not all');
         }
+        // The icon follows data-theme in docs.css; the label names the
+        // current theme and what a click does (UI-02).
         if (button) {
-            button.textContent = theme === 'dark' ? 'Light' : 'Dark';
-            button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+            button.setAttribute('aria-label', (theme === 'dark') ? 'Dark theme. Switch to light theme.' : 'Light theme. Switch to dark theme.');
         }
     }
 
-    apply_theme(preferred_theme());
+    // theme.js, in <head>, has set the theme before the first paint (UI-04).
+    apply_theme((root.dataset.theme === 'dark') ? 'dark' : 'light');
     setup_code_copy_buttons();
     setup_current_section();
     setup_mermaid();
@@ -37,7 +30,12 @@
     if (button) {
         button.addEventListener('click', function () {
             const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-            localStorage.setItem(theme_key, next);
+            try {
+                localStorage.setItem(theme_key, next);
+            }
+            catch {
+                // Site data blocked: the choice holds for this page only.
+            }
             apply_theme(next);
             if (mermaid_rerender) {
                 mermaid_rerender();

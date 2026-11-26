@@ -51,7 +51,11 @@ for (const mode of modes) {
         test('Shift+Tab goes back, not into the search', async function ({page}) {
             await page.focus('.mode-link');
             await page.keyboard.press('Tab');
+            await expect(page.locator('.github-link')).toBeFocused();
+            await page.keyboard.press('Tab');
             await expect(page.locator('.theme-toggle')).toBeFocused();
+            await page.keyboard.press('Shift+Tab');
+            await expect(page.locator('.github-link')).toBeFocused();
             await page.keyboard.press('Shift+Tab');
             await expect(page.locator('.mode-link')).toBeFocused();
         });
