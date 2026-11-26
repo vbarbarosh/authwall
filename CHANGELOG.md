@@ -17,6 +17,10 @@
   from an earlier `.env.example` sets `AUTHWALL_GOOGLE_REDIRECT_URL` and
   `AUTHWALL_GITHUB_REDIRECT_URL` with no client id or secret: remove those
   two lines, or set the provider's other two.
+- A URL setting that is not an `http://` or `https://` URL now stops the
+  start, naming the variable to fix: `AUTHWALL_PUBLIC_URL`,
+  `AUTHWALL_UPSTREAM_URL` and each provider's `…_REDIRECT_URL`, and a
+  public URL with a query or a fragment.
 
 ### Security
 
@@ -171,6 +175,14 @@
 
 ### Fixed
 
+- A mistyped `AUTHWALL_PUBLIC_URL` stops the start, naming it:
+  `AUTHWALL_PUBLIC_URL must be an http:// or https:// URL`.
+  Authwall started, and every sign-in answered 500.
+  `AUTHWALL_UPSTREAM_URL` stopped the start only once the database was
+  made, naming nothing and printing the value; it is named now, and no
+  value is printed. Each provider's redirect URL is checked as well.
+  A trailing slash on the public URL is dropped: every mailed link began
+  `//auth/` and landed on the sign-in page.
 - A magic code signs in after its page reloads, and in another tab of the
   browser that asked, as the page promises.
   The page said "Session expired" without asking the server:

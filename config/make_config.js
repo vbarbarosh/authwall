@@ -10,6 +10,7 @@ const parse_authwall_seed_file = require('../src/helpers/parse/parse_authwall_se
 const parse_domains = require('../src/helpers/parse_domains');
 const parse_flows_setting = require('../src/helpers/parse/parse_flows_setting');
 const parse_magic_link_setting = require('../src/helpers/parse/parse_magic_link_setting');
+const parse_public_url = require('../src/helpers/parse/parse_public_url');
 const parse_set_headers = require('../src/helpers/parse/parse_set_headers');
 const parse_trust_proxy = require('../src/helpers/parse/parse_trust_proxy');
 const parse_unset_headers = require('../src/helpers/parse/parse_unset_headers');
@@ -17,6 +18,7 @@ const resolve_yaml_vars = require('../src/helpers/resolve_yaml_vars');
 const strict_bool = require('../src/helpers/strict/strict_bool');
 const strict_enum = require('../src/helpers/strict/strict_enum');
 const strict_float = require('../src/helpers/strict/strict_float');
+const strict_http_url = require('../src/helpers/strict/strict_http_url');
 const strict_int = require('../src/helpers/strict/strict_int');
 const strict_port = require('../src/helpers/strict/strict_port');
 const yaml = require('yaml');
@@ -45,7 +47,7 @@ function make_config(input = {})
         yaml.parse(settings_text),
         env
     );
-    const public_url = settings.public_url ?? 'http://127.0.0.1:3000';
+    const public_url = parse_public_url(settings.public_url) ?? 'http://127.0.0.1:3000';
 
     // One seed, two sources: the variable or the file, never both.
     if (settings.seed_users && settings.seed_file) {
@@ -62,7 +64,7 @@ function make_config(input = {})
         optional_auth_paths: parse_paths(env.AUTHWALL_OPTIONAL_AUTH_PATHS ?? settings.optional_auth_paths),
 
         upstream: make(settings.upstream, {
-            url: {type: 'str', default: 'http://127.0.0.1:8080'},
+            url: {type: 'str', default: 'http://127.0.0.1:8080', before: strict_http_url('AUTHWALL_UPSTREAM_URL', 'http://127.0.0.1:8080')},
             mode: {type: 'enum', options: ['direct', 'proxy'], before: strict_enum('AUTHWALL_UPSTREAM_MODE', ['direct', 'proxy'])},
             set_headers: {type: 'any', default: []},
             unset_headers: {type: 'any', default: []},
@@ -217,37 +219,37 @@ function make_config(input = {})
                 enabled: 'bool',
                 client_id: {type: 'str', nullable: true},
                 client_secret: {type: 'str', nullable: true},
-                redirect_url: {type: 'str', nullable: true},
+                redirect_url: {type: 'str', nullable: true, before: strict_http_url('AUTHWALL_GOOGLE_REDIRECT_URL', 'https://auth.example.com/auth/google/callback')},
             },
             github: {
                 enabled: 'bool',
                 client_id: {type: 'str', nullable: true},
                 client_secret: {type: 'str', nullable: true},
-                redirect_url: {type: 'str', nullable: true},
+                redirect_url: {type: 'str', nullable: true, before: strict_http_url('AUTHWALL_GITHUB_REDIRECT_URL', 'https://auth.example.com/auth/github/callback')},
             },
             microsoft: {
                 enabled: 'bool',
                 client_id: {type: 'str', nullable: true},
                 client_secret: {type: 'str', nullable: true},
-                redirect_url: {type: 'str', nullable: true},
+                redirect_url: {type: 'str', nullable: true, before: strict_http_url('AUTHWALL_MICROSOFT_REDIRECT_URL', 'https://auth.example.com/auth/microsoft/callback')},
             },
             facebook: {
                 enabled: 'bool',
                 client_id: {type: 'str', nullable: true},
                 client_secret: {type: 'str', nullable: true},
-                redirect_url: {type: 'str', nullable: true},
+                redirect_url: {type: 'str', nullable: true, before: strict_http_url('AUTHWALL_FACEBOOK_REDIRECT_URL', 'https://auth.example.com/auth/facebook/callback')},
             },
             twitter: {
                 enabled: 'bool',
                 client_id: {type: 'str', nullable: true},
                 client_secret: {type: 'str', nullable: true},
-                redirect_url: {type: 'str', nullable: true},
+                redirect_url: {type: 'str', nullable: true, before: strict_http_url('AUTHWALL_TWITTER_REDIRECT_URL', 'https://auth.example.com/auth/twitter/callback')},
             },
             discord: {
                 enabled: 'bool',
                 client_id: {type: 'str', nullable: true},
                 client_secret: {type: 'str', nullable: true},
-                redirect_url: {type: 'str', nullable: true},
+                redirect_url: {type: 'str', nullable: true, before: strict_http_url('AUTHWALL_DISCORD_REDIRECT_URL', 'https://auth.example.com/auth/discord/callback')},
             },
         }),
 
