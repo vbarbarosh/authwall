@@ -404,6 +404,21 @@ async function error_handler(error, req, res, next)
         als.logger.write(`[error_handler] ⚠️ ${JSON.stringify(error.stack).slice(1, -1)} url=${urlxxx(req.url)} originalUrl=${urlxxx(req.originalUrl)}`);
     }
 
+    // Express knows an error handler by its four parameters; `next` is never
+    // called, for Express's own handler prints the error's stack, file paths
+    // and SQL to the client unless NODE_ENV=production.
+    try {
+        await answer_error(error, req, res);
+    }
+    catch (error) {
+        // The answer failed too, the session's save on a database gone, say.
+        als.logger.write(`[error_handler_failed] ⚠️ ${JSON.stringify({stack: error.stack, url: urlxxx(req.url)})}`);
+        send_server_error(req, res);
+    }
+}
+
+async function answer_error(error, req, res)
+{
     if (error instanceof EmailNotAuthorized) {
         await insert_email_not_authorized_event(req, error);
     }
@@ -428,11 +443,23 @@ async function error_handler(error, req, res, next)
     }
     else if (req.method === 'GET' && req.url === req.originalUrl) {
         // GET /auth/sign-in threw an error — redirecting would loop
-        next(error);
+        send_server_error(req, res);
     }
     else {
         res.redirect(req.url);
     }
+}
+
+// The answer when nothing better can be sent: the request's uid, to find it
+// in the log, and no word of the error. Once the headers are out, only the
+// connection can be closed, as Express does.
+function send_server_error(req, res)
+{
+    if (res.headersSent) {
+        res.destroy();
+        return;
+    }
+    res.status(500).type('text').send(req.uid ? `An error occurred [${req.uid}]` : 'An error occurred');
 }
 
 async function insert_email_not_authorized_event(req, error)

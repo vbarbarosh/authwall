@@ -146,6 +146,11 @@
 - A failing query's error, in the log and in Sentry, no longer carries the
   values bound to it: a session id, a CSRF token, an IP, an email. It names
   the query, with placeholders, and the database's reason.
+- An error page shows no stack, whatever `NODE_ENV` is: a 500 in plain
+  text, "An error occurred" with the request's uid, the stack in the log.
+  With no `NODE_ENV`, as a checkout runs, a fault on the sign-in page, or
+  in saving the session while answering an error, showed Express's own
+  page: the stack, Authwall's file paths, and the SQL statement.
 
 ### Added
 
