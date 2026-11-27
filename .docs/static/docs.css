@@ -620,6 +620,24 @@ mark.search-hit {
     border-bottom: 0;
 }
 
+/* A word longer than the column, a setting's name or a URL in code, breaks
+   inside it on a phone, never widening the page. A table keeps its words
+   whole and scrolls on its own (UI-21). */
+h1,
+h2,
+h3,
+h4,
+p,
+li,
+blockquote {
+    overflow-wrap: anywhere;
+}
+
+th,
+td {
+    overflow-wrap: normal;
+}
+
 h1,
 h2,
 h3,

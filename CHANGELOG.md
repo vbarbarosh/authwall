@@ -195,6 +195,12 @@
 
 ### Fixed
 
+- No page of the documentation scrolls sideways on a phone or a tablet. A
+  heading or a paragraph with a word longer than the column, a setting's
+  name or a URL in code, breaks it inside the column; a table keeps its
+  words whole and scrolls on its own. At 375 px four pages were wider than
+  the window, the settings page by 69 px, and at 761 px the settings page
+  still was.
 - `AUTHWALL_CONFIRM_EMAIL=off` turns confirmation off. A sign-up by email
   or with Facebook gets a plain welcome, no link and no code, and goes
   straight in; `AUTHWALL_CONFIRM_EMAIL_REQUIRED` left unset resolves to
