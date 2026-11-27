@@ -128,7 +128,8 @@ compatible with `AUTHWALL_MAGIC_LINK` — asking for `magic_code` while
 | `/auth/magic-link/sent` | "Check your email" notice, the same for a repeated request |
 
 The request notice does not confirm that an email was sent. Repeating a request
-within 60 seconds sends no new email and does not extend that wait. A code
+within 60 seconds sends no new email and does not extend that wait; a request
+whose email failed to send holds no wait, and asked again it is sent. A code
 received for a request in another browser cannot be used here: use the original
 browser, or wait 60 seconds and request again in this browser. Fresh and repeated
 requests show the same notice. With signup disabled they also take the same

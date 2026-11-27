@@ -3,9 +3,10 @@ const als = require('../helpers/als');
 const config = require('../../config');
 const const_email = require('../helpers/const/const_email');
 const const_user_identity = require('../helpers/const/const_user_identity');
+const crypto_hash_sha256 = require('@vbarbarosh/node-helpers/src/crypto_hash_sha256');
 const db = require('../../db');
 const normalize_email = require('../helpers/normalize/normalize_email');
-const send_email = require('../helpers/send_email');
+const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 const magic_link_mode_to_email = {
@@ -45,9 +46,11 @@ async function complete_magic_link_request(req, res, email, code, token)
     }
 }
 
+// A link that failed to leave does not hold the address's minute: asked
+// again at once, it is sent.
 async function send_magic_link_email(email, code, token, return_url)
 {
-    await send_email({
+    await send_email_or_remove_row({
         name: magic_link_mode_to_email[config.flows.magic_link.mode],
         to: {email},
         placeholders: {
@@ -56,7 +59,7 @@ async function send_magic_link_email(email, code, token, return_url)
             code,
             token,
         },
-    });
+    }, 'magic_links', {token_hash: crypto_hash_sha256(token).toString('base64url')});
 }
 
 module.exports = complete_magic_link_request;

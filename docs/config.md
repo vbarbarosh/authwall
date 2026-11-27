@@ -911,7 +911,7 @@ Any value outside the list above disables confirmation and logs a warning.
 > [!WARNING]
 > If `AUTHWALL_CONFIRM_EMAIL_REQUIRED` is disabled, or `AUTHWALL_CONFIRM_EMAIL` is off, while an allow list (`AUTHWALL_ALLOWED_EMAILS`, `AUTHWALL_ALLOWED_DOMAINS`) is set and the email sign-in flow or Facebook is enabled, Authwall refuses to start.
 
-A few related knobs are not exposed as environment variables and are tuned in `config/settings.yaml` under `confirm_email`: `expires_minutes` (default `15`), `code_length` (default `6`), `max_attempts` (default `5`), and `resend_cooldown_seconds` (default `60`). Across codes, an address gets 10 wrong codes per hour ([security](security.md#rate-limiting)).
+A few related knobs are not exposed as environment variables and are tuned in `config/settings.yaml` under `confirm_email`: `expires_minutes` (default `15`), `code_length` (default `6`), `max_attempts` (default `5`), and `resend_cooldown_seconds` (default `60`; a mail that failed to send holds none). Across codes, an address gets 10 wrong codes per hour ([security](security.md#rate-limiting)).
 
 Example:
 
@@ -1084,7 +1084,8 @@ every allowed address gets its email, and a delivery failure is shown as an
 error, as before. Fresh and repeated requests show the same "Check your email"
 notice: asking again within a minute sends nothing new, and a code works only
 in the browser that asked. To use another browser, wait a minute and
-ask again there.
+ask again there. A request whose email failed to send is not counted: asked
+again, at once, it is sent.
 
 The sign-in page hides the signup link and says nothing of registration. Opening
 `/auth/sign-up` shows sign-in instead. Existing users can still sign in, verify

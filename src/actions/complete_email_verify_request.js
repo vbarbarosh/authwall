@@ -1,10 +1,11 @@
 const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');
 const const_email = require('../helpers/const/const_email');
+const crypto_hash_sha256 = require('@vbarbarosh/node-helpers/src/crypto_hash_sha256');
 const db = require('../../db');
 const insert_auth_event = require('../helpers/insert_auth_event');
 const redirect = require('../helpers/redirect');
-const send_email = require('../helpers/send_email');
+const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 const confirm_email_mode_to_email = {
@@ -17,7 +18,8 @@ async function complete_email_verify_request(req, res, user_id, ident, token, co
 {
     const user = await db('users').where('id', user_id).first();
 
-    await send_email({
+    // A link that failed to leave does not hold Resend.
+    await send_email_or_remove_row({
         name: confirm_email_mode_to_email[config.confirm_email.mode],
         to: {name: user.display_name, email: ident.value},
         placeholders: {
@@ -26,7 +28,7 @@ async function complete_email_verify_request(req, res, user_id, ident, token, co
             code,
             expires_minutes: config.confirm_email.expires_minutes,
         },
-    });
+    }, 'email_verify_tokens', {token_hash: crypto_hash_sha256(token).toString('base64url')});
 
     await insert_auth_event({
         req,

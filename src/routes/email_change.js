@@ -22,7 +22,7 @@ const redirect = require('../helpers/redirect');
 const release_pending_email = require('../helpers/release_pending_email');
 const require_confirmation = require('../helpers/require_confirmation');
 const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
-const send_email = require('../helpers/send_email');
+const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 const SECOND = 1000;
@@ -133,8 +133,10 @@ async function email_change_request_post(req, res)
         return;
     }
 
+    // An approval that failed to leave holds no wait: the change is asked
+    // again at once.
     const user = await db('users').where({id: user_id}).first();
-    await send_email({
+    await send_email_or_remove_row({
         name: const_email.email_change_approve,
         to: {name: user.display_name, email: primary.value},
         placeholders: {
@@ -144,7 +146,7 @@ async function email_change_request_post(req, res)
             expires_minutes: 30,
             token: approve_token,
         },
-    });
+    }, 'email_change_tokens', {approve_token_hash: crypto_hash_sha256(approve_token).toString('base64url')});
     redirect(req, res, config.pages.email_change_approval_notice);
 }
 

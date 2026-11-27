@@ -315,6 +315,11 @@
   would remain and the account has no password: a magic link for that
   address is refused until it is confirmed, so the account was left with no
   way in. With a password, the address stays a way in.
+- A mail that failed to send holds no wait: asked again at once, a magic
+  link, a verification link, an email change's approval or link, and a
+  confirmation code are sent. Each held the address's minute as if sent, so
+  the next ask was told "Check your email", or "Please wait", for a mail
+  that never left; Resend after a sign-up whose welcome failed waited too.
 
 ## 1.17.0
 
