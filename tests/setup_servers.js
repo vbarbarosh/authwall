@@ -88,6 +88,12 @@ async function spin(ctx, _this, fn)
 async function create_echo_server()
 {
     const server = http.createServer(function (req, res) {
+        // An app page that sets the cookies of its cookie parameters.
+        if (req.url.startsWith('/sets-a-cookie?')) {
+            res.writeHead(200, {'content-type': 'application/json', 'set-cookie': cookies_from_url(req.url)});
+            res.end(JSON.stringify({echo_server: 'authwall_testing_echo_server'}));
+            return;
+        }
         // An upstream that resets mid-answer: its headers and one chunk, then
         // the connection is gone (AW-76).
         if (req.url === '/reset-mid-body') {
@@ -106,7 +112,25 @@ async function create_echo_server()
 
     // WebSocket echo: first announce the headers the upstream received (so tests
     // can assert what Authwall forwarded on the upgrade), then echo each message.
-    server.wss = new WebSocket.Server({server});
+    // The app's cookies ride on its 101 at /sets-a-cookie, and on a 403 that
+    // refuses the upgrade at /refuses-with-a-cookie.
+    server.wss = new WebSocket.Server({
+        server,
+        verifyClient: function (info, callback) {
+            if (info.req.url.startsWith('/refuses-with-a-cookie?')) {
+                callback(false, 403, 'Forbidden', {'set-cookie': cookies_from_url(info.req.url)});
+                return;
+            }
+            callback(true);
+        },
+    });
+    server.wss.on('headers', function (headers, req) {
+        if (req.url.startsWith('/sets-a-cookie?')) {
+            for (const cookie of cookies_from_url(req.url)) {
+                headers.push(`Set-Cookie: ${cookie}`);
+            }
+        }
+    });
     server.wss.on('connection', function (socket, req) {
         socket.send(JSON.stringify({type: 'upstream_open', headers: req.headers}));
         socket.on('message', function (data) {
@@ -117,9 +141,16 @@ async function create_echo_server()
     return server;
 }
 
+// The Set-Cookie values an app page is asked for: /sets-a-cookie?cookie=a=1&cookie=b=2.
+function cookies_from_url(url)
+{
+    return new URL(url, 'http://upstream').searchParams.getAll('cookie');
+}
+
 // Open a WebSocket through Authwall, capture the headers the upstream received,
 // send one message, and resolve once it echoes back. On a rejected upgrade it
-// resolves with {opened: false, status} instead of throwing.
+// resolves with {opened: false, status} instead of throwing. Either answer's
+// Set-Cookie headers are in set_cookie.
 function ws_roundtrip(public_url, path, {token = null, headers = {}, message = 'ping', timeout_ms = 4000} = {})
 {
     return new Promise(function (resolve) {
@@ -128,12 +159,19 @@ function ws_roundtrip(public_url, path, {token = null, headers = {}, message = '
             request_headers.Authorization = `Bearer ${token}`;
         }
         const socket = new WebSocket(public_url.replace(/^http/, 'ws') + path, {headers: request_headers});
-        const result = {opened: false, status: null, upstream_headers: null, echo: null, error: null};
+        const result = {opened: false, status: null, set_cookie: [], upstream_headers: null, echo: null, error: null};
         const timer = setTimeout(finish, timeout_ms, 'timeout');
 
-        socket.on('upgrade', res => result.status = res.statusCode);
+        socket.on('upgrade', function (res) {
+            result.status = res.statusCode;
+            result.set_cookie = res.headers['set-cookie'] ?? [];
+        });
         socket.on('open', () => result.opened = true);
-        socket.on('unexpected-response', (req, res) => { result.status = res.statusCode; finish(`non-101 ${res.statusCode}`); });
+        socket.on('unexpected-response', function (req, res) {
+            result.status = res.statusCode;
+            result.set_cookie = res.headers['set-cookie'] ?? [];
+            finish(`non-101 ${res.statusCode}`);
+        });
         socket.on('message', function (data) {
             const msg = JSON.parse(data.toString());
             if (msg.type === 'upstream_open') {

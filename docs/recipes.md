@@ -864,6 +864,9 @@ services:
 - Authwall needs no `AUTHWALL_UPSTREAM_URL`: nginx serves the app
 - the app never sees Authwall's cookie or a bearer token, and nginx sets
   `X-Auth-User` over any a client sends
+- the app's answers go to the browser as the app wrote them: the app must
+  never set a cookie named `authwall.sid`, which would replace the user's
+  session
 - publish only nginx: an app reachable another way skips the check
 - several domains on one nginx: the
   [sidecar example](examples/authwall-sidecar-nginx/)

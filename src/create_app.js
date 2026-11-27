@@ -11,6 +11,7 @@ const const_auth_event = require('./helpers/const/const_auth_event');
 const const_auth_event_status = require('./helpers/const/const_auth_event_status');
 const const_cookie = require('./helpers/const/const_cookie');
 const const_user_identity = require('./helpers/const/const_user_identity');
+const cookie_name_from_set_cookie = require('./helpers/cookie_name_from_set_cookie');
 const cookie_signature = require('cookie-signature');
 const db = require('../db');
 const email_verification_required = require('./helpers/email_verification_required');
@@ -30,6 +31,7 @@ const is_optional_auth_path = require('./helpers/is_optional_auth_path');
 const is_origin_form = require('./helpers/is_origin_form');
 const is_public_path = require('./helpers/is_public_path');
 const landing_middleware = require('./helpers/middleware/landing_middleware');
+const log_value_from_string = require('./helpers/log_value_from_string');
 const make_failure_counter = require('./helpers/middleware/make_failure_counter');
 const make_oauth_flow = require('./helpers/make/make_oauth_flow');
 const oauth_provider_discord = require('./oauth_providers/oauth_provider_discord');
@@ -323,11 +325,15 @@ async function create_app()
         // for the headers before they let the socket "connect").
         proxy_req.flushHeaders();
     });
+    // httpxy adds its own 'response' and 'upgrade' listeners, which write the
+    // answer to the client, right after proxyReqWs: these come first.
     proxy.on('proxyReqWs', function (proxy_req, req, socket) {
         socket.on('error', ignore_socket_error);
+        proxy_req.on('response', v => upstream_answer_session_cookie_drop(v, req));
         // A WebSocket has no use for a half-closed connection: when either side
         // ends or goes away, both close, so no upstream connection is left open.
         proxy_req.on('upgrade', function (proxy_res, proxy_socket) {
+            upstream_answer_session_cookie_drop(proxy_res, req);
             for (const event of ['end', 'close']) {
                 socket.once(event, () => proxy_socket.destroy());
                 proxy_socket.once(event, () => socket.destroy());
@@ -345,8 +351,10 @@ async function create_app()
             res.destroy();
         }
     });
-    // The client went away before the upstream finished: stop reading it.
+    // httpxy emits proxyRes before it copies the answer's headers to the client.
     proxy.on('proxyRes', function (proxy_res, req, res) {
+        upstream_answer_session_cookie_drop(proxy_res, req);
+        // The client went away before the upstream finished: stop reading it.
         res.on('close', function () {
             if (!res.writableEnded) {
                 proxy_res.destroy();
@@ -917,6 +925,30 @@ function signed_by_authwall(value)
         return false;
     }
     return decoded.startsWith('s:') && (cookie_signature.unsign(decoded.slice(2), config.secrets.express_session) !== false);
+}
+
+// The upstream's answer never sets Authwall's session cookie, the other half
+// of AW-19: one Set-Cookie of an app page would hand the browser another
+// session, or none. Every spelling the browser sends back as authwall.sid
+// goes, whatever its Path or Domain; every other cookie of the app passes.
+function upstream_answer_session_cookie_drop(proxy_res, req)
+{
+    const set_cookies = proxy_res.headers['set-cookie'];
+    if (!set_cookies) {
+        return;
+    }
+    const kept = set_cookies.filter(v => cookie_name_from_set_cookie(v) !== const_cookie.session);
+    if (kept.length === set_cookies.length) {
+        return;
+    }
+    if (kept.length) {
+        proxy_res.headers['set-cookie'] = kept;
+    }
+    else {
+        delete proxy_res.headers['set-cookie'];
+    }
+    const path = String(req.url).split('?')[0];
+    als.logger.write(`[upstream_session_cookie_dropped] ⚠️ status=${proxy_res.statusCode} path=${log_value_from_string(path)} dropped=${set_cookies.length - kept.length}`);
 }
 
 // The first value of a forwarded header, when the peer is a trusted proxy:

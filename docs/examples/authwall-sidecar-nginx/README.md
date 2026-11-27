@@ -76,6 +76,9 @@ A single `*.mydomain.test` server serves two things:
 - The auth subrequest sends the request path in `X-Original-URI`, over any
   copy a client sent. A client's own `X-Forwarded-Uri` still passes through,
   so Authwall protects a request whose two headers name different paths.
+- The apps' answers go to the browser as the apps wrote them, never
+  through Authwall: an app must never set a cookie named `authwall.sid`,
+  which would replace the user's session on every domain it covers.
 - The apps are reachable only through nginx — do not publish the `apps` /
   `notes` / `echo` services directly, or requests would bypass the auth check.
 

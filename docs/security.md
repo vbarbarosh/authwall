@@ -45,6 +45,13 @@ opaque session id, in the `authwall.sid` cookie.
   one copy, so `/auth/sidecar` refuses a request that carries the cookie
   twice, as a script of the app can make the browser send it. The app learns
   who the user is from `X-Auth-User` alone.
+- Nor can the app set it: Authwall drops from the app's answers, a
+  WebSocket's too, every `Set-Cookie` the browser would send back as
+  `authwall.sid`, whatever its `Path` or `Domain`, and logs
+  `upstream_session_cookie_dropped`. One answer of an app page cannot put
+  another session in the browser, or end it; the app's other cookies pass.
+  Behind the nginx and Caddy sidecar examples the app's answer goes to the
+  browser without Authwall: there the app itself must never set it.
 - Every answer of `/auth/sidecar` says `Cache-Control: no-store`: a
   decision holds for one request, its credential and its path. A cache
   between the gateway and Authwall that kept one would hand one user's

@@ -151,6 +151,14 @@
   With no `NODE_ENV`, as a checkout runs, a fault on the sign-in page, or
   in saving the session while answering an error, showed Express's own
   page: the stack, Authwall's file paths, and the SQL statement.
+- An app behind Authwall can no longer set Authwall's session cookie: its
+  answers lose every `Set-Cookie` the browser would send back as
+  `authwall.sid`, whatever its `Path` or `Domain`, a WebSocket's too, and
+  the log says `upstream_session_cookie_dropped`. The app's other cookies
+  pass. One answer of an app page could put someone else's session in the
+  user's browser, so what they typed went into that account, or sign them
+  out. Behind the sidecar examples the app's answer never passes Authwall:
+  there the app must not set that cookie.
 
 ### Added
 
