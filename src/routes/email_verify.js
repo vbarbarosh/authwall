@@ -26,6 +26,7 @@ const spend_attempt = require('../helpers/spend_attempt');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 const SECOND = 1000;
+const NO_ADDRESS_ERROR = 'This account has no email address yet: add one, and a confirmation is sent to it';
 
 // The mailed link opens a page; only its button acts, so a mail scanner's GET
 // changes nothing (AW-11).
@@ -64,7 +65,9 @@ async function email_verify_request_post(req, res)
             event_status: const_auth_event_status.noop,
             custom: {reason: 'no_unverified_email'},
         });
-        throw new UserFriendlyError('No unverified email found');
+        // No address at all (a username sign-up, or an account from before
+        // the email flow): the way through is adding one.
+        throw new UserFriendlyError(NO_ADDRESS_ERROR);
     }
 
     const email_normalized = ident.value_normalized;
@@ -207,7 +210,8 @@ async function email_verify_confirm_post(req, res)
     const user_id = req.session.user_id;
     const ident = await db('user_identities').where({user_id, type: const_user_identity.email}).whereNull('verified_at').first();
     if (!ident) {
-        throw new UserFriendlyError('No unverified email found');
+        const confirmed = await db('user_identities').where({user_id, type: const_user_identity.email}).first('id');
+        throw new UserFriendlyError(confirmed ? 'No unverified email found' : NO_ADDRESS_ERROR);
     }
 
     const now = new Date();

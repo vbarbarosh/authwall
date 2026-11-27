@@ -886,7 +886,7 @@ AUTHWALL_DENIED_EMAILS=fired@myapp.test
 
 Controls whether Authwall asks users to confirm an email address, and how the confirmation message is delivered.
 
-- `AUTHWALL_CONFIRM_EMAIL_REQUIRED` — whether a confirmed email is required to reach the protected app. Type: boolean flag. Values: `yes`, `no`, `true`, `false`, `on`, `off`. Default: unset, which resolves to enabled whenever the email sign-in flow is enabled, or Facebook is with an allow list, and `AUTHWALL_CONFIRM_EMAIL` sends a confirmation; with it off, unset resolves to disabled. When enabled, users without a confirmed email are held at the confirmation step instead of being proxied upstream.
+- `AUTHWALL_CONFIRM_EMAIL_REQUIRED` — whether a confirmed email is required to reach the protected app. Type: boolean flag. Values: `yes`, `no`, `true`, `false`, `on`, `off`. Default: unset, which resolves to enabled whenever the email sign-in flow is enabled, or Facebook is with an allow list, and `AUTHWALL_CONFIRM_EMAIL` sends a confirmation; with it off, unset resolves to disabled. When enabled, users without a confirmed email are held at the confirmation step instead of being proxied upstream; an account with no address at all, a username sign-up or one from before the email flow, is asked there for one, and the link goes to it.
 - `AUTHWALL_CONFIRM_EMAIL` — confirmation delivery mode. Type: enum. Values: `auto`, `off`, `disabled`, `link`, `code`, `link_and_code`. Default: `auto`.
 
 How each `AUTHWALL_CONFIRM_EMAIL` value behaves:

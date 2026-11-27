@@ -202,6 +202,12 @@
 
 ### Fixed
 
+- An account with no email address, held where a confirmed one is
+  required, is asked on the confirmation page for one; adding it sends the
+  link there. A username sign-up under the default flows, or an account
+  from before the email flow, met "Verify your email" with only "Send
+  verification email", which answered "No unverified email found", and
+  could not get past it from that page.
 - Behind the nginx and Caddy sidecar examples and the nginx recipe, the
   app gets its own `Authorization`, a bearer token of its own or `Basic`,
   as behind Authwall itself; only Authwall's token, `Bearer awp_…`, is

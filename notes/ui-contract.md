@@ -34,6 +34,9 @@ The UI contract does not cover:
 - `/auth/sign-out` renders the sign-out view for an authenticated user
 - `/auth/magic-link` renders the magic-link request view
 - `/auth/magic-link/sent` renders the magic-link sent view
+- `/auth/email-verify` renders the verify request view: for an account with an
+  address to confirm it sends the link; for one with no address at all it asks
+  for one and adds it, the link going to it
 
 Unauthenticated navigation to authenticated routes may redirect to the sign-in
 route. Playwright should assert the user-visible outcome, not the internal
@@ -79,6 +82,8 @@ The following `data-testid` values are the supported Playwright contract:
 - `magic-notice-retry`
 - `magic-confirm-view`
 - `magic-confirm-submit`
+- `email-verify-add-email`
+- `email-verify-add-submit`
 
 ## Primary Expectations
 
@@ -96,6 +101,8 @@ The following `data-testid` values are the supported Playwright contract:
 - The authenticated profile view exposes the connected identities section.
 - The authenticated sessions view exposes the current-device state.
 - The sign-out route is reachable after sign-in and can end the current session.
+- An account with no email address, held where a confirmed one is required, is
+  asked on the verify view for an address; adding it sends the link there.
 
 ## Test Organization
 

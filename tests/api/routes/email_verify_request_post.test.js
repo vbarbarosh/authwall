@@ -53,11 +53,11 @@ describe('POST /auth/email-verify/request', function () {
         assert.strictEqual(this.sent_emails.length, 0);
     });
 
-    it('fails when the user has no email at all', async function () {
+    it('names adding an address when the user has no email at all', async function () {
         await this.sign_in({username: 'mocha', password: 'pass123'});
         await this.http_post_json('/auth/email-verify/request');
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {
-            error: 'No unverified email found',
+            error: 'This account has no email address yet: add one, and a confirmation is sent to it',
         });
     });
 
