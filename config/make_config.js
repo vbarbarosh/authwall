@@ -293,6 +293,11 @@ function make_config(input = {})
         env_name: 'AUTHWALL_CONFIRM_EMAIL',
         label: 'Confirm email',
     }));
+    // Off, a sign-up asks to confirm nothing; an address added later is still
+    // confirmed, by its link alone: no page shows a box for a code then.
+    if (!config.confirm_email.enabled) {
+        config.confirm_email.mode = 'link';
+    }
 
     // A provider is on with all three of its variables and off with none of
     // them. One or two of them is a mistake, and the start is refused, naming
@@ -463,6 +468,17 @@ function validate_email_verification_required(config)
     if (!email_flow_enabled(config) && !config.flows.facebook.enabled) {
         throw new Error('AUTHWALL_CONFIRM_EMAIL_REQUIRED requires the email flow or Facebook to be enabled');
     }
+
+    // A confirmation nobody is sent can never be met: every account from
+    // email sign-up or Facebook would wait at it for good. Under an allow list
+    // it cannot be turned off either (AW-01).
+    if (!config.confirm_email.enabled) {
+        const allow_rules = [...config.access.allowed_emails, ...config.access.allowed_domains];
+        const ways_out = allow_rules.length
+            ? 'set AUTHWALL_CONFIRM_EMAIL to link, code or link_and_code'
+            : 'set AUTHWALL_CONFIRM_EMAIL to link, code or link_and_code, or turn AUTHWALL_CONFIRM_EMAIL_REQUIRED off';
+        throw new Error(`AUTHWALL_CONFIRM_EMAIL_REQUIRED needs a confirmation to send, and AUTHWALL_CONFIRM_EMAIL sends none: ${ways_out}`);
+    }
 }
 
 // Email access rules admit an account by its verified addresses, so a username
@@ -494,18 +510,22 @@ function validate_email_access_rules(config)
     const allow_rules = configured.filter(v => v.startsWith('AUTHWALL_ALLOWED_'));
     const pending_flows = [email_flow_enabled(config) && 'the email flow', config.flows.facebook.enabled && 'Facebook'].filter(Boolean);
     if (allow_rules.length && pending_flows.length && !config.confirm_email.required) {
+        if (!config.confirm_email.enabled) {
+            throw new Error(`Email allow rules (${allow_rules.join(', ')}) need confirmed addresses, and AUTHWALL_CONFIRM_EMAIL sends no confirmation: set it to link, code or link_and_code with AUTHWALL_CONFIRM_EMAIL_REQUIRED unset or true, or disable ${pending_flows.join(' and ')}`);
+        }
         throw new Error(`Email allow rules (${allow_rules.join(', ')}) need confirmed addresses: set AUTHWALL_CONFIRM_EMAIL_REQUIRED=true, or disable ${pending_flows.join(' and ')}`);
     }
 }
 
 // Unset, confirmation is required where an address comes in pending: from the
 // email flow, and from Facebook under an allow list (AW-05), which must not
-// admit an address before it is confirmed.
+// admit an address before it is confirmed. With AUTHWALL_CONFIRM_EMAIL off no
+// confirmation is sent, so none is required.
 function resolve_email_verification_required(config)
 {
     if (config.confirm_email.required === null) {
         const allow_rules = [...config.access.allowed_emails, ...config.access.allowed_domains];
-        config.confirm_email.required = email_flow_enabled(config) || (config.flows.facebook.enabled && (allow_rules.length > 0));
+        config.confirm_email.required = config.confirm_email.enabled && (email_flow_enabled(config) || (config.flows.facebook.enabled && (allow_rules.length > 0)));
     }
 }
 

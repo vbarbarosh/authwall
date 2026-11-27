@@ -10,7 +10,8 @@ set and the two ways out: require confirmation, or disable the email flow.
 
 It starts when confirmation is required or left unset (it then resolves to
 enabled), when the email flow is off and only magic links or OAuth bring
-addresses in, and when only deny rules are set.
+addresses in, and when only deny rules are set. With `AUTHWALL_CONFIRM_EMAIL`
+off it refuses to start too (`confirmation_off_means_off.md`).
 
 ## Why
 

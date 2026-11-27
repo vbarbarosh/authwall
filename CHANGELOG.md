@@ -21,6 +21,13 @@
   start, naming the variable to fix: `AUTHWALL_PUBLIC_URL`,
   `AUTHWALL_UPSTREAM_URL` and each provider's `…_REDIRECT_URL`, and a
   public URL with a query or a fragment.
+- `AUTHWALL_CONFIRM_EMAIL=off` now stops the start beside
+  `AUTHWALL_CONFIRM_EMAIL_REQUIRED=true`, and beside an allow list with
+  email sign-up or Facebook, naming what to change: set
+  `AUTHWALL_CONFIRM_EMAIL` to `link`, `code` or `link_and_code`. Both
+  started, and the confirmation mail went out anyway. So does `auto` with
+  no mailer beside Facebook and an allow list: it started, and every
+  Facebook sign-up waited for a confirmation that could never be mailed.
 
 ### Security
 
@@ -188,6 +195,13 @@
 
 ### Fixed
 
+- `AUTHWALL_CONFIRM_EMAIL=off` turns confirmation off. A sign-up by email
+  or with Facebook gets a plain welcome, no link and no code, and goes
+  straight in; `AUTHWALL_CONFIRM_EMAIL_REQUIRED` left unset resolves to
+  disabled with it. The sign-up mailed the link and the code anyway, and
+  with the email flow every new account waited at "check your email" until
+  the link was opened, on a page that hid the box for the code. An address
+  added later is still confirmed, by its link alone.
 - An app's own bearer token reaches it once personal access tokens are on.
   Only a token of Authwall's form, `awp_…`, is Authwall's; any other
   `Authorization` passes untouched, counts as no failed attempt, and the

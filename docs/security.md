@@ -223,8 +223,8 @@ decided, and how a refusal is reported, is under
 [`AUTHWALL_CONFIRM_EMAIL_REQUIRED`](config.md#email-confirmation) holds users
 at an email-confirmation step until they prove control of their address before
 any request reaches the app. With an allow list and the email flow it cannot be
-turned off: Authwall refuses to start, since a typed address would otherwise
-pass the list as is.
+turned off, nor can `AUTHWALL_CONFIRM_EMAIL`: Authwall refuses to start, since
+a typed address would otherwise pass the list as is.
 
 A confirmation link proves who reads the mailbox, not who signed up. Opened in
 the browser that signed up, or another one signed in to the account, it just

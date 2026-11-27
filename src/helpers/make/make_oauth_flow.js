@@ -398,11 +398,16 @@ async function assert_emails_held_by_no_account(oauth_provider, verified_emails)
 }
 
 // The link that confirms a new account's pending address, mailed with the
-// welcome as an email sign-up's is. None when nothing is pending, or when the
-// address was mailed within the resend cooldown: an account removed and made
-// again must not mail it more often than a resend would.
+// welcome as an email sign-up's is. None when AUTHWALL_CONFIRM_EMAIL is off,
+// when nothing is pending, or when the address was mailed within the resend
+// cooldown: an account removed and made again must not mail it more often
+// than a resend would.
 async function create_pending_email_token(user_id)
 {
+    if (!config.confirm_email.enabled) {
+        return {token: null, code: null};
+    }
+
     const ident = await db('user_identities').where({user_id, type: const_user_identity.email}).whereNull('verified_at').first();
     if (!ident) {
         return {token: null, code: null};

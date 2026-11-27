@@ -90,6 +90,9 @@ forms, and Authwall picks one to match the configured delivery channel
 
 Edit all the relevant variants when customizing one of these messages.
 
+With `AUTHWALL_CONFIRM_EMAIL` off, a sign-up gets the plain `welcome.txt`, and
+an address added later from the profile gets `confirm-email-without-code.txt`.
+
 ## Placeholder reference
 
 Not every placeholder appears in every template; each file uses the subset

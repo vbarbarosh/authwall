@@ -229,7 +229,8 @@ async function sign_up_post(req, res)
             ident = await db('user_identities').where({uid: insert[0].uid}).first();
         });
 
-        if (!email_normalized) {
+        // With AUTHWALL_CONFIRM_EMAIL off, the welcome asks to confirm nothing.
+        if (!email_normalized || !config.confirm_email.enabled) {
             await complete_sign_up(req, res, user, null, ident, {method: 'signup_form', email, username});
         }
         else {
