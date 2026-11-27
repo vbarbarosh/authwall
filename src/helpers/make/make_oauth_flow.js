@@ -381,7 +381,7 @@ async function callback_get(oauth_provider, req, res)
 
 // A sign-in with an address the provider vouches for, which another account
 // holds verified, makes no second account: its owner signs in to that one and
-// connects the provider from the profile (oauth_account_linking.md). A
+// connects the provider from the profile (matching_email_never_links_a_provider.md). A
 // pending holder stops nothing (AW-82). An address the provider gave
 // unconfirmed (Facebook's) is never asked about: the answer would tell anyone
 // which addresses have an account.

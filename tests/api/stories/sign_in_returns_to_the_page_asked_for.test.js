@@ -4,7 +4,7 @@ const nock = require('nock').default;
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 // See sign_in_returns_to_the_page_asked_for.md.
-describe('A sign-in by email or by a provider returns to the page asked for | stories', function () {
+describe('Sign-in by email or by a provider returns to the page asked for | stories', function () {
 
     beforeEach(function () {
         config.flows.google.enabled = true;

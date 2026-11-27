@@ -2,7 +2,7 @@ const assert = require('assert');
 const config = require('../../../config');
 
 // See upstream_never_sets_the_session_cookie.md.
-describe('The app behind Authwall never sets its session cookie | stories', function () {
+describe('App behind Authwall never sets its session cookie | stories', function () {
 
     beforeEach(function () {
         config.websockets.enabled = true;

@@ -1,4 +1,4 @@
-# The app behind Authwall never sees its session cookie
+# App behind Authwall never sees its session cookie
 
 Authwall and the app it protects share one origin, so every cookie the
 browser holds for it rides along on every request. Authwall's session cookie

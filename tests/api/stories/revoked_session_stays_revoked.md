@@ -1,4 +1,4 @@
-# A revoked session stays revoked, whatever was in flight
+# Revoked session stays revoked, whatever was in flight
 
 Ann is signed in on a laptop and starts connecting Google; the provider takes
 its time to answer. Meanwhile, from the phone, Ann revokes the laptop's

@@ -2,7 +2,7 @@ const assert = require('assert');
 const db = require('../../../db');
 
 // See magic_link_code_belongs_to_its_browser.md.
-describe('A magic-link code belongs to the browser that asked for it | stories', function () {
+describe('Magic-link code belongs to the browser that asked for it | stories', function () {
 
     it('a stranger\'s wrong codes do not spend the code Mocha asked for', async function () {
         const mocha = new Map();

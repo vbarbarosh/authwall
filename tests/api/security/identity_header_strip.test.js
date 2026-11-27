@@ -7,7 +7,7 @@ const config = require('../../../config');
 // every spelling — Node keeps "X_Auth_User" as "x_auth_user", and upstreams
 // that fold "_" onto "-" (PHP CGI/FPM, Apache mod_php) would read it as
 // X-Auth-User. This is the exhaustive suite; the story-level check is
-// tests/api/stories/identity_header_underscore_strip.test.js.
+// tests/api/stories/underscore_identity_header_never_reaches_the_app.test.js.
 describe('inbound identity header strip', function () {
 
     describe('HTTP proxy', function () {

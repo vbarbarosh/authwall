@@ -1,4 +1,4 @@
-# A completed reset settles the recovery
+# Completed reset settles the recovery
 
 Mocha's account has a password and the verified address `mocha@authwall.test`.
 Two reset links are requested for it within the ten-minute window: one by
@@ -28,5 +28,5 @@ Recovery ends when it succeeds, so a completed reset now kills the sibling
 links in the same transaction that writes the new password, deletes the
 sessions, and revokes the personal access tokens. An address that leaves the
 account takes the links delivered to it along. The profile password change
-already did this (`password_reset_after_change.md`); the reset path and the
+already did this (`password_change_ends_old_reset_links.md`); the reset path and the
 two identity changes now match it.

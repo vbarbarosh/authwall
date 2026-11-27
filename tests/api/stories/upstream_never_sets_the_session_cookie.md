@@ -1,4 +1,4 @@
-# The app behind Authwall never sets its session cookie
+# App behind Authwall never sets its session cookie
 
 Ann is signed in to Authwall, and through it to the apps behind it. One
 of them answers a page with `Set-Cookie: authwall.sid=…`: an app on a

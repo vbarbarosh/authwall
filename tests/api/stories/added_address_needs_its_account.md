@@ -1,4 +1,4 @@
-# An added address is confirmed only where its account is signed in
+# Added address is confirmed only where its account is signed in
 
 Sam already has an account: username `sam`, a password, and his GitHub
 linked. It has no email yet, so his profile offers "Add email". He adds

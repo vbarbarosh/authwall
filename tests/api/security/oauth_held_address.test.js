@@ -22,7 +22,7 @@ const PROVIDERS = [
 
 // A provider sign-in whose verified address another account holds makes no
 // second account: the person is sent to sign in to that one and connect the
-// provider (oauth_account_linking.md). Facebook vouches for no address, so
+// provider (matching_email_never_links_a_provider.md). Facebook vouches for no address, so
 // its sign-in is never told whether an address has an account.
 describe('a provider sign-in with an address another account holds | security', function () {
 

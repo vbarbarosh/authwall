@@ -16,10 +16,10 @@ function mock_google({sub, email})
 }
 
 // See oauth_same_email_asks_to_sign_in.md.
-// oauth_account_linking.md: "When an OAuth sign-in returns an email that already
+// matching_email_never_links_a_provider.md: "When an OAuth sign-in returns an email that already
 // exists locally: Do not link automatically. Ask the user to sign in to the
 // existing account." Asked, not given a second account of its own.
-describe('A Google sign-in with an address another account holds | stories', function () {
+describe('Provider sign-in asks to sign in to the account of its address | stories', function () {
 
     beforeEach(function () {
         config.flows.google.enabled = true;

@@ -1,4 +1,4 @@
-# A pending address yields to the person who reads the mailbox
+# Pending address yields to the person who reads the mailbox
 
 Mallory signs in with GitHub and adds `vera@corp.test` to Mallory's account.
 The address stays pending there: Mallory cannot confirm it, and Authwall mails

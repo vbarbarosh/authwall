@@ -6,7 +6,7 @@ const db = require('../../../db');
 const DAY_MS = 24*60*60*1000;
 
 // See session_ends_at_its_deadline.md.
-describe('A session ends 30 days after sign-in, however often it is used | stories', function () {
+describe('Session ends 30 days after sign-in, however often it is used | stories', function () {
 
     beforeEach(function () {
         config.personal_access_tokens.enabled = true;

@@ -5,7 +5,7 @@ const db = require('../../../db');
 const end_every_session = require('../../../db/migrations/20261119040000_sessions__end_every_session');
 
 // See upstream_never_sees_the_session_cookie.md.
-describe('The app behind Authwall never sees its session cookie | stories', function () {
+describe('App behind Authwall never sees its session cookie | stories', function () {
 
     beforeEach(function () {
         config.websockets.enabled = true;

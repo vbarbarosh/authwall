@@ -2,7 +2,7 @@
 
 Some actions must come from the owner, not from whoever holds a signed-in
 session for a moment: linking a provider account that does not use the
-primary address (`oauth_link_survives_reset.md`), and later the other
+primary address (`provider_link_from_a_borrowed_session_needs_the_owner.md`), and later the other
 sensitive changes of AW-04. Before such an action, Mocha confirms it is them.
 
 Mocha has a password and the primary address `mocha@authwall.test`.
@@ -14,7 +14,7 @@ Mocha has a password and the primary address `mocha@authwall.test`.
    account already linked to it ("Sign in again with Google"). An account
    with a password confirms with it instead: a provider still signed in in
    the browser asks nothing (AW-123,
-   `a_borrowed_browser_signs_in_again_with_google.md`).
+   `borrowed_browser_cannot_confirm_with_google.md`).
 
 ## Expected
 

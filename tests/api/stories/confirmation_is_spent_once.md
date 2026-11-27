@@ -1,4 +1,4 @@
-# A confirmation covers the action that asked for it, once
+# Confirmation covers the action that asked for it, once
 
 Ann is asked "confirm it is you" before removing an address, types her
 password, and is called away before she removes anything. Her laptop stays

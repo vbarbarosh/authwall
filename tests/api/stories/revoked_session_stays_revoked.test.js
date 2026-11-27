@@ -5,7 +5,7 @@ const nock = require('nock').default;
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 // See revoked_session_stays_revoked.md.
-describe('A revoked session stays revoked, whatever was in flight | stories', function () {
+describe('Revoked session stays revoked, whatever was in flight | stories', function () {
 
     beforeEach(function () {
         config.flows.google.enabled = true;

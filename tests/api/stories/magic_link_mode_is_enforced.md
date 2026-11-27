@@ -1,4 +1,4 @@
-# The magic-link mode decides what signs in
+# Magic-link mode decides what signs in
 
 Authwall is started with `AUTHWALL_MAGIC_LINK=link`: the sign-in mail carries
 only a link. Someone who knows Mocha's address requests a magic link for it

@@ -4,9 +4,10 @@ const sign_up_with_primary = require('./sign_up_with_primary');
 const {test, expect} = require('@playwright/test');
 
 // A mailed link opens a page that names the address and changes nothing; only
-// its button acts (AW-78, AW-11; mailed_links_opened_by_a_scanner). The tokens
-// are stored hashed and the e2e mailer delivers nothing, so each test inserts
-// a row with a token it knows.
+// its button acts (AW-78, AW-11; the story
+// mail_scanner_opening_the_links_changes_nothing). The tokens are stored
+// hashed and the e2e mailer delivers nothing, so each test inserts a row
+// with a token it knows.
 test.describe('mailed link', function () {
 
     function token_pair() {

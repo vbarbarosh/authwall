@@ -7,7 +7,7 @@ const {test, expect} = require('@playwright/test');
 // (confirmation is not required there), so the add's refusal is the server's
 // answer played to the page; the server's own part, the refusal and the way
 // back through sign-in, is
-// tests/api/stories/an_old_sign_in_signs_in_again_at_verify.test.js.
+// tests/api/stories/old_sign_in_signs_in_again_at_verify.test.js.
 test.describe('Sign in again under a refused add', function () {
 
     const FORMS = {

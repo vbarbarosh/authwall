@@ -38,7 +38,7 @@ async function upstream_headers_of(method, path, headers)
 }
 
 // See expect_keeps_every_header_rule.md.
-describe('A request with Expect gets every header rule | stories', function () {
+describe('Request with Expect gets every header rule | stories', function () {
 
     beforeEach(function () {
         config.trust_proxy = false;

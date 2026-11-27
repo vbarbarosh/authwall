@@ -4,7 +4,7 @@ const db = require('../../../db');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 // See magic_link_mode_is_enforced.md.
-describe('The magic-link mode decides what signs in | stories', function () {
+describe('Magic-link mode decides what signs in | stories', function () {
 
     it('link mode stores no code and refuses one', async function () {
         config.flows.magic_link.mode = 'link';

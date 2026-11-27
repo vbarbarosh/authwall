@@ -1,4 +1,4 @@
-# A session ends 30 days after sign-in, however often it is used
+# Session ends 30 days after sign-in, however often it is used
 
 Ann signs in on the laptop and uses the app every day. Mallory copied the
 laptop's session cookie on day one and replays it every day too, from a script

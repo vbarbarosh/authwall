@@ -5,7 +5,7 @@ const {test, expect} = require('@playwright/test');
 // The e2e server runs with confirmation off, so the account here is not held:
 // the page is the same, and adding asks "confirm it is you" first, as the
 // profile does. The held account's way through is
-// tests/api/stories/an_account_with_no_address_adds_one_at_verify.test.js.
+// tests/api/stories/account_with_no_address_adds_one_at_verify.test.js.
 test.describe('the verify page of an account with no address', function () {
 
     async function sign_up(page, fields) {

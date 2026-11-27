@@ -1,4 +1,4 @@
-# The upstream's forwarded headers come from Authwall, not the client
+# Upstream's forwarded headers come from Authwall, not the client
 
 Authwall runs in proxy mode, in front of a routing proxy that trusts it as its
 only hop. A client sends its own `X-Forwarded-For: 6.6.6.6`,

@@ -5,7 +5,7 @@ const db = require('../../../db');
 const random_uid_user_identity = require('../../../src/helpers/random/random_uid_user_identity');
 
 // See added_address_needs_its_account.md.
-describe('An added address is confirmed only where its account is signed in | stories', function () {
+describe('Added address is confirmed only where its account is signed in | stories', function () {
 
     async function add_veras_address(_this, {github = true} = {}) {
         const {user_id} = await _this.sign_in({username: 'sam', password: 'sams-pass'});

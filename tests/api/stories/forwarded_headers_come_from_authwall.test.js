@@ -31,7 +31,7 @@ const FORGED = {
 const FORGED_NAMES = new Set(Object.keys(FORGED).map(v => v.toLowerCase()));
 
 // See forwarded_headers_come_from_authwall.md.
-describe('The upstream\'s forwarded headers come from Authwall | stories', function () {
+describe('Upstream\'s forwarded headers come from Authwall, not the client | stories', function () {
 
     beforeEach(function () {
         config.trust_proxy = false;

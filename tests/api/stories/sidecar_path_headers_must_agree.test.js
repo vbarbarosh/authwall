@@ -3,7 +3,7 @@ const axios = require('axios');
 const config = require('../../../config');
 
 // See sidecar_path_headers_must_agree.md.
-describe('The sidecar\'s two path headers must agree | stories', function () {
+describe('Sidecar\'s two path headers must agree | stories', function () {
 
     beforeEach(function () {
         config.public_paths = ['/favicon.ico'];

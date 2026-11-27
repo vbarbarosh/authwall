@@ -1,4 +1,4 @@
-# An allow list needs confirmed addresses
+# Allow list needs confirmed addresses
 
 Authwall is started with `AUTHWALL_ALLOWED_DOMAINS=corp.test`, the email flow
 enabled, and `AUTHWALL_CONFIRM_EMAIL_REQUIRED=false`.
@@ -25,4 +25,4 @@ Magic links and OAuth bring in only addresses that were verified on the way,
 so they are safe without the setting. Deny lists fail closed, so they do not
 need it either. The configuration that is unsafe is refused at startup, as
 the username-only flow with access rules already is
-(`username_only_flow_with_access_rules.md`).
+(`username_only_flow_with_access_rules_stops_the_start.md`).

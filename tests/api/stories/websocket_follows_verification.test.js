@@ -5,7 +5,7 @@ const const_user_identity = require('../../../src/helpers/const/const_user_ident
 const db = require('../../../db');
 
 // See websocket_follows_verification.md.
-describe('A WebSocket follows the account\'s verification, as HTTP does | stories', function () {
+describe('WebSocket follows the account\'s verification, as HTTP does | stories', function () {
 
     beforeEach(function () {
         config.confirm_email.required = true;

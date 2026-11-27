@@ -6,7 +6,7 @@ const nock = require('nock').default;
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 // See confirmation_is_spent_once.md.
-describe('A confirmation covers the action that asked for it, once | stories', function () {
+describe('Confirmation covers the action that asked for it, once | stories', function () {
 
     beforeEach(function () {
         config.flows.password.min_password_length = 4;

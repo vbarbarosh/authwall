@@ -1,4 +1,4 @@
-# A magic-link code belongs to the browser that asked for it
+# Magic-link code belongs to the browser that asked for it
 
 Mocha asks for a sign-in code at `mocha@authwall.test`. Someone who knows the
 address, in another browser, posts five wrong codes for it before Mocha has

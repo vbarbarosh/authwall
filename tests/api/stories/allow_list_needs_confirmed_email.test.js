@@ -2,7 +2,7 @@ const assert = require('assert');
 const make_config = require('../../../config/make_config');
 
 // See allow_list_needs_confirmed_email.md.
-describe('An allow list needs confirmed addresses | stories', function () {
+describe('Allow list needs confirmed addresses | stories', function () {
 
     const env = {
         AUTHWALL_SECRET: '12345678901234567890123456789012',

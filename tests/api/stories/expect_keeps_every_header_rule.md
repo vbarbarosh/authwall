@@ -1,4 +1,4 @@
-# A request with Expect gets every header rule
+# Request with Expect gets every header rule
 
 Authwall runs in proxy mode. The operator pins `X-Role=viewer` and a shared
 secret with `AUTHWALL_SET_HEADERS`, and drops `Remote-User` with

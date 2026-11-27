@@ -7,7 +7,7 @@ const random_uid_user_identity = require('../../../src/helpers/random/random_uid
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 // See pending_address_yields_to_its_owner.md.
-describe('A pending address yields to the person who reads the mailbox | stories', function () {
+describe('Pending address yields to the person who reads the mailbox | stories', function () {
 
     beforeEach(function () {
         config.flows.google.enabled = true;

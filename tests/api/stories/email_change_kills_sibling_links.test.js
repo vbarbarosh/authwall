@@ -5,7 +5,7 @@ const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 // AW-27, AW-37: a change link or a verification link must die when the
 // account's address changes or goes, or it can undo the owner's choice later.
-describe('A changed or removed address kills its sibling links | stories', function () {
+describe('Changed or removed address kills its sibling links | stories', function () {
 
     function change_link(ctx, email) {
         const sent = ctx.sent_emails.find(v => v.placeholders?.token && (v.to === email));

@@ -1,4 +1,4 @@
-# A sign-in by email or by a provider returns to the page asked for
+# Sign-in by email or by a provider returns to the page asked for
 
 Ann opens `/reports`, is sent to `/auth/sign-in?return=%2Freports`, and signs
 in without a password: by the code from an email, by the link in that email,

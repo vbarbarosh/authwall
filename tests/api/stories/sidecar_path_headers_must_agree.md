@@ -1,4 +1,4 @@
-# The sidecar's two path headers must agree
+# Sidecar's two path headers must agree
 
 Authwall runs as a sidecar with `/favicon.ico` public. Behind Caddy
 `forward_auth`, the proxy sets `X-Forwarded-Uri` to the path the client asked

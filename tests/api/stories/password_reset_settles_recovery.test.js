@@ -4,7 +4,7 @@ const const_email = require('../../../src/helpers/const/const_email');
 const db = require('../../../db');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
-describe('A completed reset settles the recovery | stories', function () {
+describe('Completed reset settles the recovery | stories', function () {
 
     beforeEach(function () {
         config.flows.password.min_password_length = 4;

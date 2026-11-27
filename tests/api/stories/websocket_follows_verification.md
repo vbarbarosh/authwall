@@ -1,4 +1,4 @@
-# A WebSocket follows the account's verification, as HTTP does
+# WebSocket follows the account's verification, as HTTP does
 
 Confirmation is required. Ann signs up on the laptop, which waits at email
 confirmation, and opens the confirmation link on the phone. Later an operator

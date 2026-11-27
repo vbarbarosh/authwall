@@ -7,7 +7,7 @@ thought through but deliberately not built.
 ## Sessions and tokens of an account the rules come to refuse
 
 **Status: implemented** on 2026-10-25 (AW-80), the author's pick. Story:
-`tests/api/stories/authwall_restarts_with_new_settings.md`.
+`tests/api/stories/new_access_rules_refuse_open_sessions_until_lifted.md`.
 
 | Option | After a restart with a rule that refuses Ann | After the rule is removed |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ what a sweep would remove.
 A startup sweep — `bootstrap_access_rules()` after `bootstrap_users()`, plus
 `bin/access-rules-sweep` with `--force-remove` — was built in the working tree
 on 2026-09-05, was never committed, and is no longer in the tree. The story
-`tests/api/stories/authwall_restarts_with_new_settings.md` records the
+`tests/api/stories/new_access_rules_refuse_open_sessions_until_lifted.md` records the
 requirement as not implemented.
 
 ### The option
@@ -99,7 +99,7 @@ long after the rollout was supposed to be finished.
 ## Refusing to start on a configuration nothing can satisfy
 
 **Status: implemented** on 2026-09-06, in `validate_email_access_rules()` in
-`config/make_config.js`. Story: `tests/api/stories/username_only_flow_with_access_rules.md`.
+`config/make_config.js`. Story: `tests/api/stories/username_only_flow_with_access_rules_stops_the_start.md`.
 
 ### The situation
 

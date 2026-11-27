@@ -6,7 +6,7 @@ const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 // M-05: changing the password is how an owner shuts out a borrowed session,
 // so it must kill what that session left behind, as a reset does.
-describe('A password change settles the recovery | stories', function () {
+describe('Password change settles the recovery | stories', function () {
 
     beforeEach(function () {
         config.flows.password.min_password_length = 4;

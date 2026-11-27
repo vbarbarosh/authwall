@@ -27,7 +27,7 @@ and the link then goes straight to the new address.
 ## Why
 
 The primary address decides who may link a provider account
-(`oauth_link_survives_reset.md`), and it is where codes and reset links go.
+(`provider_link_from_a_borrowed_session_needs_the_owner.md`), and it is where codes and reset links go.
 When only the new address confirmed a change, a borrowed session could move
 the primary to an address it reads: then it connected its own Google account,
 which now "used the primary", and a password reset went to it too. The old
