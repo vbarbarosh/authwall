@@ -53,12 +53,16 @@ describe('A password change settles the recovery | stories', function () {
 
         it(`revokes every personal access token (${route.label})`, async function () {
             await this.sign_in({username: 'mocha', password: 'pass123'});
+            await this.mark_confirmed({reason: 'pat_create'});
             const created = await this.http_post_json('/auth/personal-access-tokens', {label: 'ci'});
+            const headers = {Authorization: `Bearer ${created.token}`};
+            // The token works before the change: it is a real one.
+            assert.strictEqual((await axios.get('/private/page', {baseURL: config.public_url, headers, maxRedirects: 0})).status, 200);
 
             await this.http_post_json(route.url, {current_password: 'pass123', password: 'pass456', password_confirm: 'pass456'});
             assert.strictEqual((await this.http_get_json('/auth/status')).error, null);
 
-            const r = await axios.get('/private/page', {baseURL: config.public_url, headers: {Authorization: `Bearer ${created.token}`}, maxRedirects: 0, validateStatus: () => true});
+            const r = await axios.get('/private/page', {baseURL: config.public_url, headers, maxRedirects: 0, validateStatus: () => true});
             assert.strictEqual(r.status, 401);
         });
 

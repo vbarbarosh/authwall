@@ -188,6 +188,14 @@
 
 ### Fixed
 
+- An app's own bearer token reaches it once personal access tokens are on.
+  Only a token of Authwall's form, `awp_…`, is Authwall's; any other
+  `Authorization` passes untouched, counts as no failed attempt, and the
+  session decides, over HTTP and WebSockets. Authwall answered such a token
+  401, on a public path too, and counted it as a miss, so 20 of them
+  blocked the client with 429. A WebSocket with the app's `Authorization`,
+  `Basic` too, opens on its session cookie and takes the header to the app,
+  with tokens on or off: it was refused.
 - The documentation's header follows the rulebook: GitHub, then the theme
   switch, last at the right edge; the switch is one icon showing the
   current theme, the sun or the crescent, the size of the GitHub icon, and

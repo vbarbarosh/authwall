@@ -249,6 +249,10 @@ Valid bearer tokens authenticate proxied upstream requests and Authwall forwards
 the same trusted `X-Auth-User` header it uses for browser sessions. Authwall
 removes the bearer `Authorization` header before proxying the request.
 
+Only a token of Authwall's own form, `awp_…`, is Authwall's. Any other bearer
+token is the app's: it reaches the app untouched, counts as no failed attempt,
+and the request is decided by its path and its session as if it carried none.
+
 Bearer tokens also work against `GET /auth/status`, so an API client can
 introspect the signed-in identity without holding a browser session.
 
@@ -327,7 +331,9 @@ new WebSocket('wss://app.example.com/realtime', {
 
 Authwall validates the token, strips the `Authorization` header before
 forwarding the upgrade, and shares the same failed-attempt rate limiter
-used by HTTP bearer authentication.
+used by HTTP bearer authentication. An `Authorization` that is not a token
+of Authwall's own form, the app's own bearer token or `Basic`, is the app's:
+the session cookie decides, and the header reaches the app, as on HTTP.
 
 ### When an open WebSocket ends
 

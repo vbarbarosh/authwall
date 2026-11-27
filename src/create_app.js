@@ -40,6 +40,7 @@ const oauth_provider_github = require('./oauth_providers/oauth_provider_github')
 const oauth_provider_google = require('./oauth_providers/oauth_provider_google');
 const oauth_provider_microsoft = require('./oauth_providers/oauth_provider_microsoft');
 const oauth_provider_twitter = require('./oauth_providers/oauth_provider_twitter');
+const personal_access_token_from_authorization = require('./helpers/personal_access_token_from_authorization');
 const proxyaddr = require('proxy-addr');
 const random_base62 = require('./helpers/random/random_base62');
 const random_uid = require('./helpers/random/random_uid');
@@ -529,14 +530,10 @@ function make_personal_access_token_auth(bearer_miss_limiter)
 {
     return async function personal_access_token_auth(req, res, next) {
         try {
-            const authorization = req.headers.authorization;
-            if (!authorization) {
-                next();
-                return;
-            }
-
-            const match = /^Bearer\s+(.+)$/i.exec(authorization);
-            if (!match) {
+            // Any other Authorization, the app's own bearer token too, is the
+            // app's: it reaches the app untouched and counts as no miss.
+            const token = personal_access_token_from_authorization(req.headers.authorization);
+            if (!token) {
                 next();
                 return;
             }
@@ -548,7 +545,7 @@ function make_personal_access_token_auth(bearer_miss_limiter)
             }
 
             const result = await authenticate_personal_access_token({
-                token: match[1].trim(),
+                token,
                 ip: req.ip,
                 ua: req.headers['user-agent'],
             });
@@ -639,7 +636,10 @@ function make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lea
                     delete req.headers[name];
                 }
             }
-            delete req.headers.authorization;
+            // Authwall's token stays with Authwall; the app's own Authorization goes on.
+            if (auth.credential.pat_uid) {
+                delete req.headers.authorization;
+            }
 
             ws_lease.add(socket, auth.credential);
             const forwarded = {
@@ -963,14 +963,13 @@ function trusted_forwarded_value(req, name, trust_proxy)
 }
 
 // WebSocket upgrades authenticate either with Authorization: Bearer personal
-// access tokens or with a signed same-origin browser session cookie.
+// access tokens or with a signed same-origin browser session cookie. Any
+// other Authorization, the app's own bearer token or another scheme, is the
+// app's: the session decides, as on HTTP.
 async function authenticate_ws_upgrade(req, ip, bearer_miss_limiter)
 {
-    const match = /^Bearer\s+(.+)$/i.exec(req.headers.authorization ?? '');
-    if (req.headers.authorization && !match) {
-        return ws_auth_reject('malformed_authorization_header', req);
-    }
-    if (!match) {
+    const token = personal_access_token_from_authorization(req.headers.authorization);
+    if (!token) {
         return authenticate_ws_session(req);
     }
 
@@ -983,7 +982,7 @@ async function authenticate_ws_upgrade(req, ip, bearer_miss_limiter)
     }
 
     const result = await authenticate_personal_access_token({
-        token: match[1].trim(),
+        token,
         ip,
         ua: req.headers['user-agent'],
     });

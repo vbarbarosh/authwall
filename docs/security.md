@@ -19,7 +19,11 @@ Authwall's core guarantee: the upstream app can trust the `X-Auth-User` header.
   enabled, a valid `Authorization: Bearer ...` token is another way to establish
   the same upstream identity. Authwall validates the token, strips the bearer
   credential, and forwards `X-Auth-User`. In sidecar mode the reverse proxy
-  strips it, as both sidecar recipes do.
+  strips it, as both sidecar recipes do. Only a token of Authwall's own form,
+  `awp_…`, is Authwall's: any other `Authorization`, the app's own bearer
+  token or another scheme, reaches the app untouched and the session
+  decides, over HTTP and WebSockets alike. Both sidecar recipes still drop
+  every `Authorization` header before the app.
 - Email-verification enforcement (`AUTHWALL_CONFIRM_EMAIL_REQUIRED`) applies to
   bearer tokens too: a valid token whose owner has no verified email is rejected
   with `403 Email verification required`.
@@ -27,8 +31,8 @@ Authwall's core guarantee: the upstream app can trust the `X-Auth-User` header.
   same guarantee extends to upgrades: browser clients authenticate with the
   signed session cookie plus a same-origin `Origin` check, and non-browser
   clients can authenticate with an `Authorization: Bearer` personal access
-  token. Authwall strips inbound `x-auth-*` headers, removes bearer credentials
-  before forwarding, and sets `X-Auth-User` itself.
+  token. Authwall strips inbound `x-auth-*` headers, removes its own bearer
+  token before forwarding, and sets `X-Auth-User` itself.
 
 For this guarantee to hold, the app must be reachable **only** through Authwall.
 If the app is also exposed directly, a client can reach it without Authwall and
