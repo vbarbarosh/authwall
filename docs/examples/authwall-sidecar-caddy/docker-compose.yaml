@@ -28,6 +28,9 @@ services:
       AUTHWALL_PUBLIC_URL: http://apps.mydomain.test:3000
       AUTHWALL_COOKIE_DOMAIN: mydomain.test
     volumes:
+      # Authwall runs as user 1000, who must own this folder; on Linux,
+      # before the first start:
+      #   mkdir -p data && sudo chown 1000:1000 data
       - ./data:/app/data
 
   # Stand-in upstream apps, one per domain. echo-server echoes each request,

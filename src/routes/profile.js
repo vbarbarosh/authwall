@@ -28,7 +28,7 @@ const sharp = require('sharp');
 const AVATAR_MAX_MB = 5;
 
 const upload_avatar = multer({
-    dest: fs_path_resolve(__dirname, '../../data/temp-uploads'),
+    dest: config.temp_uploads_dir,
     limits: {
         fileSize: AVATAR_MAX_MB*1024*1024,
     },

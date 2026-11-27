@@ -118,8 +118,12 @@ AUTHWALL_GOOGLE_REDIRECT_URL=http://localhost:3000/auth/google/callback
 ### 3. Start the stack
 
 ```sh
+mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
 docker compose up -d
 ```
+
+The first line gives Authwall's data folder to the user the image runs as
+(see [Where data lives](#6-where-data-lives)).
 
 On first boot Authwall waits for MySQL to accept connections, then applies its
 database migrations automatically — no manual migration step is needed. Watch
@@ -169,6 +173,20 @@ volumes:
 `./data/authwall` holds `secret.key`, the root secret Authwall derives its
 session secret from. Keep this directory across restarts, or existing sessions
 will be invalidated. See [Secret management](overview.md#secret-management).
+
+The image runs as user 1000, and it must be able to write this folder. On
+Linux, Docker makes a missing folder as root, so make it and give it away
+before the first start:
+
+```sh
+mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
+```
+
+With rootless Podman, where root inside the container is your own user, use
+`podman unshare chown 1000:1000 data/authwall` instead. A folder Authwall
+cannot write, or a `secret.key` it cannot read, stops the start on a line that
+names it, the user, and the `chown -R` that fixes it; a folder mounted
+read-only stops it too.
 
 ### Stopping and resetting
 

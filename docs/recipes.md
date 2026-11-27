@@ -27,6 +27,7 @@ The first real setup: point Authwall at your app and mount a volume so users,
 sessions, and the generated secret survive restarts.
 
 ```sh
+mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
 docker run -d --name authwall -p 3000:3000 \
     -e AUTHWALL_UPSTREAM_URL=http://internal:8080 \
     -e AUTHWALL_TRUST_PROXY=none \
@@ -53,6 +54,7 @@ instance comes up with a known account instead of relying on whoever signs up
 first.
 
 ```sh
+mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
 docker run -d --name authwall -p 3000:3000 \
     -e AUTHWALL_UPSTREAM_URL=http://internal:8080 \
     -e AUTHWALL_SEED='admin:change-me:admin@myapp.test' \
@@ -73,6 +75,7 @@ A fixed set of people and nobody else: the seed makes their accounts, and
 another. No mail service needed.
 
 ```sh
+mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
 docker run -d --name authwall -p 3000:3000 \
     -e AUTHWALL_UPSTREAM_URL=http://internal:8080 \
     -e AUTHWALL_SEED='alice:change-me-1;bob:change-me-2;carol:change-me-3' \
@@ -104,6 +107,7 @@ bob,bob@myapp.test,Bob,$2b$12$RGEFicUo.RhlLMoygJs43ebk4hyWYf2VQFTNRNd8X.YF290yPT
 ```
 
 ```sh
+mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
 docker run -d --name authwall -p 3000:3000 \
     -e AUTHWALL_UPSTREAM_URL=http://internal:8080 \
     -e AUTHWALL_SEED_FILE=/app/data/users.csv \
@@ -132,6 +136,7 @@ passwords to choose, forget or leak. Needs a mail service:
 [others](config.md#authwall_mailer).
 
 ```sh
+mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
 docker run -d --name authwall -p 127.0.0.1:3000:3000 \
     -e AUTHWALL_PUBLIC_URL=https://myapp.test \
     -e AUTHWALL_UPSTREAM_URL=http://internal:8080 \
@@ -164,6 +169,7 @@ in. Needs a [Google OAuth client](oauth-providers.md#google) with
 `https://myapp.test/auth/google/callback` as an authorized redirect URI.
 
 ```sh
+mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
 docker run -d --name authwall -p 127.0.0.1:3000:3000 \
     -e AUTHWALL_PUBLIC_URL=https://myapp.test \
     -e AUTHWALL_UPSTREAM_URL=http://internal:8080 \
@@ -193,6 +199,7 @@ away, even one at the same domain. Needs the same
 [Google OAuth client](oauth-providers.md#google) as above.
 
 ```sh
+mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
 docker run -d --name authwall -p 127.0.0.1:3000:3000 \
     -e AUTHWALL_PUBLIC_URL=https://myapp.test \
     -e AUTHWALL_UPSTREAM_URL=http://internal:8080 \
@@ -223,6 +230,7 @@ with `https://myapp.test/auth/microsoft/callback` as a redirect URI and the
 optional claim `xms_edov` on its ID token.
 
 ```sh
+mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
 docker run -d --name authwall -p 127.0.0.1:3000:3000 \
     -e AUTHWALL_PUBLIC_URL=https://myapp.test \
     -e AUTHWALL_UPSTREAM_URL=http://internal:8080 \
@@ -253,6 +261,7 @@ Browser sessions don't help a script or a CI job.
 lets signed-in users mint bearer tokens from the profile page.
 
 ```sh
+mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
 docker run -d --name authwall -p 3000:3000 \
     -e AUTHWALL_UPSTREAM_URL=http://internal:8080 \
     -e AUTHWALL_PERSONAL_ACCESS_TOKENS=true \
@@ -281,6 +290,7 @@ hold WebSocket connections through Authwall.
 [`AUTHWALL_WEBSOCKETS`](config.md#authwall_websockets) proxies upgrades.
 
 ```sh
+mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
 docker run -d --name authwall -p 127.0.0.1:3000:3000 \
     -e AUTHWALL_PUBLIC_URL=https://myapp.test \
     -e AUTHWALL_UPSTREAM_URL=http://internal:8080 \
@@ -325,6 +335,7 @@ app of its own to manage, a `docker-compose.yaml` keeps the whole stack in one
 declarative file. Save any block below as `docker-compose.yaml` and run:
 
 ```sh
+mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
 docker compose up
 ```
 

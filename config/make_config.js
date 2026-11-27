@@ -26,6 +26,7 @@ const yaml = require('yaml');
 const data_dir = fs_path_resolve(__dirname, '../data');
 const logs_dir = fs_path_resolve(__dirname, '../data/logs');
 const uploads_dir = fs_path_resolve(__dirname, '../data/uploads');
+const temp_uploads_dir = fs_path_resolve(__dirname, '../data/temp-uploads');
 const secret_key_file = fs_path_resolve(__dirname, '../data/secret.key');
 const emails_dir = fs_path_resolve(__dirname, '../design/emails');
 const settings_file = fs_path_resolve(__dirname, 'settings.yaml');
@@ -33,9 +34,15 @@ const authwall_env_vars_file = fs_path_resolve(__dirname, 'authwall_env_vars.txt
 
 const known_authwall_env_names = load_authwall_env_names();
 
-fs.mkdirSync(data_dir, {recursive: true});
-fs.mkdirSync(logs_dir, {recursive: true});
-fs.mkdirSync(uploads_dir, {recursive: true});
+// Every Docker recipe mounts a host folder at data/, and the image runs as
+// its node user: a folder Docker made as root for a missing mount, or one of
+// another user, stopped the start on a bare EACCES naming no fix. The data
+// folder goes first, so a folder it holds is named only when it alone
+// refuses.
+make_writable_dir(data_dir, `The data folder ${data_dir}`);
+for (const dir of [logs_dir, uploads_dir, temp_uploads_dir]) {
+    make_writable_dir(dir, `The folder ${dir}`);
+}
 
 function make_config(input = {})
 {
@@ -154,6 +161,7 @@ function make_config(input = {})
         logger: make(env.AUTHWALL_LOGGER, {type: 'enum', options: ['daily', 'stdout'], before: strict_enum('AUTHWALL_LOGGER', ['daily', 'stdout'])}),
         logs_dir,
         uploads_dir,
+        temp_uploads_dir,
 
         sentry: make(settings.sentry, {
             dsn: {type: 'str', nullable: true},
@@ -371,7 +379,7 @@ function load_secret(env)
     }
     catch (error) {
         if (error.code !== 'ENOENT') {
-            throw error;
+            throw data_access_error(error, `The secret key ${secret_key_file}`, 'read');
         }
     }
 
@@ -382,12 +390,39 @@ function load_secret(env)
     }
     catch (error) {
         if (error.code !== 'EEXIST') {
-            throw error;
+            throw data_access_error(error, `The secret key ${secret_key_file}`, 'written');
         }
         const existing_secret = fs.readFileSync(secret_key_file, {encoding: 'utf8'}).trim();
         validate_secret(existing_secret, secret_key_file);
         return existing_secret;
     }
+}
+
+// Makes a folder of data/, and stops the start, naming it and the fix, when
+// the user Authwall runs as cannot write it.
+function make_writable_dir(dir, what)
+{
+    try {
+        fs.mkdirSync(dir, {recursive: true});
+        fs.accessSync(dir, fs.constants.W_OK);
+    }
+    catch (error) {
+        throw data_access_error(error, what, 'written');
+    }
+}
+
+// A file or folder of data/ that refuses Authwall's user, told with its fix:
+// the data folder given to that user, or mounted writable. Any other failure
+// is returned as it is.
+function data_access_error(error, what, verb)
+{
+    if (error.code === 'EROFS') {
+        return new Error(`${what} is on a read-only file system: mount the data folder ${data_dir} writable (docs/getting-started.md, Where data lives)`);
+    }
+    if (!['EACCES', 'EPERM'].includes(error.code)) {
+        return error;
+    }
+    return new Error(`${what} cannot be ${verb} by user ${process.getuid()}, which Authwall runs as: chown -R ${process.getuid()}:${process.getgid()} the data folder ${data_dir}, or the host folder mounted there (docs/getting-started.md, Where data lives)`);
 }
 
 function validate_secret(secret, source)

@@ -34,6 +34,7 @@ on Linux/macOS, `C:\Windows\System32\drivers\etc\hosts` on Windows:
 ## Run it
 
 ```sh
+mkdir -p data && sudo chown 1000:1000 data
 docker compose up
 ```
 

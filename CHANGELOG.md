@@ -40,6 +40,9 @@
 - With a mailer on, a folder mounted over `design/emails` that lacks a
   template now stops the start, naming every file missing: copy in the
   shipped ones it lacks, those of flows you never use too.
+- A data folder Authwall cannot write now stops the start on a line that
+  names it and the fix: on Linux, make `./data/authwall` and give it to the
+  image's user 1000 before the first start, as the recipes now say.
 
 ### Security
 
@@ -341,6 +344,11 @@
   start, naming every file missing. Authwall started, its health check
   answered 200, and the first mail that needed the file failed: the person
   saw "An error occurred" and nothing reached their inbox.
+- A data folder Authwall cannot write stops the start naming it, the user
+  it runs as and the `chown -R` to run on the host; so do a folder of it, a
+  `secret.key` it cannot read, and a read-only mount. It stopped on a bare
+  "EACCES: permission denied, mkdir '/app/data/logs'", or started with an
+  `uploads/` it could not write.
 
 ## 1.17.0
 
