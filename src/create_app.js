@@ -4,6 +4,7 @@ const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFrien
 const access_refusal_from_identities = require('./helpers/access_refusal_from_identities');
 const account_access_refusal = require('./helpers/account_access_refusal');
 const als = require('./helpers/als');
+const assert_email_templates_exist = require('./helpers/assert/assert_email_templates_exist');
 const authenticate_personal_access_token = require('./helpers/authenticate_personal_access_token');
 const compile_trust_proxy = require('./helpers/compile_trust_proxy');
 const config = require('../config');
@@ -94,6 +95,12 @@ async function create_app()
     // visitor "Empty page": the start stops here instead, naming the file.
     if (!await fs_exists(SPA_FILE)) {
         throw new Error(`The page folder has no spa.html: ${SPA_FILE} (a theme replaces the folder whole: docs/themes.md)`);
+    }
+
+    // With a mailer on, every template is looked for, whatever flows are
+    // on (docs/emails.md); with none, no mail is ever sent.
+    if (config.mailer.enabled) {
+        await assert_email_templates_exist(Object.values(config.emails));
     }
 
     const app = express();

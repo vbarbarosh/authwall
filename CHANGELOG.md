@@ -37,6 +37,9 @@
   database.
 - A theme folder without `spa.html` now stops the start, naming the file:
   mount the folder that holds it over `design/public_html`.
+- With a mailer on, a folder mounted over `design/emails` that lacks a
+  template now stops the start, naming every file missing: copy in the
+  shipped ones it lacks, those of flows you never use too.
 
 ### Security
 
@@ -334,6 +337,10 @@
 - A theme folder mounted without `spa.html` stops the start, naming the
   file. Authwall started, its health check answered 200, and every page a
   person opened said only "Empty page" and the route's name.
+- A folder of email templates mounted without one of them stops the
+  start, naming every file missing. Authwall started, its health check
+  answered 200, and the first mail that needed the file failed: the person
+  saw "An error occurred" and nothing reached their inbox.
 
 ## 1.17.0
 

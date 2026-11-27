@@ -127,4 +127,9 @@ and the blank line, and reuse only the placeholders already present.
   customized templates over `/app/design/emails`, or build a derived image that
   `COPY`s your versions over the originals.
 
+A mounted directory replaces the shipped one whole, so it holds all 33
+files, the templates of flows you never use too. With a mailer on, the start
+looks for each one and stops when any is missing, naming every missing file
+and the folder.
+
 Restart Authwall after changing templates.
