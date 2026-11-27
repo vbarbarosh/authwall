@@ -83,8 +83,19 @@ const FORWARDED_HEADERS = new Set([
     'x-proxyuser-ip',
 ]);
 
+// The pages' folder, which a theme replaces whole (docs/themes.md), and the
+// one page every screen is.
+const PAGES_DIR = fs_path_resolve(__dirname, '../design/public_html');
+const SPA_FILE = `${PAGES_DIR}/spa.html`;
+
 async function create_app()
 {
+    // A theme mounted without its page would start healthy and show every
+    // visitor "Empty page": the start stops here instead, naming the file.
+    if (!await fs_exists(SPA_FILE)) {
+        throw new Error(`The page folder has no spa.html: ${SPA_FILE} (a theme replaces the folder whole: docs/themes.md)`);
+    }
+
     const app = express();
 
     // One compiled trust function for both the HTTP path (Express req.ip) and
@@ -161,7 +172,7 @@ async function create_app()
     express_routes(app, require('./routes/health'));
     app.use('/auth/uploads', express.static(config.uploads_dir));
     // Support for mountable design
-    app.use('/auth/', express.static(fs_path_resolve(__dirname, '../design/public_html'), {extensions: ['html']}));
+    app.use('/auth/', express.static(PAGES_DIR, {extensions: ['html']}));
 
     app.use('/auth', express.json());
     app.use('/auth', express.urlencoded({extended: false}));
@@ -297,9 +308,10 @@ async function create_app()
                 return res.redirect(config.pages.profile);
             }
 
-            const spa = fs_path_resolve(__dirname, '../design/public_html/spa.html');
-            if (await fs_exists(spa)) {
-                res.sendFile(spa);
+            // Read on every request, so a theme's edit shows at once; a page
+            // removed while running leaves this answer.
+            if (await fs_exists(SPA_FILE)) {
+                res.sendFile(SPA_FILE);
             }
             else {
                 res.type('text').send(`Empty page\n\n${key}: GET ${path}`);

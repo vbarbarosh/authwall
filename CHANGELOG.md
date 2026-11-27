@@ -35,6 +35,8 @@
   fix and never a password: a SQLite file or its folder Authwall cannot
   write, a MySQL or PostgreSQL user without write grants, or a read-only
   database.
+- A theme folder without `spa.html` now stops the start, naming the file:
+  mount the folder that holds it over `design/public_html`.
 
 ### Security
 
@@ -329,6 +331,9 @@
   folder's)", or "user … cannot write to database …". Authwall started on
   it, its health check answered 200, and every sign-in answered a bare
   500, since no session could be written.
+- A theme folder mounted without `spa.html` stops the start, naming the
+  file. Authwall started, its health check answered 200, and every page a
+  person opened said only "Empty page" and the route's name.
 
 ## 1.17.0
 

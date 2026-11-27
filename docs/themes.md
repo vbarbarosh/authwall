@@ -28,7 +28,8 @@ docker run -d --name authwall -p 3000:3000 \
 - the page is read on every request: save, reload, and the change is there
 - other files in the folder are served under `/auth/`: `theme/logo.svg` is
   `/auth/logo.svg`
-- the folder replaces the shipped one whole, so `spa.html` must be in it
+- the folder replaces the shipped one whole, so `spa.html` must be in it:
+  without it the start stops, naming the file it looked for
 
 ## See every screen: the demo bar
 
