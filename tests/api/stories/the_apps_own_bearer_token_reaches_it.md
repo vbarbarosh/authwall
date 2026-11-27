@@ -32,5 +32,5 @@ alone tells Authwall's tokens from the app's. A token of another form
 can never be one of Authwall's: refusing it broke the app, and counting
 it blocked the app's own clients.
 
-The nginx and Caddy sidecar examples still drop every `Authorization`
-header before the app, as their configs say.
+The nginx and Caddy sidecar examples drop only Authwall's token too
+(`the_sidecars_pass_the_apps_own_authorization.md`).

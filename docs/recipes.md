@@ -779,6 +779,12 @@ map $http_cookie $cookie_without_authwall {
     "~^(?<head>.*?);\s*authwall\.sid=[^;]*(?<tail>.*)$" "$head$tail";
 }
 
+# The app's own Authorization without Authwall's token (awp_…).
+map $http_authorization $authorization_without_authwall {
+    default $http_authorization;
+    "~^(?i:bearer)\s+awp_" "";
+}
+
 # The path asked for, still percent-encoded: the way back after sign-in.
 map $request_uri $authwall_return {
     "~^(?<path>[^?]*)" $path;
@@ -805,7 +811,7 @@ server {
         proxy_pass http://app:8080;
         proxy_set_header Host $host;
         proxy_set_header X-Auth-User $auth_user;
-        proxy_set_header Authorization "";
+        proxy_set_header Authorization $authorization_without_authwall;
         proxy_set_header Cookie $cookie_without_authwall;
     }
 
@@ -862,8 +868,9 @@ services:
   the browser goes to the sign-in page and comes back to the same path;
   `403` sends it to confirm its email first
 - Authwall needs no `AUTHWALL_UPSTREAM_URL`: nginx serves the app
-- the app never sees Authwall's cookie or a bearer token, and nginx sets
-  `X-Auth-User` over any a client sends
+- the app never sees Authwall's cookie or Authwall's own token; its own
+  `Authorization` reaches it; nginx sets `X-Auth-User` over any a client
+  sends
 - the app's answers go to the browser as the app wrote them: the app must
   never set a cookie named `authwall.sid`, which would replace the user's
   session

@@ -22,8 +22,8 @@ Authwall's core guarantee: the upstream app can trust the `X-Auth-User` header.
   strips it, as both sidecar recipes do. Only a token of Authwall's own form,
   `awp_…`, is Authwall's: any other `Authorization`, the app's own bearer
   token or another scheme, reaches the app untouched and the session
-  decides, over HTTP and WebSockets alike. Both sidecar recipes still drop
-  every `Authorization` header before the app.
+  decides, over HTTP and WebSockets alike. Both sidecar recipes drop only
+  that token before the app, once Authwall has checked it.
 - Email-verification enforcement (`AUTHWALL_CONFIRM_EMAIL_REQUIRED`) applies to
   bearer tokens too: a valid token whose owner has no verified email is rejected
   with `403 Email verification required`.

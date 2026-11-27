@@ -202,6 +202,12 @@
 
 ### Fixed
 
+- Behind the nginx and Caddy sidecar examples and the nginx recipe, the
+  app gets its own `Authorization`, a bearer token of its own or `Basic`,
+  as behind Authwall itself; only Authwall's token, `Bearer awp_…`, is
+  dropped, once Authwall has checked it. They dropped every
+  `Authorization` before the app. A config copied from an earlier example
+  keeps dropping them until it takes the new lines.
 - No page of the documentation scrolls sideways on a phone or a tablet. A
   heading or a paragraph with a word longer than the column, a setting's
   name or a URL in code, breaks it inside the column; a table keeps its
