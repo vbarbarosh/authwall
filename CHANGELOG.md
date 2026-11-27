@@ -28,6 +28,9 @@
   started, and the confirmation mail went out anyway. So does `auto` with
   no mailer beside Facebook and an allow list: it started, and every
   Facebook sign-up waited for a confirmation that could never be mailed.
+- With personal access tokens off, a script that still sends an old
+  `awp_…` token gets `401 Personal access tokens are disabled` where its
+  request went through.
 
 ### Security
 
@@ -166,6 +169,10 @@
   user's browser, so what they typed went into that account, or sign them
   out. Behind the sidecar examples the app's answer never passes Authwall:
   there the app must not set that cookie.
+- With personal access tokens off, Authwall's own token never reaches the
+  app: a request carrying `Bearer awp_…` is answered 401 over HTTP, as a
+  WebSocket already was. It went through to the app, which could keep it,
+  and it worked again once tokens were turned back on.
 
 ### Added
 

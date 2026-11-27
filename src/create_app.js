@@ -213,6 +213,9 @@ async function create_app()
     if (bearer_miss_limiter) {
         app.use(make_personal_access_token_auth(bearer_miss_limiter));
     }
+    else {
+        app.use(personal_access_token_refuse);
+    }
 
     // Wrong one-time codes per IP, across addresses: magic-link and email-verify (AW-02).
     app.locals.wrong_codes = make_failure_counter(20, 15*60*1000);
@@ -524,6 +527,18 @@ async function sign_in_required(req, res, next)
     catch (error) {
         next(error);
     }
+}
+
+// With personal access tokens off, a token of Authwall's own form is still
+// Authwall's: it is answered 401, as a WebSocket answers it, and never
+// reaches the app. Any other Authorization is the app's.
+function personal_access_token_refuse(req, res, next)
+{
+    if (personal_access_token_from_authorization(req.headers.authorization)) {
+        res.status(401).type('text').send('Personal access tokens are disabled');
+        return;
+    }
+    next();
 }
 
 function make_personal_access_token_auth(bearer_miss_limiter)

@@ -236,7 +236,9 @@ Enables personal access tokens for API clients.
 
 When disabled, Authwall does not expose the token management UI, does not
 register the token management routes, and does not accept bearer tokens for
-upstream authentication.
+upstream authentication. A token of its own form, `awp_…`, is then answered
+`401 Personal access tokens are disabled`, over HTTP and WebSockets alike,
+and never reaches the app; any other `Authorization` is the app's.
 
 When enabled, signed-in users can create tokens from the profile page. The raw
 token is shown once, only a SHA-256 hash is stored, and API clients send it as:
