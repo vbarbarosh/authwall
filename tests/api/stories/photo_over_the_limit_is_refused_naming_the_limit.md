@@ -1,4 +1,4 @@
-# A photo over the limit is told so
+# Photo over the limit is refused, naming the limit
 
 Ann signs in and opens her profile. She types her name and picks a
 photo she took with her phone, 6 MB, over the 5 MB a profile photo may

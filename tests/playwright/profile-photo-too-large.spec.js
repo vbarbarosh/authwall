@@ -3,7 +3,7 @@ const {test, expect} = require('@playwright/test');
 // A photo over the 5 MB limit is refused in words under Save changes, and
 // nothing of that save is kept. The server's part, the refusal kept out of
 // Sentry and the log's stack-free side, is
-// tests/api/stories/a_photo_over_the_limit_is_told_so.test.js.
+// tests/api/stories/photo_over_the_limit_is_refused_naming_the_limit.test.js.
 test.describe('a profile photo over the limit', function () {
 
     async function account_sign_up(page) {
