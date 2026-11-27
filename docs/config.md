@@ -57,7 +57,7 @@ exception: only `0` disables it.
 | [`AUTHWALL_COOKIE_SECURE`](#authwall_cookie_secure)                         | Whether session cookies require HTTPS                  |
 | [`AUTHWALL_ALLOWED_EMAILS`](#authwall_allowed_emails)                       | Exact email addresses allowed to sign in               |
 | [`AUTHWALL_ALLOWED_DOMAINS`](#authwall_allowed_domains)                     | Email domains allowed to sign in                       |
-| [`AUTHWALL_DENIED_EMAILS`](#authwall_denied_emails)                         | Exact email addresses denied sign-in                   |
+| [`AUTHWALL_DENIED_EMAILS`](#authwall_denied_emails)                         | Email addresses denied sign-in, their +tags too        |
 | [`AUTHWALL_DENIED_DOMAINS`](#authwall_denied_domains)                       | Email domains denied sign-in                           |
 | [`AUTHWALL_CONFIRM_EMAIL_REQUIRED`](#authwall_confirm_email_required)       | Whether a confirmed email is required for access       |
 | [`AUTHWALL_CONFIRM_EMAIL`](#authwall_confirm_email)                         | Email-confirmation channel: link, code, or both        |
@@ -767,7 +767,7 @@ All four variables are comma-separated lists. Comparison is case-insensitive (va
 
 The four lists are checked in a fixed priority order, where each higher-priority list can override the next:
 
-1. **`AUTHWALL_DENIED_EMAILS`** — highest priority. Listed addresses are always denied.
+1. **`AUTHWALL_DENIED_EMAILS`** — highest priority. Listed addresses are always denied, and so are their `+tag` variants at any domain (`fired+anything@myapp.test`), which most mail hosts deliver to the same mailbox.
 2. **`AUTHWALL_ALLOWED_EMAILS`** — next. Listed addresses are always allowed, which is how you make per-address exceptions to `AUTHWALL_DENIED_DOMAINS`.
 3. **`AUTHWALL_DENIED_DOMAINS`** — block whole domains.
 4. **`AUTHWALL_ALLOWED_DOMAINS`** — allow whole domains.

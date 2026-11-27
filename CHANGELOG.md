@@ -173,6 +173,11 @@
   app: a request carrying `Bearer awp_…` is answered 401 over HTTP, as a
   WebSocket already was. It went through to the app, which could keep it,
   and it worked again once tokens were turned back on.
+- A denied address is denied with its `+tag` variants at any domain: with
+  `bad@corp.test` denied, `bad+1@corp.test` is refused at sign-up,
+  sign-in, a magic link and a provider sign-in, and a session holding it
+  is turned away. Only Gmail's tags were seen through, so a denied person
+  got back in with a tag on the same mailbox. Allow lists stay exact.
 
 ### Added
 
