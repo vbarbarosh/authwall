@@ -1,5 +1,6 @@
 const Promise = require('bluebird');
 const als = require('./als');
+const assert_database_writable = require('./assert/assert_database_writable');
 const db = require('../../db');
 
 async function bootstrap_database()
@@ -46,6 +47,8 @@ async function bootstrap_database()
         als.logger.write(`⚙️  Applying migration ${migration.file}...`);
         await db.migrate.up();
     }
+
+    await assert_database_writable();
 
     als.logger.write(`✅ ${db.client.config.custom.label} is ready`);
 }

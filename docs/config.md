@@ -605,6 +605,14 @@ version is `0644` under the usual umask: run `chmod 600` on it.
 > [!WARNING]
 > If the URI uses any other scheme, Authwall refuses to start.
 
+Authwall must be able to write its database, and the start stops when it
+cannot, naming what to fix and never a password: a SQLite file or the
+folder it sits in that Authwall cannot write ("AUTHWALL_DB: the SQLite
+file /var/lib/authwall/db.sqlite3 cannot be written"), or a MySQL or
+PostgreSQL user without write grants, or a read-only database
+("AUTHWALL_DB: user authwall cannot write to database authwall"). The
+start checks it with a write it takes back.
+
 Examples:
 
 ```sh

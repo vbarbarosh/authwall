@@ -31,6 +31,10 @@
 - With personal access tokens off, a script that still sends an old
   `awp_…` token gets `401 Personal access tokens are disabled` where its
   request went through.
+- A database Authwall cannot write now stops the start, naming what to
+  fix and never a password: a SQLite file or its folder Authwall cannot
+  write, a MySQL or PostgreSQL user without write grants, or a read-only
+  database.
 
 ### Security
 
@@ -320,6 +324,11 @@
   confirmation code are sent. Each held the address's minute as if sent, so
   the next ask was told "Check your email", or "Please wait", for a mail
   that never left; Resend after a sign-up whose welcome failed waited too.
+- A database Authwall cannot write stops the start, naming it: "the
+  SQLite file … cannot be written (check its owner and mode, and its
+  folder's)", or "user … cannot write to database …". Authwall started on
+  it, its health check answered 200, and every sign-in answered a bare
+  500, since no session could be written.
 
 ## 1.17.0
 
