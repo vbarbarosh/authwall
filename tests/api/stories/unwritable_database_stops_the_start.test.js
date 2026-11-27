@@ -13,6 +13,11 @@ const ROOT = path.resolve(__dirname, '../../..');
 const RO_USER = 'authwall_ro';
 const RO_PASSWORD = 'ro-S3CRET-pw';
 
+// Root writes any file whatever its mode, and CI runs the suite as root:
+// Authwall then starts as nobody, and the folder and the file are handed to
+// it before their mode is taken away, as on a volume its user cannot write.
+const NOBODY = (process.getuid() === 0) ? {uid: 65534, gid: 65534} : null;
+
 // See unwritable_database_stops_the_start.md.
 describe('Unwritable database stops the start | stories', function () {
 
@@ -29,8 +34,12 @@ describe('Unwritable database stops the start | stories', function () {
             const file = path.join(dir.path, 'db.sqlite3');
             const migrate = await run_node(['bin/migrate'], {AUTHWALL_DB: `sqlite://${file}`});
             assert.strictEqual(migrate.code, 0, migrate.output);
+            if (NOBODY) {
+                await fs.chown(dir.path, NOBODY.uid, NOBODY.gid);
+                await fs.chown(file, NOBODY.uid, NOBODY.gid);
+            }
             await fs.chmod(path.join(dir.path, read_only_path), mode);
-            const run = await run_authwall(`sqlite://${file}`);
+            const run = await run_authwall(`sqlite://${file}`, NOBODY);
             assert.ok(!run.healthy && run.code !== 0, run.output.slice(-600));
             assert.ok(run.output.includes(`AUTHWALL_DB: the SQLite file ${file} cannot be written (check its owner and mode, and its folder's)`), run.output.slice(-600));
         });
@@ -103,11 +112,11 @@ async function make_read_only_user(database)
 }
 
 // Authwall started on this database, until its health check answers.
-async function run_authwall(authwall_db)
+async function run_authwall(authwall_db, user = null)
 {
     const port = await find_free_port();
     const env = {AUTHWALL_DB: authwall_db, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port)};
-    return run_node(['src/index.js'], env, `http://127.0.0.1:${port}/auth/health`);
+    return run_node(['src/index.js'], env, `http://127.0.0.1:${port}/auth/health`, user);
 }
 
 async function make_temp_dir()
@@ -131,15 +140,16 @@ async function find_free_port()
     return port;
 }
 
-// Node with none of this run's AUTHWALL_ settings, only the case's. A server
-// is sent SIGTERM once its health_url answers 200.
-function run_node(args, env, health_url = null)
+// Node with none of this run's AUTHWALL_ settings, only the case's, as this
+// user when one is given. A server is sent SIGTERM once its health_url
+// answers 200.
+function run_node(args, env, health_url = null, user = null)
 {
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     return new Promise(function (resolve) {
         const chunks = [];
         let healthy = false;
-        const child = child_process.spawn(process.execPath, args, {cwd: ROOT, env: {...clean_env, ...env}});
+        const child = child_process.spawn(process.execPath, args, {cwd: ROOT, env: {...clean_env, ...env}, ...user});
         child.stdout.on('data', v => chunks.push(v));
         child.stderr.on('data', v => chunks.push(v));
         child.on('close', function (code, signal) {
