@@ -24,10 +24,13 @@ const reserve_confirmation_try = require('../helpers/reserve_confirmation_try');
 const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
 const sharp = require('sharp');
 
+// The largest photo a profile takes, in megabytes.
+const AVATAR_MAX_MB = 5;
+
 const upload_avatar = multer({
     dest: fs_path_resolve(__dirname, '../../data/temp-uploads'),
     limits: {
-        fileSize: 5 * 1024 * 1024,
+        fileSize: AVATAR_MAX_MB*1024*1024,
     },
     fileFilter: function (req, file, callback) {
         if (!file.mimetype.startsWith('image/')) {
@@ -37,15 +40,36 @@ const upload_avatar = multer({
         callback(null, true);
     }
 });
+const avatar_single_upload = upload_avatar.single('avatar');
 
 const routes = [
     {prepend: [auth_middleware], routes: [
-        // ⚠️ upload_avatar must run before csrf_middleware:
+        // ⚠️ avatar_upload must run before csrf_middleware:
         // multer parses the multipart body and populates req.body,
         // which csrf_middleware reads
-        {req: 'POST /auth/profile', fn: [upload_avatar.single('avatar'), remove_temp_upload, csrf_middleware, profile_post]},
+        {req: 'POST /auth/profile', fn: [avatar_upload, remove_temp_upload, csrf_middleware, profile_post]},
     ]},
 ];
+
+// Takes the photo, if one is sent. The upload's refusals are the person's to
+// read, as "Invalid image" is, and a photo over the limit names the limit:
+// passed on as they came, they reached the page as "An error occurred [req_…]"
+// and Sentry as failures. Its other refusals come only from a request the page
+// never makes, a file in another field say.
+function avatar_upload(req, res, next)
+{
+    avatar_single_upload(req, res, function (error) {
+        if ((error instanceof multer.MulterError) && (error.code === 'LIMIT_FILE_SIZE')) {
+            next(new UserFriendlyError(`This photo is too large: up to ${AVATAR_MAX_MB}\u00a0MB`));
+            return;
+        }
+        if (error instanceof multer.MulterError) {
+            next(new UserFriendlyError('This upload could not be read'));
+            return;
+        }
+        next(error);
+    });
+}
 
 // Because multer has to run first (see above), the temp file already exists by
 // the time anything downstream can reject the request. A failed CSRF check or

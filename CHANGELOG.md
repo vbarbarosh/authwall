@@ -219,6 +219,10 @@
   on the profile: it signs out and opens sign-in, which comes back to that
   page. Nothing on either page did it: only Back to profile, Sign out and
   signing in again got through.
+- A profile photo over the 5 MB limit is answered "This photo is too
+  large: up to 5 MB" where "Invalid image" is, and Sentry receives nothing.
+  It was answered "An error occurred [req_…]", and every such photo reached
+  Sentry as an exception, `MulterError: File too large`.
 - Behind the nginx and Caddy sidecar examples and the nginx recipe, the
   app gets its own `Authorization`, a bearer token of its own or `Basic`,
   as behind Authwall itself; only Authwall's token, `Bearer awp_…`, is
