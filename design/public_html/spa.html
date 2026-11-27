@@ -842,7 +842,8 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
               <span id="p-add-email-error-msg"></span>
             </div>
-            <button id="p-add-email-submit" class="btn btn-outline mt-4">Add email</button>
+            <button id="p-add-email-sign-in-again" class="btn btn-outline mt-4" data-testid="profile-add-email-sign-in-again" style="display:none">Sign in again</button>
+            <button id="p-add-email-submit"class="btn btn-outline mt-4">Add email</button>
           </div>
 
           <div data-flow="password" style="display:contents">
@@ -1074,7 +1075,8 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="ev-error-msg"></span>
           </div>
-          <button id="ev-submit" class="btn btn-primary mt-4" data-ev-state="send">
+          <button id="ev-sign-in-again" class="btn btn-outline mt-4" data-testid="email-verify-sign-in-again" style="display:none">Sign in again</button>
+          <button id="ev-submit"class="btn btn-primary mt-4" data-ev-state="send">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             Send verification email
           </button>
@@ -2473,19 +2475,57 @@ document.getElementById('p-chpw').addEventListener('click', async () => {
   render_user_data(_status);
 });
 
+// ── Sign in again ───────────────────────────────────────────────────────────
+// The answer an add gets from an account held at the verify step whose
+// sign-in is ten minutes old or more (src/routes/email_add.js): only a new
+// sign-in lets it add an address, and the form offers one under the answer.
+const ADD_EMAIL_SIGN_IN_AGAIN = 'Sign in again before adding an email';
+
+function render_sign_in_again(button_id, error)
+{
+    document.getElementById(button_id).style.display = (error === ADD_EMAIL_SIGN_IN_AGAIN) ? '' : 'none';
+}
+
+// Signs out, then opens sign-in, which comes back to this page.
+async function click_sign_in_again({button_id, error_id, error_msg_id})
+{
+    hide_error(error_id);
+    set_loading(button_id, true);
+    const {error} = await http_post_urlencoded('/auth/sign-out', {});
+    if (error) {
+        set_loading(button_id, false);
+        show_error(error_msg_id, error_id, error);
+        return;
+    }
+    // A full load: the sign-in page takes its return from its own address.
+    window.location.assign(`/auth/sign-in?${new URLSearchParams({return: window.location.pathname + window.location.search})}`);
+}
+
 // ── Profile — Add email ─────────────────────────────────────────────────────
-document.getElementById('p-add-email-submit').addEventListener('click', async () => {
-  hide_error('p-add-email-error');
-  const email = document.getElementById('p-add-email-input').value.trim();
-  if (!email) return show_error('p-add-email-error-msg', 'p-add-email-error', 'Please enter your email address.');
-  set_loading('p-add-email-submit', true);
-  const { final_url, error } = await http_post_urlencoded('/auth/email/add', { email });
-  set_loading('p-add-email-submit', false);
-  if (error && await confirm_if_asked({reason: 'email_add'})) {
-    return;
-  }
-  if (error) return show_error('p-add-email-error-msg', 'p-add-email-error', error);
-  navigate_after(final_url);
+document.getElementById('p-add-email-submit').addEventListener('click', async function () {
+    hide_error('p-add-email-error');
+    render_sign_in_again('p-add-email-sign-in-again', null);
+    const email = document.getElementById('p-add-email-input').value.trim();
+    if (!email) {
+        show_error('p-add-email-error-msg', 'p-add-email-error', 'Please enter your email address.');
+        return;
+    }
+    set_loading('p-add-email-submit', true);
+    const {final_url, error} = await http_post_urlencoded('/auth/email/add', {email});
+    set_loading('p-add-email-submit', false);
+    if (error && await confirm_if_asked({reason: 'email_add'})) {
+        return;
+    }
+    if (error) {
+        render_sign_in_again('p-add-email-sign-in-again', error);
+        show_error('p-add-email-error-msg', 'p-add-email-error', error);
+        return;
+    }
+    navigate_after(final_url);
+});
+
+document.getElementById('p-add-email-sign-in-again').addEventListener('click', async function () {
+    await click_sign_in_again({button_id: 'p-add-email-sign-in-again', error_id: 'p-add-email-error', error_msg_id: 'p-add-email-error-msg'});
 });
 
 // ── Profile — Remove account ────────────────────────────────────────────────
@@ -2621,10 +2661,14 @@ function refresh_email_verify_request(s)
     for (const el of document.querySelectorAll('[data-view="email-verify-req"] [data-ev-state]')) {
         el.style.display = ((el.dataset.evState === 'add') === adding) ? '' : 'none';
     }
+    if (!adding) {
+        render_sign_in_again('ev-sign-in-again', null);
+    }
 }
 
 document.getElementById('ev-add-submit').addEventListener('click', async function () {
     hide_error('ev-error');
+    render_sign_in_again('ev-sign-in-again', null);
     const email = document.getElementById('ev-add-email').value.trim();
     if (!email) {
         show_error('ev-error-msg', 'ev-error', 'Please enter your email address.');
@@ -2638,10 +2682,15 @@ document.getElementById('ev-add-submit').addEventListener('click', async functio
         return;
     }
     if (error) {
+        render_sign_in_again('ev-sign-in-again', error);
         show_error('ev-error-msg', 'ev-error', error);
         return;
     }
     navigate_after(final_url);
+});
+
+document.getElementById('ev-sign-in-again').addEventListener('click', async function () {
+    await click_sign_in_again({button_id: 'ev-sign-in-again', error_id: 'ev-error', error_msg_id: 'ev-error-msg'});
 });
 
 document.getElementById('ev-submit').addEventListener('click', async () => {

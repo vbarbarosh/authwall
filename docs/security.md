@@ -193,7 +193,8 @@ provider. An unverified
 address is removed without asking: it is no way in, and removing it is how a
 typo is fixed. A user held at the verify step adds the right address without
 asking within ten minutes of signing in, since the confirmation is shut to
-them; after that, they sign in again first.
+them; after that, they sign in again first, with the **Sign in again**
+button the page shows under that answer.
 
 ## Access control
 

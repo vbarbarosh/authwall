@@ -213,6 +213,12 @@
   from before the email flow, met "Verify your email" with only "Send
   verification email", which answered "No unverified email found", and
   could not get past it from that page.
+- An account held where a confirmed address is required, signed in ten
+  minutes ago or more, is told "Sign in again before adding an email"
+  with a **Sign in again** button under it, on the confirmation page and
+  on the profile: it signs out and opens sign-in, which comes back to that
+  page. Nothing on either page did it: only Back to profile, Sign out and
+  signing in again got through.
 - Behind the nginx and Caddy sidecar examples and the nginx recipe, the
   app gets its own `Authorization`, a bearer token of its own or `Basic`,
   as behind Authwall itself; only Authwall's token, `Bearer awp_…`, is

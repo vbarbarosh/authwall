@@ -84,6 +84,8 @@ The following `data-testid` values are the supported Playwright contract:
 - `magic-confirm-submit`
 - `email-verify-add-email`
 - `email-verify-add-submit`
+- `email-verify-sign-in-again`
+- `profile-add-email-sign-in-again`
 
 ## Primary Expectations
 
@@ -103,6 +105,9 @@ The following `data-testid` values are the supported Playwright contract:
 - The sign-out route is reachable after sign-in and can end the current session.
 - An account with no email address, held where a confirmed one is required, is
   asked on the verify view for an address; adding it sends the link there.
+- An add refused for a sign-in too old, on an account held at verification,
+  offers Sign in again under the answer, on the verify view and the profile:
+  it signs out and opens sign-in, which comes back to that view.
 
 ## Test Organization
 
