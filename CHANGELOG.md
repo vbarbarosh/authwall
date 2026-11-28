@@ -446,6 +446,10 @@
   landed on the sign-in page signed out, with no word: the way back from a
   provider is a navigation its page starts, which no browser sends a
   `SameSite=Strict` cookie with.
+- A profile save keeps its session: it ends 30 days after the sign-in, and
+  a WebSocket open on it stays open. The save made a new session, so the
+  30 days began again at every save, and a copied cookie kept alive by
+  saves never ended; the page's own WebSocket closed with the old one.
 
 ## 1.17.0
 

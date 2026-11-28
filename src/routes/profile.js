@@ -18,7 +18,6 @@ const multer = require('multer');
 const plural = require('@vbarbarosh/node-helpers/src/plural');
 const redirect = require('../helpers/redirect');
 const release_confirmation_try = require('../helpers/release_confirmation_try');
-const replace_session = require('../helpers/replace_session');
 const require_confirmation = require('../helpers/require_confirmation');
 const reserve_confirmation_try = require('../helpers/reserve_confirmation_try');
 const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
@@ -203,11 +202,14 @@ async function profile_post(req, res)
         });
     }
 
+    // A save keeps its session: it changes nothing a session holds, and the
+    // new one it made restarted the 30 days from sign-in (a copied cookie
+    // kept alive for ever by saving) and closed its own open WebSockets. A
+    // password change makes a new one, as a sign-in does.
     if (is_password_change) {
         await complete_password_change(req, res, user.id);
     }
     else {
-        await replace_session(req, user);
         redirect(req, res, config.pages.profile);
     }
 }
