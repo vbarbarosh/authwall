@@ -1,8 +1,10 @@
 const als = require('./als');
+const config = require('../../config');
 const format_email_address = require('./format/format_email_address');
 const get_user_email_and_name = require('./models/get_user_email_and_name');
+const is_file_outside_folder = require('./is_file_outside_folder');
 const parse_email_file = require('./parse_email_file');
-const config = require('../../config');
+const path = require('path');
 
 // Messages addressed by user (rather than an explicit `to`) go to the user's
 // verified address when one exists. Pass verified_only for security
@@ -20,7 +22,14 @@ async function send_email(params)
         throw new Error(`User user_id=${user_id ?? user.id} has no associated email`);
     }
 
-    const {subject, body} = await parse_email_file(config.emails[name], placeholders);
+    // Read only from inside its folder: a link in a folder of templates made
+    // elsewhere mailed a file of the host's, Authwall's root secret among
+    // them, to whoever signed up.
+    const file = config.emails[name];
+    if (await is_file_outside_folder(file, path.dirname(file))) {
+        throw new Error(`The email template ${file} is a link that leads out of its folder: copy the file into the folder (docs/emails.md)`);
+    }
+    const {subject, body} = await parse_email_file(file, placeholders);
     const request = {
         to: format_email_address(email_and_name),
         subject,

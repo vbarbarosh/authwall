@@ -131,6 +131,8 @@ A mounted directory replaces the shipped one whole, so it holds all 33
 files, the templates of flows you never use too, each readable to the user
 the image runs as, 1000. With a mailer on, the start looks for each one and
 stops when any is missing or cannot be read, naming every such file, the
-user and the folder.
+user and the folder. A template that is a link leading out of the folder
+stops it too: copy the file into the folder. Such a link made after the
+start is never mailed; the mail fails, and the log names it.
 
 Restart Authwall after changing templates.

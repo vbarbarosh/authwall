@@ -32,6 +32,9 @@ docker run -d --name authwall -p 3000:3000 \
   without it the start stops, naming the file it looked for
 - the image runs as user 1000, which must be able to read `spa.html`: a page
   it cannot read stops the start too, naming the file and the user
+- a file of the folder is served only from inside it: a link that leads out
+  of the folder answers as a file that is not there, and a `spa.html` that is
+  such a link stops the start, naming it; copy the files into the folder
 
 ## See every screen: the demo bar
 

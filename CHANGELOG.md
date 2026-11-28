@@ -209,6 +209,14 @@
   such sign-ins by engine. Such a sign-in is now told "The password
   changed meanwhile: sign in again". A sign-in that fails midway, as on a
   MySQL deadlock, leaves no session signed in.
+- A file of a mounted theme, templates or uploads folder is used only when
+  its real path lies inside the folder. A link that led out of it was
+  followed: a page or an upload answered with the file it reached, and a
+  template was mailed as it was, so a folder made elsewhere could publish
+  any file the image's user can read, the root secret among them, or mail
+  it to whoever signed up. Such a page or upload now answers as a missing
+  file; such a `spa.html` or template stops the start, naming it, and one
+  made after the start is never mailed.
 
 ### Added
 

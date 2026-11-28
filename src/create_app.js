@@ -19,6 +19,7 @@ const email_verification_required = require('./helpers/email_verification_requir
 const express = require('express');
 const express_fingerprint = require('./helpers/express/express_fingerprint');
 const express_routes = require('./helpers/express/express_routes');
+const express_static_inside = require('./helpers/express/express_static_inside');
 const express_session = require('express-session');
 const file_read_state = require('./helpers/file_read_state');
 const format_hrtime0 = require('./helpers/format/format_hrtime0');
@@ -29,6 +30,7 @@ const http = require('http');
 const https = require('https');
 const httpxy = require('httpxy');
 const insert_auth_event = require('./helpers/insert_auth_event');
+const is_file_outside_folder = require('./helpers/is_file_outside_folder');
 const is_optional_auth_path = require('./helpers/is_optional_auth_path');
 const is_origin_form = require('./helpers/is_origin_form');
 const is_public_path = require('./helpers/is_public_path');
@@ -111,6 +113,9 @@ async function create_app()
     }
     if (spa_state === 'unreadable') {
         throw new Error(`The page folder's spa.html cannot be read by user ${process.getuid()}, which Authwall runs as: ${SPA_FILE} (give it to that user, or make it readable to it: docs/themes.md)`);
+    }
+    if (await is_file_outside_folder(SPA_FILE, PAGES_DIR)) {
+        throw new Error(`The page folder's spa.html is a link that leads out of the folder: ${SPA_FILE} (copy the file into the folder: docs/themes.md)`);
     }
 
     // With a mailer on, every template is looked for, whatever flows are
@@ -206,9 +211,9 @@ async function create_app()
     // writes a row per cookieless request. Health probes and static assets
     // never need a session, so they are answered before it is loaded.
     express_routes(app, require('./routes/health'));
-    app.use('/auth/uploads', express.static(config.uploads_dir));
+    app.use('/auth/uploads', express_static_inside(config.uploads_dir));
     // Support for mountable design
-    app.use('/auth/', express.static(PAGES_DIR, {extensions: ['html']}));
+    app.use('/auth/', express_static_inside(PAGES_DIR, {extensions: ['html']}));
 
     app.use('/auth', express.json());
     app.use('/auth', express.urlencoded({extended: false}));
@@ -361,8 +366,10 @@ async function create_app()
             }
 
             // Read on every request, so a theme's edit shows at once; a page
-            // removed while running leaves this answer.
-            if (await fs_exists(SPA_FILE)) {
+            // removed while running, or turned into a link that leads out of
+            // the folder, leaves this answer.
+            const is_outside = await is_file_outside_folder(SPA_FILE, PAGES_DIR);
+            if (!is_outside && await fs_exists(SPA_FILE)) {
                 res.sendFile(SPA_FILE);
             }
             else {
