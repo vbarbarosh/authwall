@@ -75,10 +75,31 @@ async function migrations_apply()
             if (attempt === max_attempts) {
                 throw new Error(format_migrations_lock_held(max_attempts*delay_ms/1000), {cause: error});
             }
+            if ((error.name === 'MigrationLocked') && await migrations_lock_rows_cut_to_one()) {
+                continue;
+            }
             als.logger.write(`⏳ Another copy is applying migrations (attempt ${attempt}/${max_attempts}) - ${JSON.stringify(error.message).slice(1, -1)}`);
             await Promise.delay(delay_ms);
         }
     }
+}
+
+// knex makes the one row of its lock table when it finds the table empty,
+// and two copies that find it so at once make two (CI #75). knex then never
+// takes the lock, which must change exactly one row: every start waited out
+// its minute and stopped on a lock nobody held, and the UPDATE its message
+// names did not help. The rows after the first go, and knex takes the lock
+// again; a lock a copy holds is a table of one row, and stays. True when
+// rows went.
+async function migrations_lock_rows_cut_to_one()
+{
+    const table = `${db.client.config.migrations.tableName}_lock`;
+    const row = await db(table).min({first: 'index'}).first();
+    const count = await db(table).where('index', '>', row.first).del();
+    if (count > 0) {
+        als.logger.write(`🔧 ${table} had ${count + 1} rows, made by two copies at once: kept the first`);
+    }
+    return count > 0;
 }
 
 // knex's own lock, held; or knex's own table made by another copy between

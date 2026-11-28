@@ -46,6 +46,17 @@ describe('Second copy waits for the migrations | stories', function () {
         }
     });
 
+    // On the suite's own engine: knex makes its lock table's row when it
+    // finds the table empty, and two copies that find it empty at once make
+    // two (CI #75); knex then never takes the lock, which wants one row.
+    it('a lock row made twice by two copies at once is cut to one, and the start comes up', async function () {
+        await using database = await make_empty_database();
+        await knex_tables_make_with_two_lock_rows(database.url);
+        const run = await run_authwall(['-e', START_WITHOUT_DELAYS], database.url);
+        assert.ok(run.healthy, run.output.slice(-600));
+        assert.ok(run.output.includes('🔧 knex_migrations_lock had 2 rows, made by two copies at once: kept the first'), run.output.slice(-600));
+    });
+
     it('a lock held past the wait stops the start, naming it and how to release it', async function () {
         await using dir = await make_temp_dir();
         const file = path.join(dir.path, 'db.sqlite3');
@@ -67,6 +78,30 @@ function knex_tables_make_locked(file)
     sqlite.exec('CREATE TABLE knex_migrations_lock (`index` INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, is_locked INTEGER)');
     sqlite.exec('INSERT INTO knex_migrations_lock (is_locked) VALUES (1)');
     sqlite.close();
+}
+
+// knex's two tables on the database at this url, no migration applied yet,
+// and two rows in the lock table, unlocked, as two copies make them at once.
+async function knex_tables_make_with_two_lock_rows(url)
+{
+    const knexvars = url.startsWith('sqlite://') ? {...config.knexvars, connection: {filename: url.slice('sqlite://'.length)}} : {...config.knexvars, connection: url};
+    const db = db_from_knexvars(knexvars);
+    try {
+        await db.schema.createTable('knex_migrations', function (table) {
+            table.increments();
+            table.string('name');
+            table.integer('batch');
+            table.timestamp('migration_time');
+        });
+        await db.schema.createTable('knex_migrations_lock', function (table) {
+            table.increments('index').primary();
+            table.integer('is_locked');
+        });
+        await db('knex_migrations_lock').insert([{is_locked: 0}, {is_locked: 0}]);
+    }
+    finally {
+        await db.destroy();
+    }
 }
 
 function lock_release(file)

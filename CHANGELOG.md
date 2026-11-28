@@ -414,6 +414,11 @@
   showed Safari "Load failed" in place of the app's `413`, and Firefox at
   times a network error; Authwall now reads and drops the rest of the
   upload, for at most five minutes.
+- A database whose migrations lock table holds two rows starts again:
+  two copies started together on an empty database could each make
+  knex's lock row, and every start then waited a minute and stopped on a
+  lock nobody held, which the `UPDATE` its message named did not release.
+  The rows after the first now go.
 
 ## 1.17.0
 
