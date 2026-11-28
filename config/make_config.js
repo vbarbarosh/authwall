@@ -357,8 +357,27 @@ function make_config(input = {})
         throw new Error('cookie.same_site=none requires cookie.secure=true');
     }
     assert_secure_cookie_over_https(config);
+    assert_upstream_not_authwall(config);
 
     return config;
+}
+
+// An upstream at Authwall's own address passed every request back to
+// Authwall, without end, behind a health check that said OK; in a container
+// localhost is Authwall itself. Plainly its own address stops the start: the
+// port it listens on at a host of this machine, or the public URL's origin.
+// Another name for it is caught at the first request (508).
+function assert_upstream_not_authwall(config)
+{
+    const upstream = new URL(config.upstream.url);
+    const upstream_port = upstream.port || ((upstream.protocol === 'https:') ? '443' : '80');
+    const own_hosts = ['localhost', '127.0.0.1', '[::1]', '0.0.0.0', '[::]', config.listen, `[${config.listen}]`];
+    if ((upstream_port === String(config.port)) && own_hosts.includes(upstream.hostname)) {
+        throw new Error(`AUTHWALL_UPSTREAM_URL ${config.upstream.url} is Authwall's own address, where it listens: give the app's address; in a container localhost is Authwall itself (docs/config.md)`);
+    }
+    if (upstream.origin === new URL(config.public_url).origin) {
+        throw new Error(`AUTHWALL_UPSTREAM_URL ${config.upstream.url} is AUTHWALL_PUBLIC_URL's origin, Authwall itself: give the app's address (docs/config.md)`);
+    }
 }
 
 // A browser keeps no Secure cookie a plain-http site sets (WebKit not even

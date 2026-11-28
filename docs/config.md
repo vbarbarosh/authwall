@@ -426,6 +426,12 @@ Use the URL that Authwall can reach from its own runtime environment.
 In Docker Compose, this is usually a service URL such as `http://echo-server:8080`;
 outside Docker it is often a loopback URL.
 
+Inside a container, `localhost` is Authwall itself. An upstream at
+Authwall's own address (the port it listens on at a host of this machine,
+or the origin of `AUTHWALL_PUBLIC_URL`) stops the start, naming it; one that
+reaches Authwall under another name is answered `508 Loop Detected`, at the
+first request, where every request went round without end.
+
 It must be an `http://` or `https://` URL; anything else stops the start,
 naming the variable, never printing the value, which may hold a password.
 

@@ -43,7 +43,9 @@ What this gives you:
   cannot name its own address in `X-Forwarded-For`.
 
 Point `AUTHWALL_UPSTREAM_URL` at your own app to see authenticated requests
-proxied through it. For a lasting setup, continue with the Compose walkthrough
+proxied through it. Inside the container `localhost` is Authwall itself:
+give the app's address as the container sees it, a Compose service name or
+the host's address. For a lasting setup, continue with the Compose walkthrough
 below.
 
 ## Full setup with Docker Compose

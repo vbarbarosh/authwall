@@ -91,6 +91,12 @@ const FORWARDED_HEADERS = new Set([
 // The pages' folder, which a theme replaces whole (docs/themes.md), and the
 // one page every screen is.
 const PAGES_DIR = fs_path_resolve(__dirname, '../design/public_html');
+
+// Set on every request passed to the upstream, made anew at each start: one
+// that comes back carrying it was passed on by this very process. A client's
+// own value is overwritten, so no client can make a request look looped.
+const LOOP_HEADER = 'x-authwall-loop';
+const LOOP_TOKEN = random_base62();
 const SPA_FILE = `${PAGES_DIR}/spa.html`;
 
 async function create_app()
@@ -180,6 +186,19 @@ async function create_app()
         }
         als.logger.write(`[bad_request_target] ${req.method} ${JSON.stringify(urlxxx(req.url))}`);
         res.status(400).type('text').send('Bad Request');
+    });
+
+    // A request this Authwall itself passed on has come back: the upstream
+    // is Authwall under another name (in a container, localhost is Authwall
+    // itself), and it would be passed on again, without end. Before the
+    // sign-in check: a public path is where it loops.
+    app.use(function (req, res, next) {
+        if (req.headers[LOOP_HEADER] !== LOOP_TOKEN) {
+            next();
+            return;
+        }
+        als.logger.write(`[upstream_loop] AUTHWALL_UPSTREAM_URL=${config.upstream.url} ${req.method} ${JSON.stringify(urlxxx(req.url))}`);
+        res.status(508).type('text').send(`Loop Detected: AUTHWALL_UPSTREAM_URL (${config.upstream.url}) points at Authwall itself`);
     });
 
     // Everything below the session middleware that touches req.session
@@ -866,6 +885,7 @@ function upstream_headers_set(headers, forwarded, user_uid)
         header_set(headers, 'host', host_from_upstream_url(config.upstream.url));
     }
     set_forwarded_headers(headers, forwarded.ip, forwarded.proto, forwarded.host);
+    header_set(headers, LOOP_HEADER, LOOP_TOKEN);
     strip_authwall_cookies(headers);
     if (user_uid) {
         header_set(headers, 'X-Auth-User', user_uid);

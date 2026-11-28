@@ -49,6 +49,9 @@
 - A theme's `spa.html`, or with a mailer on an email template, that the
   image's user 1000 cannot read now stops the start, naming the file: make
   the files of a mounted folder readable to that user.
+- `AUTHWALL_UPSTREAM_URL` at Authwall's own address, where it listens or
+  `AUTHWALL_PUBLIC_URL`'s origin, now stops the start, naming it: inside a
+  container `localhost` is Authwall itself, so give the app's address.
 
 ### Security
 
@@ -364,6 +367,11 @@
   user and the folder. Authwall started, its health check answered 200, and
   every page answered "An error occurred", or the first mail needing the
   template failed.
+- An upstream that is Authwall itself no longer passes requests round
+  without end: its own address stops the start, and another name for it is
+  answered `508 Loop Detected` at the first request. One visit went round
+  until the process held thousands of open files, behind a health check
+  that answered 200.
 
 ## 1.17.0
 
