@@ -41,7 +41,9 @@ describe('signup disabled', function () {
     for (const fields of [{username: 'new-user'}, {email: 'new@example.com'}, {username: 'new-user', email: 'new@example.com'}]) {
         it(`refuses direct password signup for ${JSON.stringify(fields)}`, async function () {
             config.sign_up.enabled = false;
-            await this.http_post_json('/auth/sign-up', {...fields, password: 'password123', password_confirm: 'password123', seed: true});
+            // A seed flag in the body, as text: a field that is not text is
+            // refused before the route (AW-41), and this one must reach it.
+            await this.http_post_json('/auth/sign-up', {...fields, password: 'password123', password_confirm: 'password123', seed: 'true'});
             assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {
                 authenticated: false, error: 'Registration is closed', actions: {can_sign_up: false},
             });
@@ -103,7 +105,7 @@ describe('signup disabled', function () {
             await this.http_post_json('/auth/sign-out');
         }
 
-        await this.http_post_json('/auth/sign-up', {username: 'mallory', password: 'mallory-password', password_confirm: 'mallory-password', seed: true});
+        await this.http_post_json('/auth/sign-up', {username: 'mallory', password: 'mallory-password', password_confirm: 'mallory-password', seed: 'true'});
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {authenticated: false, error: 'Registration is closed'});
         assert.strictEqual((await db('users')).length, 2);
     });

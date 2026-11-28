@@ -23,6 +23,7 @@ const require_confirmation = require('../helpers/require_confirmation');
 const reserve_confirmation_try = require('../helpers/reserve_confirmation_try');
 const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
 const sharp = require('sharp');
+const text_fields_middleware = require('../helpers/middleware/text_fields_middleware');
 
 // The largest photo a profile takes, in megabytes.
 const AVATAR_MAX_MB = 5;
@@ -47,7 +48,7 @@ const routes = [
         // ⚠️ avatar_upload must run before csrf_middleware:
         // multer parses the multipart body and populates req.body,
         // which csrf_middleware reads
-        {req: 'POST /auth/profile', fn: [avatar_upload, remove_temp_upload, csrf_middleware, profile_post]},
+        {req: 'POST /auth/profile', fn: [avatar_upload, remove_temp_upload, text_fields_middleware, csrf_middleware, profile_post]},
     ]},
 ];
 

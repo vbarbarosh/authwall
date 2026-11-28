@@ -524,6 +524,11 @@
 - The app behind Authwall no longer receives Authwall's session cookie,
   over HTTP or a WebSocket, nor an old `connect.sid` Authwall signed; an
   upstream built on Express keeps its own `connect.sid` (AW-19).
+- A form of `/auth` posted by hand with a field that is not text (a
+  number, `true`, a list or an object) is refused with "Every field must be
+  text". It reached string methods and bcrypt and answered "An error
+  occurred" with an exception for Sentry, or saved a display name as
+  "[object Object]" (AW-41).
 
 ### Added
 

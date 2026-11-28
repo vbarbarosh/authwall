@@ -49,6 +49,7 @@ const random_uid_session = require('./helpers/random/random_uid_session');
 const save_session = require('./helpers/save_session');
 const session_email_verification = require('./helpers/models/session_email_verification');
 const target_path = require('./helpers/target_path');
+const text_fields_middleware = require('./helpers/middleware/text_fields_middleware');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 const urlparts = require('@vbarbarosh/node-helpers/src/urlparts');
 const urlxxx = require('./helpers/urlxxx');
@@ -223,6 +224,8 @@ async function create_app()
         }
         next();
     });
+    // After the session, so the refusal's words reach the page.
+    app.use('/auth', text_fields_middleware);
     app.use(sentry_request_context);
 
     const bearer_miss_limiter = config.personal_access_tokens.enabled
