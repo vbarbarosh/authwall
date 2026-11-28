@@ -99,6 +99,9 @@ but two cases need attention:
   set `AUTHWALL_COOKIE_DOMAIN` to the shared parent domain.
 - **Cross-site** — `AUTHWALL_COOKIE_SAMESITE=none` requires
   `AUTHWALL_COOKIE_SECURE=true`; Authwall refuses to start otherwise.
+- **Secure needs HTTPS** — `AUTHWALL_COOKIE_SECURE=true` requires an
+  `https://` `AUTHWALL_PUBLIC_URL`; Authwall refuses to start otherwise,
+  since no browser would keep the cookie.
 
 The cookie lifetime is fixed at 30 days, counted from sign-in: use does not extend it.
 

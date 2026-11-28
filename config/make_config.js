@@ -356,8 +356,19 @@ function make_config(input = {})
     if (config.cookie.same_site === 'none' && !config.cookie.secure) {
         throw new Error('cookie.same_site=none requires cookie.secure=true');
     }
+    assert_secure_cookie_over_https(config);
 
     return config;
+}
+
+// A browser keeps no Secure cookie a plain-http site sets (WebKit not even
+// from localhost): AUTHWALL_COOKIE_SECURE=true over http started, and every
+// sign-in landed on the sign-in page again, with no error.
+function assert_secure_cookie_over_https(config)
+{
+    if (config.cookie.secure && config.public_url.startsWith('http://')) {
+        throw new Error(`AUTHWALL_COOKIE_SECURE=true needs an https:// AUTHWALL_PUBLIC_URL: browsers keep no Secure cookie from ${config.public_url}`);
+    }
 }
 
 function secret_hkdf(secret, namespace)

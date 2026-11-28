@@ -43,6 +43,9 @@
 - A data folder Authwall cannot write now stops the start on a line that
   names it and the fix: on Linux, make `./data/authwall` and give it to the
   image's user 1000 before the first start, as the recipes now say.
+- `AUTHWALL_COOKIE_SECURE=true` with an `http://` `AUTHWALL_PUBLIC_URL`
+  now stops the start, naming both: serve Authwall over HTTPS, or leave the
+  cookie to its default.
 
 ### Security
 
@@ -349,6 +352,10 @@
   `secret.key` it cannot read, and a read-only mount. It stopped on a bare
   "EACCES: permission denied, mkdir '/app/data/logs'", or started with an
   `uploads/` it could not write.
+- `AUTHWALL_COOKIE_SECURE=true` with an `http://` public URL stops the
+  start, naming both. Authwall started, and every sign-in landed on the
+  sign-in page again with no error, since no browser keeps a `Secure` cookie
+  from a plain-http site; WebKit does not keep one from `localhost` either.
 
 ## 1.17.0
 
