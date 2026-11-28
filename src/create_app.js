@@ -51,6 +51,7 @@ const save_session = require('./helpers/save_session');
 const session_cookie_count = require('./helpers/session_cookie_count');
 const session_cookie_twice_middleware = require('./helpers/middleware/session_cookie_twice_middleware');
 const session_email_verification = require('./helpers/models/session_email_verification');
+const session_ip_from_request = require('./helpers/session_ip_from_request');
 const target_path = require('./helpers/target_path');
 const text_fields_middleware = require('./helpers/middleware/text_fields_middleware');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
@@ -244,9 +245,20 @@ async function create_app()
             maxAge: config.cookie.max_age_days*86400000,
         },
     }));
+    // A signed-in session's address is the one it was last used from, as
+    // the sessions page shows it beside its last use (docs/security.md): it
+    // kept the sign-in one, so a cookie copied and used from another network
+    // showed its owner's address.
+    app.use(function (req, res, next) {
+        const ip = session_ip_from_request(req);
+        if (req.session?.user_id && ip && (req.session.ip !== ip)) {
+            req.session.ip = ip;
+        }
+        next();
+    });
     app.use('/auth', function (req, res, next) {
         if (req.session && !req.session.ip) {
-            req.session.ip = req.ip;
+            req.session.ip = session_ip_from_request(req);
             req.session.ua = req.headers['user-agent'] ?? 'n/a';
         }
         if (req.session && !req.session.csrf_token) {

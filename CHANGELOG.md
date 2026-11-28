@@ -401,6 +401,12 @@
   to it. It stayed on the page: the profile showed "(no name)" and
   "Loading…" for good, and the sign-out page told a person already
   signed out "You're signed in as" them.
+- The sessions page shows the address a session was last used from, as
+  the security notes say, so a cookie copied and used from another
+  network stands out. It showed the sign-in address for good. An address
+  of more than 64 characters, the client's own words with
+  `AUTHWALL_TRUST_PROXY=any`, is kept to its first 64: a sign-in from one
+  answered 500 on MySQL and was sent back to sign-in on PostgreSQL.
 
 ## 1.17.0
 
