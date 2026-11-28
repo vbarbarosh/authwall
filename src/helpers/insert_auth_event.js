@@ -1,5 +1,6 @@
 const const_auth_event_status = require('./const/const_auth_event_status');
 const db = require('../../db');
+const normalize_text = require('./normalize/normalize_text');
 const random_uid_auth_event = require('./random/random_uid_auth_event');
 
 async function insert_auth_event(params)
@@ -29,9 +30,11 @@ async function insert_auth_event(params)
     return uid;
 }
 
+// A text field of the event: a sign-in's name is the name as typed, which
+// may hold a NUL that PostgreSQL refused, failing the answer and the record.
 function auth_event_text(value, length)
 {
-    return (typeof value === 'string') ? Array.from(value).slice(0, length).join('') : null;
+    return (typeof value === 'string') ? Array.from(normalize_text(value)).slice(0, length).join('') : null;
 }
 
 module.exports = insert_auth_event;

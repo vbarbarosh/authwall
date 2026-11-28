@@ -450,6 +450,11 @@
   a WebSocket open on it stays open. The save made a new session, so the
   30 days began again at every save, and a copied cookie kept alive by
   saves never ended; the page's own WebSocket closed with the old one.
+- A sign-in name with a NUL, or another control character, answers
+  "Invalid username or password" and is recorded, the name without it. On
+  PostgreSQL it answered "An error occurred" and left no record, and a
+  token label with one answered 500. Every text field of an event, and a
+  token's label, is stored without control characters.
 
 ## 1.17.0
 

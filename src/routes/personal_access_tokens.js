@@ -10,6 +10,7 @@ const format_date_pretty_24 = require('../helpers/format/format_date_pretty_24')
 const get_user_email_and_name = require('../helpers/models/get_user_email_and_name');
 const insert_auth_event = require('../helpers/insert_auth_event');
 const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
+const normalize_text = require('../helpers/normalize/normalize_text');
 const random_uid_personal_access_token = require('../helpers/random/random_uid_personal_access_token');
 const require_confirmation = require('../helpers/require_confirmation');
 const send_email_nothrow = require('../helpers/send_email_nothrow');
@@ -40,7 +41,7 @@ async function personal_access_tokens_post(req, res)
         throw new UserFriendlyError('Personal access tokens are disabled');
     }
 
-    const label = String(req.body.label ?? '').trim();
+    const label = normalize_text(String(req.body.label ?? '')).trim();
     if (!label) {
         throw new UserFriendlyError('Missing token label');
     }
