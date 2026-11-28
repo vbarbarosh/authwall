@@ -407,6 +407,13 @@
   of more than 64 characters, the client's own words with
   `AUTHWALL_TRUST_PROXY=any`, is kept to its first 64: a sign-in from one
   answered 500 on MySQL and was sent back to sign-in on PostgreSQL.
+- An app's answer that closes its own connection (`Connection: close`)
+  leaves the person's open: Authwall drops the headers of the app's
+  connection (`Connection`, `Proxy-Connection`, `Keep-Alive` and the ones
+  `Connection` names), as a proxy does. An upload the app refused at once
+  showed Safari "Load failed" in place of the app's `413`, and Firefox at
+  times a network error; Authwall now reads and drops the rest of the
+  upload, for at most five minutes.
 
 ## 1.17.0
 

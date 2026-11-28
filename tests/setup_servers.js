@@ -101,6 +101,13 @@ async function create_echo_server()
             res.write('partial', () => res.socket.destroy());
             return;
         }
+        // An app that refuses an upload before reading it, as nginx does one
+        // over its client_max_body_size, and closes its connection.
+        if (req.url === '/refuses-uploads') {
+            res.writeHead(413, {'content-type': 'text/plain', connection: 'close'});
+            res.end('too big');
+            return;
+        }
         const chunks = [];
         req.on('data', chunk => chunks.push(chunk));
         req.on('end', () => {

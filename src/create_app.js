@@ -422,6 +422,7 @@ async function create_app()
     // httpxy emits proxyRes before it copies the answer's headers to the client.
     proxy.on('proxyRes', function (proxy_res, req, res) {
         upstream_answer_session_cookie_drop(proxy_res, req);
+        upstream_answer_connection_headers_drop(proxy_res);
         // The client went away before the upstream finished: stop reading it.
         res.on('close', function () {
             if (!res.writableEnded) {
@@ -1038,6 +1039,27 @@ function signed_by_authwall(value)
         return false;
     }
     return decoded.startsWith('s:') && (cookie_signature.unsign(decoded.slice(2), config.secrets.express_session) !== false);
+}
+
+// The headers of the app's own connection to Authwall stay with it and never
+// reach the person (RFC 9110, 7.6.1): Connection, Proxy-Connection,
+// Keep-Alive and each header Connection names. The app's `Connection: close`
+// closed the person's connection: an app that refused an upload at once (a
+// 413 before reading it) had the person's connection shut while the upload
+// still arrived, and Safari showed "Load failed" for the answer. httpxy
+// then keeps the person's connection as their own request asks, and Node
+// reads and drops the rest of the upload, for at most its requestTimeout.
+function upstream_answer_connection_headers_drop(proxy_res)
+{
+    const names = new Set(['connection', 'proxy-connection', 'keep-alive']);
+    for (const header of ['connection', 'proxy-connection']) {
+        for (const token of String(proxy_res.headers[header] ?? '').split(',')) {
+            names.add(token.trim().toLowerCase());
+        }
+    }
+    for (const name of names) {
+        delete proxy_res.headers[name];
+    }
 }
 
 // The upstream's answer never sets Authwall's session cookie, the other half
