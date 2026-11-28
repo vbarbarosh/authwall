@@ -89,6 +89,9 @@ Authwall supports SQLite (default), MySQL, and PostgreSQL, selected by
 Pending migrations are applied automatically when Authwall starts — there is no
 separate migration step to run for a deployed instance. On boot Authwall waits
 for the database to accept connections before serving traffic.
+A copy started while another applies them waits for it, up to a minute.
+A migrations lock still held then, as a start stopped midway leaves it,
+stops the start, naming the statement that releases it.
 
 ## Cookies
 

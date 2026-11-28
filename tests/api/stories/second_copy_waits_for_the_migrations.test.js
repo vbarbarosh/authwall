@@ -1,0 +1,155 @@
+const Database = require('better-sqlite3');
+const assert = require('assert');
+const child_process = require('child_process');
+const config = require('../../../config');
+const db_from_knexvars = require('../../../src/helpers/db_from_knexvars');
+const fs = require('fs/promises');
+const net = require('net');
+const os = require('os');
+const path = require('path');
+const promisify = require('../../../src/helpers/promisify');
+
+const ROOT = path.resolve(__dirname, '../../..');
+const COPIES = 4;
+const EMPTY_DATABASE = `authwall_copies_${process.pid}`;
+
+// The start with its 60 s of waiting taken out: bluebird's delay, which
+// the wait sleeps on, answers at once.
+const START_WITHOUT_DELAYS = 'require("bluebird").delay = () => Promise.resolve(); require("./src/index.js");';
+
+// See second_copy_waits_for_the_migrations.md.
+describe('Second copy waits for the migrations | stories', function () {
+
+    this.timeout(60000);
+
+    it('comes up once the lock another copy holds is let go', async function () {
+        await using dir = await make_temp_dir();
+        const file = path.join(dir.path, 'db.sqlite3');
+        knex_tables_make_locked(file);
+        const timer = setTimeout(lock_release, 2000, file);
+        await using _ = {[Symbol.asyncDispose]: async () => clearTimeout(timer)};
+        const run = await run_authwall(['src/index.js'], `sqlite://${file}`);
+        assert.ok(run.healthy, run.output.slice(-600));
+        assert.ok(run.output.includes('⏳ Another copy is applying migrations (attempt 1/60)'), run.output.slice(-600));
+    });
+
+    // On the suite's own engine: a database of its own, empty, made on a
+    // connection of its own, since the start runs in other processes.
+    it(`${COPIES} copies started together on an empty database all come up`, async function () {
+        await using database = await make_empty_database();
+        const runs = [];
+        for (let i = 0; i < COPIES; ++i) {
+            runs.push(run_authwall(['src/index.js'], database.url));
+        }
+        for (const run of await Promise.all(runs)) {
+            assert.ok(run.healthy, run.output.slice(-600));
+        }
+    });
+
+    it('a lock held past the wait stops the start, naming it and how to release it', async function () {
+        await using dir = await make_temp_dir();
+        const file = path.join(dir.path, 'db.sqlite3');
+        knex_tables_make_locked(file);
+        const run = await run_authwall(['-e', START_WITHOUT_DELAYS], `sqlite://${file}`);
+        assert.ok(!run.healthy && run.code !== 0, run.output.slice(-600));
+        assert.ok(run.output.includes('⏳ Another copy is applying migrations (attempt 59/60)'), run.output.slice(-600));
+        assert.ok(run.output.includes('The migrations lock is still held after 60 s: another copy is applying migrations, or one stopped in the middle of them; once no other copy is starting, release it with UPDATE knex_migrations_lock SET is_locked = 0'), run.output.slice(-600));
+    });
+
+});
+
+// knex's two tables, no migration applied yet, the lock held as another
+// copy holds it while it applies them.
+function knex_tables_make_locked(file)
+{
+    const sqlite = new Database(file);
+    sqlite.exec('CREATE TABLE knex_migrations (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, name VARCHAR(255), batch INTEGER, migration_time DATETIME)');
+    sqlite.exec('CREATE TABLE knex_migrations_lock (`index` INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, is_locked INTEGER)');
+    sqlite.exec('INSERT INTO knex_migrations_lock (is_locked) VALUES (1)');
+    sqlite.close();
+}
+
+function lock_release(file)
+{
+    const sqlite = new Database(file);
+    sqlite.exec('UPDATE knex_migrations_lock SET is_locked = 0');
+    sqlite.close();
+}
+
+// A SQLite file in a folder of its own, or a database of its own beside
+// the suite's on MySQL or PostgreSQL, dropped when disposed.
+async function make_empty_database()
+{
+    if (config.knexvars.custom.name === 'sqlite') {
+        const dir = await make_temp_dir();
+        return {
+            url: `sqlite://${path.join(dir.path, 'db.sqlite3')}`,
+            [Symbol.asyncDispose]: () => dir[Symbol.asyncDispose](),
+        };
+    }
+    const db = db_from_knexvars(config.knexvars);
+    // PostgreSQL drops a database only with nobody connected to it.
+    const drop_sql = (config.knexvars.custom.name === 'postgres') ? 'DROP DATABASE IF EXISTS ?? WITH (FORCE)' : 'DROP DATABASE IF EXISTS ??';
+    await db.raw(drop_sql, [EMPTY_DATABASE]);
+    await db.raw('CREATE DATABASE ??', [EMPTY_DATABASE]);
+    const url = new URL(process.env.AUTHWALL_DB);
+    url.pathname = `/${EMPTY_DATABASE}`;
+    return {
+        url: url.href,
+        [Symbol.asyncDispose]: async function () {
+            await db.raw(drop_sql, [EMPTY_DATABASE]);
+            await db.destroy();
+        },
+    };
+}
+
+async function make_temp_dir()
+{
+    const dir_path = await fs.mkdtemp(path.join(os.tmpdir(), 'authwall-copies-'));
+    return {
+        path: dir_path,
+        [Symbol.asyncDispose]: async function () {
+            await fs.rm(dir_path, {recursive: true, force: true});
+        },
+    };
+}
+
+async function find_free_port()
+{
+    const server = net.createServer();
+    await promisify(v => server.listen(0, '127.0.0.1', v));
+    const {port} = server.address();
+    await promisify(v => server.close(v));
+    return port;
+}
+
+// Authwall started with none of this run's AUTHWALL_ settings, only the
+// database's, and sent SIGTERM once its health check answers 200.
+async function run_authwall(args, authwall_db)
+{
+    const port = await find_free_port();
+    const env = {AUTHWALL_DB: authwall_db, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port)};
+    const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
+    return new Promise(function (resolve) {
+        const chunks = [];
+        let healthy = false;
+        const child = child_process.spawn(process.execPath, args, {cwd: ROOT, env: {...clean_env, ...env}});
+        child.stdout.on('data', v => chunks.push(v));
+        child.stderr.on('data', v => chunks.push(v));
+        child.on('close', function (code, signal) {
+            resolve({code: code ?? signal, healthy, output: Buffer.concat(chunks).toString()});
+        });
+        health_wait_tick();
+        async function health_wait_tick() {
+            const response = await fetch(`http://127.0.0.1:${port}/auth/health`).catch(() => null);
+            if (response?.status === 200) {
+                healthy = true;
+                child.kill('SIGTERM');
+                return;
+            }
+            if (child.exitCode === null) {
+                setTimeout(health_wait_tick, 100);
+            }
+        }
+    });
+}

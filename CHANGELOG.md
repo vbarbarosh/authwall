@@ -372,6 +372,13 @@
   answered `508 Loop Detected` at the first request. One visit went round
   until the process held thousands of open files, behind a health check
   that answered 200.
+- A copy that starts while another applies the migrations waits for it,
+  up to a minute, and comes up: two copies started together on an empty
+  database both do. On MySQL the second stopped on "Migration table is
+  already locked", and on MySQL or PostgreSQL either could stop on
+  "knex_migrations already exists". A lock still held after the minute,
+  as a start stopped midway leaves it, stops the start, naming the
+  statement that releases it.
 
 ## 1.17.0
 
