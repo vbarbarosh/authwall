@@ -51,7 +51,6 @@ const save_session = require('./helpers/save_session');
 const session_cookie_count = require('./helpers/session_cookie_count');
 const session_cookie_twice_middleware = require('./helpers/middleware/session_cookie_twice_middleware');
 const session_email_verification = require('./helpers/models/session_email_verification');
-const stream = require('stream');
 const target_path = require('./helpers/target_path');
 const text_fields_middleware = require('./helpers/middleware/text_fields_middleware');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
@@ -371,7 +370,7 @@ async function create_app()
     // library's shared pool holds 256, and 256 requests that never finish
     // their body, on a public path, held every one while the rest waited.
     // A WebSocket upgrade takes no pooled socket, so proxy.ws() keeps none.
-    const upstream_agent = new (config.upstream.url.startsWith('https:') ? https : http).Agent({keepAlive: true, maxFreeSockets: 64});
+    const upstream_agent = upstream_agent_from_url(config.upstream.url);
     proxy.on('proxyReq', function (proxy_req, req, res) {
         res.on('error', ignore_socket_error);
         // httpxy (http-proxy-middleware >= 4) pipes the client body only
@@ -434,7 +433,7 @@ async function create_app()
         const user_uid = is_public_path(target_path(req.originalUrl)) ? null : authenticated_user_uid(req);
         upstream_headers_set(req.headers, forwarded, user_uid);
         // The 'error' handler answers or destroys the response; next() would answer twice (AW-76).
-        proxy.web(req, res, {agent: upstream_agent, buffer: upstream_body_from_request(req)}).catch(function (error) {
+        proxy.web(req, res, {agent: upstream_agent}).catch(function (error) {
             proxy.emit('error', error, req, res);
         });
     });
@@ -875,22 +874,37 @@ function ignore_socket_error()
 {
 }
 
-// The request's body as it goes to the upstream: each chunk once the event
-// loop has done its reads. An app that answers before reading an upload (a
-// 413) and closes its connection had its answer unread when the next write
-// into that connection failed (EPIPE): the failed write takes the connection
-// down with the answer in it, and the person got 502 for the app's own
-// answer. Read first, the answer arrives, and httpxy sends no more of the
-// body (drainAfterEarlyResponse).
-function upstream_body_from_request(req)
+// The agent of Authwall's connections to the app, of the url's scheme. A
+// write the app refused (EPIPE, ECONNRESET), having answered and closed, is
+// taken as done: the connection stays, and its next read takes in the answer
+// the app sent before it closed, which httpxy passes on and then sends no
+// more of the body (drainAfterEarlyResponse). Node ends a connection at a
+// refused write, with the answer unread in it: the person got 502 for the
+// app's 413 to an upload it had not read. An app that closed without an
+// answer is still a 502: that next read finds the connection closed.
+function upstream_agent_from_url(url)
 {
-    const out = new stream.Transform({
-        transform: function (chunk, encoding, next) {
-            setImmediate(next, null, chunk);
-        },
-    });
-    req.pipe(out);
+    const out = new (url.startsWith('https:') ? https : http).Agent({keepAlive: true, maxFreeSockets: 64});
+    const create_connection = out.createConnection;
+    out.createConnection = function (options, done) {
+        const socket = create_connection.call(out, options, done);
+        const write = socket._write;
+        const writev = socket._writev;
+        socket._write = function (chunk, encoding, next) {
+            write.call(socket, chunk, encoding, v => next(is_refused_write(v) ? null : v));
+        };
+        socket._writev = function (chunks, next) {
+            writev.call(socket, chunks, v => next(is_refused_write(v) ? null : v));
+        };
+        return socket;
+    };
     return out;
+}
+
+// True for the error of a write into a connection the other end has closed.
+function is_refused_write(error)
+{
+    return (error?.code === 'EPIPE') || (error?.code === 'ECONNRESET');
 }
 
 // Every header rule is applied to the request's own headers before the proxy
