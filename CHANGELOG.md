@@ -203,6 +203,12 @@
   sign-in, a magic link and a provider sign-in, and a session holding it
   is turned away. Only Gmail's tags were seen through, so a denied person
   got back in with a tag on the same mailbox. Allow lists stay exact.
+- A password change or reset ends a sign-in caught in the middle too: one
+  that read the old password before the change committed, and saved its
+  session after it, stayed signed in with the old password, 1 to 10 of 60
+  such sign-ins by engine. Such a sign-in is now told "The password
+  changed meanwhile: sign in again". A sign-in that fails midway, as on a
+  MySQL deadlock, leaves no session signed in.
 
 ### Added
 

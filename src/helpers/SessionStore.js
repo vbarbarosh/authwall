@@ -21,6 +21,9 @@ const express_session = require('express-session');
 const ANONYMOUS_MAX_AGE_MS = 24*60*60*1000;
 const DAY_MS = 24*60*60*1000;
 
+// The sessions made in a request whose row is written, and that row's uid.
+const row_uid_by_session = new WeakMap();
+
 class SessionStore extends express_session.Store
 {
     // A session ends at its deadline, its start plus the cookie's maximum age,
@@ -70,21 +73,21 @@ class SessionStore extends express_session.Store
     // A session read from a row (get() put its uid in it) only updates that
     // row: when a revocation deleted it while the request ran, the late save
     // changes nothing and the session stays revoked (M-01). A session made in
-    // this request writes its row, as many times as the request saves it.
+    // this request inserts its row once, and its later saves update it the
+    // same way: an insert there brought back the row of a sign-in that a
+    // password change, committed in between, had deleted.
     async set(uid, data, callback) {
         try {
             const now = new Date();
             const expires_at = row_expires_at(data, now);
 
             const {user_id, user_uid, ip, ua, cookie, created_at, ...custom} = data;
-            if (data.uid === uid) {
+            if ((data.uid === uid) || (row_uid_by_session.get(data) === uid)) {
                 await db('sessions').where({uid}).update({user_id, user_uid, ip, ua, custom: JSON.stringify(custom), updated_at: now, last_seen_at: now, expires_at});
             }
             else {
-                await db('sessions')
-                    .insert({uid, user_id, user_uid, ip, ua, custom: JSON.stringify(custom), created_at: now, updated_at: now, last_seen_at: now, expires_at})
-                    .onConflict('uid')
-                    .merge(['user_id', 'user_uid', 'ip', 'ua', 'custom', 'updated_at', 'expires_at', 'last_seen_at']);
+                await db('sessions').insert({uid, user_id, user_uid, ip, ua, custom: JSON.stringify(custom), created_at: now, updated_at: now, last_seen_at: now, expires_at});
+                row_uid_by_session.set(data, uid);
             }
 
             callback(null);
