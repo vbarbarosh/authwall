@@ -529,6 +529,12 @@
   text". It reached string methods and bcrypt and answered "An error
   occurred" with an exception for Sentry, or saved a display name as
   "[object Object]" (AW-41).
+- A request carrying the session cookie twice is decided by neither copy,
+  in every mode: a script of the app could write another session for a
+  path of its own, which the browser sent first, and the app got that
+  account. Authwall erases every copy but its own and opens the page
+  again, so the person goes on as themselves; a form, a page more than four
+  parts deep or a WebSocket is refused (AW-131).
 
 ### Added
 

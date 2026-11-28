@@ -56,6 +56,13 @@ opaque session id, in the `authwall.sid` cookie.
   another session in the browser, or end it; the app's other cookies pass.
   Behind the nginx and Caddy sidecar examples the app's answer goes to the
   browser without Authwall: there the app itself must never set it.
+- Nor can the app plant one from its script: `document.cookie` can write a
+  second `authwall.sid` for a path of its own, and a sibling subdomain one for
+  a parent domain, which the browser then sends first. A request carrying the
+  cookie twice is decided by neither: Authwall erases every copy but its own
+  and opens the page again, so the person goes on as themselves; a form
+  posted, a page more than four parts deep or a WebSocket is refused, the
+  copies erased all the same; `/auth/sidecar` answers 401.
 - Every answer of `/auth/sidecar` says `Cache-Control: no-store`: a
   decision holds for one request, its credential and its path. A cache
   between the gateway and Authwall that kept one would hand one user's

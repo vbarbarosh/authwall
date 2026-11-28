@@ -47,6 +47,8 @@ const random_base62 = require('./helpers/random/random_base62');
 const random_uid = require('./helpers/random/random_uid');
 const random_uid_session = require('./helpers/random/random_uid_session');
 const save_session = require('./helpers/save_session');
+const session_cookie_count = require('./helpers/session_cookie_count');
+const session_cookie_twice_middleware = require('./helpers/middleware/session_cookie_twice_middleware');
 const session_email_verification = require('./helpers/models/session_email_verification');
 const target_path = require('./helpers/target_path');
 const text_fields_middleware = require('./helpers/middleware/text_fields_middleware');
@@ -194,6 +196,9 @@ async function create_app()
         });
     }
 
+    // Before the session reads it: a request carrying it twice is decided by
+    // neither copy (AW-131 in every mode).
+    app.use(session_cookie_twice_middleware);
     app.use(express_session({
         // Its own name: an upstream that is an Express app keeps connect.sid
         // for itself (AW-19).
@@ -1167,6 +1172,12 @@ function ws_session_cookie(cookie_header)
 {
     if (!cookie_header) {
         return {uid: null, reason: 'missing_session_cookie'};
+    }
+
+    // Decided by neither copy, as over HTTP: a handshake cannot be sent
+    // back, so it is refused; the next page opened erases the stray one.
+    if (session_cookie_count(cookie_header) > 1) {
+        return {uid: null, reason: 'session_cookie_twice'};
     }
 
     const value = cookie_value(cookie_header, const_cookie.session);
