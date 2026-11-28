@@ -535,6 +535,10 @@
   account. Authwall erases every copy but its own and opens the page
   again, so the person goes on as themselves; a form, a page more than four
   parts deep or a WebSocket is refused (AW-131).
+- Every limit counts an IPv6 client by its `/64` network, and an address
+  written with a port by the address alone: a new address of the same
+  network, or a new port behind a proxy, was a fresh count, so password
+  guessing from IPv6 was never stopped (AW-07).
 
 ### Added
 

@@ -111,7 +111,10 @@ none of them.
 ## Rate limiting
 
 When [`AUTHWALL_RATE_LIMITING`](config.md#authwall_rate_limiting) is enabled
-(the default), the sensitive entry points are throttled **per client IP**:
+(the default), the sensitive entry points are throttled **per client IP**.
+An IPv6 client is its whole `/64` network, which one person holds, and an
+address that comes with a port, as some proxies write it, is the address
+alone:
 
 | Endpoint                          | Limit                    |
 |-----------------------------------|--------------------------|

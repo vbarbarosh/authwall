@@ -1,4 +1,5 @@
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const client_limit_key = require('../client_limit_key');
 const config = require('../../../config');
 
 function make_rate_limit_middleware(max, window_ms, enabled = config.rate_limiting.enabled)
@@ -17,7 +18,8 @@ function make_rate_limit_middleware(max, window_ms, enabled = config.rate_limiti
 
     function rate_limit_middleware(req, res, next) {
         const now = Date.now();
-        const key = req.ip;
+        // An IPv6 network is one client, a port no part of it (AW-07).
+        const key = client_limit_key(req.ip);
         const entry = counts.get(key) ?? {count: 0, reset_at: now + window_ms};
 
         if (now > entry.reset_at) {
