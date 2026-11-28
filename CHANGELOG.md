@@ -391,6 +391,11 @@
   `/lib/*.js`, `/lib/**`, a query, a `..` or a `%20` were kept as paths no
   request has: the files stayed private, and every visitor was sent to
   sign in for them.
+- An app that answers before it has read an upload, as a `413` for one
+  over its limit, and closes its connection reaches the person with its
+  own answer. Authwall went on writing the upload into that connection,
+  the write failed, and the person got `502` "Upstream service
+  unavailable" for the app's own answer.
 
 ## 1.17.0
 

@@ -51,6 +51,7 @@ const save_session = require('./helpers/save_session');
 const session_cookie_count = require('./helpers/session_cookie_count');
 const session_cookie_twice_middleware = require('./helpers/middleware/session_cookie_twice_middleware');
 const session_email_verification = require('./helpers/models/session_email_verification');
+const stream = require('stream');
 const target_path = require('./helpers/target_path');
 const text_fields_middleware = require('./helpers/middleware/text_fields_middleware');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
@@ -433,7 +434,7 @@ async function create_app()
         const user_uid = is_public_path(target_path(req.originalUrl)) ? null : authenticated_user_uid(req);
         upstream_headers_set(req.headers, forwarded, user_uid);
         // The 'error' handler answers or destroys the response; next() would answer twice (AW-76).
-        proxy.web(req, res, {agent: upstream_agent}).catch(function (error) {
+        proxy.web(req, res, {agent: upstream_agent, buffer: upstream_body_from_request(req)}).catch(function (error) {
             proxy.emit('error', error, req, res);
         });
     });
@@ -872,6 +873,24 @@ function proxy_target(url)
 // belonged to is already answered or gone.
 function ignore_socket_error()
 {
+}
+
+// The request's body as it goes to the upstream: each chunk once the event
+// loop has done its reads. An app that answers before reading an upload (a
+// 413) and closes its connection had its answer unread when the next write
+// into that connection failed (EPIPE): the failed write takes the connection
+// down with the answer in it, and the person got 502 for the app's own
+// answer. Read first, the answer arrives, and httpxy sends no more of the
+// body (drainAfterEarlyResponse).
+function upstream_body_from_request(req)
+{
+    const out = new stream.Transform({
+        transform: function (chunk, encoding, next) {
+            setImmediate(next, null, chunk);
+        },
+    });
+    req.pipe(out);
+    return out;
 }
 
 // Every header rule is applied to the request's own headers before the proxy
