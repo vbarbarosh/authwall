@@ -2,6 +2,11 @@ const als = require('../als');
 
 function express_run(app, port = 3000, host = 'localhost', ready = _ready)
 {
+    // Taken here, in the caller's context. A stop with a request in flight
+    // on a keep-alive connection closes the server from that connection's
+    // close, outside every context: reading it there threw "No ALS context",
+    // and the stop exited 1.
+    const logger = als.logger;
     return new Promise(function (resolve, reject) {
         // Express 5 also calls its listen callback on error. Only the listening
         // event means address() is available and the app can announce readiness.
@@ -9,7 +14,7 @@ function express_run(app, port = 3000, host = 'localhost', ready = _ready)
         server.once('error', fail);
         server.once('listening', on_listening);
         server.once('close', function () {
-            als.logger.write('[express_run] closed');
+            logger.write('[express_run] closed');
             cleanup();
             resolve();
         });
@@ -48,13 +53,13 @@ function express_run(app, port = 3000, host = 'localhost', ready = _ready)
         }
 
         function sigterm() {
-            als.logger.write('[express_run] SIGTERM');
+            logger.write('[express_run] SIGTERM');
             server.close();
             setTimeout(() => process.exit(1), 10000).unref();
         }
 
         function sigint() {
-            als.logger.write('[express_run] SIGINT');
+            logger.write('[express_run] SIGINT');
             server.close();
             setTimeout(() => process.exit(1), 10000).unref();
         }

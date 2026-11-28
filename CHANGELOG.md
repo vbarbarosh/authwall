@@ -425,6 +425,10 @@
   knex's lock row, and every start then waited a minute and stopped on a
   lock nobody held, which the `UPDATE` its message named did not release.
   The rows after the first now go.
+- A stop while a request is in flight on a keep-alive connection, as a
+  deploy under traffic sends one, exits 0 once the answer is out,
+  "[express_run] closed" its last line. It exited 1 with a stack trace of
+  "No ALS context", like a crash.
 
 ## 1.17.0
 
