@@ -746,6 +746,9 @@ Modern browsers reject `SameSite=None` cookies that are not also `Secure`.
 > If `AUTHWALL_COOKIE_SAMESITE=none` is set without `AUTHWALL_COOKIE_SECURE=true`, Authwall refuses to start.
 
 > [!WARNING]
+> If `AUTHWALL_COOKIE_SAMESITE=strict` is set with a provider sign-in on (Google, GitHub, Microsoft, Facebook, X or Discord), Authwall refuses to start, naming the providers: the way back from a provider is a navigation the provider's page starts, and no browser sends a `SameSite=Strict` cookie with it, so no provider sign-in could finish.
+
+> [!WARNING]
 > If `AUTHWALL_COOKIE_SECURE=true` is set with an `http://` `AUTHWALL_PUBLIC_URL`, Authwall refuses to start, naming both: browsers keep no `Secure` cookie from a plain-http site (Safari not even from `localhost`), so nobody could sign in.
 
 The cookie's `Max-Age` is fixed at 30 days and cannot be changed via env vars. A session ends 30 days after sign-in however often it is used; a cookie re-issued later keeps that deadline.

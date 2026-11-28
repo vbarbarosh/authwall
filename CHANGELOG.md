@@ -56,6 +56,10 @@
   can never match a request now stops the start, naming it and what to
   write: give it a leading `/`, a `*` only as a final `/*`, no query and
   no `%` codes (`/lib/*`, `/files/report 2026.pdf`).
+- `AUTHWALL_COOKIE_SAMESITE=strict` with a provider sign-in on (Google,
+  GitHub, Microsoft, Facebook, X or Discord) now stops the start, naming
+  the providers: no provider sign-in could finish under it. Set `lax`, or
+  turn the providers off.
 
 ### Security
 
@@ -437,6 +441,11 @@
   deploy under traffic sends one, exits 0 once the answer is out,
   "[express_run] closed" its last line. It exited 1 with a stack trace of
   "No ALS context", like a crash.
+- `AUTHWALL_COOKIE_SAMESITE=strict` with a provider sign-in stops the
+  start, naming the providers. It started, and every provider sign-in
+  landed on the sign-in page signed out, with no word: the way back from a
+  provider is a navigation its page starts, which no browser sends a
+  `SameSite=Strict` cookie with.
 
 ## 1.17.0
 

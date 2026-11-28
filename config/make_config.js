@@ -357,10 +357,28 @@ function make_config(input = {})
     if (config.cookie.same_site === 'none' && !config.cookie.secure) {
         throw new Error('cookie.same_site=none requires cookie.secure=true');
     }
+    assert_strict_cookie_without_providers(config);
     assert_secure_cookie_over_https(config);
     assert_upstream_not_authwall(config);
 
     return config;
+}
+
+// A provider's sign-in comes back by a navigation the provider's page
+// starts, which carries no SameSite=Strict cookie in any browser: the
+// sign-in's state is not found, and every provider sign-in landed on the
+// sign-in page, signed out, with no word. Strict with a provider on stops
+// the start, naming both.
+function assert_strict_cookie_without_providers(config)
+{
+    if (config.cookie.same_site !== 'strict') {
+        return;
+    }
+    const name_by_flow = {google: 'Google', github: 'GitHub', microsoft: 'Microsoft', facebook: 'Facebook', twitter: 'X', discord: 'Discord'};
+    const names = Object.keys(name_by_flow).filter(v => config.flows[v].enabled).map(v => name_by_flow[v]);
+    if (names.length) {
+        throw new Error(`AUTHWALL_COOKIE_SAMESITE=strict cannot hold a sign-in with ${names.join(', ')}: the way back from a provider is a navigation its page starts, which carries no SameSite=Strict cookie; set AUTHWALL_COOKIE_SAMESITE=lax, or turn the providers off in AUTHWALL_FLOWS (docs/config.md)`);
+    }
 }
 
 // An upstream at Authwall's own address passed every request back to
