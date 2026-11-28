@@ -5,13 +5,6 @@ Ann runs Authwall in a container and sets `AUTHWALL_UPSTREAM_URL` to
 Inside the container `localhost` is Authwall itself, so every request it
 passes on comes back to it. Bea opens a public page, `/pub/x`.
 
-## Before
-
-Run on `6bb361b`, the upstream at Authwall's own address: the start
-went on and `/auth/health` answered 200. Bea's request was not answered
-within 3 seconds; in those 3 seconds the process went from 23 open files
-to 10,673, and its memory grew past 390 MB, each pass making another.
-
 ## Expected
 
 The start stops, naming the setting: "AUTHWALL_UPSTREAM_URL

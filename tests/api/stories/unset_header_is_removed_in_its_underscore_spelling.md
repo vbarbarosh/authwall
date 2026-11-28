@@ -12,13 +12,6 @@ AUTHWALL_UNSET_HEADERS=Remote-User
 Mallory sends `X_Role: admin` and `Remote_User: admin`,
 over HTTP and over a WebSocket.
 
-## Before
-
-Run on `eebbdfd`: the app received `x_role: admin`
-beside `x-role: viewer`, and `remote_user: admin`,
-over HTTP and over the WebSocket upgrade alike.
-PHP and Apache read `Remote_User` as `Remote-User` (AW-83).
-
 ## Expected
 
 The app receives `x-role: viewer` alone: no `x_role`, no `remote_user`,

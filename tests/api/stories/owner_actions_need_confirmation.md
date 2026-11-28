@@ -5,14 +5,6 @@ account, and a session is all Authwall asked for before five actions:
 removing an address, disconnecting a provider, creating a personal access
 token, setting a first password and removing the account.
 
-## Before
-
-Run on `2aca0c7`, each of the five went through on the session alone. The
-one that hurts most (AW-77, probe p9 of the 10-25 audit): the borrower removes Ann's verified primary,
-adds their own address, opens its verification link in the same browser and
-asks for a password reset. The reset goes to their address; Ann gets no mail
-at all.
-
 ## Expected
 
 Each of the five is refused until the session has confirmed it is the owner

@@ -5,13 +5,6 @@ origin, writes Mallory's session into her browser for one path of its
 choosing: `document.cookie = "authwall.sid=<Mallory's>; path=/private"`.
 Ann opens `/private/notes`.
 
-## Before
-
-Run on `bb27d3e`, in Chromium, Firefox and WebKit: the browser sent both
-cookies on `/private`, the planted one first, and Authwall took the
-first: the app got Mallory's `X-Auth-User` for Ann's request. The
-tester's request with both cookies did the same.
-
 ## Expected
 
 A request carrying `authwall.sid` twice is decided by neither copy. On a

@@ -3,14 +3,6 @@
 Ann signs up with Facebook, Bea with Google. Facebook gives Ann's address
 and never says whether it confirmed it; Google says it did for Bea's.
 
-## Before
-
-Run on `9923a34` (AW-170): both identities kept their address in
-`user_identities.provider_emails`, the list the code calls what the provider
-vouched for: `["ann@corp.test"]` and `["bea@corp.test"]`, alike. Ann's own
-address row was not confirmed. Nobody got in through it, but code reading
-the list would take Ann's address as confirmed by Facebook.
-
 ## Expected
 
 `provider_emails` holds only what the provider confirmed: `[]` for Ann,

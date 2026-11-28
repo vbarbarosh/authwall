@@ -6,17 +6,6 @@ domain of its own behind a proxy-mode Authwall, or one whose page lets a
 visitor inject a header. Mallory signed in herself and put her own
 session cookie into that answer.
 
-## Before
-
-Run on `b1c5b63`: the cookie went through to Ann's browser as the app
-wrote it, over plain HTTP in proxy and in direct mode, on a WebSocket's
-101 and on an app's answer refusing a WebSocket. Ann's next
-`/auth/status` named Mallory's account: what Ann typed from then on went
-into it. A broken value in its place signed Ann out. A cookie of that
-name for another `Path`, with spaces around the name, or with an empty
-name (`=authwall.sid=…`, which the browser sends back as
-`authwall.sid=…`) went through the same way.
-
 ## Expected
 
 Authwall drops from the app's answer every `Set-Cookie` that the browser

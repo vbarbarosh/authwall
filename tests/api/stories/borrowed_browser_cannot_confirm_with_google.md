@@ -12,12 +12,6 @@ does not know the password, and asks for a personal access token.
 4. Authwall takes it as Ann, and Mallory leaves with a token that opens
    Ann's account for months.
 
-## Before
-
-Run on `90a31fc` (AW-123): step 4 happened. "Sign in again" sent the browser
-to the same address as a sign-in, and the callback asked only that the
-provider account be linked to this user.
-
 ## Expected
 
 An account with a password confirms with it. The page does not offer "Sign

@@ -4,16 +4,6 @@ Ann leaves her laptop signed in. Her account has no confirmed address: a
 username and a password, a username and an address she never confirmed, or a
 GitHub sign-in that gave none. Someone at the laptop adds their own address.
 
-## Before
-
-Run on `72e8883` (AW-119): the address was added on the session alone. Its
-code, mailed to the borrower, was typed in the same browser; the address
-became the primary, and a password reset went to it and took the account:
-Ann's password stopped working, and no mail reached Ann, who has no address.
-A pending address was removed first without asking. On the GitHub account,
-the next "confirm it is you" code, for a first password, went to the
-borrower.
-
 ## Expected
 
 Adding an address is refused until the session confirms it is the owner, as

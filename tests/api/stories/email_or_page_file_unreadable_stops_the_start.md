@@ -5,15 +5,6 @@ over `design/emails` from a host folder, a mailer on. The files are
 there, but one of them, `spa.html` or `magic-link.txt`, has a mode or an
 owner that keeps the image's user, 1000, out.
 
-## Before
-
-Run on `6bb361b`: both checks only asked whether a file exists, so the
-start went on and `/auth/health` answered 200. With `spa.html`
-unreadable, `/auth/sign-in` answered 500 "An error occurred [req_…]",
-and the log said "EACCES: permission denied, open
-'…/design/public_html/spa.html'". With a template unreadable, the start
-went on the same way.
-
 ## Expected
 
 The start stops, before it listens, on a line that names the file, the

@@ -4,16 +4,6 @@ Ann puts Authwall on `http://auth.example.com` for now, meaning to add
 HTTPS later, and sets `AUTHWALL_COOKIE_SECURE=true` from a checklist.
 Bea opens the sign-in page and signs in.
 
-## Before
-
-Run on `cdb2055`, in Chromium, with `http://auth.example.test`
-mapped to the server: the start went on, Bea's `POST /auth/sign-in`
-answered 302, and she landed on `/auth/sign-in` again, no cookie kept
-and no error shown. With the cookie left to its default she landed on
-`/`, signed in. On `http://localhost` with `Secure`, Chromium and
-Firefox kept the cookie and WebKit did not: Bea on Safari landed on the
-sign-in page again.
-
 ## Expected
 
 The start stops with a non-zero exit, on a line that names both

@@ -4,13 +4,6 @@ Ann opens the app behind Authwall in Tor Browser at its Safest level,
 which runs no JavaScript.
 Authwall sends her to its sign-in page.
 
-## Before
-
-Run on `c60fb34`, with JavaScript off in Chromium, Firefox and WebKit:
-`/auth/sign-in`, `/auth/sign-up` and `/auth/magic-link`
-showed the padlock and the name "authwall" alone, on an empty page.
-No form, and no word of why; Ann could only guess that Authwall is down.
-
 ## Expected
 
 Under the logo, one line: "Turn on JavaScript to sign in."

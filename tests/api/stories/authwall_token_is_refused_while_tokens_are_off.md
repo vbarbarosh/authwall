@@ -3,14 +3,6 @@
 Ann made a personal access token while the operator had them on, and her
 script still sends it. The operator turns personal access tokens off.
 
-## Before
-
-Run on `c6e9bab`: the script's `Authorization: Bearer awp_…` went
-through to the app, on a public path and beside Ann's session, and the
-app received it; without a session, the sign-in redirect. A WebSocket
-with the same token was refused 401. The app could keep Authwall's
-token, and it worked again once tokens were turned back on.
-
 ## Expected
 
 With tokens off, a token of Authwall's form is still Authwall's: it is

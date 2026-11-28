@@ -6,13 +6,6 @@ password is `true`, a password change whose current password is a
 number, a session revoke whose uid is a list, a display name that is
 an object.
 
-## Before
-
-Run on `bb27d3e`: the two sign-ins, the password change and the
-revoke each answered "An error occurred [req_…]", an exception for
-Sentry each time (`username.includes is not a function` and the
-like). The display name was saved as "[object Object]", with no error.
-
 ## Expected
 
 Each is refused in words before any route reads it: "Every field must

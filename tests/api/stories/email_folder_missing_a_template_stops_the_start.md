@@ -5,14 +5,6 @@ Ann reworded the sign-in mails and mounts her folder over
 the templates she edited and left out two she meant to get to later:
 `magic-link.txt` and `magic-link-without-code.txt`.
 
-## Before
-
-Run on `d314cf9`: Authwall started and `/auth/health` answered 200. Bea
-asked for a sign-in link: she was sent back to sign-in with "An error
-occurred [req_…]", and nothing was sent. Only the log said why:
-"ENOENT: no such file or directory, open
-'…/design/emails/magic-link.txt'".
-
 ## Expected
 
 The start stops with a non-zero exit, before it listens, on a line that

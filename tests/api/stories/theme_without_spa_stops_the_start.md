@@ -4,13 +4,6 @@ Ann makes a theme as docs/themes.md says and mounts her folder over
 `design/public_html`, but the wrong one: its logo is there, its
 `spa.html` sits one folder down.
 
-## Before
-
-Run on `574c7ce`: Authwall started, `/auth/health` answered 200, and
-every page a person opened was plain text, "Empty page" and the route's
-name: `/auth/sign-in` showed "Empty page" and "sign_in: GET
-/auth/sign-in". Nothing in the log said what was missing.
-
 ## Expected
 
 The start stops with a non-zero exit, before it listens, on a line that

@@ -6,29 +6,6 @@ On another host, a new copy starts while an old one applies a migration.
 On a third, a start was stopped in the middle of the migrations.
 The lock it took is still set.
 
-## Before
-
-Run on `c60fb34`, four copies started together on an empty database,
-ten times on each engine.
-On MySQL 8, 30 of the 40 stopped, three of the four every time,
-on "MigrationLocked: Migration table is already locked"
-or on "Table 'knex_migrations' already exists".
-On PostgreSQL 17, 2 of the 40 stopped,
-on `relation "knex_migrations" already exists`.
-On SQLite all 40 came up.
-Two copies on MySQL 5.7: the second stopped in 3 of 3, both once.
-A start that found the lock held by another copy stopped at once;
-only a restart policy brought it back.
-
-Run on `e3be5de`: CI #75 failed the four copies on SQLite,
-each stopping after 60 s on a lock nobody held,
-and four copies on one CPU did so here in 1 run of 10.
-Two copies had each made knex's lock row, both finding the table empty.
-knex takes the lock only when one row changes;
-two changed each time.
-Two lock rows made on purpose stopped every start, on every engine,
-and the UPDATE the message names did not release them.
-
 ## Expected
 
 A copy that finds the lock held waits, and comes up once it is let go.

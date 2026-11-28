@@ -4,14 +4,6 @@ Authwall and the app it protects share one origin, so every cookie the
 browser holds for it rides along on every request. Authwall's session cookie
 was `connect.sid`, the default name of express-session.
 
-## Before
-
-Run on `3f84274` (AW-19): a signed-in request to `/private/page` reached the
-app with `Cookie: connect.sid=s%3A…`, Authwall's live session. The app could
-log it, leak it or replay it against Authwall. An app that is itself built on
-Express uses the same name for its own session, and the two overwrote each
-other.
-
 ## Expected
 
 Authwall's cookie is `authwall.sid`, and it never leaves Authwall: neither on

@@ -4,15 +4,6 @@ Authwall runs with a mailer and its default flows, username and email,
 so a confirmed address is required. Sam signs up with a username and a
 password, no address.
 
-## Before
-
-Run on `0337f0e`, in a browser: Sam landed on "Verify your email", and
-every page of the app sent him back there. Its one button, "Send
-verification email", answered "No unverified email found". The page had
-no field for an address, and nothing on it could get him through. The
-add-address route already took an address from an account held there
-right after its sign-in; the page never offered it.
-
 ## Expected
 
 The page sees that the account has no address and asks for one: "Add

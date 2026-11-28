@@ -4,18 +4,6 @@ The operator runs Authwall with a mailer and email sign-up, and sets
 `AUTHWALL_CONFIRM_EMAIL=off`: nobody should be asked to confirm an
 address. Bea signs up by email, or with Facebook.
 
-## Before
-
-Run on `daafbd9`: the sign-up mailed Bea the welcome with a confirmation
-link and a code all the same. `AUTHWALL_CONFIRM_EMAIL_REQUIRED` left
-unset resolved to required, so with the email flow Bea waited at "check
-your email" until she opened the link, on a page that hid the box for
-the code her mail carried. With the setting `true`, or with an allow
-list beside `off`, Authwall started as well. An address added later was
-mailed a link and a code, with no box for the code either. Facebook
-under an allow list with no mailer started with confirmation required,
-and every Facebook sign-up waited for a mail nobody could send.
-
 ## Expected
 
 `off` means off: a sign-up by email or with Facebook gets a plain

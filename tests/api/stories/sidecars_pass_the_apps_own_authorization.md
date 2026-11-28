@@ -5,15 +5,6 @@ recipe, and has bearer tokens of its own: a script calls it with
 `Authorization: Bearer app-token-123`, a page with `Basic` credentials.
 Ann's script uses her Authwall token, `Bearer awp_…`, beside them.
 
-## Before
-
-Run on `37985d8`, the examples in real nginx and Caddy containers in
-front of a stand-in for Authwall and an app that echoes what it gets:
-Authwall's check saw every `Authorization`, and the app got none of
-them. nginx set the header to nothing, Caddy removed it: an app behind a
-sidecar never got its own token, while behind Authwall itself it now
-does (`apps_own_bearer_token_reaches_the_app.md`).
-
 ## Expected
 
 Authwall's check still sees every `Authorization`, its own token

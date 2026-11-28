@@ -4,15 +4,6 @@ Ann signs up with `ann@authwall.test` and a password.
 Weeks later, on the sign-in page, she presses Continue with Google;
 Google vouches for the same address.
 
-## Before
-
-Run on `cc6fb9d`: Ann was signed in to a second account, made just then,
-holding only the Google identity; her address stayed with her own.
-Asking the new account to verify an email answered
-"No unverified email found". Signed in with her password,
-Ann could not connect Google either:
-"Google account already linked to another user".
-
 ## Expected
 
 No account is made. Ann is back on the sign-in page, not signed in,

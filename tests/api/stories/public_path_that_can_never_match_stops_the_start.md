@@ -10,16 +10,6 @@ AUTHWALL_PUBLIC_PATHS=/favicon.ico,lib/*
 Or `/lib/*.js`, `/lib/**`, `/pricing?plan=pro`, `/docs/../lib/*`,
 or a file name as the address bar shows it, `/files/report%202026.pdf`.
 
-## Before
-
-Run on `c60fb34`: the start went on, and named none of them.
-`lib/*` was dropped, and the summary listed one public path.
-The others were kept as exact paths that no request has:
-requests are matched by their decoded path, without their query,
-and a `*` stands for the rest of a path only as a final `/*`.
-Every visitor asking for `/lib/app.js` was sent to sign in,
-and Ann could only guess why.
-
 ## Expected
 
 The start stops before anything else, naming the variable, the entry

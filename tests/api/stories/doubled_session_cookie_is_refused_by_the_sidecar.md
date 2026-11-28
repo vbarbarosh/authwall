@@ -6,13 +6,6 @@ script plants a second session cookie for a public path of its choosing:
 `document.cookie = 'authwall.sid=planted; path=/robots.txt'`, then fetches
 `/robots.txt`. Bob's browser sends both cookies, the planted one first.
 
-## Before
-
-Run on `f013019` (AW-131): nginx asked `/auth/sidecar`, which admitted the
-public path, and took one `authwall.sid` out of the Cookie header with its
-pattern, the planted one. The app received Bob's real HttpOnly session
-cookie, good on every app behind the same Authwall until the session ends.
-
 ## Expected
 
 `/auth/sidecar` refuses a request that carries `authwall.sid` twice, on a

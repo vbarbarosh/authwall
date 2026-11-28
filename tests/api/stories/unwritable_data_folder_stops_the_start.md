@@ -5,15 +5,6 @@ runs it without making `./data/authwall` first. Docker makes the folder
 for the mount as root, and the image runs as user 1000. Later a folder
 of it, or `secret.key`, is left by another user, from a run as root.
 
-## Before
-
-Run on `cdb2055`: with the data folder Authwall cannot write, the start
-stopped on a bare "EACCES: permission denied, mkdir
-'/app/data/logs'", naming no fix. With only `uploads/` unwritable, it
-started and `/auth/health` answered 200, a photo left to fail later.
-With a `secret.key` it cannot read, it stopped on "EACCES: permission
-denied, open '/app/data/secret.key'".
-
 ## Expected
 
 The start stops with a non-zero exit, before it listens, on a line that

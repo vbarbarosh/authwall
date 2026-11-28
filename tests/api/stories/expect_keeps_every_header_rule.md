@@ -7,15 +7,6 @@ secret with `AUTHWALL_SET_HEADERS`, and drops `Remote-User` with
 `Remote-User: admin`, and adds `Expect: 100-continue`, as curl and .NET
 clients do by themselves on a large body.
 
-## Before
-
-Run on `e042d17` (AW-118): the same signed-in POST with `Expect` reached the
-app with no `X-Auth-User`, with Authwall's live session cookie, the client's
-`X-Forwarded-For`, `X-Role: admin` and `Remote-User: admin`, and without the
-operator's secret. An anonymous GET on a public path passed the client's
-headers too. A WebSocket upgrade with `Expect` threw "Cannot set headers after
-they are sent", and an upstream that was down then ended the process (AW-121).
-
 ## Expected
 
 A request with `Expect: 100-continue` reaches the app exactly as the same

@@ -6,13 +6,6 @@ out the one-minute cooldown, asks for another code and guesses again, from
 as many browsers and IP addresses as it takes. Or it signs up with that
 address and guesses at its verification codes, resetting what it can.
 
-## Before
-
-Run on `a11c583` (AW-124): the budget counted the wrong guesses kept on the
-codes still unused. Removing the pending address marked them used, removing
-the account or releasing a stale address deleted them, and a sign-up mailed
-a new code with no cooldown: each brought ten new guesses.
-
 ## Expected
 
 An address gets 10 wrong codes per hour, counted across all its codes. After

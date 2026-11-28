@@ -4,15 +4,6 @@ Authwall admits `corp.test`, and the operator denies `bad@corp.test`:
 Bob, who left. Like most mail hosts, `corp.test` delivers `bad+1@corp.test`
 and `bad+anything@corp.test` to Bob's mailbox. GitHub sign-in is on.
 
-## Before
-
-Run on `699f0f9`: Bob signed up as `bad+1@corp.test` and was signed in,
-the confirmation mailed to his mailbox. A magic code went to
-`bad+x@corp.test`. GitHub, giving `bad+gh@corp.test`, signed him in. An
-account he made as `bad+1@corp.test` before the rule signed in with its
-password, and its session from before the rule kept reaching the app.
-Only Gmail's tags were seen through, by `normalize_email`.
-
 ## Expected
 
 Every way in with a `+tag` of the denied address is refused as the

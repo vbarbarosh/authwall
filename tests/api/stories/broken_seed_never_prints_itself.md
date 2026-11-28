@@ -8,12 +8,6 @@ The operator gives `AUTHWALL_SEED` as JSON and misses a comma:
 
 Authwall runs under `restart: unless-stopped`, its log collected.
 
-## Before
-
-Run on `ad1edfb` (AW-127): the start failed on an uncaught `JSON.parse`
-error, and Node printed the line it failed on, which was the whole seed,
-every password in it. Each restart printed it again into the collected log.
-
 ## Expected
 
 The start still fails, with `AUTHWALL_SEED: not valid JSON`; a JSON seed that

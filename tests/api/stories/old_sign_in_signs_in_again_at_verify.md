@@ -5,16 +5,6 @@ so a confirmed address is required. Sam signs up with a username and a
 password, no address, and is held at "Verify your email", which asks
 him for one. He leaves for lunch and comes back twenty minutes later.
 
-## Before
-
-Run on `1877482`, in a browser: Sam typed his address and pressed "Add
-and send the link". The page answered "Sign in again before adding an
-email", and its only button was "Add and send the link", which answered
-the same. The profile's "Add email" answered the same, with no button
-either. Nothing on either page signed him in again: "Back to profile",
-then "Sign out", then signing in was the only way, and he had to find
-the page again.
-
 ## Expected
 
 Under that answer stands a "Sign in again" button. It signs Sam out and

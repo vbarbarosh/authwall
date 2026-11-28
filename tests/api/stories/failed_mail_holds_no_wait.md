@@ -3,18 +3,6 @@
 Bea signs in by a magic link. The mail service answers 500 once, as a
 provider does for a moment in an outage; the next mail goes through.
 
-## Before
-
-Run on `586c21b`: her first ask showed "An error occurred", and her
-second, at once, showed "Check your email" while nothing was sent; a link
-went out only once the minute was over. Every mail with a resend wait did
-the same. Resend on the verify page, after a sign-up whose welcome failed,
-an added address whose link failed or a resend that failed, answered
-"Verification email already sent. Please wait." An email change whose
-approval or link failed answered "Email change already requested. Please
-wait.", and a confirmation code "Code already sent. Please wait." A
-password reset, which has no wait, sent on the second ask.
-
 ## Expected
 
 A mail that failed holds no wait: asked again at once, the magic link,
