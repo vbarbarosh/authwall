@@ -4,7 +4,7 @@ const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFrien
 const access_refusal_from_identities = require('./helpers/access_refusal_from_identities');
 const account_access_refusal = require('./helpers/account_access_refusal');
 const als = require('./helpers/als');
-const assert_email_templates_exist = require('./helpers/assert/assert_email_templates_exist');
+const assert_email_templates_readable = require('./helpers/assert/assert_email_templates_readable');
 const authenticate_personal_access_token = require('./helpers/authenticate_personal_access_token');
 const compile_trust_proxy = require('./helpers/compile_trust_proxy');
 const config = require('../config');
@@ -20,6 +20,7 @@ const express = require('express');
 const express_fingerprint = require('./helpers/express/express_fingerprint');
 const express_routes = require('./helpers/express/express_routes');
 const express_session = require('express-session');
+const file_read_state = require('./helpers/file_read_state');
 const format_hrtime0 = require('./helpers/format/format_hrtime0');
 const fs_exists = require('@vbarbarosh/node-helpers/src/fs_exists');
 const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
@@ -94,16 +95,21 @@ const SPA_FILE = `${PAGES_DIR}/spa.html`;
 
 async function create_app()
 {
-    // A theme mounted without its page would start healthy and show every
-    // visitor "Empty page": the start stops here instead, naming the file.
-    if (!await fs_exists(SPA_FILE)) {
+    // A theme mounted without its page, or with one the user Authwall runs as
+    // cannot read, would start healthy and show every visitor "Empty page" or
+    // an error: the start stops here instead, naming the file.
+    const spa_state = await file_read_state(SPA_FILE);
+    if (spa_state === 'missing') {
         throw new Error(`The page folder has no spa.html: ${SPA_FILE} (a theme replaces the folder whole: docs/themes.md)`);
+    }
+    if (spa_state === 'unreadable') {
+        throw new Error(`The page folder's spa.html cannot be read by user ${process.getuid()}, which Authwall runs as: ${SPA_FILE} (give it to that user, or make it readable to it: docs/themes.md)`);
     }
 
     // With a mailer on, every template is looked for, whatever flows are
     // on (docs/emails.md); with none, no mail is ever sent.
     if (config.mailer.enabled) {
-        await assert_email_templates_exist(Object.values(config.emails));
+        await assert_email_templates_readable(Object.values(config.emails));
     }
 
     const app = express();

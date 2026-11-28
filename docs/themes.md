@@ -30,6 +30,8 @@ docker run -d --name authwall -p 3000:3000 \
   `/auth/logo.svg`
 - the folder replaces the shipped one whole, so `spa.html` must be in it:
   without it the start stops, naming the file it looked for
+- the image runs as user 1000, which must be able to read `spa.html`: a page
+  it cannot read stops the start too, naming the file and the user
 
 ## See every screen: the demo bar
 

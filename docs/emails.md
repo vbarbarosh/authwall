@@ -128,8 +128,9 @@ and the blank line, and reuse only the placeholders already present.
   `COPY`s your versions over the originals.
 
 A mounted directory replaces the shipped one whole, so it holds all 33
-files, the templates of flows you never use too. With a mailer on, the start
-looks for each one and stops when any is missing, naming every missing file
-and the folder.
+files, the templates of flows you never use too, each readable to the user
+the image runs as, 1000. With a mailer on, the start looks for each one and
+stops when any is missing or cannot be read, naming every such file, the
+user and the folder.
 
 Restart Authwall after changing templates.

@@ -46,6 +46,9 @@
 - `AUTHWALL_COOKIE_SECURE=true` with an `http://` `AUTHWALL_PUBLIC_URL`
   now stops the start, naming both: serve Authwall over HTTPS, or leave the
   cookie to its default.
+- A theme's `spa.html`, or with a mailer on an email template, that the
+  image's user 1000 cannot read now stops the start, naming the file: make
+  the files of a mounted folder readable to that user.
 
 ### Security
 
@@ -356,6 +359,11 @@
   start, naming both. Authwall started, and every sign-in landed on the
   sign-in page again with no error, since no browser keeps a `Secure` cookie
   from a plain-http site; WebKit does not keep one from `localhost` either.
+- A theme's `spa.html`, or with a mailer on an email template, that the
+  user Authwall runs as cannot read stops the start, naming the file, the
+  user and the folder. Authwall started, its health check answered 200, and
+  every page answered "An error occurred", or the first mail needing the
+  template failed.
 
 ## 1.17.0
 
