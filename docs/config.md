@@ -386,6 +386,8 @@ Public upstream paths that bypass sign-in. These paths are proxied to `AUTHWALL_
 
 Entries may be exact paths or prefix entries ending in `/*`. For example, `/lib/*` matches `/lib/app.js` and `/lib/vendor/react.js`.
 
+An entry that can never match a request stops the start, naming it and what to write: one with no leading `/`, a `*` anywhere but a final `/*`, a query, a `.` or `..` segment, a `//`, or a percent-encoded character, since a request is matched by its decoded path.
+
 When `AUTHWALL_PUBLIC_PATHS` is set, it replaces the `public_paths` list from `config/settings.yaml`.
 
 In a sidecar deployment, `/auth/sidecar` matches these paths, and those of `AUTHWALL_OPTIONAL_AUTH_PATHS`, against the path the reverse proxy sends in `X-Original-URI` (nginx) or `X-Forwarded-Uri` (Caddy). Without either header, or when the two name different paths, every path is protected.
@@ -405,6 +407,8 @@ Public upstream paths that bypass sign-in for guests, but behave like private pa
 - Delimiters: comma, semicolon, or newline
 
 Entries may be exact paths or prefix entries ending in `/*`. This is useful for a landing page that should render guest content for anonymous users and signed-in content for authenticated users at the same URL.
+
+An entry that can never match a request stops the start, as for [`AUTHWALL_PUBLIC_PATHS`](#authwall_public_paths).
 
 When `AUTHWALL_OPTIONAL_AUTH_PATHS` is set, it replaces the `optional_auth_paths` list from `config/settings.yaml`.
 

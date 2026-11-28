@@ -52,6 +52,10 @@
 - `AUTHWALL_UPSTREAM_URL` at Authwall's own address, where it listens or
   `AUTHWALL_PUBLIC_URL`'s origin, now stops the start, naming it: inside a
   container `localhost` is Authwall itself, so give the app's address.
+- An `AUTHWALL_PUBLIC_PATHS` or `AUTHWALL_OPTIONAL_AUTH_PATHS` entry that
+  can never match a request now stops the start, naming it and what to
+  write: give it a leading `/`, a `*` only as a final `/*`, no query and
+  no `%` codes (`/lib/*`, `/files/report 2026.pdf`).
 
 ### Security
 
@@ -382,6 +386,11 @@
 - With JavaScript off, every page says "Turn on JavaScript to sign in."
   under the logo. It showed the logo alone on an empty page, with no form
   and no word of why.
+- A public path that can never match a request stops the start, naming
+  it. `lib/*` with no leading slash was dropped without a word, and
+  `/lib/*.js`, `/lib/**`, a query, a `..` or a `%20` were kept as paths no
+  request has: the files stayed private, and every visitor was sent to
+  sign in for them.
 
 ## 1.17.0
 

@@ -1,3 +1,4 @@
+const canonical_path = require('../src/helpers/canonical_path');
 const const_email = require('../src/helpers/const/const_email');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -67,8 +68,8 @@ function make_config(input = {})
         }),
         seed_users: settings.seed_file ? parse_authwall_seed_file(settings.seed_file) : parse_authwall_seed(settings.seed_users),
         public_url,
-        public_paths: parse_paths(env.AUTHWALL_PUBLIC_PATHS ?? settings.public_paths),
-        optional_auth_paths: parse_paths(env.AUTHWALL_OPTIONAL_AUTH_PATHS ?? settings.optional_auth_paths),
+        public_paths: parse_paths(env, settings, 'AUTHWALL_PUBLIC_PATHS', 'public_paths'),
+        optional_auth_paths: parse_paths(env, settings, 'AUTHWALL_OPTIONAL_AUTH_PATHS', 'optional_auth_paths'),
 
         upstream: make(settings.upstream, {
             url: {type: 'str', default: 'http://127.0.0.1:8080', before: strict_http_url('AUTHWALL_UPSTREAM_URL', 'http://127.0.0.1:8080')},
@@ -462,13 +463,53 @@ function validate_secret(secret, source)
     }
 }
 
-function parse_paths(value)
+// The variable's list, or config/settings.yaml's when it is not set. An
+// entry that can never match a request stops the start, naming where it was
+// written: one with no leading "/" was dropped without a word, and the
+// others were kept as exact paths no request has, so the path stayed private.
+function parse_paths(env, settings, name, key)
 {
+    const value = env[name] ?? settings[key];
     if (!value) {
         return [];
     }
+    const source = (env[name] === undefined) ? `config/settings.yaml ${key}` : name;
     const items = Array.isArray(value) ? value : String(value).split(/[;,\r\n]+/);
-    return items.map(v => String(v).trim()).filter(v => v && v[0] === '/');
+    const out = items.map(v => String(v).trim()).filter(Boolean);
+    for (const entry of out) {
+        const why = format_path_never_matches(entry);
+        if (why) {
+            throw new Error(`${source}: "${entry}" never matches a request, ${why}`);
+        }
+    }
+    return out;
+}
+
+// What a request's path is matched as (path_matches on canonical_path):
+// an exact path, or a prefix ending in "/*", each as the path is decoded,
+// with no query, no "." or ".." segment and no "//". Why an entry can never
+// match one, with what to write; null for an entry written so.
+function format_path_never_matches(entry)
+{
+    if (entry[0] !== '/') {
+        return `whose path starts with "/": write "/${entry}"`;
+    }
+    const query_at = entry.search(/[?#]/);
+    if (query_at !== -1) {
+        return `whose path is matched without its query: write "${entry.slice(0, query_at)}"`;
+    }
+    const path = entry.endsWith('/*') ? entry.slice(0, -1) : entry;
+    if (path.includes('*')) {
+        return 'since "*" stands for the rest of a path only as a final "/*", as in "/lib/*"';
+    }
+    const decoded = canonical_path(path);
+    if (decoded === null) {
+        return 'whose path has no "." or ".." segment, no "//" and no "\\"';
+    }
+    if (decoded !== path) {
+        return `whose path is matched decoded: write "${decoded}${entry.slice(path.length)}"`;
+    }
+    return null;
 }
 
 function validate_authwall_env_names(env, settings_text)
