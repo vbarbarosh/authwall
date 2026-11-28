@@ -94,6 +94,9 @@ The following `data-testid` values are the supported Playwright contract:
 - Unauthenticated navigation to `/auth/profile` resolves to the sign-in view.
 - Unauthenticated navigation to `/auth/sessions` resolves to the sign-in view.
 - Unauthenticated navigation to `/auth/sign-out` resolves to the sign-in view.
+- An account view reached with nobody signed in, by Back, from the browser's
+  cache or after a sign-out in another tab, resolves to the sign-in view too,
+  with a return to it; the demo bar still shows every view.
 - Failed sign-in keeps the user on the sign-in view and exposes an error banner.
 - Successful sign-in with `?return=` lands on that protected route.
 - The magic-link request flow reaches the sent view after submission.

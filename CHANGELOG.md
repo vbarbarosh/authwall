@@ -396,6 +396,11 @@
   own answer. Authwall went on writing the upload into that connection,
   the write failed, and the person got `502` "Upstream service
   unavailable" for the app's own answer.
+- An account page reached with nobody signed in, by Back after a sign-out
+  or after a sign-out in another tab, turns to sign-in, which comes back
+  to it. It stayed on the page: the profile showed "(no name)" and
+  "Loading…" for good, and the sign-out page told a person already
+  signed out "You're signed in as" them.
 
 ## 1.17.0
 

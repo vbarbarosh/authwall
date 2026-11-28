@@ -1316,6 +1316,26 @@ function return_search() {
 
 const RETURN_VIEWS = new Set(['sign-in', 'sign-up', 'magic-req', 'magic-sent', 'magic-confirm']);
 
+// The account views, as the server keeps them (protected_spa_pages in
+// src/create_app.js): a visit of their address with nobody signed in is sent
+// to sign-in.
+const ACCOUNT_VIEWS = new Set(['profile', 'confirm', 'email-change-req', 'sessions', 'personal-access-tokens', 'sign-out']);
+
+// An account view as the session now stands: with nobody signed in, the
+// sign-in view, which comes back to it, as the server answers a visit of its
+// address. Reached by Back, from the browser's cache, or after a sign-out in
+// another tab, it stayed empty for good, "(no name)" and "Loading…".
+function refresh_account_view(name, status)
+{
+    if (status.authenticated || !ACCOUNT_VIEWS.has(name) || (window.location.pathname !== PATH_FOR[name])) {
+        return;
+    }
+    const search = new URLSearchParams({return: `${window.location.pathname}${window.location.search}`});
+    history.replaceState({view: 'sign-in'}, '', `${PATH_FOR['sign-in']}?${search}`);
+    renderView('sign-in');
+    sync_sign_in_form();
+}
+
 function build_sign_in_action() {
   return '/auth/sign-in' + return_search();
 }
@@ -1337,25 +1357,44 @@ function renderView(name) {
   });
 }
 
-function showView(name, pushState = true) {
-  const path = PATH_FOR[name];
-  if (pushState && path && window.location.pathname !== path) {
-    history.pushState({ view: name }, '', path + (RETURN_VIEWS.has(name) ? return_search() : ''));
-  }
-  window.scrollTo(0, 0);
-  renderView(name);
-  sync_sign_in_form();
-  if (name === 'personal-access-tokens') pat_dismiss_created();
-  if (name === 'profile' || name === 'confirm' || name === 'email-change-req' || name === 'email-verify-req' || name === 'sessions' || name === 'personal-access-tokens' || name === 'sign-out') {
-    api_status().then(s => s.authenticated && render_user_data(s));
-  }
+// A view of the page, shown in place of the one before. The demo bar's is
+// shown as drawn, whoever is signed in (docs/themes.md), and its history
+// entry says so; any other account view turns to sign-in with nobody
+// signed in.
+function showView(name, pushState = true, demo = false)
+{
+    const path = PATH_FOR[name];
+    if (pushState && path && (window.location.pathname !== path)) {
+        history.pushState({view: name, demo}, '', `${path}${RETURN_VIEWS.has(name) ? return_search() : ''}`);
+    }
+    window.scrollTo(0, 0);
+    renderView(name);
+    sync_sign_in_form();
+    if (name === 'personal-access-tokens') {
+        pat_dismiss_created();
+    }
+    if (ACCOUNT_VIEWS.has(name) || (name === 'email-verify-req')) {
+        api_status().then(function (status) {
+            if (status.authenticated) {
+                render_user_data(status);
+            }
+            if (!demo) {
+                refresh_account_view(name, status);
+            }
+        });
+    }
 }
 
-window.addEventListener('popstate', e => {
-  const name = (e.state && e.state.view) || viewFromPath(window.location.pathname);
-  window.scrollTo(0, 0);
-  renderView(name);
-  sync_sign_in_form();
+// Back or Forward within the page: an account view turns to sign-in with
+// nobody signed in, unless the demo bar showed it.
+window.addEventListener('popstate', function (event) {
+    const name = event.state?.view || viewFromPath(window.location.pathname);
+    window.scrollTo(0, 0);
+    renderView(name);
+    sync_sign_in_form();
+    if (ACCOUNT_VIEWS.has(name) && !event.state?.demo) {
+        api_status().then(v => refresh_account_view(name, v));
+    }
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -2789,7 +2828,7 @@ document.getElementById('so-submit').addEventListener('click', async () => {
 // DEMO BAR
 // ═══════════════════════════════════════════════════════════════════════════════
 document.querySelectorAll('.demo-btn[data-goto]').forEach(btn => {
-  btn.addEventListener('click', () => showView(btn.dataset.goto));
+  btn.addEventListener('click', () => showView(btn.dataset.goto, true, true));
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -2858,6 +2897,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     show_error('si-error-msg', 'si-error', status.error);
   }
   render_user_data(status);
+  refresh_account_view(initial, status);
 
   // 3. Everything is ready — dismiss the preloader
   const preloader = document.getElementById('preloader');
