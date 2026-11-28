@@ -379,6 +379,9 @@
   "knex_migrations already exists". A lock still held after the minute,
   as a start stopped midway leaves it, stops the start, naming the
   statement that releases it.
+- With JavaScript off, every page says "Turn on JavaScript to sign in."
+  under the logo. It showed the logo alone on an empty page, with no form
+  and no word of why.
 
 ## 1.17.0
 

@@ -51,3 +51,5 @@ Styles, layout and words are yours to change. Keep the forms, their `id` and
 `data-testid` attributes, and the script: the page reads `/auth/status` to
 know which screens and buttons the configuration allows, and posts its forms
 to the `/auth/` routes with those ids.
+Keep the `<noscript>` line under the logo too, in words of your own:
+without JavaScript the page shows nothing else.
