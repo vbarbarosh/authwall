@@ -24,7 +24,8 @@ Authwall is published as `vbarbarosh/authwall` on Docker Hub. The image:
 - runs `node` and nothing else: it carries no `npm` or `npx`, so a script
   that ran `npm` inside the container runs `node` instead;
 - sets `NODE_ENV=production`, `LISTEN=0.0.0.0`, `PORT=3000`, and
-  `AUTHWALL_LOGGER=stdout` by default;
+  `AUTHWALL_LOGGER=stdout` by default; a blank `LISTEN=` in an env file
+  keeps that `0.0.0.0`;
 - is tagged per release (`:1`, `:1.12`, `:1.12.0`) as well as `:latest`.
 
 Pin a version tag in production so deployments are reproducible.

@@ -3,6 +3,7 @@ const const_email = require('../src/helpers/const/const_email');
 const crypto = require('crypto');
 const fs = require('fs');
 const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
+const is_unset = require('../src/helpers/strict/is_unset');
 const knexfile = require('../knexfile');
 const make = require('@vbarbarosh/type-helpers');
 const normalize_email = require('../src/helpers/normalize/normalize_email');
@@ -185,7 +186,9 @@ function make_config(input = {})
             recheck_seconds: {type: 'int', min: 1, default: 30},
         }),
 
-        listen: env.LISTEN ?? '127.0.0.1',
+        // An empty LISTEN is the default, as every other variable's is: it
+        // kept the empty value, and Node bound it to every interface.
+        listen: is_unset(env.LISTEN) ? '127.0.0.1' : env.LISTEN,
         port: strict_port('PORT', env.PORT) ?? 3000,
         trust_proxy: parse_trust_proxy(env.AUTHWALL_TRUST_PROXY),
         secrets: {

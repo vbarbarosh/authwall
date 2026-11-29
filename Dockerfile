@@ -64,4 +64,7 @@ LABEL org.opencontainers.image.title="vbarbarosh/authwall" \
       org.opencontainers.image.licenses="MIT"
 
 ENTRYPOINT ["/usr/bin/dumb-init", "--"]
-CMD ["node", "src/index.js"]
+# A blank LISTEN, as an env file's "LISTEN=" passes, replaces the 0.0.0.0
+# above; filled in again here, it binds what this image binds, where from
+# source a blank one binds 127.0.0.1. exec leaves node dumb-init's child.
+CMD ["sh", "-c", "LISTEN=${LISTEN:-0.0.0.0} exec node src/index.js"]

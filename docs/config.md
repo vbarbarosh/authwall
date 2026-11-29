@@ -101,7 +101,7 @@ exception: only `0` disables it.
 
 Where the Authwall HTTP server binds.
 
-- `LISTEN` — bind address. Default: `127.0.0.1` when running from source; the published Docker image bakes in `LISTEN=0.0.0.0` so the container is reachable on every interface. Override to a specific address to bind to one interface.
+- `LISTEN` — bind address. Default: `127.0.0.1` when running from source; the published Docker image bakes in `LISTEN=0.0.0.0` so the container is reachable on every interface. Override to a specific address to bind to one interface. An empty value uses the default: `127.0.0.1` from source, and in the image its `0.0.0.0`, so a blank `LISTEN=` in an env file, or a Compose `LISTEN: ${LISTEN}` with nothing set, binds what an unset one binds.
 - `PORT` — TCP port. Type: integer in `[1, 65535]`. Default: `3000`. A non-numeric or out-of-range value refuses to start.
 
 These configure the local listener only; the externally visible URL is set separately via [AUTHWALL_PUBLIC_URL](#authwall_public_url).

@@ -221,6 +221,10 @@
   it to whoever signed up. Such a page or upload now answers as a missing
   file; such a `spa.html` or template stops the start, naming it, and one
   made after the start is never mailed.
+- An empty `LISTEN`, as an env file's `LISTEN=` passes, binds the default:
+  127.0.0.1 from source, and the image's 0.0.0.0 in the image. It bound
+  every interface, IPv4 and IPv6, and from source opened Authwall to the
+  network past the proxy in front of it.
 
 ### Added
 

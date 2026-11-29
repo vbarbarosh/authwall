@@ -19,7 +19,7 @@ name=authwall-self-check-$$
 
 function finish
 {
-    docker rm -f "$name" > /dev/null 2>&1 || true
+    docker rm -f "$name" "$name-blank-listen" > /dev/null 2>&1 || true
 }
 trap finish EXIT
 
@@ -67,3 +67,16 @@ if docker exec "$name" sh -c 'command -v npm || command -v npx || test -e /usr/l
     fail "[no npm] npm is in the image"
 fi
 echo "[no npm] none in the image"
+
+# A blank LISTEN, as an env file's "LISTEN=" passes, binds the image's
+# 0.0.0.0 still: the container answers on its published port.
+docker run -d --name "$name-blank-listen" -p 127.0.0.1::3000 -e LISTEN= "$image" > /dev/null
+blank_port=`docker port "$name-blank-listen" 3000 | head -n 1 | sed 's/.*://'`
+for i in `seq 60`; do
+    if curl -fsS "http://127.0.0.1:$blank_port/auth/health" > /dev/null 2>&1; then
+        break
+    fi
+    sleep 1
+done
+curl -fsS "http://127.0.0.1:$blank_port/auth/health" > /dev/null 2>&1 || fail "[blank LISTEN] a container with LISTEN= does not answer on its port"
+echo "[blank LISTEN] answers on its port"
