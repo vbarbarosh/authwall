@@ -475,6 +475,9 @@
   was typed: `MOCHA@` asked for `mocha@`'s link, and the link went to
   `MOCHA@`, which a mail host may keep as another mailbox. An address no
   account holds goes out as typed, without the spaces around it.
+- An account handed over by a verification link opened in another
+  browser has the handover in its own history: the event was written
+  against no account.
 
 ## 1.17.0
 

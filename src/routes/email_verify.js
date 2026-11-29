@@ -187,7 +187,10 @@ async function email_verify_open_post(req, res)
     }).first();
 
     if (new_owner) {
-        await insert_auth_event({req, ident, event_type: const_auth_event.email_verified, custom: {new_owner: true}});
+        // Against the account handed over: this browser has no session of
+        // it, and the event fell to no account, so the account's history
+        // never showed it changed hands.
+        await insert_auth_event({req, user: {id: user_id}, ident, event_type: const_auth_event.email_verified, custom: {new_owner: true}});
         res.redirect(urlmod(config.pages.password_reset_confirm, {token: reset_token}));
         return;
     }
