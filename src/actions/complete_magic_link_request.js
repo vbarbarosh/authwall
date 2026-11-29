@@ -24,7 +24,8 @@ async function complete_magic_link_request(req, res, email, code, token)
     // With sign-up open every allowed address gets its mail: delivery reveals
     // nothing, so a failure reaches the browser and the error handler.
     if (config.sign_up.enabled) {
-        await send_magic_link_email(email, code, token, return_url);
+        const ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: normalize_email(email)}).first();
+        await send_magic_link_email(ident?.value ?? email.trim(), code, token, return_url);
         res.redirect(urlmod(config.pages.magic_link_notice, {email}));
         return;
     }
@@ -37,7 +38,7 @@ async function complete_magic_link_request(req, res, email, code, token)
         if (!ident) {
             return;
         }
-        await send_magic_link_email(email, code, token, return_url);
+        await send_magic_link_email(ident.value, code, token, return_url);
     }
     catch (error) {
         // The response is already sent; a session error would reveal eligibility
@@ -47,7 +48,11 @@ async function complete_magic_link_request(req, res, email, code, token)
 }
 
 // A link that failed to leave does not hold the address's minute: asked
-// again at once, it is sent.
+// again at once, it is sent. It goes to the address as the account holds
+// it, whatever spelling was typed (MOCHA@ for mocha@), as the reset and
+// verification mails do: a mail host may tell the two apart (RFC 5321), and
+// the link proves the mailbox it reaches (AW-82). An address no account
+// holds keeps the spelling typed.
 async function send_magic_link_email(email, code, token, return_url)
 {
     await send_email_or_remove_row({
