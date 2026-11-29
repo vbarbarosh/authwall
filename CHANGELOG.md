@@ -233,6 +233,11 @@
 - A header setting can no longer frame a request: a static
   `Content-Length` let a client's body reach the app as a request of its
   own, with any `X-Auth-User` it carried. Such entries stop the start.
+- A file of a theme folder never answers for one of Authwall's own
+  addresses: a `sidecar.html` in it answered `/auth/sidecar` with 200 for
+  everyone, so nginx's `auth_request` let every request through, and a
+  `status.html`, `profile.html` or `sign-out.html` took their routes'
+  place too. Every address Authwall answers itself now always does.
 
 ### Added
 

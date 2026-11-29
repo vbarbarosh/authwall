@@ -27,7 +27,9 @@ docker run -d --name authwall -p 3000:3000 \
 
 - the page is read on every request: save, reload, and the change is there
 - other files in the folder are served under `/auth/`: `theme/logo.svg` is
-  `/auth/logo.svg`
+  `/auth/logo.svg`; a file named as one of Authwall's own addresses
+  (`sidecar`, `status`, `sign-in`, `profile` and the rest, with or without
+  `.html`) is not: that address always answers as itself
 - the folder replaces the shipped one whole, so `spa.html` must be in it:
   without it the start stops, naming the file it looked for
 - the image runs as user 1000, which must be able to read `spa.html`: a page

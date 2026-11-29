@@ -212,8 +212,21 @@ async function create_app()
     // never need a session, so they are answered before it is loaded.
     express_routes(app, require('./routes/health'));
     app.use('/auth/uploads', express_static_inside(config.uploads_dir));
-    // Support for mountable design
-    app.use('/auth/', express_static_inside(PAGES_DIR, {extensions: ['html']}));
+    // Support for mountable design. The page folder is served before the
+    // session, so a logo costs no session row, and so ahead of Authwall's own
+    // routes: a file named as one of them (sidecar.html, status.html)
+    // answered in its place, and a theme's sidecar.html let everyone through.
+    // The folder steps aside for every GET route, filled in below once they
+    // are all registered.
+    const route_paths = new Set();
+    const pages_static = express_static_inside(PAGES_DIR, {extensions: ['html']});
+    app.use('/auth/', function (req, res, next) {
+        if (route_paths.has(route_path_key(req.baseUrl + req.path))) {
+            next();
+            return;
+        }
+        pages_static(req, res, next);
+    });
 
     app.use('/auth', express.json());
     app.use('/auth', express.urlencoded({extended: false}));
@@ -376,6 +389,12 @@ async function create_app()
                 res.type('text').send(`Empty page\n\n${key}: GET ${path}`);
             }
         });
+    }
+
+    for (const layer of app.router.stack) {
+        if (layer.route?.methods.get) {
+            route_paths.add(route_path_key(layer.route.path));
+        }
     }
 
     app.use(clean_headers);
@@ -886,6 +905,13 @@ function proxy_target(url)
         protocol: target.protocol,
         search: target.search,
     };
+}
+
+// A path as the router matches a route: in any case, with a trailing slash
+// or without.
+function route_path_key(path)
+{
+    return path.toLowerCase().replace(/\/+$/, '');
 }
 
 // A socket 'error' with no listener would crash the process; the request it
