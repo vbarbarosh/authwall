@@ -60,6 +60,11 @@
   GitHub, Microsoft, Facebook, X or Discord) now stops the start, naming
   the providers: no provider sign-in could finish under it. Set `lax`, or
   turn the providers off.
+- `AUTHWALL_SET_HEADERS` or `AUTHWALL_UNSET_HEADERS` naming a header that
+  frames the request or carries its connection (`Content-Length`,
+  `Transfer-Encoding`, `Connection`, `Keep-Alive`, `Upgrade`, `TE`,
+  `Trailer`, `Proxy-Connection`, `Sec-WebSocket-*`) now stops the start,
+  naming the entry's number: take the entry out.
 
 ### Security
 
@@ -225,6 +230,9 @@
   127.0.0.1 from source, and the image's 0.0.0.0 in the image. It bound
   every interface, IPv4 and IPv6, and from source opened Authwall to the
   network past the proxy in front of it.
+- A header setting can no longer frame a request: a static
+  `Content-Length` let a client's body reach the app as a request of its
+  own, with any `X-Auth-User` it carried. Such entries stop the start.
 
 ### Added
 

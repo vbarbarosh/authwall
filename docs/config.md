@@ -519,6 +519,12 @@ Headers to add to requests before Authwall forwards them to `AUTHWALL_UPSTREAM_U
 
 Use this for static headers the upstream expects on every proxied request.
 Header values may be empty.
+A header that frames the request or carries its connection (`Content-Length`,
+`Transfer-Encoding`, `Connection`, `Keep-Alive`, `Upgrade`, `TE`, `Trailer`,
+`Proxy-Connection`, `Sec-WebSocket-*`) stops the start, named by its entry's
+number, here and in `AUTHWALL_UNSET_HEADERS`: Authwall sends those itself, and
+a static `Content-Length` let a client's body reach the app as a request of
+its own.
 A header set here replaces the client's copy in any case or spelling,
 its underscore one too: PHP and Apache read `X_Team` as `X-Team`.
 

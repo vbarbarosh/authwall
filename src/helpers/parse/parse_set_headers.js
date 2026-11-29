@@ -1,4 +1,5 @@
 const http = require('http');
+const is_connection_header = require('../is_connection_header');
 
 function parse_set_headers(value)
 {
@@ -32,6 +33,9 @@ function parse_set_header(value, index)
     }
     catch {
         throw new Error(`${entry} must have a header name of letters, digits and -: Header-Name=value`);
+    }
+    if (is_connection_header(name)) {
+        throw new Error(`${entry} names a header that frames the request or carries its connection (Content-Length, Transfer-Encoding, Connection, Keep-Alive, Upgrade, TE, Trailer, Proxy-Connection, Sec-WebSocket-*): Authwall sends those itself (docs/config.md)`);
     }
     try {
         http.validateHeaderValue(name, header_value);
