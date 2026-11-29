@@ -478,6 +478,11 @@
 - An account handed over by a verification link opened in another
   browser has the handover in its own history: the event was written
   against no account.
+- An email change confirmed after another account took the new address is
+  told in words: "An account already uses this address" over a confirmed
+  one, the change made over an unconfirmed claim that yields, as to every
+  proof of the mailbox, and "try again later" over one that does not yet.
+  It answered "An error occurred".
 
 ## 1.17.0
 

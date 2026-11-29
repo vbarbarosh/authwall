@@ -221,6 +221,23 @@ async function email_change_confirm_open_post(req, res)
         throw new UserFriendlyError('No email found');
     }
 
+    // The new address may have been taken since the request, and the insert
+    // below failed on it, "An error occurred". An unproven claim yields to
+    // this link's proof of the mailbox as it yields to every other proof
+    // (release_pending_email, AW-25); one that does not, and a confirmed
+    // address, are told in words, the link left unspent.
+    await release_pending_email(req, email_change.email_normalized, {user_id: email_change.user_id, proof: true, now});
+    const holder = await db('user_identities')
+        .where({type: const_user_identity.email, value_normalized: email_change.email_normalized})
+        .whereNot({user_id: email_change.user_id})
+        .first();
+    if (holder?.verified_at) {
+        throw new UserFriendlyError('An account already uses this address');
+    }
+    if (holder) {
+        throw new UserFriendlyError('Another account is still confirming this address: try again later');
+    }
+
     await db.transaction(async function () {
         await db('email_change_tokens').where({id: email_change.id}).update({used_at: now, updated_at: now});
 
