@@ -455,6 +455,10 @@
   PostgreSQL it answered "An error occurred" and left no record, and a
   token label with one answered 500. Every text field of an event, and a
   token's label, is stored without control characters.
+- Two copies started together on an empty PostgreSQL database both come
+  up. When their creates of knex's migrations table met at once, the
+  second was refused the name of the table's id sequence and stopped its
+  start; it now waits for the other copy, as when it finds the table made.
 
 ## 1.17.0
 

@@ -9,7 +9,8 @@ The lock it took is still set.
 ## Expected
 
 A copy that finds the lock held waits, and comes up once it is let go.
-So does one that finds a table of knex's own made a moment before.
+So does one that finds a table of knex's own made a moment before,
+and, on PostgreSQL, one whose create meets the other copy's at once.
 It says "⏳ Another copy is applying migrations (attempt 1/60)".
 A lock still held after 60 s stops the start, naming it and its release:
 "The migrations lock is still held after 60 s:
@@ -31,6 +32,9 @@ MySQL commits the lock at once, so another copy finds it held.
 Two copies that both find a table missing both make it.
 The start now waits on either, every second,
 as it waits for the database to answer.
+PostgreSQL refuses the second of two creates at once in its catalog,
+the name of the table's row type or of its id's sequence taken:
+the start takes either answer for the other copy's table.
 Any other error of a migration stops it as before.
 A lock a stopped start left is set for good, so the wait ends.
 On MySQL that start may have left its migration half applied (AW-130):

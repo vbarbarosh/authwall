@@ -2,6 +2,7 @@ const Promise = require('bluebird');
 const als = require('./als');
 const assert_database_writable = require('./assert/assert_database_writable');
 const db = require('../../db');
+const is_migrations_race = require('./is_migrations_race');
 
 async function bootstrap_database()
 {
@@ -100,19 +101,6 @@ async function migrations_lock_rows_cut_to_one()
         als.logger.write(`🔧 ${table} had ${count + 1} rows, made by two copies at once: kept the first`);
     }
     return count > 0;
-}
-
-// knex's own lock, held; or knex's own table made by another copy between
-// this one's look and its create: SQLite and MySQL say it already exists,
-// PostgreSQL may say so of the row type it makes with the table. A table of
-// a migration that exists is no race: it stops the start as it is.
-function is_migrations_race(error)
-{
-    if (error.name === 'MigrationLocked') {
-        return true;
-    }
-    return /create table [`"]knex_migrations(_lock)?[`"]/.test(error.message)
-        && /already exists|pg_type_typname_nsp_index/.test(error.message);
 }
 
 // The image has no bin/migrate: the statement runs in any client of the
