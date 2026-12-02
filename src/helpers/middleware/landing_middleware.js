@@ -3,10 +3,12 @@
 // it, twice in all, and never reached a subdomain return, which the page's
 // connect-src 'self' refuses (AW-32). Such a post gets {next} instead of the
 // redirect, and the page goes there itself, once. The browser's own forms and
-// links send no such header and keep the redirect.
+// links send no such header and keep the redirect. A post only: the sidecar's
+// check is a GET, and a client's header there turned the redirect of a check
+// that failed into a 200, which the gateway takes as let through.
 function landing_middleware(req, res, next)
 {
-    if (req.get('x-authwall-landing') === 'ask') {
+    if ((req.method === 'POST') && (req.get('x-authwall-landing') === 'ask')) {
         res.redirect = function (...args) {
             res.json({next: args.at(-1)});
         };

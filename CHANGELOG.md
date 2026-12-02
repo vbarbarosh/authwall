@@ -263,6 +263,12 @@
   `https://ann:S3CRET@auth.example.com/auth/password-reset/confirm?token=…`;
   a redirect URL took them to the provider and through every user's
   browser.
+- `/auth/sidecar` never answers a check that failed with a `2xx`. A
+  client that sent `X-Authwall-Landing: ask`, the header the sign-in
+  page sends with its posts, turned the redirect of a check that failed,
+  as on a database gone for a moment, into `200`, and nginx or Caddy let
+  its request through to the app, with no `X-Auth-User`. The header now
+  works for posts only.
 
 ### Added
 
