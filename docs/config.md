@@ -807,6 +807,7 @@ The four lists are checked in a fixed priority order, where each higher-priority
 
 When neither allow list is set, only the deny lists are enforced and everything else is allowed.
 When either allow list is set, the default flips to deny — addresses not matched by any rule are rejected.
+When the deny lists take away every entry of the allow lists, as `AUTHWALL_DENIED_DOMAINS=corp.test` beside `AUTHWALL_ALLOWED_DOMAINS=corp.test`, nobody can sign in, and Authwall refuses to start, naming the entries.
 
 When any email or domain allow/deny rule is configured, new registrations cannot
 include a username; use an enabled email or OAuth sign-up flow instead. An

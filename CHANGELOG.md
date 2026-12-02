@@ -528,6 +528,10 @@
   nginx answered each with its own `500 Internal Server Error`, now left
   for a failure of Authwall; a config copied from them takes the new
   `auth_request_set`, `error_page 500` and `@authwall_other` lines.
+- Access rules whose deny lists take away every allowed entry, as
+  `corp.test` both allowed and denied, stop the start, naming the entries.
+  The start came up healthy, and everyone was told "Email domain is not
+  allowed".
 
 ## 1.17.0
 

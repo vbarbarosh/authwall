@@ -1,5 +1,6 @@
 const EmailNotAuthorized = require('./errors/EmailNotAuthorized');
 const config = require('../../config');
+const email_without_tag = require('./email_without_tag');
 
 async function authorize_email(email_normalized)
 {
@@ -36,13 +37,6 @@ async function authorize_email(email_normalized)
     if (has_allowed_emails) {
         throw new EmailNotAuthorized('Email is not allowed');
     }
-}
-
-// bad+anything@corp.test → bad@corp.test: the local part up to its first "+".
-function email_without_tag(email_normalized)
-{
-    const at = email_normalized.lastIndexOf('@');
-    return email_normalized.slice(0, at).split('+')[0] + email_normalized.slice(at);
 }
 
 module.exports = authorize_email;

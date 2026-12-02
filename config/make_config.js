@@ -1,6 +1,7 @@
 const canonical_path = require('../src/helpers/canonical_path');
 const const_email = require('../src/helpers/const/const_email');
 const crypto = require('crypto');
+const email_without_tag = require('../src/helpers/email_without_tag');
 const fs = require('fs');
 const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
 const is_unset = require('../src/helpers/strict/is_unset');
@@ -650,6 +651,18 @@ function validate_email_access_rules(config)
             throw new Error(`Email allow rules (${allow_rules.join(', ')}) need confirmed addresses, and AUTHWALL_CONFIRM_EMAIL sends no confirmation: set it to link, code or link_and_code with AUTHWALL_CONFIRM_EMAIL_REQUIRED unset or true, or disable ${pending_flows.join(' and ')}`);
         }
         throw new Error(`Email allow rules (${allow_rules.join(', ')}) need confirmed addresses: set AUTHWALL_CONFIRM_EMAIL_REQUIRED=true, or disable ${pending_flows.join(' and ')}`);
+    }
+
+    // An allowed address loses only to a denied address, as written or
+    // without its +tag; an allowed domain only to the same denied domain
+    // (authorize_email). When the deny lists take away every allowed entry,
+    // nobody can ever sign in.
+    const access = config.access;
+    const allowed_emails_denied = access.allowed_emails.filter(v => access.denied_emails.includes(v) || access.denied_emails.includes(email_without_tag(v)));
+    const allowed_domains_denied = access.allowed_domains.filter(v => access.denied_domains.includes(v));
+    if (allow_rules.length && (allowed_emails_denied.length === access.allowed_emails.length) && (allowed_domains_denied.length === access.allowed_domains.length)) {
+        const deny_rules = [allowed_emails_denied.length && 'AUTHWALL_DENIED_EMAILS', allowed_domains_denied.length && 'AUTHWALL_DENIED_DOMAINS'].filter(Boolean);
+        throw new Error(`Every allowed entry is also denied (${[...allowed_emails_denied, ...allowed_domains_denied].join(', ')}): nobody can sign in; take one out of ${deny_rules.join(' or ')}, or allow another (docs/config.md, Access rules)`);
     }
 }
 
