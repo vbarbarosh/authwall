@@ -1,10 +1,12 @@
+const ipv4_from_mapped_ipv6 = require('./ipv4_from_mapped_ipv6');
 const net = require('net');
 
 // The client a limit counts, from its address (AW-07). One person on IPv6
 // holds a whole /64 (a home line, a phone, a server), so its addresses are one
-// client; an IPv4-mapped one is its IPv4; a port, as some proxies write it
-// into X-Forwarded-For ("198.51.100.9:1000", "[2001:db8::1]:443"), is no part
-// of the client. Anything else is counted as it came.
+// client; an IPv4-mapped one is its IPv4, however it is written; a port, as
+// some proxies write it into X-Forwarded-For ("198.51.100.9:1000",
+// "[2001:db8::1]:443"), is no part of the client. Anything else is counted as
+// it came.
 function client_limit_key(ip)
 {
     const address = address_without_port(String(ip ?? ''));
@@ -15,9 +17,9 @@ function client_limit_key(ip)
         return address;
     }
 
-    const mapped = address.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-    if (mapped && net.isIPv4(mapped[1])) {
-        return mapped[1];
+    const mapped = ipv4_from_mapped_ipv6(address);
+    if (mapped) {
+        return mapped;
     }
 
     return `${ipv6_groups(address).slice(0, 4).join(':')}::/64`;

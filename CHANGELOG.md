@@ -248,6 +248,12 @@
   last use: a leaked token told where and on what its owner signs in,
   and named the owner's other tokens. A browser session sees both as
   before.
+- An IPv4-mapped address written in hex, as `::ffff:c633:6442` for
+  198.51.100.66, or with all its groups, is counted as its IPv4 by every
+  limit and shown so on the sessions page. Only `::ffff:198.51.100.66`
+  was: every IPv4 client so written shared one count, so one client's
+  wrong passwords stopped them all, and the sessions page showed
+  `c633:6442`.
 
 ### Added
 
