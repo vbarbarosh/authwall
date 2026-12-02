@@ -119,6 +119,11 @@
   pattern removed one copy, so a script of the app could plant a second
   `authwall.sid` for a public path and read the real, HttpOnly one from
   the request the app then received.
+- A page asked with the session cookie sent twice is opened again only at
+  an address of Authwall's own origin. `//evil.test/x`, a path to Authwall
+  and another host to a browser, sent the person to that host, by a link
+  to Authwall's own origin; it is now refused with the `400` other such
+  requests get.
 - A sign-in provider with one or two of its three variables set, such as a
   client secret left out, refuses to start and names the missing ones. It
   was switched off with a warning, and with `AUTHWALL_FLOWS` unset the

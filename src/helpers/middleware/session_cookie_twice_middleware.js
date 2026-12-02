@@ -1,3 +1,4 @@
+const allowed_return_url = require('../allowed_return_url');
 const config = require('../../../config');
 const const_cookie = require('../const/const_cookie');
 const is_origin_form = require('../is_origin_form');
@@ -18,9 +19,10 @@ const SIDECAR_PATH = '/auth/sidecar';
 // the person was handed to the app as someone else. Such a request is never
 // decided by either. The answer erases every copy the browser could have sent
 // but Authwall's own (its domain and path), and a page is opened again at the
-// same address, where the person's own cookie is the only one left. Anything
-// else is refused, erased all the same, and never reaches the session, which
-// would write a cookie of its own over the person's.
+// same address, where the person's own cookie is the only one left; never
+// one a browser reads as another host, as "//evil.test/x", a path to Express.
+// Anything else is refused, erased all the same, and never reaches the
+// session, which would write a cookie of its own over the person's.
 function session_cookie_twice_middleware(req, res, next)
 {
     if ((session_cookie_count(req.headers.cookie) < 2) || (req.path === SIDECAR_PATH)) {
@@ -30,8 +32,9 @@ function session_cookie_twice_middleware(req, res, next)
 
     const segments = req.path.split('/').filter(Boolean);
     res.append('Set-Cookie', stray_session_cookie_erasers(req.hostname, segments));
-    if ((req.method === 'GET') && (segments.length <= ERASE_DEPTH) && is_origin_form(req.originalUrl)) {
-        res.redirect(req.originalUrl);
+    const again = is_origin_form(req.originalUrl) ? allowed_return_url(req.originalUrl) : null;
+    if ((req.method === 'GET') && (segments.length <= ERASE_DEPTH) && again) {
+        res.redirect(again);
         return;
     }
     res.status(400).type('text').send('Your sign-in cookie was sent twice. The extra one is erased now: try again.');
