@@ -256,8 +256,9 @@ describe('personal_access_tokens', function () {
                     current_session_uid: null,
                     csrf_token: null,
                 });
-                assert.ok(Array.isArray(r.data.personal_access_tokens));
-                assert.ok(r.data.personal_access_tokens.some(t => t.uid === created.personal_access_token.uid));
+                // Who it is, not the account's sessions or tokens.
+                assert.deepStrictEqual(r.data.sessions, []);
+                assert.deepStrictEqual(r.data.personal_access_tokens, []);
             });
 
             it('rejects with 401 when the bearer token is invalid', async function () {

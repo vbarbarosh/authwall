@@ -256,7 +256,9 @@ token is the app's: it reaches the app untouched, counts as no failed attempt,
 and the request is decided by its path and its session as if it carried none.
 
 Bearer tokens also work against `GET /auth/status`, so an API client can
-introspect the signed-in identity without holding a browser session.
+introspect the signed-in identity without holding a browser session. A
+token is told who it is, not where its owner signs in: `sessions` and
+`personal_access_tokens` come empty, and only a browser session sees them.
 
 ### What bearer tokens cannot do
 

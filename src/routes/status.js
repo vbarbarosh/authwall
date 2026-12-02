@@ -26,6 +26,10 @@ async function status_get(req, res)
 {
     res.set('Cache-Control', 'no-store');
 
+    // A personal access token is told who it is, not where and on what its
+    // owner signs in: a token lives in scripts and CI secrets and leaks more
+    // easily than a browser. Its answer keeps the browser's shape, with the
+    // browser session's fields, the sessions and the tokens left empty.
     const bearer = !!req.auth?.personal_access_token_uid;
     const user_id = req.auth?.user_id ?? req.session?.user_id ?? null;
 
@@ -129,7 +133,10 @@ async function status_get(req, res)
         // Revoked tokens are hidden from this payload — revocation already lives
         // in auth_events for audit, and showing inactive tokens here only invites
         // label-collision confusion ("which 'My Laptop' is which?").
-        const items = await db('personal_access_tokens').where({user_id}).whereNull('revoked_at').orderBy('id', 'desc');
+        const items = bearer ? [] : await db('personal_access_tokens')
+            .where({user_id})
+            .whereNull('revoked_at')
+            .orderBy('id', 'desc');
         optional.personal_access_tokens = frontend_personal_access_tokens(items);
     }
 
@@ -156,7 +163,7 @@ async function status_get(req, res)
         avatar_url: user.avatar_url, // ?? 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYOiCQT7RdsZ50X6uSIX3IVaqwvfGiDD2EBQ&s',
         providers: frontend_user_identities(identities),
         current_session_uid: bearer ? null : req.sessionID,
-        sessions: frontend_sessions(await db('sessions').where({user_id})),
+        sessions: bearer ? [] : frontend_sessions(await db('sessions').where({user_id})),
         // An action waiting for the owner to confirm it is them (routes/confirm.js).
         confirmation: bearer ? null : (req.session.confirmation ?? null),
         confirmed: bearer ? false : is_recently_confirmed(req),

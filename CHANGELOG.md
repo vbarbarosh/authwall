@@ -65,6 +65,9 @@
   `Transfer-Encoding`, `Connection`, `Keep-Alive`, `Upgrade`, `TE`,
   `Trailer`, `Proxy-Connection`, `Sec-WebSocket-*`) now stops the start,
   naming the entry's number: take the entry out.
+- A script that read the account's sessions or tokens from
+  `/auth/status` with a personal access token now gets empty lists:
+  they are shown to a browser session only.
 
 ### Security
 
@@ -238,6 +241,13 @@
   everyone, so nginx's `auth_request` let every request through, and a
   `status.html`, `profile.html` or `sign-out.html` took their routes'
   place too. Every address Authwall answers itself now always does.
+- `GET /auth/status` asked with a personal access token answers who it
+  is, its user and addresses, with `sessions` and
+  `personal_access_tokens` empty. It listed every browser session of the
+  account, with its IP and browser, and every token, with its label and
+  last use: a leaked token told where and on what its owner signs in,
+  and named the owner's other tokens. A browser session sees both as
+  before.
 
 ### Added
 
