@@ -364,7 +364,8 @@ Authwall uses this value when building redirects and generated links that must p
 Set this to the externally visible URL users and OAuth providers use to reach Authwall.
 For production, this should usually be an HTTPS URL.
 
-It must be an `http://` or `https://` URL with no query and no fragment;
+It must be an `http://` or `https://` URL with no user, no password, no
+query and no fragment, all of which would go out in every mailed link;
 anything else stops the start, naming the variable.
 A trailing slash is dropped, so every link has one slash.
 
@@ -1183,7 +1184,7 @@ All three variables are required together; the flow is enabled only when all of 
 - `AUTHWALL_GOOGLE_REDIRECT_URL` — Callback URL Google redirects to after the user authorizes Authwall. It must match an Authorized Redirect URI registered on the OAuth client in Google Cloud Console; otherwise Google rejects the request. Authwall handles the callback at `/auth/google/callback`, so this is normally `<AUTHWALL_PUBLIC_URL>/auth/google/callback`.
 
 If only some of the three are set, Authwall refuses to start and names the missing ones.
-A redirect URL that is not an `http://` or `https://` URL stops the start too, naming it.
+A redirect URL that is not an `http://` or `https://` URL, or that holds a user or a password, stops the start too, naming it.
 
 > [!WARNING]
 > If `AUTHWALL_FLOWS=google` is requested explicitly without all three, Authwall refuses to start.
@@ -1212,7 +1213,7 @@ All three variables are required together; the flow is enabled only when all of 
 - `AUTHWALL_GITHUB_REDIRECT_URL` — Callback URL GitHub redirects to after the user authorizes Authwall. It must match the Authorization callback URL registered on the OAuth App in GitHub; otherwise GitHub rejects the request. Authwall handles the callback at `/auth/github/callback`, so this is normally `<AUTHWALL_PUBLIC_URL>/auth/github/callback`.
 
 If only some of the three are set, Authwall refuses to start and names the missing ones.
-A redirect URL that is not an `http://` or `https://` URL stops the start too, naming it.
+A redirect URL that is not an `http://` or `https://` URL, or that holds a user or a password, stops the start too, naming it.
 
 > [!WARNING]
 > If `AUTHWALL_FLOWS=github` is requested explicitly without all three, Authwall refuses to start.
@@ -1241,7 +1242,7 @@ All three variables are required together; the flow is enabled only when all of 
 - `AUTHWALL_FACEBOOK_REDIRECT_URL` — Callback URL Facebook redirects to after the user authorizes Authwall. It must match a Valid OAuth Redirect URI configured on the app in Meta for Developers; otherwise Facebook rejects the request. Authwall handles the callback at `/auth/facebook/callback`, so this is normally `<AUTHWALL_PUBLIC_URL>/auth/facebook/callback`.
 
 If only some of the three are set, Authwall refuses to start and names the missing ones.
-A redirect URL that is not an `http://` or `https://` URL stops the start too, naming it.
+A redirect URL that is not an `http://` or `https://` URL, or that holds a user or a password, stops the start too, naming it.
 
 > [!WARNING]
 > If `AUTHWALL_FLOWS=facebook` is requested explicitly without all three, Authwall refuses to start.
@@ -1270,7 +1271,7 @@ All three variables are required together; the flow is enabled only when all of 
 - `AUTHWALL_MICROSOFT_REDIRECT_URL` — Callback URL Microsoft redirects to after the user authorizes Authwall. It must match a Redirect URI registered on the app registration in Microsoft Entra; otherwise Microsoft rejects the request. Authwall handles the callback at `/auth/microsoft/callback`, so this is normally `<AUTHWALL_PUBLIC_URL>/auth/microsoft/callback`.
 
 If only some of the three are set, Authwall refuses to start and names the missing ones.
-A redirect URL that is not an `http://` or `https://` URL stops the start too, naming it.
+A redirect URL that is not an `http://` or `https://` URL, or that holds a user or a password, stops the start too, naming it.
 
 > [!WARNING]
 > If `AUTHWALL_FLOWS=microsoft` is requested explicitly without all three, Authwall refuses to start.
@@ -1301,7 +1302,7 @@ The variables keep their `TWITTER` names for compatibility, even though the prod
 - `AUTHWALL_TWITTER_REDIRECT_URL` — Callback URL X redirects to after the user authorizes Authwall. It must match a Callback URI registered on the OAuth 2.0 client in the X Developer Portal; otherwise X rejects the request. Authwall handles the callback at `/auth/twitter/callback`, so this is normally `<AUTHWALL_PUBLIC_URL>/auth/twitter/callback`.
 
 If only some of the three are set, Authwall refuses to start and names the missing ones.
-A redirect URL that is not an `http://` or `https://` URL stops the start too, naming it.
+A redirect URL that is not an `http://` or `https://` URL, or that holds a user or a password, stops the start too, naming it.
 
 > [!WARNING]
 > If `AUTHWALL_FLOWS=twitter` is requested explicitly without all three, Authwall refuses to start.
@@ -1330,7 +1331,7 @@ All three variables are required together; the flow is enabled only when all of 
 - `AUTHWALL_DISCORD_REDIRECT_URL` — Callback URL Discord redirects to after the user authorizes Authwall. It must match a Redirect registered on the application in the Discord Developer Portal; otherwise Discord rejects the request. Authwall handles the callback at `/auth/discord/callback`, so this is normally `<AUTHWALL_PUBLIC_URL>/auth/discord/callback`.
 
 If only some of the three are set, Authwall refuses to start and names the missing ones.
-A redirect URL that is not an `http://` or `https://` URL stops the start too, naming it.
+A redirect URL that is not an `http://` or `https://` URL, or that holds a user or a password, stops the start too, naming it.
 
 > [!WARNING]
 > If `AUTHWALL_FLOWS=discord` is requested explicitly without all three, Authwall refuses to start.

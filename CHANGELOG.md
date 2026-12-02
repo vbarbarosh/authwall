@@ -68,6 +68,9 @@
 - A script that read the account's sessions or tokens from
   `/auth/status` with a personal access token now gets empty lists:
   they are shown to a browser session only.
+- A user or a password in `AUTHWALL_PUBLIC_URL`, or in a provider's
+  `…_REDIRECT_URL`, now stops the start, naming the variable: take them
+  out.
 
 ### Security
 
@@ -254,6 +257,12 @@
   was: every IPv4 client so written shared one count, so one client's
   wrong passwords stopped them all, and the sessions page showed
   `c633:6442`.
+- A user or a password in `AUTHWALL_PUBLIC_URL`, or in a provider's
+  `…_REDIRECT_URL`, stops the start, as a query and a fragment do. The
+  start took them, and every mailed link carried them to its reader, as
+  `https://ann:S3CRET@auth.example.com/auth/password-reset/confirm?token=…`;
+  a redirect URL took them to the provider and through every user's
+  browser.
 
 ### Added
 

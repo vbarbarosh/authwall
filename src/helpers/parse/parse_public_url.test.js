@@ -31,6 +31,13 @@ describe('parse_public_url', function () {
         }
     });
 
+    it('refuses a user or a password, which would land inside every link', function () {
+        const message = /^Error: AUTHWALL_PUBLIC_URL must have no user and no password, such as https:\/\/auth\.example\.com$/;
+        for (const value of ['https://ann:S3CRET@auth.example.com', 'https://ann@auth.example.com']) {
+            assert.throws(() => parse_public_url(value), message, value);
+        }
+    });
+
     it('refuses a query or a fragment, which would land inside every link', function () {
         const message = /^Error: AUTHWALL_PUBLIC_URL must have no query and no fragment, such as https:\/\/auth\.example\.com$/;
         for (const value of ['https://auth.example.com/?ref=mail', 'https://auth.example.com?', 'https://auth.example.com/#top']) {

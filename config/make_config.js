@@ -22,6 +22,7 @@ const strict_enum = require('../src/helpers/strict/strict_enum');
 const strict_float = require('../src/helpers/strict/strict_float');
 const strict_http_url = require('../src/helpers/strict/strict_http_url');
 const strict_int = require('../src/helpers/strict/strict_int');
+const strict_link_url = require('../src/helpers/strict/strict_link_url');
 const strict_port = require('../src/helpers/strict/strict_port');
 const yaml = require('yaml');
 
@@ -231,37 +232,37 @@ function make_config(input = {})
                 enabled: 'bool',
                 client_id: {type: 'str', nullable: true},
                 client_secret: {type: 'str', nullable: true},
-                redirect_url: {type: 'str', nullable: true, before: strict_http_url('AUTHWALL_GOOGLE_REDIRECT_URL', 'https://auth.example.com/auth/google/callback')},
+                redirect_url: {type: 'str', nullable: true, before: strict_link_url('AUTHWALL_GOOGLE_REDIRECT_URL', 'https://auth.example.com/auth/google/callback')},
             },
             github: {
                 enabled: 'bool',
                 client_id: {type: 'str', nullable: true},
                 client_secret: {type: 'str', nullable: true},
-                redirect_url: {type: 'str', nullable: true, before: strict_http_url('AUTHWALL_GITHUB_REDIRECT_URL', 'https://auth.example.com/auth/github/callback')},
+                redirect_url: {type: 'str', nullable: true, before: strict_link_url('AUTHWALL_GITHUB_REDIRECT_URL', 'https://auth.example.com/auth/github/callback')},
             },
             microsoft: {
                 enabled: 'bool',
                 client_id: {type: 'str', nullable: true},
                 client_secret: {type: 'str', nullable: true},
-                redirect_url: {type: 'str', nullable: true, before: strict_http_url('AUTHWALL_MICROSOFT_REDIRECT_URL', 'https://auth.example.com/auth/microsoft/callback')},
+                redirect_url: {type: 'str', nullable: true, before: strict_link_url('AUTHWALL_MICROSOFT_REDIRECT_URL', 'https://auth.example.com/auth/microsoft/callback')},
             },
             facebook: {
                 enabled: 'bool',
                 client_id: {type: 'str', nullable: true},
                 client_secret: {type: 'str', nullable: true},
-                redirect_url: {type: 'str', nullable: true, before: strict_http_url('AUTHWALL_FACEBOOK_REDIRECT_URL', 'https://auth.example.com/auth/facebook/callback')},
+                redirect_url: {type: 'str', nullable: true, before: strict_link_url('AUTHWALL_FACEBOOK_REDIRECT_URL', 'https://auth.example.com/auth/facebook/callback')},
             },
             twitter: {
                 enabled: 'bool',
                 client_id: {type: 'str', nullable: true},
                 client_secret: {type: 'str', nullable: true},
-                redirect_url: {type: 'str', nullable: true, before: strict_http_url('AUTHWALL_TWITTER_REDIRECT_URL', 'https://auth.example.com/auth/twitter/callback')},
+                redirect_url: {type: 'str', nullable: true, before: strict_link_url('AUTHWALL_TWITTER_REDIRECT_URL', 'https://auth.example.com/auth/twitter/callback')},
             },
             discord: {
                 enabled: 'bool',
                 client_id: {type: 'str', nullable: true},
                 client_secret: {type: 'str', nullable: true},
-                redirect_url: {type: 'str', nullable: true, before: strict_http_url('AUTHWALL_DISCORD_REDIRECT_URL', 'https://auth.example.com/auth/discord/callback')},
+                redirect_url: {type: 'str', nullable: true, before: strict_link_url('AUTHWALL_DISCORD_REDIRECT_URL', 'https://auth.example.com/auth/discord/callback')},
             },
         }),
 
