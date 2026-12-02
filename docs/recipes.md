@@ -816,8 +816,12 @@ server {
     location / {
         auth_request /_auth;
         auth_request_set $auth_user $upstream_http_x_auth_user;
+        auth_request_set $authwall_status $upstream_status;
+        auth_request_set $authwall_retry_after $upstream_http_retry_after;
         error_page 401 = @authwall_sign_in;
         error_page 403 = @authwall_verify;
+        # auth_request turns any other answer into its own 500.
+        error_page 500 = @authwall_other;
 
         proxy_pass http://app:8080;
         proxy_set_header Host $host;
@@ -843,6 +847,18 @@ server {
 
     location @authwall_verify {
         return 302 /auth/email-verify?return=$authwall_return;
+    }
+
+    # Authwall refused the request itself: its status, with its wait; a
+    # failure of Authwall stays a 500.
+    location @authwall_other {
+        if ($authwall_status = 429) {
+            add_header Retry-After $authwall_retry_after always;
+            return 429;
+        }
+        if ($authwall_status = 431) { return 431; }
+        if ($authwall_status = 400) { return 400; }
+        return 500;
     }
 }
 ```
@@ -878,6 +894,9 @@ services:
   [`X-Auth-User`](security.md#the-x-auth-user-trust-boundary); signed out,
   the browser goes to the sign-in page and comes back to the same path;
   `403` sends it to confirm its email first
+- a client Authwall refuses itself gets Authwall's status: `429` with its
+  `Retry-After` after too many wrong tokens, `400` or `431` for headers it
+  cannot read; nginx's own `500` is left for a failure of Authwall
 - Authwall needs no `AUTHWALL_UPSTREAM_URL`: nginx serves the app
 - the app never sees Authwall's cookie or Authwall's own token; its own
   `Authorization` reaches it; nginx sets `X-Auth-User` over any a client

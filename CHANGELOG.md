@@ -491,6 +491,12 @@
 - A public path refused at the start is told an entry to write only when
   that entry starts; otherwise the real reason, at once. `*.js` was told
   to write `/*.js`, and the start stopped again on what it said to write.
+- Behind the nginx sidecar example and the nginx recipe, a client over
+  the limit of wrong tokens gets Authwall's `429` with its `Retry-After`,
+  and a header Authwall cannot read its `400` or `431`, as behind Caddy.
+  nginx answered each with its own `500 Internal Server Error`, now left
+  for a failure of Authwall; a config copied from them takes the new
+  `auth_request_set`, `error_page 500` and `@authwall_other` lines.
 
 ## 1.17.0
 
