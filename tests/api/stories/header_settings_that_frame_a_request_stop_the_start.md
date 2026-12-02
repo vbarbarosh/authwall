@@ -19,5 +19,5 @@ An ordinary header loads as before.
 
 Authwall and Node set these for each request; one set or taken away for
 every request cannot be true of each, and the app trusts what arrives
-through Authwall. The settings may still set or remove `X-Auth-User`
-itself, as docs/config.md says.
+through Authwall. `X-Auth-User` itself is refused as well
+(`x_auth_user_in_a_header_setting_stops_the_start.md`).

@@ -528,13 +528,18 @@ A header that frames the request or carries its connection (`Content-Length`,
 number, here and in `AUTHWALL_UNSET_HEADERS`: Authwall sends those itself, and
 a static `Content-Length` let a client's body reach the app as a request of
 its own.
+`X-Auth-User`, in any case or spelling, stops the start too, in either
+setting: Authwall alone sets it, to the signed-in person's id
+([security](security.md#the-x-auth-user-trust-boundary)). Set for every
+request, it told the app every visitor was that person; taken away, that
+nobody was.
 A header set here replaces the client's copy in any case or spelling,
 its underscore one too: PHP and Apache read `X_Team` as `X-Team`.
 
 Outgoing headers are assembled in this order, so later steps override earlier ones:
 
 1. Authwall adds `X-Auth-User` for authenticated, non-public-path requests.
-2. `AUTHWALL_SET_HEADERS` entries are applied (and may overwrite `X-Auth-User`).
+2. `AUTHWALL_SET_HEADERS` entries are applied.
 3. `AUTHWALL_UNSET_HEADERS` entries are removed.
 
 Example:
@@ -564,7 +569,7 @@ so client-supplied `X-Auth-User` cannot reach the proxy in any case.
 Example:
 
 ```sh
-AUTHWALL_UNSET_HEADERS='X-Auth-User;X-Forwarded-User'
+AUTHWALL_UNSET_HEADERS='X-Forwarded-User;Remote-User'
 ```
 
 ## AUTHWALL_TRUST_PROXY

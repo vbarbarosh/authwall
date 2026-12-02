@@ -37,6 +37,12 @@ function parse_set_header(value, index)
     if (is_connection_header(name)) {
         throw new Error(`${entry} names a header that frames the request or carries its connection (Content-Length, Transfer-Encoding, Connection, Keep-Alive, Upgrade, TE, Trailer, Proxy-Connection, Sec-WebSocket-*): Authwall sends those itself (docs/config.md)`);
     }
+    // Set for every request, it told the app that every visitor was that
+    // person, on a public page too; in the underscore spelling as well,
+    // which PHP and Apache read as X-Auth-User.
+    if (name.toLowerCase().replaceAll('_', '-') === 'x-auth-user') {
+        throw new Error(`${entry} names X-Auth-User, the header Authwall sets alone to tell the app who is signed in (docs/security.md)`);
+    }
     try {
         http.validateHeaderValue(name, header_value);
     }

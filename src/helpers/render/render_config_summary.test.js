@@ -14,7 +14,7 @@ describe('render_config_summary', function () {
                 url: 'http://app:8080',
                 mode: 'proxy',
                 set_headers: [{name: 'Authorization', value: 'Bearer secret'}],
-                unset_headers: ['X-Auth-User'],
+                unset_headers: ['X-Forwarded-User'],
             },
             public_paths: ['/favicon.ico', '/robots.txt', '/lib/*', '/designs/*'],
             optional_auth_paths: ['/', '/landing/*'],
@@ -138,7 +138,7 @@ describe('render_config_summary', function () {
 
         assert.match(text, /⚙️ Config summary/);
         assert.match(text, /🌐 Server: https:\/\/authwall.test → 0.0.0.0:3000/);
-        assert.match(text, /🧭 Upstream: proxy → http:\/\/app:8080\/ \(set Authorization; unset X-Auth-User\)/);
+        assert.match(text, /🧭 Upstream: proxy → http:\/\/app:8080\/ \(set Authorization; unset X-Forwarded-User\)/);
         assert.match(text, /🗄️ Database: MySQL mysql:\/\/authwall:\*\*\*@mysql\/authwall/);
         assert.match(text, /🧯 Sentry: enabled environment=production traces=0.25/);
         assert.match(text, /🔑 Personal access tokens: enabled/);

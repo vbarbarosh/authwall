@@ -65,6 +65,9 @@
   `Transfer-Encoding`, `Connection`, `Keep-Alive`, `Upgrade`, `TE`,
   `Trailer`, `Proxy-Connection`, `Sec-WebSocket-*`) now stops the start,
   naming the entry's number: take the entry out.
+- `AUTHWALL_SET_HEADERS` or `AUTHWALL_UNSET_HEADERS` naming `X-Auth-User`,
+  as the docs' example of the second did, now stops the start, naming the
+  entry's number: take the entry out.
 - A script that read the account's sessions or tokens from
   `/auth/status` with a personal access token now gets empty lists:
   they are shown to a browser session only.
@@ -244,6 +247,10 @@
 - A header setting can no longer frame a request: a static
   `Content-Length` let a client's body reach the app as a request of its
   own, with any `X-Auth-User` it carried. Such entries stop the start.
+- A header setting can no longer say who is signed in: `X-Auth-User=admin`
+  in `AUTHWALL_SET_HEADERS` told the app every visitor was `admin`, on a
+  public page too, and `X-Auth-User` in `AUTHWALL_UNSET_HEADERS`, the
+  docs' own example, told it nobody was. Both stop the start.
 - A file of a theme folder never answers for one of Authwall's own
   addresses: a `sidecar.html` in it answered `/auth/sidecar` with 200 for
   everyone, so nginx's `auth_request` let every request through, and a

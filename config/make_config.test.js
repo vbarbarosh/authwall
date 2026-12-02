@@ -15,7 +15,7 @@ describe('make_config', function () {
             AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080',
             AUTHWALL_UPSTREAM_MODE: 'proxy',
             AUTHWALL_SET_HEADERS: 'X-Team=notes;X-Empty=',
-            AUTHWALL_UNSET_HEADERS: 'X-Auth-User',
+            AUTHWALL_UNSET_HEADERS: 'X-Forwarded-User',
             AUTHWALL_COOKIE_SAMESITE: 'lax',
             AUTHWALL_FLOWS: 'username',
         });
@@ -37,7 +37,7 @@ describe('make_config', function () {
                     {name: 'X-Empty', value: ''},
                 ],
                 unset_headers: [
-                    'X-Auth-User',
+                    'X-Forwarded-User',
                 ],
             },
             personal_access_tokens: {

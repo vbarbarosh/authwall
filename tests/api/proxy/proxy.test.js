@@ -203,23 +203,18 @@ describe('proxy', function () {
         });
     });
 
-    it('auth url can remove x-auth-user with configured unset headers', async function () {
+    it('auth url removes a configured unset header last and keeps x-auth-user', async function () {
         config.upstream.set_headers = [
             {name: 'X-Team', value: 'notes'},
         ];
-        config.upstream.unset_headers = ['X-Auth-User'];
+        config.upstream.unset_headers = ['X-Team'];
 
         await this.sign_in({username: 'mocha', password: 'pass1234'});
+        const sess = await this.client.get_session();
         const r = await this.http_get_json('/private');
-        const auth_headers = Object.keys(r.headers).filter(v => v.startsWith('x-auth-'));
 
-        assert.partialDeepStrictEqual(r, {
-            echo_server: 'authwall_testing_echo_server',
-            headers: {
-                'x-team': 'notes',
-            },
-        });
-        assert.deepStrictEqual(auth_headers, []);
+        assert.strictEqual('x-team' in r.headers, false);
+        assert.strictEqual(r.headers['x-auth-user'], sess.user_uid);
     });
 
     describe('direct mode', function () {

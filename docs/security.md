@@ -13,6 +13,7 @@ Authwall's core guarantee: the upstream app can trust the `X-Auth-User` header.
   cannot smuggle `X-Auth-User: admin` through Authwall.
 - **Authwall sets `X-Auth-User` itself**, to the signed-in user's id, only on
   authenticated requests that are not for a [public path](config.md#authwall_public_paths).
+  `AUTHWALL_SET_HEADERS` or `AUTHWALL_UNSET_HEADERS` naming it stops the start.
 - Unauthenticated requests are never proxied — they are redirected to sign-in —
   so the app only ever receives requests Authwall has vetted.
 - When [personal access tokens](config.md#authwall_personal_access_tokens) are
