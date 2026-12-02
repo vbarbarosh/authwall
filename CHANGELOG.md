@@ -488,6 +488,9 @@
   one, the change made over an unconfirmed claim that yields, as to every
   proof of the mailbox, and "try again later" over one that does not yet.
   It answered "An error occurred".
+- A public path refused at the start is told an entry to write only when
+  that entry starts; otherwise the real reason, at once. `*.js` was told
+  to write `/*.js`, and the start stopped again on what it said to write.
 
 ## 1.17.0
 

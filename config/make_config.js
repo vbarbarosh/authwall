@@ -513,11 +513,11 @@ function parse_paths(env, settings, name, key)
 function format_path_never_matches(entry)
 {
     if (entry[0] !== '/') {
-        return `whose path starts with "/": write "/${entry}"`;
+        return format_rewrite_hint('whose path starts with "/"', `/${entry}`);
     }
     const query_at = entry.search(/[?#]/);
     if (query_at !== -1) {
-        return `whose path is matched without its query: write "${entry.slice(0, query_at)}"`;
+        return format_rewrite_hint('whose path is matched without its query', entry.slice(0, query_at));
     }
     const path = entry.endsWith('/*') ? entry.slice(0, -1) : entry;
     if (path.includes('*')) {
@@ -528,9 +528,17 @@ function format_path_never_matches(entry)
         return 'whose path has no "." or ".." segment, no "//" and no "\\"';
     }
     if (decoded !== path) {
-        return `whose path is matched decoded: write "${decoded}${entry.slice(path.length)}"`;
+        return format_rewrite_hint('whose path is matched decoded', `${decoded}${entry.slice(path.length)}`);
     }
     return null;
+}
+
+// The reason with the entry to write instead, when that one can match a
+// request; else why it never matches either, so the start never names an
+// entry it refuses in turn ("*.js" told to write "/*.js").
+function format_rewrite_hint(why, rewrite)
+{
+    return format_path_never_matches(rewrite) ?? `${why}: write "${rewrite}"`;
 }
 
 function validate_authwall_env_names(env, settings_text)
