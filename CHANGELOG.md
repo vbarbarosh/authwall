@@ -494,6 +494,10 @@
   deploy under traffic sends one, exits 0 once the answer is out,
   "[express_run] closed" its last line. It exited 1 with a stack trace of
   "No ALS context", like a crash.
+- A stop with `AUTHWALL_SENTRY_DSN` set while Sentry does not answer, as
+  behind a firewall that drops packets, exits 0 within three seconds. Every
+  stop waited ten seconds and exited 1, like a crash: the SDK's requests
+  had no deadline, and the last one kept the process alive.
 - `AUTHWALL_COOKIE_SAMESITE=strict` with a provider sign-in stops the
   start, naming the providers. It started, and every provider sign-in
   landed on the sign-in page signed out, with no word: the way back from a

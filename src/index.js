@@ -2,7 +2,8 @@
 
 // ⚠️ Sentry must initialize before `require('express')`
 const config = require('../config');
-require('./services/sentry').init_sentry(config);
+const sentry = require('./services/sentry');
+sentry.init_sentry(config);
 
 const als = require('./helpers/als');
 const bootstrap_database = require('./helpers/bootstrap_database');
@@ -28,6 +29,9 @@ cli(main);
 
 async function main()
 {
+    // Closed last: what ends before it may still report to it
+    await using _sentry = {[Symbol.asyncDispose]: sentry.close_sentry};
+
     const db = db_from_knexvars(config.knexvars);
     await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
 

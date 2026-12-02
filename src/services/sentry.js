@@ -1,7 +1,16 @@
 const Sentry = require('@sentry/node');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const http = require('http');
+const https = require('https');
 const pkg = require('../../package.json');
 const urlxxx = require('../helpers/urlxxx');
+
+// Sentry answers in well under a second; a request still open after three
+// never will be (a firewall that drops packets, an ingest outage). The SDK
+// sets none, and its request stayed open for good: the one sent as the
+// process ends kept it alive, and every stop waited for express_run's
+// ten-second fallback and exited 1.
+const SENTRY_REQUEST_DEADLINE_MS = 3000;
 
 let initialized = false;
 
@@ -37,6 +46,7 @@ function init_sentry(config)
         beforeSend: sentry_before_send,
         beforeSendSpan: sanitize_sentry_span,
         beforeBreadcrumb: sanitize_sentry_breadcrumb,
+        transportOptions: {httpModule: sentry_http_module(config.sentry.dsn)},
     };
 
     if (config.sentry.environment) {
@@ -49,6 +59,30 @@ function init_sentry(config)
     Sentry.init(options);
     initialized = true;
     return true;
+}
+
+// At the stop: what is queued is sent, within SENTRY_REQUEST_DEADLINE_MS,
+// and nothing after it; left open, the SDK also sent its report of the
+// failed send, a second wait.
+async function close_sentry()
+{
+    if (Sentry.isInitialized()) {
+        await Sentry.close(SENTRY_REQUEST_DEADLINE_MS);
+    }
+}
+
+// The http or https module the SDK sends with, each request given
+// SENTRY_REQUEST_DEADLINE_MS to be answered
+function sentry_http_module(dsn)
+{
+    const http_module = URL.parse(dsn)?.protocol === 'https:' ? https : http;
+    return {
+        request: function (options, callback) {
+            const req = http_module.request(options, callback);
+            req.setTimeout(SENTRY_REQUEST_DEADLINE_MS, () => req.destroy(new Error(`Sentry did not answer in ${SENTRY_REQUEST_DEADLINE_MS}ms`)));
+            return req;
+        },
+    };
 }
 
 function sentry_request_context(req, res, next)
@@ -183,6 +217,7 @@ function is_sensitive_header(key)
 }
 
 module.exports = {
+    close_sentry,
     init_sentry,
     sentry_before_send,
     sentry_request_context,
