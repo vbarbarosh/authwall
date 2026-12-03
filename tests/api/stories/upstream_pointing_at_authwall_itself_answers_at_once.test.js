@@ -29,7 +29,25 @@ describe('Upstream pointing at Authwall itself answers at once | stories', funct
         assert.strictEqual(await authwall.healthy, true);
         const answer = await get_within(port, '/pub/x', 3000);
         assert.strictEqual(answer.status, 508);
-        assert.ok(answer.body.includes(`AUTHWALL_UPSTREAM_URL (http://127.0.0.2:${port}) points at Authwall itself`), answer.body);
+        assert.strictEqual(answer.body, 'Loop Detected: AUTHWALL_UPSTREAM_URL points at Authwall itself');
+    });
+
+    it('never shows the password the upstream\'s address holds', async function () {
+        const port = await find_free_port();
+        const authwall = await start_authwall({LISTEN: '0.0.0.0', PORT: String(port), AUTHWALL_UPSTREAM_URL: `http://svc:S3cret@127.0.0.2:${port}`});
+        let answer = null;
+        try {
+            assert.strictEqual(await authwall.healthy, true);
+            answer = await get_within(port, '/pub/x', 3000);
+        }
+        finally {
+            await authwall[Symbol.asyncDispose]();
+        }
+        assert.strictEqual(answer.status, 508);
+        assert.ok(!answer.body.includes('S3cret'), answer.body);
+        const lines = (await authwall.ended).output.split('\n').filter(v => v.includes('[upstream_loop]') || v.includes('[error_handler]'));
+        assert.ok(lines.length > 0, 'the loop is logged');
+        assert.ok(lines.every(v => !v.includes('S3cret')), lines.join('\n'));
     });
 
     it('answers from another server as before', async function () {

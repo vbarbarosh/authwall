@@ -437,7 +437,8 @@ Inside a container, `localhost` is Authwall itself. An upstream at
 Authwall's own address (the port it listens on at a host of this machine,
 or the origin of `AUTHWALL_PUBLIC_URL`) stops the start, naming it; one that
 reaches Authwall under another name is answered `508 Loop Detected`, at the
-first request, where every request went round without end.
+first request, where every request went round without end. The answer and
+its log line name the setting, never its value.
 
 It must be an `http://` or `https://` URL; anything else stops the start,
 naming the variable, never printing the value, which may hold a password.

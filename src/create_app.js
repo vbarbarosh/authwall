@@ -3,6 +3,7 @@ const BadRequest = require('./helpers/errors/BadRequest');
 const EmailNotAuthorized = require('./helpers/errors/EmailNotAuthorized');
 const Forbidden = require('./helpers/errors/Forbidden');
 const HttpError = require('./helpers/errors/HttpError');
+const LoopDetected = require('./helpers/errors/LoopDetected');
 const SessionStore = require('./helpers/SessionStore');
 const TooManyAttempts = require('./helpers/errors/TooManyAttempts');
 const Unauthorized = require('./helpers/errors/Unauthorized');
@@ -210,8 +211,8 @@ async function create_app()
             next();
             return;
         }
-        als.logger.write(`[upstream_loop] AUTHWALL_UPSTREAM_URL=${config.upstream.url} ${req.method} ${JSON.stringify(urlxxx(req.url))}`);
-        res.status(508).type('text').send(`Loop Detected: AUTHWALL_UPSTREAM_URL (${config.upstream.url}) points at Authwall itself`);
+        als.logger.write(`[upstream_loop] ${req.method} ${JSON.stringify(urlxxx(req.url))}`);
+        next(new LoopDetected());
     });
 
     // Everything below the session middleware that touches req.session

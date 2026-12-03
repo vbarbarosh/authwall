@@ -81,6 +81,10 @@
 
 ### Security
 
+- A request that loops back to Authwall is answered `508 Loop Detected:
+  AUTHWALL_UPSTREAM_URL points at Authwall itself`, naming the setting
+  only: the answer printed its value to the visitor, and its log line
+  too, a password the URL held included. Sentry hears of it.
 - `AUTHWALL_UNSET_HEADERS` removes a client's header in any spelling:
   `Remote-User` removes `Remote_User` too, over HTTP and WebSockets.
   `AUTHWALL_SET_HEADERS` replaces a client's `X_Team` like `X-Team`.
