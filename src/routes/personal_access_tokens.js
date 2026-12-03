@@ -1,3 +1,4 @@
+const BadRequest = require('../helpers/errors/BadRequest');
 const Forbidden = require('../helpers/errors/Forbidden');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
@@ -44,10 +45,10 @@ async function personal_access_tokens_post(req, res)
 
     const label = normalize_text(String(req.body.label ?? '')).trim();
     if (!label) {
-        throw new UserFriendlyError('Missing token label');
+        throw new BadRequest('Missing token label');
     }
     if (label.length > MAX_LABEL_LENGTH) {
-        throw new UserFriendlyError(`Token label must be at most ${MAX_LABEL_LENGTH} characters`);
+        throw new BadRequest(`Token label must be at most ${MAX_LABEL_LENGTH} characters`);
     }
 
     const expires_at = parse_expires_at(req.body.expires_days);
@@ -120,7 +121,7 @@ async function personal_access_tokens_revoke_post(req, res)
 
     const uid = String(req.body.uid ?? '').trim();
     if (!uid) {
-        throw new UserFriendlyError('Missing token uid');
+        throw new BadRequest('Missing token uid');
     }
 
     const personal_access_token = await db('personal_access_tokens')
@@ -182,7 +183,7 @@ function parse_expires_at(value)
 
     const days = Number(value);
     if (!Number.isInteger(days) || days < 1 || days > 3650) {
-        throw new UserFriendlyError('Invalid token expiration');
+        throw new BadRequest('Invalid token expiration');
     }
 
     return new Date(Date.now() + days*86400000);

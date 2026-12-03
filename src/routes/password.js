@@ -1,3 +1,4 @@
+const BadRequest = require('../helpers/errors/BadRequest');
 const Forbidden = require('../helpers/errors/Forbidden');
 const Unauthorized = require('../helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
@@ -71,7 +72,7 @@ async function sign_in_post(req, res)
     const {username, password} = req.body;
 
     if (!username || !password) {
-        throw new UserFriendlyError('Missing fields');
+        throw new BadRequest('Missing fields');
     }
 
     const is_email = username.includes('@');
@@ -145,7 +146,7 @@ async function sign_up_post(req, res)
     const {email, username, password, password_confirm} = req.body;
 
     if ((!email && !username) || !password) {
-        throw new UserFriendlyError('Missing fields');
+        throw new BadRequest('Missing fields');
     }
 
     if (email && !config.flows.password.allow_email) {
@@ -161,21 +162,21 @@ async function sign_up_post(req, res)
     }
 
     if (password !== password_confirm) {
-        throw new UserFriendlyError('Passwords do not match')
+        throw new BadRequest('Passwords do not match')
     }
 
     if (password.length < config.flows.password.min_password_length) {
-        throw new UserFriendlyError(plural(config.flows.password.min_password_length, 'Password must be at least # character', 'Password must be at least # characters'));
+        throw new BadRequest(plural(config.flows.password.min_password_length, 'Password must be at least # character', 'Password must be at least # characters'));
     }
 
     const email_normalized = normalize_email(email);
     const username_normalized = normalize_username(username);
 
     if (email && !email_normalized) {
-        throw new UserFriendlyError('Invalid email');
+        throw new BadRequest('Invalid email');
     }
     if (username && !username_normalized) {
-        throw new UserFriendlyError('Invalid username');
+        throw new BadRequest('Invalid username');
     }
 
     if (email_normalized) {
@@ -257,11 +258,11 @@ async function password_reset_request_post(req, res)
 
     const email = req.body.email;
     if (!email) {
-        throw new UserFriendlyError('Missing email');
+        throw new BadRequest('Missing email');
     }
     const email_normalized = normalize_email(email);
     if (!email_normalized) {
-        throw new UserFriendlyError('Invalid email');
+        throw new BadRequest('Invalid email');
     }
 
     // Only a verified address can receive a reset link: anyone can register
@@ -312,15 +313,15 @@ async function password_reset_confirm_post(req, res)
     const {token, password, password_confirm} = req.body;
 
     if (!token || !password || !password_confirm) {
-        throw new UserFriendlyError('Missing fields');
+        throw new BadRequest('Missing fields');
     }
 
     if (password !== password_confirm) {
-        throw new UserFriendlyError('Passwords do not match');
+        throw new BadRequest('Passwords do not match');
     }
 
     if (password.length < config.flows.password.min_password_length) {
-        throw new UserFriendlyError(plural(config.flows.password.min_password_length, 'Password must be at least # character', 'Password must be at least # characters'));
+        throw new BadRequest(plural(config.flows.password.min_password_length, 'Password must be at least # character', 'Password must be at least # characters'));
     }
 
     const token_hash = crypto_hash_sha256(token).toString('base64url');
@@ -383,15 +384,15 @@ async function change_password_post(req, res)
     const has_password = user.password_hash !== null;
 
     if ((has_password && !current_password) || !password || !password_confirm) {
-        throw new UserFriendlyError('Missing fields');
+        throw new BadRequest('Missing fields');
     }
 
     if (password !== password_confirm) {
-        throw new UserFriendlyError('Passwords do not match');
+        throw new BadRequest('Passwords do not match');
     }
 
     if (password.length < config.flows.password.min_password_length) {
-        throw new UserFriendlyError(plural(config.flows.password.min_password_length, 'Password must be at least # character', 'Password must be at least # characters'));
+        throw new BadRequest(plural(config.flows.password.min_password_length, 'Password must be at least # character', 'Password must be at least # characters'));
     }
 
     if (has_password) {

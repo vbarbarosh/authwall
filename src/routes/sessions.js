@@ -1,5 +1,5 @@
+const BadRequest = require('../helpers/errors/BadRequest');
 const Forbidden = require('../helpers/errors/Forbidden');
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const complete_sign_out = require('../actions/complete_sign_out');
 const config = require('../../config');
@@ -25,7 +25,7 @@ async function sessions_revoke_post(req, res)
 {
     const {uid} = req.body;
     if (!uid) {
-        throw new UserFriendlyError('Missing session uid');
+        throw new BadRequest('Missing session uid');
     }
 
     // Prevent deleting current session

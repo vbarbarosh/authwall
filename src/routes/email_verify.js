@@ -1,3 +1,4 @@
+const BadRequest = require('../helpers/errors/BadRequest');
 const Forbidden = require('../helpers/errors/Forbidden');
 const Unauthorized = require('../helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
@@ -209,7 +210,7 @@ async function email_verify_confirm_post(req, res)
 
     const {code} = req.body;
     if (!code) {
-        throw new UserFriendlyError('Missing code');
+        throw new BadRequest('Missing code');
     }
 
     const user_id = req.session.user_id;

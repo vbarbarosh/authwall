@@ -1,3 +1,4 @@
+const BadRequest = require('../helpers/errors/BadRequest');
 const Forbidden = require('../helpers/errors/Forbidden');
 const Unauthorized = require('../helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
@@ -51,12 +52,12 @@ async function magic_link_request_post(req, res)
 {
     const email = req.body.email;
     if (!email) {
-        throw new UserFriendlyError('Missing email');
+        throw new BadRequest('Missing email');
     }
 
     const email_normalized = normalize_email(email);
     if (!email_normalized) {
-        throw new UserFriendlyError('Invalid email');
+        throw new BadRequest('Invalid email');
     }
     await authorize_email(email_normalized);
 
@@ -138,7 +139,7 @@ async function magic_link_confirm_post(req, res)
 
     const {code} = req.body;
     if (!code) {
-        throw new UserFriendlyError('Missing fields');
+        throw new BadRequest('Missing fields');
     }
 
     // A code page reloaded, or opened in another tab of the browser that
@@ -151,7 +152,7 @@ async function magic_link_confirm_post(req, res)
 
     const email_normalized = normalize_email(email);
     if (!email_normalized) {
-        throw new UserFriendlyError('Invalid email');
+        throw new BadRequest('Invalid email');
     }
     await authorize_email(email_normalized);
 

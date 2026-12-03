@@ -1,3 +1,4 @@
+const BadRequest = require('../helpers/errors/BadRequest');
 const Unauthorized = require('../helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const assign_primary_email = require('../helpers/assign_primary_email');
@@ -51,12 +52,12 @@ async function email_change_request_post(req, res)
 {
     const {email} = req.body;
     if (!email) {
-        throw new UserFriendlyError('Missing email');
+        throw new BadRequest('Missing email');
     }
 
     const email_normalized = normalize_email(email);
     if (!email_normalized) {
-        throw new UserFriendlyError('Invalid email');
+        throw new BadRequest('Invalid email');
     }
     await authorize_email(email_normalized);
 

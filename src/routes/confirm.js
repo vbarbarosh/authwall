@@ -1,6 +1,6 @@
+const BadRequest = require('../helpers/errors/BadRequest');
 const Forbidden = require('../helpers/errors/Forbidden');
 const Unauthorized = require('../helpers/errors/Unauthorized');
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const bcrypt = require('bcrypt');
 const config = require('../../config');
@@ -46,7 +46,7 @@ async function confirm_post(req, res)
     const {code, password} = req.body;
     const method = (typeof code === 'string') ? 'code' : 'password';
     if ((typeof code !== 'string') && (typeof password !== 'string')) {
-        throw new UserFriendlyError('Missing fields');
+        throw new BadRequest('Missing fields');
     }
 
     const user = await db('users').where({id: user_id}).first();

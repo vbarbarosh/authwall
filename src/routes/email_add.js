@@ -1,3 +1,4 @@
+const BadRequest = require('../helpers/errors/BadRequest');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const assert_signed_in_recently = require('../helpers/assert_signed_in_recently');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
@@ -33,12 +34,12 @@ async function email_add_post(req, res)
 {
     const {email} = req.body;
     if (!email) {
-        throw new UserFriendlyError('Missing email');
+        throw new BadRequest('Missing email');
     }
 
     const email_normalized = normalize_email(email);
     if (!email_normalized) {
-        throw new UserFriendlyError('Invalid email');
+        throw new BadRequest('Invalid email');
     }
     await authorize_email(email_normalized);
 

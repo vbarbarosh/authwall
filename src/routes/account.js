@@ -1,3 +1,4 @@
+const BadRequest = require('../helpers/errors/BadRequest');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const config = require('../../config');
@@ -23,7 +24,7 @@ const routes = [
 async function account_remove_post(req, res)
 {
     if (req.body.confirmation !== 'DELETE') {
-        throw new UserFriendlyError('Type DELETE to remove account');
+        throw new BadRequest('Type DELETE to remove account');
     }
 
     const user = await db('users').where({id: req.session.user_id}).first();

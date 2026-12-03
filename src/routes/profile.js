@@ -1,3 +1,4 @@
+const BadRequest = require('../helpers/errors/BadRequest');
 const Forbidden = require('../helpers/errors/Forbidden');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const als = require('../helpers/als');
@@ -35,7 +36,7 @@ const upload_avatar = multer({
     },
     fileFilter: function (req, file, callback) {
         if (!file.mimetype.startsWith('image/')) {
-            callback(new UserFriendlyError('Invalid file type'));
+            callback(new BadRequest('Invalid file type'));
             return;
         }
         callback(null, true);
@@ -61,11 +62,11 @@ function avatar_upload(req, res, next)
 {
     avatar_single_upload(req, res, function (error) {
         if ((error instanceof multer.MulterError) && (error.code === 'LIMIT_FILE_SIZE')) {
-            next(new UserFriendlyError(`This photo is too large: up to ${AVATAR_MAX_MB}\u00a0MB`));
+            next(new BadRequest(`This photo is too large: up to ${AVATAR_MAX_MB}\u00a0MB`));
             return;
         }
         if (error instanceof multer.MulterError) {
-            next(new UserFriendlyError('This upload could not be read'));
+            next(new BadRequest('This upload could not be read'));
             return;
         }
         next(error);
@@ -103,13 +104,13 @@ async function profile_post(req, res)
         // current_password is checked further down, once the user row tells us
         // whether there is an existing password to verify against.
         if (!password || !password_confirm) {
-            throw new UserFriendlyError('Missing fields');
+            throw new BadRequest('Missing fields');
         }
         if (password !== password_confirm) {
-            throw new UserFriendlyError('Passwords do not match');
+            throw new BadRequest('Passwords do not match');
         }
         if (password.length < config.flows.password.min_password_length) {
-            throw new UserFriendlyError(plural(config.flows.password.min_password_length, 'Password must be at least # character', 'Password must be at least # characters'));
+            throw new BadRequest(plural(config.flows.password.min_password_length, 'Password must be at least # character', 'Password must be at least # characters'));
         }
     }
 
@@ -118,7 +119,7 @@ async function profile_post(req, res)
     if ('display_name' in req.body) {
         const display_name = String(req.body.display_name).replace(/[\u0000-\u001f\u007f]/g, '').trim();
         if (display_name.length > 100) {
-            throw new UserFriendlyError('Display name must be at most 100 characters');
+            throw new BadRequest('Display name must be at most 100 characters');
         }
         update.display_name = display_name || null;
     }
@@ -139,7 +140,7 @@ async function profile_post(req, res)
             // declared, so a non-image first actually fails here. Keep the real
             // cause in the log and give the user something they can act on.
             als.logger.write(`[avatar_process_error] ⚠️ ${error.message}`);
-            throw new UserFriendlyError('Invalid image');
+            throw new BadRequest('Invalid image');
         }
         update.avatar_url = `${config.public_url}/auth/uploads/${user.slug}/avatar.webp`;
     }
@@ -161,7 +162,7 @@ async function profile_post(req, res)
         const has_password = user.password_hash !== null;
 
         if (has_password && !current_password) {
-            throw new UserFriendlyError('Missing fields');
+            throw new BadRequest('Missing fields');
         }
         if (has_password) {
             const tried = await reserve_confirmation_try(req, user.id, 'current_password');

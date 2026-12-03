@@ -1,4 +1,4 @@
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const BadRequest = require('../errors/BadRequest');
 
 // Every field a page of Authwall posts is text (AW-41). A number, true, a
 // list or an object, sent by hand, reached string methods and bcrypt, and
@@ -9,7 +9,7 @@ function text_fields_middleware(req, res, next)
 {
     for (const value of Object.values(req.body ?? {})) {
         if (typeof value !== 'string') {
-            next(new UserFriendlyError('Every field must be text'));
+            next(new BadRequest('Every field must be text'));
             return;
         }
     }
