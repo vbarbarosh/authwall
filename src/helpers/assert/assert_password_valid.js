@@ -1,4 +1,4 @@
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const Unauthorized = require('../errors/Unauthorized');
 const bcrypt = require('bcrypt');
 
 // Throws unless password is the account's current password. The confirmation
@@ -6,7 +6,7 @@ const bcrypt = require('bcrypt');
 async function assert_password_valid(user, password)
 {
     if (!await bcrypt.compare(password, user.password_hash)) {
-        throw new UserFriendlyError('Current password is incorrect');
+        throw new Unauthorized('Current password is incorrect');
     }
 }
 

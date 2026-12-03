@@ -1,5 +1,5 @@
 const Forbidden = require('../errors/Forbidden');
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const Unauthorized = require('../errors/Unauthorized');
 const account_access_refusal = require('../account_access_refusal');
 const email_verification_required = require('../email_verification_required');
 
@@ -22,7 +22,7 @@ async function auth_middleware(req, res, next)
     // can authenticate proxied upstream requests, but cannot escalate by
     // managing its owner's authwall account.
     if (!req.session.user_id) {
-        next(new UserFriendlyError('Authentication required'));
+        next(new Unauthorized('Authentication required'));
         return;
     }
 

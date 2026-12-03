@@ -1,4 +1,5 @@
 const Forbidden = require('../helpers/errors/Forbidden');
+const Unauthorized = require('../helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const account_email_refusal = require('../helpers/account_email_refusal');
 const assert_password_valid = require('../helpers/assert/assert_password_valid');
@@ -85,11 +86,11 @@ async function sign_in_post(req, res)
         ident_unsafe.value_normalized = email_normalized;
         if (!config.flows.password.allow_email) {
             await insert_auth_event_sign_in_failure({req, ident: ident_unsafe, custom: {reason: 'flows_password_allow_email_disabled'}});
-            throw new UserFriendlyError('Invalid username or password');
+            throw new Unauthorized('Invalid username or password');
         }
         if (!email_normalized) {
             await insert_auth_event_sign_in_failure({req, ident: ident_unsafe, custom: {reason: 'invalid_email'}});
-            throw new UserFriendlyError('Invalid username or password');
+            throw new Unauthorized('Invalid username or password');
         }
         await authorize_email(email_normalized);
         ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).first();
@@ -99,11 +100,11 @@ async function sign_in_post(req, res)
         ident_unsafe.value_normalized = username_normalized;
         if (!config.flows.password.allow_username) {
             await insert_auth_event_sign_in_failure({req, ident: ident_unsafe, custom: {reason: 'flows_password_allow_username_disabled'}});
-            throw new UserFriendlyError('Invalid username or password');
+            throw new Unauthorized('Invalid username or password');
         }
         if (!username_normalized) {
             await insert_auth_event_sign_in_failure({req, ident: ident_unsafe, custom: {reason: 'invalid_username'}});
-            throw new UserFriendlyError('Invalid username or password');
+            throw new Unauthorized('Invalid username or password');
         }
         ident = await db('user_identities').where({type: const_user_identity.username, value_normalized: username_normalized}).first();
     }
@@ -121,7 +122,7 @@ async function sign_in_post(req, res)
 
     if (!user || !ok) {
         await insert_auth_event_sign_in_failure({req, ident: ident ?? ident_unsafe, custom: {reason: !user ? 'user_not_found' : 'invalid_password'}});
-        throw new UserFriendlyError('Invalid username or password');
+        throw new Unauthorized('Invalid username or password');
     }
 
     // The access rules answer as a wrong password does: their refusal comes
@@ -130,7 +131,7 @@ async function sign_in_post(req, res)
     const refusal = await account_email_refusal(user);
     if (refusal) {
         await insert_auth_event_sign_in_failure({req, ident, user, custom: refusal});
-        throw new UserFriendlyError('Invalid username or password');
+        throw new Unauthorized('Invalid username or password');
     }
 
     await complete_sign_in(req, res, user, ident);
@@ -325,13 +326,13 @@ async function password_reset_confirm_post(req, res)
     const token_hash = crypto_hash_sha256(token).toString('base64url');
     const reset = await db('password_reset_tokens').where({token_hash}).first();
     if (!reset) {
-        throw new UserFriendlyError('Invalid reset token');
+        throw new Unauthorized('Invalid reset token');
     }
     if (reset.used_at) {
         throw new UserFriendlyError('Reset token already used');
     }
     if (new Date(reset.expires_at) < new Date()) {
-        throw new UserFriendlyError('Reset token expired');
+        throw new Unauthorized('Reset token expired');
     }
 
     // One transaction settles the recovery: the link is claimed, then the new

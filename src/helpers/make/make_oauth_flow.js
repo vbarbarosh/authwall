@@ -1,4 +1,5 @@
 const Forbidden = require('../errors/Forbidden');
+const Unauthorized = require('../errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const access_refusal_from_identities = require('../access_refusal_from_identities');
 const allowed_return_url = require('../allowed_return_url');
@@ -90,10 +91,10 @@ async function callback_get(oauth_provider, req, res)
     // delete req.session.oauth_state;
 
     if (!code) {
-        throw new UserFriendlyError('Missing OAuth code');
+        throw new Unauthorized('Missing OAuth code');
     }
     if (!state || state !== oauth_state) {
-        throw new UserFriendlyError('Invalid OAuth state');
+        throw new Unauthorized('Invalid OAuth state');
     }
 
     delete req.session.oauth_state;
@@ -135,7 +136,7 @@ async function callback_get(oauth_provider, req, res)
     if (oauth_intent === const_oauth_intent.connect) {
 
         if (!req.session.user_id) {
-            throw new UserFriendlyError('Authentication required');
+            throw new Unauthorized('Authentication required');
         }
 
         if (ident) {
@@ -430,7 +431,7 @@ async function create_pending_email_token(user_id)
 async function confirm_with_provider(oauth_provider, req, res, ident)
 {
     if (!req.session.user_id) {
-        throw new UserFriendlyError('Authentication required');
+        throw new Unauthorized('Authentication required');
     }
     const custom = {method: oauth_provider.user_identity_type};
     const user = await db('users').where({id: req.session.user_id}).first();
@@ -440,7 +441,7 @@ async function confirm_with_provider(oauth_provider, req, res, ident)
     }
     if (!ident || (ident.user_id !== req.session.user_id)) {
         await insert_auth_event({req, event_type: const_auth_event.identity_confirmed, event_status: const_auth_event_status.failure, custom});
-        throw new UserFriendlyError('This account is not linked to yours. Sign in with an account you have linked.');
+        throw new Unauthorized('This account is not linked to yours. Sign in with an account you have linked.');
     }
     const enough = record_confirmation(req, 'provider');
     await save_session(req);

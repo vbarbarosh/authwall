@@ -1,4 +1,5 @@
 const Forbidden = require('../helpers/errors/Forbidden');
+const Unauthorized = require('../helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const assign_primary_email = require('../helpers/assign_primary_email');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
@@ -123,7 +124,7 @@ async function email_verify_open_post(req, res)
     const now = new Date();
     const {error, record} = await find_email_verify_to_open(req.body.token, now);
     if (error) {
-        throw new UserFriendlyError(error);
+        throw new Unauthorized(error);
     }
 
     // The link proves who reads the mailbox, not who signed up (AW-25). Opened
@@ -138,7 +139,7 @@ async function email_verify_open_post(req, res)
         // added the address is someone else's, so the address leaves it and
         // is free to sign up with (AW-82).
         if (!await consume_one_time_token('email_verify_tokens', record.id, now)) {
-            throw new UserFriendlyError('Invalid or expired verification link');
+            throw new Unauthorized('Invalid or expired verification link');
         }
         await release_pending_email(req, record.email_normalized, {user_id: req.session?.user_id ?? null, proof: true, now});
         res.redirect(config.pages.sign_up);
@@ -155,7 +156,7 @@ async function email_verify_open_post(req, res)
 
     await db.transaction(async function () {
         if (!await consume_one_time_token('email_verify_tokens', record.id, now)) {
-            throw new UserFriendlyError('Invalid or expired verification link');
+            throw new Unauthorized('Invalid or expired verification link');
         }
         await db('user_identities')
             .where({
@@ -239,12 +240,12 @@ async function email_verify_confirm_post(req, res)
         if (record?.code_hash) {
             await insert_auth_event({req, ident, event_type: const_auth_event.email_verified, event_status: const_auth_event_status.failure, custom: {reason: 'wrong_code'}});
         }
-        throw new UserFriendlyError('Invalid or expired verification code');
+        throw new Unauthorized('Invalid or expired verification code');
     }
 
     await db.transaction(async function () {
         if (!await consume_one_time_token('email_verify_tokens', record.id, now)) {
-            throw new UserFriendlyError('Invalid or expired verification code');
+            throw new Unauthorized('Invalid or expired verification code');
         }
         await db('user_identities')
             .where({

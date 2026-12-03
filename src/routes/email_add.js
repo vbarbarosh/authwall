@@ -90,7 +90,7 @@ async function email_add_post(req, res)
     // step fixes a typo here, and the confirmation is shut to them
     // (auth_middleware): a sign-in of the last ten minutes stands for it.
     if (await email_verification_required(req)) {
-        assert_signed_in_recently(req, 'Sign in again before adding an email');
+        assert_signed_in_recently(req);
     }
     else {
         await require_confirmation(req, {reason: 'email_add', next: config.pages.profile, message: 'Confirm it is you before adding an email'});

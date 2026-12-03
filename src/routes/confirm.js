@@ -1,4 +1,5 @@
 const Forbidden = require('../helpers/errors/Forbidden');
+const Unauthorized = require('../helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const bcrypt = require('bcrypt');
@@ -57,7 +58,7 @@ async function confirm_post(req, res)
     const tried = await reserve_confirmation_try(req, user_id, method, now);
     const ok = (method === 'code') ? await confirm_by_code(user_id, code, now) : await bcrypt.compare(password, user.password_hash);
     if (!ok) {
-        throw new UserFriendlyError((method === 'code') ? 'Invalid or expired code' : 'Password is incorrect');
+        throw new Unauthorized((method === 'code') ? 'Invalid or expired code' : 'Password is incorrect');
     }
     await release_confirmation_try(tried);
 

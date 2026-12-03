@@ -1,4 +1,5 @@
 const Forbidden = require('../helpers/errors/Forbidden');
+const Unauthorized = require('../helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const assert_sign_up_enabled = require('../helpers/assert/assert_sign_up_enabled');
 const assign_primary_email = require('../helpers/assign_primary_email');
@@ -110,7 +111,7 @@ async function magic_link_open_post(req, res)
     const now = new Date();
     const {error, magic_link} = await find_magic_link_to_open(req.body.token, now);
     if (error) {
-        throw new UserFriendlyError(error);
+        throw new Unauthorized(error);
     }
 
     await authorize_email(magic_link.email_normalized);
@@ -118,7 +119,7 @@ async function magic_link_open_post(req, res)
     // The link proves the mailbox (AW-82).
     const proven = await prove_mailbox(req, magic_link, now);
     if (!proven) {
-        throw new UserFriendlyError('Invalid or expired magic link');
+        throw new Unauthorized('Invalid or expired magic link');
     }
     if (proven.created) {
         await complete_sign_up(req, res, proven.user, null, proven.ident, {method: 'magic_link_by_link'});
@@ -145,7 +146,7 @@ async function magic_link_confirm_post(req, res)
     // the address it was sent to.
     const email = req.body.email || await magic_link_email_of_session(req);
     if (!email) {
-        throw new UserFriendlyError('This browser asked for no code. Ask for one here.');
+        throw new Unauthorized('This browser asked for no code. Ask for one here.');
     }
 
     const email_normalized = normalize_email(email);
@@ -174,13 +175,13 @@ async function magic_link_confirm_post(req, res)
         if (found) {
             await insert_auth_event({req, user: null, ident: {type: const_user_identity.email, value: email, value_normalized: email_normalized}, event_type: const_auth_event.sign_in, event_status: const_auth_event_status.failure, custom: {method: 'magic_link_by_code', reason: 'wrong_code'}});
         }
-        throw new UserFriendlyError('Invalid or expired code');
+        throw new Unauthorized('Invalid or expired code');
     }
 
     // The code proves the mailbox (AW-82).
     const proven = await prove_mailbox(req, magic_link, now);
     if (!proven) {
-        throw new UserFriendlyError('Invalid or expired code');
+        throw new Unauthorized('Invalid or expired code');
     }
     if (proven.created) {
         await complete_sign_up(req, res, proven.user, null, proven.ident, {method: 'magic_link_by_code'});

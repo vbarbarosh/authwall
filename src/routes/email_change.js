@@ -1,3 +1,4 @@
+const Unauthorized = require('../helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const assign_primary_email = require('../helpers/assign_primary_email');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
@@ -166,7 +167,7 @@ async function email_change_approve_open_post(req, res)
     const now = new Date();
     const {error, email_change} = await find_email_change_to_approve(req.body.token, now);
     if (error) {
-        throw new UserFriendlyError(error);
+        throw new Unauthorized(error);
     }
 
     // Only now does the new address get a link, with a window of its own.
@@ -181,7 +182,7 @@ async function email_change_approve_open_post(req, res)
             updated_at: now,
         });
     if (approved !== 1) {
-        throw new UserFriendlyError('Invalid or expired approval link');
+        throw new Unauthorized('Invalid or expired approval link');
     }
 
     await insert_auth_event({
@@ -208,7 +209,7 @@ async function email_change_confirm_open_post(req, res)
     const now = new Date();
     const {error, email_change} = await find_email_change_to_confirm(req.body.token, now);
     if (error) {
-        throw new UserFriendlyError(error);
+        throw new Unauthorized(error);
     }
 
     // The change replaces the primary; an account without one, its only address.
