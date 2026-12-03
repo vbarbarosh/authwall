@@ -4,7 +4,7 @@ const HttpError = require('./HttpError');
 // long; 400, and the sentence they read.
 class BadRequest extends HttpError
 {
-    constructor(message) {
+    constructor(message = 'Bad Request') {
         super(400, message);
     }
 }

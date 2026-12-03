@@ -1,5 +1,10 @@
+const BadRequest = require('./helpers/errors/BadRequest');
 const EmailNotAuthorized = require('./helpers/errors/EmailNotAuthorized');
+const Forbidden = require('./helpers/errors/Forbidden');
+const HttpError = require('./helpers/errors/HttpError');
 const SessionStore = require('./helpers/SessionStore');
+const TooManyAttempts = require('./helpers/errors/TooManyAttempts');
+const Unauthorized = require('./helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const access_refusal_from_identities = require('./helpers/access_refusal_from_identities');
 const account_access_refusal = require('./helpers/account_access_refusal');
@@ -191,7 +196,7 @@ async function create_app()
             return;
         }
         als.logger.write(`[bad_request_target] ${req.method} ${JSON.stringify(urlxxx(req.url))}`);
-        res.status(400).type('text').send('Bad Request');
+        next(new BadRequest());
     });
 
     // A request this Authwall itself passed on has come back: the upstream
@@ -517,6 +522,19 @@ async function error_handler(error, req, res, next)
             await insert_email_not_authorized_event(req, error);
         }
 
+        // A refusal no page shows (a script's token, a request turned away
+        // before its session) is the answer itself: its status, and its
+        // sentence as text. The session is not read, for the refusal may be
+        // that it cannot be (a cookie sent twice).
+        if ((error instanceof HttpError) && !is_page_request(req)) {
+            if (res.headersSent) {
+                res.destroy();
+                return;
+            }
+            res.status(error.status).type('text').send(error.message);
+            return;
+        }
+
         if (req.session) {
             if (error instanceof UserFriendlyError) {
                 req.session.error = error.message;
@@ -549,6 +567,18 @@ async function error_handler(error, req, res, next)
         report_to_sentry(error);
         send_server_error(req, res);
     }
+}
+
+// A page of Authwall shows a refusal's sentence from the session, after a
+// redirect: a request under /auth, in a session, with no personal access
+// token.
+function is_page_request(req)
+{
+    if (!req.session || personal_access_token_from_authorization(req.headers.authorization)) {
+        return false;
+    }
+    const path = target_path(req.originalUrl);
+    return (path === '/auth') || Boolean(path?.startsWith('/auth/'));
 }
 
 // The answer when nothing better can be sent: the request's uid, to find it
@@ -624,7 +654,7 @@ async function sign_in_required(req, res, next)
 function personal_access_token_refuse(req, res, next)
 {
     if (personal_access_token_from_authorization(req.headers.authorization)) {
-        res.status(401).type('text').send('Personal access tokens are disabled');
+        next(new Unauthorized('Personal access tokens are disabled'));
         return;
     }
     next();
@@ -644,8 +674,7 @@ function make_personal_access_token_auth(bearer_miss_limiter)
 
             if (bearer_miss_limiter.is_blocked(req.ip)) {
                 res.set('Retry-After', String(bearer_miss_limiter.retry_after_seconds(req.ip)));
-                res.status(429).type('text').send('Too many failed authentication attempts, please try again later');
-                return;
+                throw new TooManyAttempts('Too many failed authentication attempts, please try again later');
             }
 
             const result = await authenticate_personal_access_token({
@@ -656,20 +685,17 @@ function make_personal_access_token_auth(bearer_miss_limiter)
 
             if (result.kind === 'invalid') {
                 bearer_miss_limiter.record_failure(req.ip);
-                res.status(401).type('text').send('Invalid personal access token');
-                return;
+                throw new Unauthorized('Invalid personal access token');
             }
 
             if (result.kind === 'unverified_email') {
                 // 403 (not 401) because the credential is valid — the user is just not authorized to use it yet.
                 // Not counted as a miss either: the credential matched, the owner is just unverified.
-                res.status(403).type('text').send('Email verification required');
-                return;
+                throw new Forbidden('Email verification required');
             }
             if (result.kind === 'refused') {
                 // The token is kept, and works again once the rule is lifted (AW-80).
-                res.status(403).type('text').send(result.error);
-                return;
+                throw new Forbidden(result.error);
             }
 
             req.auth = {

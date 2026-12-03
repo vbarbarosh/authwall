@@ -25,16 +25,8 @@ describe('Sentry hears of every error | stories', function () {
 
     it('tells Ben of Ann\'s wrong password', async function () {
         this.timeout(20000);
-        const events = [];
-        const sentry = http.createServer(function (req, res) {
-            let body = '';
-            req.on('data', v => body += v).on('end', function () {
-                events.push(...body.split('\n').map(event_exception).filter(Boolean));
-                res.end('{}');
-            });
-        });
-        await promisify(v => sentry.listen(0, '127.0.0.1', v));
-        const authwall = await start_authwall(sentry, dir);
+        const sentry = await start_sentry();
+        const authwall = await start_authwall(sentry.server, dir);
         try {
             const first = await fetch(`${authwall.url}/auth/status`);
             const cookie = first.headers.getSetCookie().map(v => v.split(';')[0]).join('; ');
@@ -52,12 +44,43 @@ describe('Sentry hears of every error | stories', function () {
         finally {
             // The stop sends what is queued
             await authwall.stop();
-            sentry.close();
+            sentry.server.close();
         }
-        assert.deepStrictEqual(events, ['Invalid username or password']);
+        assert.deepStrictEqual(sentry.events, ['Invalid username or password']);
+    });
+
+    it('tells Ben of the token Ann\'s script sends where tokens are off', async function () {
+        this.timeout(20000);
+        const sentry = await start_sentry();
+        const authwall = await start_authwall(sentry.server, dir);
+        try {
+            const refused = await fetch(`${authwall.url}/`, {headers: {authorization: `Bearer awp_${'x'.repeat(43)}`}});
+            assert.strictEqual(refused.status, 401);
+            assert.strictEqual(await refused.text(), 'Personal access tokens are disabled');
+        }
+        finally {
+            await authwall.stop();
+            sentry.server.close();
+        }
+        assert.deepStrictEqual(sentry.events, ['Personal access tokens are disabled']);
     });
 
 });
+
+// A Sentry that keeps the message of every event it is sent
+async function start_sentry()
+{
+    const events = [];
+    const server = http.createServer(function (req, res) {
+        let body = '';
+        req.on('data', v => body += v).on('end', function () {
+            events.push(...body.split('\n').map(event_exception).filter(Boolean));
+            res.end('{}');
+        });
+    });
+    await promisify(v => server.listen(0, '127.0.0.1', v));
+    return {server, events};
+}
 
 // Authwall with Sentry at `sentry`
 async function start_authwall(sentry, dir)

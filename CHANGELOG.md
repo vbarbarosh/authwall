@@ -307,6 +307,12 @@
   Trivy scans that image, not the checkout.
 - With `AUTHWALL_SIGN_UP=off` the sign-in page no longer says registration
   is closed: it only leaves out the **Create one** link.
+- A refusal written straight to the answer is thrown, and the error
+  handler answers it: a script's personal access token refused, a request
+  whose target is not a path, a sign-in cookie sent twice. The log and
+  Sentry hear of each, where they heard of none. A script reads the same
+  status and sentence; the cookie's is one sentence now, "Your sign-in
+  cookie was sent twice: the extra one is erased, try again".
 - Sentry hears of every error the error handler meets, a refusal too,
   such as a wrong password; it heard only of an error of status 500 and
   up, or of none.

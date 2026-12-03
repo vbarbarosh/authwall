@@ -1,3 +1,4 @@
+const BadRequest = require('../errors/BadRequest');
 const allowed_return_url = require('../allowed_return_url');
 const config = require('../../../config');
 const const_cookie = require('../const/const_cookie');
@@ -37,7 +38,7 @@ function session_cookie_twice_middleware(req, res, next)
         res.redirect(again);
         return;
     }
-    res.status(400).type('text').send('Your sign-in cookie was sent twice. The extra one is erased now: try again.');
+    next(new BadRequest('Your sign-in cookie was sent twice: the extra one is erased, try again'));
 }
 
 // A Set-Cookie that deletes authwall.sid for every domain and path a copy
