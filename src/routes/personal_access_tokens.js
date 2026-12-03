@@ -1,5 +1,6 @@
 const BadRequest = require('../helpers/errors/BadRequest');
 const Forbidden = require('../helpers/errors/Forbidden');
+const PersonalAccessTokenNotFound = require('../helpers/errors/PersonalAccessTokenNotFound');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const config = require('../../config');
@@ -147,7 +148,7 @@ async function personal_access_tokens_revoke_post(req, res)
             event_status: const_auth_event_status.failure,
             custom,
         });
-        throw new UserFriendlyError('Personal access token not found');
+        throw new PersonalAccessTokenNotFound();
     }
 
     if (personal_access_token.revoked_at) {

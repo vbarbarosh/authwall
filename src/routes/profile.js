@@ -1,6 +1,6 @@
 const BadRequest = require('../helpers/errors/BadRequest');
 const Forbidden = require('../helpers/errors/Forbidden');
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const UserNotFound = require('../helpers/errors/UserNotFound');
 const als = require('../helpers/als');
 const assert_password_valid = require('../helpers/assert/assert_password_valid');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
@@ -126,7 +126,7 @@ async function profile_post(req, res)
 
     const user = await db('users').where({id: req.session.user_id}).first();
     if (!user) {
-        throw new UserFriendlyError('User not found');
+        throw new UserNotFound();
     }
 
     if (req.file) {

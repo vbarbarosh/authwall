@@ -2,6 +2,7 @@ const BadRequest = require('../helpers/errors/BadRequest');
 const Forbidden = require('../helpers/errors/Forbidden');
 const Unauthorized = require('../helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const UserNotFound = require('../helpers/errors/UserNotFound');
 const account_email_refusal = require('../helpers/account_email_refusal');
 const assert_password_valid = require('../helpers/assert/assert_password_valid');
 const assert_sign_up_enabled = require('../helpers/assert/assert_sign_up_enabled');
@@ -374,7 +375,7 @@ async function change_password_post(req, res)
 
     const user = await db('users').where({id: req.session.user_id}).first();
     if (!user) {
-        throw new UserFriendlyError('User not found');
+        throw new UserNotFound();
     }
 
     // A user who signed up through an OAuth provider has no password yet.

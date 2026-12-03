@@ -1,5 +1,5 @@
 const BadRequest = require('../helpers/errors/BadRequest');
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const UserNotFound = require('../helpers/errors/UserNotFound');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');
@@ -29,7 +29,7 @@ async function account_remove_post(req, res)
 
     const user = await db('users').where({id: req.session.user_id}).first();
     if (!user) {
-        throw new UserFriendlyError('User not found');
+        throw new UserNotFound();
     }
     // Removing the account takes two different ways to confirm it is the
     // owner when the account has two: its password, a code to its primary
