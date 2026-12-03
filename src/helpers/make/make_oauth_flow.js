@@ -1,5 +1,6 @@
 const Conflict = require('../errors/classes/Conflict');
 const Forbidden = require('../errors/classes/Forbidden');
+const ProviderAccountIdMissing = require('../errors/classes/ProviderAccountIdMissing');
 const Unauthorized = require('../errors/classes/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const access_refusal_from_identities = require('../access_refusal_from_identities');
@@ -473,12 +474,12 @@ async function returns_primary_email(user_id, oauth_provider, verified_emails)
 function oauth_sub(value)
 {
     if (typeof value !== 'string' && typeof value !== 'number') {
-        throw new UserFriendlyError('The provider did not return an account identifier');
+        throw new ProviderAccountIdMissing();
     }
 
     const out = String(value).trim();
     if (!out) {
-        throw new UserFriendlyError('The provider did not return an account identifier');
+        throw new ProviderAccountIdMissing();
     }
 
     return out;

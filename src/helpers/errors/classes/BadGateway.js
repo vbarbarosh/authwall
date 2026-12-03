@@ -1,7 +1,7 @@
 const HttpError = require('./HttpError');
 
-// The app behind answered wrong or not at all; 502, and the sentence the
-// person reads. The error met on the way is its cause, for the log and
+// The app behind, or a sign-in provider, answered wrong or not at all;
+// 502, and the sentence the person reads. The error met on the way is its cause, for the log and
 // Sentry.
 class BadGateway extends HttpError
 {
