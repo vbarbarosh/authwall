@@ -2,6 +2,7 @@ const HttpError = require('./HttpError');
 const NotFound = require('./NotFound');
 const PersonalAccessTokenNotFound = require('./PersonalAccessTokenNotFound');
 const UserNotFound = require('./UserNotFound');
+const WebSocketNotFound = require('./WebSocketNotFound');
 const assert = require('assert');
 
 describe('NotFound', function () {
@@ -17,6 +18,7 @@ describe('NotFound', function () {
         const expected = [
             [new UserNotFound(), 'User not found'],
             [new PersonalAccessTokenNotFound(), 'Personal access token not found'],
+            [new WebSocketNotFound(), 'Authwall\'s own pages take no WebSocket'],
         ];
         for (const [error, message] of expected) {
             assert.ok(error instanceof NotFound);

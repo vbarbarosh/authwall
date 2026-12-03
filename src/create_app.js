@@ -7,6 +7,7 @@ const SessionStore = require('./helpers/SessionStore');
 const TooManyAttempts = require('./helpers/errors/TooManyAttempts');
 const Unauthorized = require('./helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const WebSocketNotFound = require('./helpers/errors/WebSocketNotFound');
 const access_refusal_from_identities = require('./helpers/access_refusal_from_identities');
 const account_access_refusal = require('./helpers/account_access_refusal');
 const als = require('./helpers/als');
@@ -518,14 +519,25 @@ async function error_handler(error, req, res, next)
             await insert_email_not_authorized_event(req, error);
         }
 
+        // A WebSocket's upgrade is answered on its socket: its status line
+        // while nothing is written to it yet, then the connection is closed.
+        if (typeof res.status !== 'function') {
+            const status = (error instanceof HttpError) ? error.status : 500;
+            if (!res.destroyed && (res.bytesWritten === 0)) {
+                res.write(`HTTP/1.1 ${status} ${http.STATUS_CODES[status]}\r\nConnection: close\r\n\r\n`);
+            }
+            res.destroy();
+            return;
+        }
+
         // A refusal no page shows (a script's token, a request turned away
         // before its session) is the answer itself: its status, and its
         // sentence as text. The session is not read, for the refusal may be
         // that it cannot be (a cookie sent twice).
         if ((error instanceof HttpError) && !is_page_request(req)) {
-            // An answer already started or cut, or a WebSocket's socket, takes
-            // no status: the connection is closed (AW-76).
-            if ((typeof res.status !== 'function') || res.headersSent || res.destroyed) {
+            // An answer already started or cut takes no status: the
+            // connection is closed (AW-76).
+            if (res.headersSent || res.destroyed) {
                 res.destroy();
                 return;
             }
@@ -731,32 +743,21 @@ function make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lea
         // keys on the real client, not the proxy in front of every upgrade.
         const ip = proxyaddr(req, trust_proxy);
 
-        function reject(code, text) {
-            if (socket.destroyed) {
-                return;
-            }
-            socket.write(`HTTP/1.1 ${code} ${text}\r\nConnection: close\r\n\r\n`);
-            socket.destroy();
-        }
-
         try {
             if (!is_origin_form(req.url)) {
-                reject(400, 'Bad Request');
-                return;
+                throw new BadRequest();
             }
 
             const {pathname} = new URL(req.url, 'http://localhost');
 
             if (pathname === '/auth' || pathname.startsWith('/auth/')) {
-                reject(404, 'Not Found');
-                return;
+                throw new WebSocketNotFound();
             }
 
             const auth = await authenticate_ws_upgrade(req, ip, bearer_miss_limiter);
             if (!auth.user_uid) {
                 als.logger.write(`[ws_upgrade_reject] reason=${auth.reason} ${auth.details} url=${JSON.stringify(urlxxx(req.url))} ip=${ip}`);
-                reject(401, 'Unauthorized');
-                return;
+                throw new Unauthorized();
             }
 
             for (const name of Object.keys(req.headers)) {
@@ -782,8 +783,7 @@ function make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lea
             });
         }
         catch (error) {
-            als.logger.write(`[ws_upgrade_error] ⚠️ ${error.message} ip=${ip}`);
-            reject(500, 'Internal Server Error');
+            await error_handler(error, req, socket);
         }
     };
 }

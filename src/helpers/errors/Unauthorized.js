@@ -4,7 +4,7 @@ const HttpError = require('./HttpError');
 // code, a link expired; 401, and the sentence they read.
 class Unauthorized extends HttpError
 {
-    constructor(message) {
+    constructor(message = 'Unauthorized') {
         super(401, message);
     }
 }

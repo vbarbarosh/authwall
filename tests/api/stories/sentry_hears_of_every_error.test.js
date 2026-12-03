@@ -83,6 +83,27 @@ describe('Sentry hears of every error | stories', function () {
         assert.match(sentry.causes[0], /ECONNREFUSED/);
     });
 
+    it('tells Ben of the WebSocket Ann\'s page opens signed out', async function () {
+        this.timeout(20000);
+        const sentry = await start_sentry();
+        const authwall = await start_authwall(sentry.server, dir);
+        try {
+            const {port} = new URL(authwall.url);
+            const socket = net.connect(Number(port), '127.0.0.1');
+            socket.on('error', () => null);
+            socket.write(['GET /realtime HTTP/1.1', `Host: 127.0.0.1:${port}`, 'Connection: Upgrade', 'Upgrade: websocket', 'Sec-WebSocket-Version: 13', 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==', '', ''].join('\r\n'));
+            let answer = '';
+            socket.on('data', v => answer += v);
+            await new Promise(v => socket.on('close', v));
+            assert.strictEqual(answer, 'HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
+        }
+        finally {
+            await authwall.stop();
+            sentry.server.close();
+        }
+        assert.deepStrictEqual(sentry.events, ['Unauthorized']);
+    });
+
 });
 
 // A Sentry that keeps the message of every event it is sent, and of the
@@ -105,13 +126,13 @@ async function start_sentry()
     return {server, events, causes};
 }
 
-// Authwall with Sentry at `sentry`, `/open/*` public, the app behind at a
-// port nothing listens on
+// Authwall with Sentry at `sentry`, `/open/*` public, WebSockets on, the
+// app behind at a port nothing listens on
 async function start_authwall(sentry, dir)
 {
     const port = await find_free_port();
     const env = {AUTHWALL_DB: `sqlite://${path.join(dir, 'db.sqlite3')}`, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port),
-        AUTHWALL_PUBLIC_URL: `http://127.0.0.1:${port}`, AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:9', AUTHWALL_PUBLIC_PATHS: '/open/*',
+        AUTHWALL_PUBLIC_URL: `http://127.0.0.1:${port}`, AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:9', AUTHWALL_PUBLIC_PATHS: '/open/*', AUTHWALL_WEBSOCKETS: 'true',
         AUTHWALL_SENTRY_DSN: `http://key@127.0.0.1:${sentry.address().port}/1`};
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: ROOT, env: {...clean_env, ...env}, stdio: 'ignore'});

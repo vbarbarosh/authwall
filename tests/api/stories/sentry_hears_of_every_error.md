@@ -3,19 +3,21 @@
 Ben runs Authwall with Sentry on. Ann types a wrong password on the
 sign-in page. Her script sends a personal access token, and tokens are
 off. Then Ben's app behind stops answering, and Ann opens a page of it.
+Signed out, her page opens a WebSocket.
 
 ## Expected
 
 The page says "Invalid username or password", and the script reads
 `401 Personal access tokens are disabled`, as before. The page of the
-app reads `502 Upstream service unavailable`, as text. Ben's Sentry gets
-an event for each, the 502's with why the app did not answer.
+app reads `502 Upstream service unavailable`, as text, and the
+WebSocket is refused `401 Unauthorized`, as before. Ben's Sentry gets an
+event for each, the 502's with why the app did not answer.
 
 ## Why
 
 `error_handler` is the one place an error ends: it logs it, sends it to
 Sentry, and answers it. Sentry heard only of an error of status 500 and
 up, or of none: its own handler sent no other, and a filter dropped
-every `UserFriendlyError`. A refusal to a script, and the 502, were
-written straight to the answer, past the handler, so Sentry never saw
-them.
+every `UserFriendlyError`. A refusal to a script, the 502 and a
+WebSocket's refusal were written straight to the answer, past the
+handler, so Sentry never saw them.

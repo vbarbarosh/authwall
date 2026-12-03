@@ -76,7 +76,8 @@
   out.
 - A log search or alert on `[proxy_error]` finds nothing now: the app
   behind failing is logged as `[error_handler]` with "Upstream service
-  unavailable" and its `cause`.
+  unavailable" and its `cause`. The same for `[ws_upgrade_error]`: a
+  WebSocket's upgrade failing is an `[error_handler]` line.
 
 ### Security
 
@@ -310,6 +311,11 @@
   Trivy scans that image, not the checkout.
 - With `AUTHWALL_SIGN_UP=off` the sign-in page no longer says registration
   is closed: it only leaves out the **Create one** link.
+- A WebSocket's upgrade refused (a target that is not a path, an
+  Authwall page, no sign-in) or failing reaches the error handler, and
+  Sentry hears of each; its status line is the same. A WebSocket the app
+  behind drops before answering is answered `502 Bad Gateway`, where the
+  connection was closed with no answer.
 - The app behind not answering, cutting its answer, or dropping a
   WebSocket reaches the error handler: the log line is `[error_handler]`
   with the error met on the way as its `cause`, and Sentry hears of each,
