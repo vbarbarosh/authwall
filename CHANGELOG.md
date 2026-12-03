@@ -333,6 +333,9 @@
 - Sentry hears of every error the error handler meets, a refusal too,
   such as a wrong password; it heard only of an error of status 500 and
   up, or of none.
+- The page's own error sentences are one sentence each, with no final
+  full stop, as the server's are: "Passwords do not match", "Authwall
+  could not be reached: check the connection and try again".
 
 ### Fixed
 

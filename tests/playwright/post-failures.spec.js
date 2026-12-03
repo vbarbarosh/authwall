@@ -8,12 +8,12 @@ const FAILURES = [
     {
         name: 'unreachable',
         answer: v => v.abort('failed'),
-        message: 'Authwall could not be reached. Check the connection and try again.',
+        message: 'Authwall could not be reached: check the connection and try again',
     },
     {
         name: 'a proxy 502',
         answer: v => v.fulfill({status: 502, contentType: 'text/html', body: '<html><body><h1>502 Bad Gateway</h1></body></html>'}),
-        message: 'The request did not go through (HTTP 502). Try again.',
+        message: 'The request did not go through (HTTP 502), try again',
     },
 ];
 

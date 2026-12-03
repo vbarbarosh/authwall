@@ -28,7 +28,7 @@ test.describe('the verify page of an account with no address', function () {
             await expect(page.getByTestId('email-verify-add-email')).toBeVisible();
 
             await page.getByTestId('email-verify-add-submit').click();
-            await expect(page.locator('#ev-error-msg')).toHaveText('Please enter your email address.');
+            await expect(page.locator('#ev-error-msg')).toHaveText('Please enter your email address');
 
             await page.getByTestId('email-verify-add-email').fill(`${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.example.com`);
             const card = await view.locator('.card').boundingBox();

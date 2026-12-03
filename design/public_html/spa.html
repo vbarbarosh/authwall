@@ -1545,7 +1545,7 @@ async function post_and_status(path, make_request)
         res = await fetch(path, {method: 'POST', redirect: 'follow', ...make_request(_csrf)});
     }
     catch {
-        return {res: null, status: null, error: 'Authwall could not be reached. Check the connection and try again.'};
+        return {res: null, status: null, error: 'Authwall could not be reached: check the connection and try again'};
     }
     let status = null;
     try {
@@ -1555,10 +1555,10 @@ async function post_and_status(path, make_request)
         // What the post's own answer says still holds.
     }
     if (!res.ok) {
-        return {res, status, error: status?.error || `The request did not go through (HTTP ${res.status}). Try again.`};
+        return {res, status, error: status?.error || `The request did not go through (HTTP ${res.status}), try again`};
     }
     if (!status) {
-        return {res, status, error: 'The answer was lost on its way. Reload the page to see where things stand.'};
+        return {res, status, error: 'The answer was lost on its way: reload the page to see where things stand'};
     }
     return {res, status, error: status.error};
 }
@@ -2181,11 +2181,11 @@ document.getElementById('su-submit').addEventListener('click', async () => {
   const password = document.getElementById('su-pass').value;
   const password_confirm = document.getElementById('su-pass2').value;
 
-  if (mode === 'email' && !email)              return show_error('su-error-msg', 'su-error', 'Please enter your email address.');
-  if (mode === 'username' && !username)         return show_error('su-error-msg', 'su-error', 'Please enter a username.');
-  if (mode === 'email-username' && !email && !username) return show_error('su-error-msg', 'su-error', 'Please enter an email or username.');
-  if (!password)                                return show_error('su-error-msg', 'su-error', 'Please enter a password.');
-  if (password !== password_confirm)            return show_error('su-error-msg', 'su-error', 'Passwords do not match.');
+  if (mode === 'email' && !email)              return show_error('su-error-msg', 'su-error', 'Please enter your email address');
+  if (mode === 'username' && !username)         return show_error('su-error-msg', 'su-error', 'Please enter a username');
+  if (mode === 'email-username' && !email && !username) return show_error('su-error-msg', 'su-error', 'Please enter an email or username');
+  if (!password)                                return show_error('su-error-msg', 'su-error', 'Please enter a password');
+  if (password !== password_confirm)            return show_error('su-error-msg', 'su-error', 'Passwords do not match');
 
   const payload = { password, password_confirm };
   if (mode === 'email' || mode === 'email-username') payload.email = email;
@@ -2210,7 +2210,7 @@ document.getElementById('su-pass').addEventListener('input', function () {
 document.getElementById('pr-submit').addEventListener('click', async () => {
   hide_error('pr-error');
   const email = document.getElementById('pr-email').value.trim();
-  if (!email) return show_error('pr-error-msg', 'pr-error', 'Please enter your email address.');
+  if (!email) return show_error('pr-error-msg', 'pr-error', 'Please enter your email address');
   set_loading('pr-submit', true);
   const { final_url, error } = await http_post_urlencoded('/auth/password-reset/request', { email });
   set_loading('pr-submit', false);
@@ -2227,9 +2227,9 @@ document.getElementById('rc-submit').addEventListener('click', async () => {
   const token = new URLSearchParams(window.location.search).get('token') || '';
   const password = document.getElementById('rc-pass').value;
   const password_confirm = document.getElementById('rc-pass2').value;
-  if (!token) return show_error('rc-error-msg', 'rc-error', 'Missing reset token. Please use the link from your email.');
-  if (!password) return show_error('rc-error-msg', 'rc-error', 'Please enter a new password.');
-  if (password !== password_confirm) return show_error('rc-error-msg', 'rc-error', 'Passwords do not match.');
+  if (!token) return show_error('rc-error-msg', 'rc-error', 'Missing reset token: please use the link from your email');
+  if (!password) return show_error('rc-error-msg', 'rc-error', 'Please enter a new password');
+  if (password !== password_confirm) return show_error('rc-error-msg', 'rc-error', 'Passwords do not match');
   set_loading('rc-submit', true);
   const { final_url, error } = await http_post_urlencoded('/auth/password-reset/confirm', { token, password, password_confirm });
   set_loading('rc-submit', false);
@@ -2250,7 +2250,7 @@ let _magic_email = '';
 document.getElementById('ml-submit').addEventListener('click', async () => {
   hide_error('ml-error');
   const email = document.getElementById('ml-email').value.trim();
-  if (!email) return show_error('ml-error-msg', 'ml-error', 'Please enter your email address.');
+  if (!email) return show_error('ml-error-msg', 'ml-error', 'Please enter your email address');
   set_loading('ml-submit', true);
   const { final_url, error } = await http_post_urlencoded('/auth/magic-link/request' + return_search(), { email });
   set_loading('ml-submit', false);
@@ -2267,7 +2267,7 @@ document.getElementById('ml-submit').addEventListener('click', async () => {
 document.getElementById('mc-submit').addEventListener('click', async () => {
   hide_error('mc-error');
   const code = [...document.querySelectorAll('[data-view="magic-confirm"] .otp-input')].map(i => i.value).join('');
-  if (code.length < 6) return show_error('mc-error-msg', 'mc-error', 'Please enter all 6 digits of the code.');
+  if (code.length < 6) return show_error('mc-error-msg', 'mc-error', 'Please enter all 6 digits of the code');
   set_loading('mc-submit', true);
   const { final_url, error } = await http_post_urlencoded('/auth/magic-link/confirm' + window.location.search, { email: _magic_email, code });
   set_loading('mc-submit', false);
@@ -2396,7 +2396,7 @@ async function confirm_submit(fields, button_id) {
 
 document.getElementById('cf-code-submit').addEventListener('click', () => {
   const code = [...document.querySelectorAll('#cf-code .otp-input')].map(i => i.value).join('');
-  if (code.length < 6) return show_error('cf-error-msg', 'cf-error', 'Please enter all 6 digits of the code.');
+  if (code.length < 6) return show_error('cf-error-msg', 'cf-error', 'Please enter all 6 digits of the code');
   confirm_submit({ code }, 'cf-code-submit');
 });
 
@@ -2423,7 +2423,7 @@ function render_email_change(s) {
 document.getElementById('ecr-submit').addEventListener('click', async () => {
   hide_error('ecr-error');
   const email = document.getElementById('ecr-email').value.trim();
-  if (!email) return show_error('ecr-error-msg', 'ecr-error', 'Please enter the new email address.');
+  if (!email) return show_error('ecr-error-msg', 'ecr-error', 'Please enter the new email address');
   set_loading('ecr-submit', true);
   const { final_url, error } = await http_post_urlencoded('/auth/email-change/request', { email });
   set_loading('ecr-submit', false);
@@ -2456,10 +2456,10 @@ async function refresh_link_view()
     try {
         const response = await fetch(`${window.location.pathname}/open?${new URLSearchParams({token})}`);
         // A 404: this kind of link is turned off here, as the magic link can be.
-        answer = response.ok ? await response.json() : {error: 'This link cannot be used here.', email: null};
+        answer = response.ok ? await response.json() : {error: 'This link cannot be used here', email: null};
     }
     catch {
-        answer = {error: 'The link could not be checked. Reload the page to try again.', email: null};
+        answer = {error: 'The link could not be checked: reload the page to try again', email: null};
     }
     // Opened outside the account's browser, a password-only account changes
     // hands on the button; the page says so first (AW-79).
@@ -2576,8 +2576,8 @@ document.getElementById('p-chpw').addEventListener('click', async () => {
   const current_password = document.getElementById('p-curpass').value;
   const password = document.getElementById('p-newpass').value;
   const password_confirm = document.getElementById('p-newpass2').value;
-  if ((has_password && !current_password) || !password) return show_error('p-chpw-error-msg', 'p-chpw-error', 'Please fill in all fields.');
-  if (password !== password_confirm) return show_error('p-chpw-error-msg', 'p-chpw-error', 'New passwords do not match.');
+  if ((has_password && !current_password) || !password) return show_error('p-chpw-error-msg', 'p-chpw-error', 'Please fill in all fields');
+  if (password !== password_confirm) return show_error('p-chpw-error-msg', 'p-chpw-error', 'New passwords do not match');
   set_loading('p-chpw', true);
   const fields = has_password ? { current_password, password, password_confirm } : { password, password_confirm };
   const { error } = await http_post_urlencoded('/auth/change-password', fields);
@@ -2627,7 +2627,7 @@ document.getElementById('p-add-email-submit').addEventListener('click', async fu
     render_sign_in_again('p-add-email-sign-in-again', null);
     const email = document.getElementById('p-add-email-input').value.trim();
     if (!email) {
-        show_error('p-add-email-error-msg', 'p-add-email-error', 'Please enter your email address.');
+        show_error('p-add-email-error-msg', 'p-add-email-error', 'Please enter your email address');
         return;
     }
     set_loading('p-add-email-submit', true);
@@ -2707,7 +2707,7 @@ document.getElementById('pat-create').addEventListener('click', async () => {
   hide_error('pat-error');
   const label = document.getElementById('pat-label').value.trim();
   const expires_days = document.getElementById('pat-expires').value;
-  if (!label) return show_error('pat-error-msg', 'pat-error', 'Please enter a token label.');
+  if (!label) return show_error('pat-error-msg', 'pat-error', 'Please enter a token label');
 
   set_loading('pat-create', true);
   const { data, error } = await http_post_json('/auth/personal-access-tokens', { label, expires_days });
@@ -2736,12 +2736,12 @@ document.getElementById('pat-create').addEventListener('click', async () => {
 
 document.getElementById('pat-copy').addEventListener('click', async () => {
   const token_value = document.getElementById('pat-token');
-  await pat_copy_text(token_value && token_value.textContent, 'Token copied', 'Copy failed — select the token manually.');
+  await pat_copy_text(token_value && token_value.textContent, 'Token copied', 'Copy failed: select the token manually');
 });
 
 document.getElementById('pat-copy-snippet').addEventListener('click', async () => {
   const curl_value = document.getElementById('pat-curl');
-  await pat_copy_text(curl_value && curl_value.textContent, 'Snippet copied', 'Copy failed — select the snippet manually.');
+  await pat_copy_text(curl_value && curl_value.textContent, 'Snippet copied', 'Copy failed: select the snippet manually');
 });
 
 document.getElementById('pat-dismiss').addEventListener('click', pat_dismiss_created);
@@ -2791,7 +2791,7 @@ document.getElementById('ev-add-submit').addEventListener('click', async functio
     render_sign_in_again('ev-sign-in-again', null);
     const email = document.getElementById('ev-add-email').value.trim();
     if (!email) {
-        show_error('ev-error-msg', 'ev-error', 'Please enter your email address.');
+        show_error('ev-error-msg', 'ev-error', 'Please enter your email address');
         return;
     }
     set_loading('ev-add-submit', true);
@@ -2843,7 +2843,7 @@ document.getElementById('ev-code-submit').addEventListener('click', async () => 
   hide_error('ev-code-error');
   const code = read_email_code();
   const expected = _status?.flows?.confirm_email?.code_length || 6;
-  if (code.length < expected) return show_error('ev-code-error-msg', 'ev-code-error', `Please enter all ${expected} digits of the code.`);
+  if (code.length < expected) return show_error('ev-code-error-msg', 'ev-code-error', `Please enter all ${expected} digits of the code`);
   set_loading('ev-code-submit', true);
   const { final_url, error } = await http_post_urlencoded('/auth/email-verify/confirm', { code });
   set_loading('ev-code-submit', false);

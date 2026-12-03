@@ -132,7 +132,7 @@ test.describe('Sign in again under a refused add', function () {
             await expect(page.getByTestId(form.sign_in_again)).toBeVisible();
             await page.locator(form.field).fill('');
             await page.locator(form.submit).click();
-            await expect(page.locator(form.error)).toHaveText('Please enter your email address.');
+            await expect(page.locator(form.error)).toHaveText('Please enter your email address');
             await expect(page.getByTestId(form.sign_in_again)).toBeHidden();
         });
 
@@ -143,7 +143,7 @@ test.describe('Sign in again under a refused add', function () {
             await page.route('/auth/sign-out', v => v.abort());
 
             await page.getByTestId(form.sign_in_again).click();
-            await expect(page.locator(form.error)).toHaveText('Authwall could not be reached. Check the connection and try again.');
+            await expect(page.locator(form.error)).toHaveText('Authwall could not be reached: check the connection and try again');
             await expect(page.getByTestId(form.sign_in_again)).toBeEnabled();
             expect(new URL(page.url()).pathname).toBe(form.path.split('?')[0]);
             expect((await (await page.request.get('/auth/status')).json()).authenticated).toBe(true);
