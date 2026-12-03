@@ -32,7 +32,8 @@ const inst = cuid2.init();
  *
  * Logger behavior:
  *   - Each logger instance has a unique `group_uid`
- *   - `spawn()` creates a new logger with a new `group_uid`
+ *   - `spawn()` creates a new logger with a new `group_uid`, or the one its
+ *     params give: a request's logger is grouped by the request's uid
  *   - Spawned logger emits a linkage line:
  *
  *         [child_uid][parent] parent_uid
@@ -53,7 +54,7 @@ function make_logger(params = {})
     const parent_uid = params.parent_uid ?? null;
     const decorate = params.decorate ?? (s => s);
     const append = params.append ?? (s => console.log(s));
-    const group_uid = inst();
+    const group_uid = params.group_uid ?? inst();
 
     const out = {
         group_uid,

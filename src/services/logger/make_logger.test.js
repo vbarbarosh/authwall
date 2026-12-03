@@ -29,6 +29,19 @@ describe('make_logger', function () {
         ]);
     });
 
+    it('spawn takes the group_uid its params give', function () {
+        const lines = [];
+        using logger = make_logger({append: v => lines.push(v)});
+
+        using child = logger.spawn({group_uid: 'req_abc'});
+        child.write('b');
+
+        assert.deepStrictEqual(lines, [
+            `[req_abc][parent] ${logger.group_uid}`,
+            '[req_abc] b',
+        ]);
+    });
+
     it('decorate modifies message', function () {
         const lines = [];
         using logger = make_logger({append: s => lines.push(s), decorate: s => s + '!'});

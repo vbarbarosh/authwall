@@ -167,10 +167,10 @@ async function create_app()
 
         pending++;
         const hrtime0 = process.hrtime();
-        const logger = als.logger.spawn({decorate: s => `[+${format_hrtime0(hrtime0, 4)}] ${s}`});
-
+        // The request's uid is its log group: the id a person reads in "An
+        // error occurred [req_…]" finds every line of the request at once.
         req.uid = random_uid('req_');
-        logger.write(`[req_uid] ${req.uid}`);
+        const logger = als.logger.spawn({group_uid: req.uid, decorate: v => `[+${format_hrtime0(hrtime0, 4)}] ${v}`});
 
         const headers = Object.fromEntries(Object.keys(req.headers).filter(v => LOGGED_HEADERS.has(v)).map(k => [k, req.headers[k]]));
         if (headers.referer) {

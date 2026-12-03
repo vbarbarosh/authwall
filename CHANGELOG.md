@@ -78,6 +78,10 @@
   behind failing is logged as `[error_handler]` with "Upstream service
   unavailable" and its `cause`. The same for `[ws_upgrade_error]`: a
   WebSocket's upgrade failing is an `[error_handler]` line.
+- A request's log lines start with its id, `[req_…]`, where they started
+  with a group id of their own; the `[req_uid]` line that paired the two
+  is gone. A search by the old group id finds a request's lines by its
+  `req_` id now.
 
 ### Security
 
@@ -338,6 +342,10 @@
   could not be reached: check the connection and try again".
   The confirm step's reason too: "Disconnecting GitHub needs the owner:
   confirm it is you, then disconnect it again".
+- One search for the id a person reads in "An error occurred [req_…]"
+  finds every line of the request in the log: its beginning, the error
+  with its stack, its answer. The id was on one line only, and a second
+  search by the log's own group id found the rest.
 
 ### Fixed
 
