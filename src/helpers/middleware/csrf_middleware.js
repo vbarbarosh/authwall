@@ -1,4 +1,4 @@
-const Forbidden = require('../errors/Forbidden');
+const Forbidden = require('../errors/classes/Forbidden');
 const crypto_equal = require('../crypto_equal');
 
 async function csrf_middleware(req, res, next)

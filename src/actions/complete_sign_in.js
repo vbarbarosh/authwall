@@ -1,4 +1,4 @@
-const EmailNotAuthorized = require('../helpers/errors/EmailNotAuthorized');
+const EmailNotAuthorized = require('../helpers/errors/classes/EmailNotAuthorized');
 const account_email_refusal = require('../helpers/account_email_refusal');
 const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');

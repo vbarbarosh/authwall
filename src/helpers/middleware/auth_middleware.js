@@ -1,5 +1,5 @@
-const Forbidden = require('../errors/Forbidden');
-const Unauthorized = require('../errors/Unauthorized');
+const Forbidden = require('../errors/classes/Forbidden');
+const Unauthorized = require('../errors/classes/Unauthorized');
 const account_access_refusal = require('../account_access_refusal');
 const email_verification_required = require('../email_verification_required');
 

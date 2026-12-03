@@ -1,5 +1,5 @@
-const BadRequest = require('../helpers/errors/BadRequest');
-const UserNotFound = require('../helpers/errors/UserNotFound');
+const BadRequest = require('../helpers/errors/classes/BadRequest');
+const UserNotFound = require('../helpers/errors/classes/UserNotFound');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');

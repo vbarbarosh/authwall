@@ -1,5 +1,5 @@
-const BadRequest = require('../helpers/errors/BadRequest');
-const Forbidden = require('../helpers/errors/Forbidden');
+const BadRequest = require('../helpers/errors/classes/BadRequest');
+const Forbidden = require('../helpers/errors/classes/Forbidden');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const complete_sign_out = require('../actions/complete_sign_out');
 const config = require('../../config');

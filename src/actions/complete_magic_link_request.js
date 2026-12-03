@@ -5,7 +5,7 @@ const const_user_identity = require('../helpers/const/const_user_identity');
 const crypto_hash_sha256 = require('@vbarbarosh/node-helpers/src/crypto_hash_sha256');
 const db = require('../../db');
 const normalize_email = require('../helpers/normalize/normalize_email');
-const report_error = require('../helpers/report_error');
+const report_error = require('../helpers/errors/report_error');
 const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 

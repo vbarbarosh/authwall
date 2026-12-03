@@ -21,7 +21,7 @@ const make_mailer_ses = require('./services/mailer/make_mailer_ses');
 const pkg = require('../package.json');
 const records_prune = require('./helpers/records_prune');
 const render_config_summary = require('./helpers/render/render_config_summary');
-const report_error = require('./helpers/report_error');
+const report_error = require('./helpers/errors/report_error');
 
 const PRUNE_EVERY_MS = 60*60*1000;
 

@@ -1,4 +1,4 @@
-const Forbidden = require('../helpers/errors/Forbidden');
+const Forbidden = require('../helpers/errors/classes/Forbidden');
 const access_refusal_from_identities = require('../helpers/access_refusal_from_identities');
 const assign_primary_email = require('../helpers/assign_primary_email');
 const auth_middleware = require('../helpers/middleware/auth_middleware');

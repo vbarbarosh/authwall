@@ -1,4 +1,4 @@
-const EmailNotAuthorized = require('./errors/EmailNotAuthorized');
+const EmailNotAuthorized = require('./errors/classes/EmailNotAuthorized');
 const config = require('../../config');
 const email_without_tag = require('./email_without_tag');
 

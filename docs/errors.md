@@ -67,12 +67,12 @@ is removed from an event before it is sent:
 ## Raising an error in the code
 
 - An error is thrown where its condition is checked. The one error
-  handler, `error_handler` in `src/create_app.js`, logs it, sends it to
-  Sentry and answers it; no code writes an error's answer itself.
+  handler, `error_handler` in `src/helpers/errors/`, logs it, sends it
+  to Sentry and answers it; no code writes an error's answer itself.
 - A sentence a person is to read is a `UserFriendlyError` of
   `@vbarbarosh/node-helpers`, or a subclass. With a status, it is
   `HttpError(status, message)` or a class of its kind in
-  `src/helpers/errors/`: `BadRequest` 400, `Unauthorized` 401,
+  `src/helpers/errors/classes/`: `BadRequest` 400, `Unauthorized` 401,
   `Forbidden` 403, `NotFound` 404, `Conflict` 409, `TooManyRequests`
   and `TooManyAttempts` 429, `BadGateway` 502, `LoopDetected` 508.
 - A sentence is one sentence with no final full stop, its parts joined
@@ -82,6 +82,6 @@ is removed from an event before it is sent:
 - Any other error is unexpected: the person reads "An error occurred
   [req_…]", and the log holds its stack.
 - Work that goes on past an error, with no answer to give (a mail sent
-  after the page answered, a timer), gives it to `report_error` in
-  `src/helpers/report_error.js`: the handler's log line and Sentry, as
-  for every other error.
+  after the page answered, a timer), gives it to `report_error`, beside
+  `error_handler`: the handler's log line and Sentry, as for every
+  other error.

@@ -1,4 +1,4 @@
-const TooManyAttempts = require('./errors/TooManyAttempts');
+const TooManyAttempts = require('./errors/classes/TooManyAttempts');
 const const_auth_event = require('./const/const_auth_event');
 const const_auth_event_status = require('./const/const_auth_event_status');
 const db = require('../../db');

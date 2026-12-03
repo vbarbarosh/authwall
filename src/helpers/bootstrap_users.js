@@ -1,4 +1,4 @@
-const IdentityTaken = require('./errors/IdentityTaken');
+const IdentityTaken = require('./errors/classes/IdentityTaken');
 const als = require('./als');
 const assign_primary_email = require('./assign_primary_email');
 const config = require('../../config');

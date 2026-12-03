@@ -90,7 +90,7 @@ FMT-33 to FMT-37, FLOW-05, FLOW-13 and FN-17.
 ### Errors
 
 Every error is thrown, and the one error handler answers it:
-`error_handler` in `src/create_app.js`.
+`error_handler` in `src/helpers/errors/error_handler.js`.
 An error a person is to see is the `UserFriendlyError` of
 `@vbarbarosh/node-helpers`, or a subclass of it.
 An answer written past the handler is an exception, a single case:

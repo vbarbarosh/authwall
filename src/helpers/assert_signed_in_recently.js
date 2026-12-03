@@ -1,4 +1,4 @@
-const Unauthorized = require('./errors/Unauthorized');
+const Unauthorized = require('./errors/classes/Unauthorized');
 
 // The ten minutes a confirmation lasts (is_recently_confirmed).
 const SIGNED_IN_WINDOW_MS = 10*60*1000;

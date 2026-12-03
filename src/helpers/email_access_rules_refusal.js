@@ -1,4 +1,4 @@
-const EmailNotAuthorized = require('./errors/EmailNotAuthorized');
+const EmailNotAuthorized = require('./errors/classes/EmailNotAuthorized');
 const authorize_email = require('./authorize_email');
 
 // Checks verified addresses against the email access rules and reports the

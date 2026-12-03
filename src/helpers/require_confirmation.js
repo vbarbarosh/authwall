@@ -1,4 +1,4 @@
-const Unauthorized = require('./errors/Unauthorized');
+const Unauthorized = require('./errors/classes/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const save_session = require('./save_session');
 const send_confirm_code = require('./send_confirm_code');

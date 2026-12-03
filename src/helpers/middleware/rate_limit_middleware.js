@@ -1,4 +1,4 @@
-const TooManyRequests = require('../errors/TooManyRequests');
+const TooManyRequests = require('../errors/classes/TooManyRequests');
 const client_limit_key = require('../client_limit_key');
 const config = require('../../../config');
 

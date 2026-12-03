@@ -1,4 +1,4 @@
-const Unauthorized = require('../errors/Unauthorized');
+const Unauthorized = require('../errors/classes/Unauthorized');
 const bcrypt = require('bcrypt');
 
 // Throws unless password is the account's current password. The confirmation

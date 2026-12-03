@@ -1,4 +1,4 @@
-const Forbidden = require('../errors/Forbidden');
+const Forbidden = require('../errors/classes/Forbidden');
 const config = require('../../../config');
 
 function assert_sign_up_enabled()

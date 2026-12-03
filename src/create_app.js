@@ -1,14 +1,11 @@
-const BadGateway = require('./helpers/errors/BadGateway');
-const BadRequest = require('./helpers/errors/BadRequest');
-const EmailNotAuthorized = require('./helpers/errors/EmailNotAuthorized');
-const Forbidden = require('./helpers/errors/Forbidden');
-const HttpError = require('./helpers/errors/HttpError');
-const LoopDetected = require('./helpers/errors/LoopDetected');
+const BadGateway = require('./helpers/errors/classes/BadGateway');
+const BadRequest = require('./helpers/errors/classes/BadRequest');
+const Forbidden = require('./helpers/errors/classes/Forbidden');
+const LoopDetected = require('./helpers/errors/classes/LoopDetected');
 const SessionStore = require('./helpers/SessionStore');
-const TooManyAttempts = require('./helpers/errors/TooManyAttempts');
-const Unauthorized = require('./helpers/errors/Unauthorized');
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
-const WebSocketNotFound = require('./helpers/errors/WebSocketNotFound');
+const TooManyAttempts = require('./helpers/errors/classes/TooManyAttempts');
+const Unauthorized = require('./helpers/errors/classes/Unauthorized');
+const WebSocketNotFound = require('./helpers/errors/classes/WebSocketNotFound');
 const access_refusal_from_identities = require('./helpers/access_refusal_from_identities');
 const account_access_refusal = require('./helpers/account_access_refusal');
 const als = require('./helpers/als');
@@ -16,14 +13,13 @@ const assert_email_templates_readable = require('./helpers/assert/assert_email_t
 const authenticate_personal_access_token = require('./helpers/authenticate_personal_access_token');
 const compile_trust_proxy = require('./helpers/compile_trust_proxy');
 const config = require('../config');
-const const_auth_event = require('./helpers/const/const_auth_event');
-const const_auth_event_status = require('./helpers/const/const_auth_event_status');
 const const_cookie = require('./helpers/const/const_cookie');
 const const_user_identity = require('./helpers/const/const_user_identity');
 const cookie_name_from_set_cookie = require('./helpers/cookie_name_from_set_cookie');
 const cookie_signature = require('cookie-signature');
 const db = require('../db');
 const email_verification_required = require('./helpers/email_verification_required');
+const error_handler = require('./helpers/errors/error_handler');
 const express = require('express');
 const express_fingerprint = require('./helpers/express/express_fingerprint');
 const express_routes = require('./helpers/express/express_routes');
@@ -37,7 +33,6 @@ const has_email_access_rules = require('./helpers/has_email_access_rules');
 const http = require('http');
 const https = require('https');
 const httpxy = require('httpxy');
-const insert_auth_event = require('./helpers/insert_auth_event');
 const is_file_outside_folder = require('./helpers/is_file_outside_folder');
 const is_optional_auth_path = require('./helpers/is_optional_auth_path');
 const is_origin_form = require('./helpers/is_origin_form');
@@ -57,7 +52,7 @@ const proxyaddr = require('proxy-addr');
 const random_base62 = require('./helpers/random/random_base62');
 const random_uid = require('./helpers/random/random_uid');
 const random_uid_session = require('./helpers/random/random_uid_session');
-const report_error = require('./helpers/report_error');
+const report_error = require('./helpers/errors/report_error');
 const save_session = require('./helpers/save_session');
 const session_cookie_count = require('./helpers/session_cookie_count');
 const session_cookie_twice_middleware = require('./helpers/middleware/session_cookie_twice_middleware');
@@ -66,9 +61,8 @@ const session_ip_from_request = require('./helpers/session_ip_from_request');
 const target_path = require('./helpers/target_path');
 const text_fields_middleware = require('./helpers/middleware/text_fields_middleware');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
-const urlparts = require('@vbarbarosh/node-helpers/src/urlparts');
 const urlxxx = require('./helpers/urlxxx');
-const {report_to_sentry, sentry_request_context} = require('./services/sentry');
+const {sentry_request_context} = require('./services/sentry');
 
 const LOGGED_HEADERS = new Set([
     'user-agent',
@@ -489,118 +483,6 @@ async function create_app()
     app.use(error_handler);
 
     return app;
-}
-
-// The one place an error ends: it is logged, sent to Sentry, and answered.
-async function error_handler(error, req, res, next)
-{
-    report_error(error, req);
-
-    // Express knows an error handler by its four parameters; `next` is never
-    // called, for Express's own handler prints the error's stack, file paths
-    // and SQL to the client unless NODE_ENV=production.
-    try {
-        if (error instanceof EmailNotAuthorized) {
-            await insert_email_not_authorized_event(req, error);
-        }
-
-        // A WebSocket's upgrade is answered on its socket: its status line
-        // while nothing is written to it yet, then the connection is closed.
-        if (typeof res.status !== 'function') {
-            const status = (error instanceof HttpError) ? error.status : 500;
-            if (!res.destroyed && (res.bytesWritten === 0)) {
-                res.write(`HTTP/1.1 ${status} ${http.STATUS_CODES[status]}\r\nConnection: close\r\n\r\n`);
-            }
-            res.destroy();
-            return;
-        }
-
-        // A refusal no page shows (a script's token, a request turned away
-        // before its session) is the answer itself: its status, and its
-        // sentence as text. The session is not read, for the refusal may be
-        // that it cannot be (a cookie sent twice).
-        if ((error instanceof HttpError) && !is_page_request(req)) {
-            // An answer already started or cut takes no status: the
-            // connection is closed (AW-76).
-            if (res.headersSent || res.destroyed) {
-                res.destroy();
-                return;
-            }
-            res.status(error.status).type('text').send(error.message);
-            return;
-        }
-
-        if (req.session) {
-            if (error instanceof UserFriendlyError) {
-                req.session.error = error.message;
-            }
-            else {
-                req.session.error = `An error occurred [${req.uid}]`;
-            }
-            // MySQL 8.0 accessed over http://172.17.0.1:30600 required this
-            await save_session(req);
-        }
-
-        const path = urlparts(req.url).path;
-        const target = req.session?.user_id ? config.pages.profile : config.pages.sign_in;
-
-        if (req.url === req.originalUrl && path !== config.pages.sign_in && path !== target) {
-            // Keep authenticated users inside the signed-in flow after route errors,
-            // e.g. a failed OAuth connect attempt that started from /auth/profile.
-            res.redirect(target);
-        }
-        else if (req.method === 'GET' && req.url === req.originalUrl) {
-            // The page a failing GET would be sent to is this one: a redirect
-            // would loop, so the error is answered here.
-            send_server_error(req, res);
-        }
-        else {
-            res.redirect(req.url);
-        }
-    }
-    catch (error) {
-        // The answer failed too, the session's save on a database gone, say.
-        als.logger.write(`[error_handler_failed] ⚠️ ${JSON.stringify({stack: error.stack, url: urlxxx(req.url)})}`);
-        report_to_sentry(error);
-        send_server_error(req, res);
-    }
-}
-
-// A page of Authwall shows a refusal's sentence from the session, after a
-// redirect: a request under /auth, in a session, with no personal access
-// token.
-function is_page_request(req)
-{
-    if (!req.session || personal_access_token_from_authorization(req.headers.authorization)) {
-        return false;
-    }
-    const path = target_path(req.originalUrl);
-    return (path === '/auth') || Boolean(path?.startsWith('/auth/'));
-}
-
-// The answer when nothing better can be sent: the request's uid, to find it
-// in the log, and no word of the error. Once the headers are out, only the
-// connection can be closed, as Express does.
-function send_server_error(req, res)
-{
-    if (res.headersSent) {
-        res.destroy();
-        return;
-    }
-    res.status(500).type('text').send(req.uid ? `An error occurred [${req.uid}]` : 'An error occurred');
-}
-
-async function insert_email_not_authorized_event(req, error)
-{
-    await insert_auth_event({
-        req,
-        event_type: const_auth_event.change_me_email_not_authorized,
-        event_status: const_auth_event_status.failure,
-        custom: {
-            reason: 'email_not_authorized',
-            error: error.message,
-        },
-    });
 }
 
 async function sign_in_required(req, res, next)

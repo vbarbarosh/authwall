@@ -1,6 +1,6 @@
-const als = require('./als');
-const urlxxx = require('./urlxxx');
-const {report_to_sentry} = require('../services/sentry');
+const als = require('../als');
+const urlxxx = require('../urlxxx');
+const {report_to_sentry} = require('../../services/sentry');
 
 // The one error handler's log line and its Sentry event. error_handler
 // gives every error it answers; work that goes on past an error with no

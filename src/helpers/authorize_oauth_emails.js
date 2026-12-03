@@ -1,4 +1,4 @@
-const Forbidden = require('./errors/Forbidden');
+const Forbidden = require('./errors/classes/Forbidden');
 const email_access_rules_refusal = require('./email_access_rules_refusal');
 const has_email_access_rules = require('./has_email_access_rules');
 const normalize_email = require('./normalize/normalize_email');

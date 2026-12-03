@@ -1,5 +1,5 @@
-const Forbidden = require('./errors/Forbidden');
-const TooManyRequests = require('./errors/TooManyRequests');
+const Forbidden = require('./errors/classes/Forbidden');
+const TooManyRequests = require('./errors/classes/TooManyRequests');
 const bcrypt = require('bcrypt');
 const config = require('../../config');
 const const_auth_event = require('./const/const_auth_event');

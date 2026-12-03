@@ -1,4 +1,4 @@
-const Conflict = require('./errors/Conflict');
+const Conflict = require('./errors/classes/Conflict');
 const config = require('../../config');
 const const_user_identity = require('./const/const_user_identity');
 const db = require('../../db');

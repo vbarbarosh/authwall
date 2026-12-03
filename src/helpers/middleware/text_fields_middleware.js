@@ -1,4 +1,4 @@
-const BadRequest = require('../errors/BadRequest');
+const BadRequest = require('../errors/classes/BadRequest');
 
 // Every field a page of Authwall posts is text (AW-41). A number, true, a
 // list or an object, sent by hand, reached string methods and bcrypt, and

@@ -1,4 +1,4 @@
-const BadRequest = require('../errors/BadRequest');
+const BadRequest = require('../errors/classes/BadRequest');
 const allowed_return_url = require('../allowed_return_url');
 const config = require('../../../config');
 const const_cookie = require('../const/const_cookie');
