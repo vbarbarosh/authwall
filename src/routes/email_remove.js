@@ -1,5 +1,5 @@
-const Forbidden = require('../helpers/errors/classes/Forbidden');
 const access_refusal_from_identities = require('../helpers/access_refusal_from_identities');
+const assert_removal_allowed = require('../helpers/assert/assert_removal_allowed');
 const assign_primary_email = require('../helpers/assign_primary_email');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const config = require('../../config');
@@ -39,39 +39,7 @@ async function email_remove_post(req, res)
         return redirect(req, res, config.pages.profile);
     }
 
-    if (identities.length <= 1) {
-        await insert_auth_event({
-            req,
-            ident,
-            event_type: const_auth_event.identity_removed,
-            event_status: const_auth_event_status.failure,
-            custom: {reason: 'last_identity'},
-        });
-        throw new Forbidden('Cannot remove email: it is your only sign-in method');
-    }
-
-    // The only verified address cannot be removed when the account would be
-    // stranded without it. With verification required, the next sign-in is
-    // held at the verify step, and nothing there lets it add one back. Under
-    // email access rules the account must keep a way to meet them
-    // (access_refusal_from_identities): without the address, an account with
-    // no enabled provider would be refused at every door, its own pages
-    // included, and could add nothing back (AW-106). Elsewhere an unverified
-    // address authorizes nothing and stays removable: removing and re-adding
-    // is how a typo is fixed.
-    const remaining = identities.filter(v => v.id !== ident.id);
-    const strands_the_account = (ident.verified_at && config.confirm_email.required)
-        || (has_email_access_rules() && Boolean(await access_refusal_from_identities(remaining)));
-    if (strands_the_account) {
-        await insert_auth_event({
-            req,
-            ident,
-            event_type: const_auth_event.identity_removed,
-            event_status: const_auth_event_status.failure,
-            custom: {reason: ident.verified_at ? 'last_verified_email' : 'last_email_under_access_rules'},
-        });
-        throw new Forbidden('Cannot remove email: a verified email is required to sign in');
-    }
+    await assert_removal_allowed(req, ident, await email_remove_refusal(identities, ident));
     // A verified address is a way in and the way back (AW-77); an unverified
     // one authorizes nothing, and a user held at the verify step fixes a typo
     // by removing it.
@@ -79,13 +47,23 @@ async function email_remove_post(req, res)
         await require_confirmation(req, {reason: 'email_remove', next: config.pages.profile, message: 'Confirm it is you before removing your email'});
     }
 
-    await db.transaction(async function () {
+    // Another removal of a way in may be in flight, from a second browser,
+    // and the way counted above may be going too: what remains is judged
+    // again with the account's row locked, and deleted in that transaction.
+    const refusal = await db.transaction(async function () {
+        await db('users').where({id: user_id}).forUpdate().first('id');
+        const out = await email_remove_refusal(await db('user_identities').where({user_id}), ident);
+        if (out !== null) {
+            return out;
+        }
         await db('user_identities').where({id: ident.id}).delete();
         // A reset link still out was delivered to this address; it leaves
         // with the address, and so do change and verification links.
         await revoke_pending_tokens(user_id);
         await assign_primary_email(user_id);
+        return null;
     });
+    await assert_removal_allowed(req, ident, refusal);
     await insert_auth_event({req, ident, event_type: const_auth_event.identity_removed});
     redirect(req, res, config.pages.profile);
 
@@ -105,6 +83,31 @@ async function email_remove_post(req, res)
             },
         });
     }
+}
+
+// Why removing the address `ident` would leave the account no way in, or
+// null.
+async function email_remove_refusal(identities, ident)
+{
+    const remaining = identities.filter(v => v.id !== ident.id);
+    if (!remaining.length) {
+        return {reason: 'last_identity', message: 'Cannot remove email: it is your only sign-in method'};
+    }
+    // The only verified address cannot be removed when the account would be
+    // stranded without it. With verification required, the next sign-in is
+    // held at the verify step, and nothing there lets it add one back. Under
+    // email access rules the account must keep a way to meet them
+    // (access_refusal_from_identities): without the address, an account with
+    // no enabled provider would be refused at every door, its own pages
+    // included, and could add nothing back (AW-106). Elsewhere an unverified
+    // address authorizes nothing and stays removable: removing and re-adding
+    // is how a typo is fixed.
+    const strands_the_account = (ident.verified_at && config.confirm_email.required)
+        || (has_email_access_rules() && Boolean(await access_refusal_from_identities(remaining)));
+    if (strands_the_account) {
+        return {reason: ident.verified_at ? 'last_verified_email' : 'last_email_under_access_rules', message: 'Cannot remove email: a verified email is required to sign in'};
+    }
+    return null;
 }
 
 module.exports = routes;

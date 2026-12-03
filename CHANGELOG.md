@@ -638,6 +638,11 @@
   `/files/Tom`, `/search?q=books` as `/search`. `/auth/sidecar` now names
   the address to send the browser to, sign-in or the verify page, in
   `X-Auth-Redirect`, and the recipes redirect to it.
+- Two removals of an account's ways in at the same moment, from two
+  browsers, a provider disconnected or the address removed, can no
+  longer both go through: one is refused, as when it comes second, and
+  the account keeps a way in. On PostgreSQL and MySQL each counted the
+  other's way as still there, and both deleted.
 
 ## 1.17.0
 

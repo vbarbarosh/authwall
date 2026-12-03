@@ -5,6 +5,7 @@ const Unauthorized = require('../errors/classes/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const access_refusal_from_identities = require('../access_refusal_from_identities');
 const allowed_return_url = require('../allowed_return_url');
+const assert_removal_allowed = require('../assert/assert_removal_allowed');
 const assert_sign_up_enabled = require('../assert/assert_sign_up_enabled');
 const assign_primary_email = require('../assign_primary_email');
 const auth_middleware = require('../middleware/auth_middleware');
@@ -503,39 +504,22 @@ async function disconnect_post(oauth_provider, req, res)
         return redirect(req, res, '/auth/profile');
     }
 
-    // What remains must still let the owner in. An unconfirmed address is a
-    // way in only with a password: a magic link or code for it is refused
-    // until it is confirmed, and no reset goes to it; counted as a way, it
-    // stranded an account with no password (M-02).
     const user = await db('users').where({id: user_id}).first();
-    const remaining = identities.filter(v => v.id !== ident.id);
-    if (!remaining.some(v => v.type !== const_user_identity.email || v.verified_at || user.password_hash)) {
-        await insert_auth_event({
-            req,
-            ident,
-            event_type: const_auth_event.identity_removed,
-            event_status: const_auth_event_status.failure,
-            custom: {reason: 'last_identity'},
-        });
-        throw new Forbidden(oauth_provider.error_last_auth_method);
-    }
-    // Under email access rules the account must keep a way to meet them, as
-    // at an address's removal: without this provider an account with no
-    // verified address would be refused at every door, its own pages
-    // included, and could add nothing back (AW-106).
-    if (await access_refusal_from_identities(remaining)) {
-        await insert_auth_event({
-            req,
-            ident,
-            event_type: const_auth_event.identity_removed,
-            event_status: const_auth_event_status.failure,
-            custom: {reason: 'last_way_under_access_rules'},
-        });
-        throw new Forbidden('Cannot disconnect: a verified email is required to sign in');
-    }
+    await assert_removal_allowed(req, ident, await disconnect_refusal(oauth_provider, user, identities, ident));
     await require_confirmation(req, {reason: 'provider_disconnect', next: config.pages.profile, message: 'Confirm it is you before disconnecting an account', disconnect: oauth_provider.user_identity_type});
 
-    await db('user_identities').where({id: ident.id}).delete();
+    // Another removal of a way in may be in flight, from a second browser,
+    // and the way counted above may be going too: what remains is judged
+    // again with the account's row locked, and deleted in that transaction.
+    const refusal = await db.transaction(async function () {
+        const user_now = await db('users').where({id: user_id}).forUpdate().first();
+        const out = await disconnect_refusal(oauth_provider, user_now, await db('user_identities').where({user_id}), ident);
+        if (out === null) {
+            await db('user_identities').where({id: ident.id}).delete();
+        }
+        return out;
+    });
+    await assert_removal_allowed(req, ident, refusal);
 
     await insert_auth_event({req, ident, event_type: const_auth_event.identity_removed});
     redirect(req, res, '/auth/profile');
@@ -554,6 +538,27 @@ async function disconnect_post(oauth_provider, req, res)
             },
         });
     }
+}
+
+// Why disconnecting `ident` would leave the account no way in, or null.
+async function disconnect_refusal(oauth_provider, user, identities, ident)
+{
+    // What remains must still let the owner in. An unconfirmed address is a
+    // way in only with a password: a magic link or code for it is refused
+    // until it is confirmed, and no reset goes to it; counted as a way, it
+    // stranded an account with no password (M-02).
+    const remaining = identities.filter(v => v.id !== ident.id);
+    if (!remaining.some(v => v.type !== const_user_identity.email || v.verified_at || user.password_hash)) {
+        return {reason: 'last_identity', message: oauth_provider.error_last_auth_method};
+    }
+    // Under email access rules the account must keep a way to meet them, as
+    // at an address's removal: without this provider an account with no
+    // verified address would be refused at every door, its own pages
+    // included, and could add nothing back (AW-106).
+    if (await access_refusal_from_identities(remaining)) {
+        return {reason: 'last_way_under_access_rules', message: 'Cannot disconnect: a verified email is required to sign in'};
+    }
+    return null;
 }
 
 module.exports = make_oauth_flow;

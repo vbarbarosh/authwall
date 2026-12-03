@@ -8,6 +8,7 @@ Testable now
 - [x] prevent user from removing the last authentication method → `last_sign_in_method_cannot_be_removed.test.js`
   - [x] user signed up using Google, then connected GitHub, then disconnected Google; GitHub should not be disconnectable → `last_sign_in_method_cannot_be_removed.test.js`
 - [x] Bea signs up with Google, adds an address she never confirms, and disconnects Google; it is refused, since a link for an unconfirmed address is refused and she has no password; with a password, an unconfirmed address stays as her way in → `disconnect_leaves_a_way_in.md`, `disconnect_leaves_a_way_in.test.js`
+- [x] Xena disconnects X on her laptop and GitHub on her phone at the same moment, or Gil removes his address on one and disconnects GitHub on the other; one goes through, the other is refused as when it comes second, and each keeps a way in, where on PostgreSQL and MySQL both went through → `two_removals_at_once_keep_a_way_in`
 - [x] edge case: user signed up using Google, then connected GitHub, then disconnected Google; a sign-in with that Google account makes no second account, it is asked to sign in and connect Google again → `disconnected_google_account_is_asked_to_sign_in.test.js`
   - [x] signed in by GitHub, the owner connects Google again and is back on the original account
 - [x] user signed up using GitHub without email; he wants to set password; since no email nor username exists this should be impossible → `github_account_without_email_cannot_set_a_password.test.js`
