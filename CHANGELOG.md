@@ -643,6 +643,14 @@
   longer both go through: one is refused, as when it comes second, and
   the account keeps a way in. On PostgreSQL and MySQL each counted the
   other's way as still there, and both deleted.
+- A password reset by mail is no longer undone by a change that was in
+  flight: a change writes only over the password it proved, and one that
+  proved a password no longer there is refused, "The password changed
+  meanwhile: sign in again", its browser signed out. A change made with a
+  leaked password, still hashing when the reset committed, wrote after it:
+  the password was the attacker's, and their browser stayed signed in. Of
+  two changes on two devices at once, one device read "Password updated."
+  for a password the other had replaced.
 
 ## 1.17.0
 

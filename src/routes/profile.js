@@ -1,4 +1,5 @@
 const BadRequest = require('../helpers/errors/classes/BadRequest');
+const Conflict = require('../helpers/errors/classes/Conflict');
 const Forbidden = require('../helpers/errors/classes/Forbidden');
 const UserNotFound = require('../helpers/errors/classes/UserNotFound');
 const als = require('../helpers/als');
@@ -23,6 +24,7 @@ const release_confirmation_try = require('../helpers/release_confirmation_try');
 const report_error = require('../helpers/errors/report_error');
 const require_confirmation = require('../helpers/require_confirmation');
 const reserve_confirmation_try = require('../helpers/reserve_confirmation_try');
+const restart_session = require('../helpers/restart_session');
 const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
 const sharp = require('sharp');
 const text_fields_middleware = require('../helpers/middleware/text_fields_middleware');
@@ -179,15 +181,25 @@ async function profile_post(req, res)
 
     // One transaction, as a reset's: a new password and the end of every
     // credential the old one vouched for, or neither (AW-110).
-    await db.transaction(async function () {
+    const written = await db.transaction(async function () {
         const now = new Date();
-        await db('users').where({id: user.id}).update({...update, updated_at: now});
+        // A new password is written over the one that was proven only, as on
+        // /auth/change-password.
+        const proven = is_password_change ? {password_hash: user.password_hash} : {};
+        if (!await db('users').where({id: user.id, ...proven}).update({...update, updated_at: now})) {
+            return false;
+        }
         if (is_password_change) {
             await revoke_pending_tokens(user.id);
             await db('sessions').where({user_id: user.id}).whereNot({uid: req.sessionID}).del();
             await db('personal_access_tokens').where({user_id: user.id}).whereNull('revoked_at').update({revoked_at: now, updated_at: now});
         }
+        return true;
     });
+    if (is_password_change && !written) {
+        await restart_session(req);
+        throw new Conflict('The password changed meanwhile: sign in again');
+    }
 
     if ('display_name' in update) {
         await insert_auth_event({

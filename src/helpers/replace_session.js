@@ -4,6 +4,7 @@ const const_user_identity = require('./const/const_user_identity');
 const db = require('../../db');
 const promisify = require('./promisify');
 const random_base62 = require('./random/random_base62');
+const restart_session = require('./restart_session');
 const session_email_verification = require('./models/session_email_verification');
 const session_ip_from_request = require('./session_ip_from_request');
 
@@ -30,11 +31,7 @@ async function replace_session(req, user)
         await assert_password_unchanged(user);
     }
     catch (error) {
-        const {ip, ua} = req.session;
-        await promisify(v => req.session.regenerate(v));
-        req.session.ip = ip;
-        req.session.ua = ua;
-        req.session.csrf_token = random_base62();
+        await restart_session(req);
         throw error;
     }
 }

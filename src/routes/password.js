@@ -41,6 +41,7 @@ const release_confirmation_try = require('../helpers/release_confirmation_try');
 const release_pending_email = require('../helpers/release_pending_email');
 const require_confirmation = require('../helpers/require_confirmation');
 const reserve_confirmation_try = require('../helpers/reserve_confirmation_try');
+const restart_session = require('../helpers/restart_session');
 const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
 const users_create = require('../helpers/models/users_create');
 
@@ -410,13 +411,22 @@ async function change_password_post(req, res)
     // One transaction, as a reset's: the new password and the end of every
     // credential the old one vouched for, or neither (AW-110).
     const password_hash = await bcrypt.hash(password, config.bcrypt_rounds);
-    await db.transaction(async function () {
+    const written = await db.transaction(async function () {
         const now = new Date();
-        await db('users').where({id: user.id}).update({password_hash, updated_at: now});
+        // Written over the password that was proven only: a reset or another
+        // change committed while this one compared and hashed is not undone.
+        if (!await db('users').where({id: user.id, password_hash: user.password_hash}).update({password_hash, updated_at: now})) {
+            return false;
+        }
         await revoke_pending_tokens(user.id);
         await db('sessions').where({user_id: user.id}).whereNot({uid: req.sessionID}).del();
         await db('personal_access_tokens').where({user_id: user.id}).whereNull('revoked_at').update({revoked_at: now, updated_at: now});
+        return true;
     });
+    if (!written) {
+        await restart_session(req);
+        throw new Conflict('The password changed meanwhile: sign in again');
+    }
 
     await complete_password_change(req, res, user.id, {method: 'profile'});
 }
