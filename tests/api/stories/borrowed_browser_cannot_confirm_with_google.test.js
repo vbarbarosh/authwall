@@ -52,7 +52,7 @@ describe('Borrowed browser cannot confirm with Google | stories', function () {
         assert.strictEqual((await this.http_get_json('/auth/status')).error, 'Confirm it is you before creating a token');
 
         const status = await sign_in_again_with_google(this, 'ann-google');
-        assert.strictEqual(status.error, 'Confirm with your password.');
+        assert.strictEqual(status.error, 'Confirm with your password');
         assert.strictEqual(status.confirmed, false);
 
         await this.http_post_json('/auth/personal-access-tokens', {label: 'mallory'});

@@ -51,7 +51,7 @@ async function confirm_post(req, res)
 
     const user = await db('users').where({id: user_id}).first();
     if ((method === 'password') && (user.password_hash === null)) {
-        throw new Forbidden('Your account has no password. Confirm with a code sent to your primary address.');
+        throw new Forbidden('Your account has no password: confirm with a code sent to your primary address');
     }
 
     const now = new Date();

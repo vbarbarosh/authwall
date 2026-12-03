@@ -37,7 +37,7 @@ describe('Matching email never links a provider | stories', function () {
         }));
 
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {
-            error: 'An account already uses this address. Sign in to it, then connect Google from your profile.',
+            error: 'An account already uses this address: sign in to it, then connect Google from your profile',
             authenticated: false,
         });
         assert.deepStrictEqual((await db('users')).map(v => v.id), [local.user_id]);

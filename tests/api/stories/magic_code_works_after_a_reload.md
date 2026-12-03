@@ -9,7 +9,7 @@ Her laptop, which asked for nothing, is open at the same page.
 
 The phone, reloaded or in another tab, signs in with the code:
 the server takes the address from the code this browser asked for.
-The laptop is told "This browser asked for no code. Ask for one here.",
+The laptop is told "This browser asked for no code: ask for one here",
 and nothing is counted or spent.
 
 ## Why

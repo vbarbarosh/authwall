@@ -79,7 +79,7 @@ describe('Confirm it is you | stories', function () {
     it('asks an account with no primary address for its password', async function () {
         await this.sign_in({username: 'mocha', password: 'pass123'});
         await this.http_post_json('/auth/confirm/request');
-        assert.strictEqual((await this.http_get_json('/auth/status')).error, 'Your account has no primary address. Confirm with your password.');
+        assert.strictEqual((await this.http_get_json('/auth/status')).error, 'Your account has no primary address: confirm with your password');
         assert.strictEqual(this.sent_emails.length, 0);
 
         assert.strictEqual((await confirm(this, {password: 'pass123'})).error, null);
@@ -89,7 +89,7 @@ describe('Confirm it is you | stories', function () {
         await this.http_post_json('/auth/magic-link/request', {email: 'mocha@authwall.test'});
         await this.http_post_json('/auth/magic-link/confirm', {email: 'mocha@authwall.test', code: this.sent_emails[0].placeholders.code});
         const r = await confirm(this, {password: 'anything'});
-        assert.strictEqual(r.error, 'Your account has no password. Confirm with a code sent to your primary address.');
+        assert.strictEqual(r.error, 'Your account has no password: confirm with a code sent to your primary address');
         assert.strictEqual(r.confirmed_at, null);
     });
 
@@ -117,7 +117,7 @@ describe('Confirm it is you | stories', function () {
         await google(this, '/auth/google?confirm=1', 'someone-else');
 
         const status = await this.http_get_json('/auth/status');
-        assert.strictEqual(status.error, 'This account is not linked to yours. Sign in with an account you have linked.');
+        assert.strictEqual(status.error, 'This account is not linked to yours: sign in with an account you have linked');
         assert.strictEqual(status.confirmed, false);
     });
 

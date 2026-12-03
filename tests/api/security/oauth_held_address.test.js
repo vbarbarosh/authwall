@@ -42,7 +42,7 @@ describe('a provider sign-in with an address another account holds | security', 
             await provider_sign_in(this, provider);
             assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {
                 authenticated: false,
-                error: `An account already uses this address. Sign in to it, then connect ${provider.label} from your profile.`,
+                error: `An account already uses this address: sign in to it, then connect ${provider.label} from your profile`,
             });
             assert.deepStrictEqual((await db('users')).map(v => v.id), [holder.user_id]);
             assert.deepStrictEqual(await db('user_identities').whereNot({user_id: holder.user_id}), []);
@@ -55,7 +55,7 @@ describe('a provider sign-in with an address another account holds | security', 
         await provider_sign_in(this, PROVIDERS[0]);
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {
             authenticated: false,
-            error: 'An account already uses this address. Sign in to it, then connect Google from your profile.',
+            error: 'An account already uses this address: sign in to it, then connect Google from your profile',
         });
         assert.deepStrictEqual((await db('users')).map(v => v.id), [holder.user_id]);
     });

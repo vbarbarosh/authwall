@@ -438,11 +438,11 @@ async function confirm_with_provider(oauth_provider, req, res, ident)
     const user = await db('users').where({id: req.session.user_id}).first();
     if (user.password_hash !== null) {
         await insert_auth_event({req, event_type: const_auth_event.identity_confirmed, event_status: const_auth_event_status.noop, custom: {...custom, reason: 'has_password'}});
-        throw new Forbidden('Confirm with your password.');
+        throw new Forbidden('Confirm with your password');
     }
     if (!ident || (ident.user_id !== req.session.user_id)) {
         await insert_auth_event({req, event_type: const_auth_event.identity_confirmed, event_status: const_auth_event_status.failure, custom});
-        throw new Unauthorized('This account is not linked to yours. Sign in with an account you have linked.');
+        throw new Unauthorized('This account is not linked to yours: sign in with an account you have linked');
     }
     const enough = record_confirmation(req, 'provider');
     await save_session(req);

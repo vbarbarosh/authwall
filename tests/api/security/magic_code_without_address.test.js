@@ -33,7 +33,7 @@ describe('a magic code with no address | security', function () {
         this.client.cookies = new Map();
         await this.http_post_json('/auth/magic-link/confirm', {code});
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {
-            error: 'This browser asked for no code. Ask for one here.',
+            error: 'This browser asked for no code: ask for one here',
             authenticated: false,
         });
         assert.partialDeepStrictEqual(await db('magic_links').where({email_normalized: 'mocha@authwall.test'}), [{attempts: 0, used_at: null}]);

@@ -17,7 +17,7 @@ describe('Magic code works after a reload | stories', function () {
         await this.http_post_json('/auth/magic-link/confirm', {code});
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {
             authenticated: false,
-            error: 'This browser asked for no code. Ask for one here.',
+            error: 'This browser asked for no code: ask for one here',
         });
         assert.partialDeepStrictEqual(await db('magic_links').where({email_normalized: 'bea@authwall.test'}), [{attempts: 0, used_at: null}]);
 

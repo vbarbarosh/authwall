@@ -7,8 +7,8 @@ Google vouches for the same address.
 ## Expected
 
 No account is made. Ann is back on the sign-in page, not signed in,
-and told: "An account already uses this address. Sign in to it,
-then connect Google from your profile."
+and told: "An account already uses this address: sign in to it,
+then connect Google from your profile".
 She signs in with her password, confirms it is her and connects Google.
 From then on, Continue with Google signs her in to her one account.
 

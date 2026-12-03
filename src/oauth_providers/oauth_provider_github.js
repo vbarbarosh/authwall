@@ -12,7 +12,7 @@ const oauth_provider_github = {
     email_connected: const_email.github_connected,
     email_disconnected: const_email.github_disconnected,
     error_already_linked_to_another_user: 'GitHub account already linked to another user',
-    error_email_held_by_another_account: 'An account already uses this address. Sign in to it, then connect GitHub from your profile.',
+    error_email_held_by_another_account: 'An account already uses this address: sign in to it, then connect GitHub from your profile',
     error_already_connected: 'A GitHub account is already connected; disconnect it first',
     error_last_auth_method: 'Cannot disconnect GitHub: it is your only sign-in method',
     route_authorize: '/auth/github',

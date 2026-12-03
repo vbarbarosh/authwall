@@ -24,7 +24,7 @@ test.describe('magic code typed in another tab', function () {
         const other = await other_context.newPage();
         await other.goto('/auth/magic-link/confirm');
         await magic_code_type(other);
-        await expect(other.getByTestId('magic-confirm-view')).toContainText('This browser asked for no code. Ask for one here.');
+        await expect(other.getByTestId('magic-confirm-view')).toContainText('This browser asked for no code: ask for one here');
         expect((await (await other.request.get('/auth/status')).json()).authenticated).toBe(false);
     });
 

@@ -67,7 +67,7 @@ describe('Disconnected Google account is asked to sign in and connect again | st
         // Sign in again with the same Google account: no second account
         await sign_in_via_google(this.client, {sub: 'google-sub-123', email: 'google-user@authwall.test'});
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {
-            error: 'An account already uses this address. Sign in to it, then connect Google from your profile.',
+            error: 'An account already uses this address: sign in to it, then connect Google from your profile',
             authenticated: false,
         });
         assert.strictEqual((await db('users')).length, 1);

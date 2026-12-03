@@ -48,7 +48,7 @@ describe('Provider sign-in asks to sign in to the account of its address | stori
         await google_sign_in(this, '/auth/google');
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {
             authenticated: false,
-            error: 'An account already uses this address. Sign in to it, then connect Google from your profile.',
+            error: 'An account already uses this address: sign in to it, then connect Google from your profile',
         });
         assert.deepStrictEqual((await db('users')).map(v => v.id), [ann.user_id]);
 

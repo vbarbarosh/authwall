@@ -16,7 +16,7 @@ does not know the password, and asks for a personal access token.
 
 An account with a password confirms with it. The page does not offer "Sign
 in again with Google" to Ann, and the provider's answer is refused with
-*"Confirm with your password."*: no confirmation, no token.
+*"Confirm with your password"*: no confirmation, no token.
 
 Gil has only his GitHub account, no password. "Sign in again with GitHub"
 still confirms it is him: his GitHub sign-in is his account, and he has no

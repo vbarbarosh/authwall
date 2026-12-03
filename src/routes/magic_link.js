@@ -148,7 +148,7 @@ async function magic_link_confirm_post(req, res)
     // the address it was sent to.
     const email = req.body.email || await magic_link_email_of_session(req);
     if (!email) {
-        throw new Unauthorized('This browser asked for no code. Ask for one here.');
+        throw new Unauthorized('This browser asked for no code: ask for one here');
     }
 
     const email_normalized = normalize_email(email);
@@ -273,7 +273,7 @@ async function find_email_identity_for_sign_in(email_normalized)
         return null;
     }
     if (!ident.verified_at) {
-        throw new Forbidden('This email address is registered but not yet verified. Sign in with your password and verify it first.');
+        throw new Forbidden('This email address is registered but not yet verified: sign in with your password and verify it first');
     }
     return ident;
 }

@@ -16,7 +16,7 @@ const oauth_provider_microsoft = {
     email_connected: const_email.microsoft_connected,
     email_disconnected: const_email.microsoft_disconnected,
     error_already_linked_to_another_user: 'Microsoft account already linked to another user',
-    error_email_held_by_another_account: 'An account already uses this address. Sign in to it, then connect Microsoft from your profile.',
+    error_email_held_by_another_account: 'An account already uses this address: sign in to it, then connect Microsoft from your profile',
     error_already_connected: 'A Microsoft account is already connected; disconnect it first',
     error_last_auth_method: 'Cannot disconnect Microsoft: it is your only sign-in method',
     route_authorize: '/auth/microsoft',
