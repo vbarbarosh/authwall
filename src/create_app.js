@@ -514,6 +514,10 @@ async function sign_in_required(req, res, next)
         // a browser verify-email page wouldn't make sense.
         if (!req.auth?.personal_access_token_uid && await email_verification_required(req)) {
             als.logger.write(`[auth_go_to_email_verify] ${req.method} ${req.path}`);
+            // A way on, not an error, so it is not thrown: the person goes to
+            // confirm the address, this notice over that page, and comes back
+            // here after. Thrown, the handler would send them to their profile,
+            // and Sentry would hear of every such visit.
             req.session.error = 'Email verification required';
             await save_session(req);
             return res.redirect(urlmod(config.pages.email_verify_request, {return: req.originalUrl}));

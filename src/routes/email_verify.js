@@ -140,6 +140,10 @@ async function email_verify_open_post(req, res)
         return;
     }
     if (elsewhere && await has_other_way_in(record)) {
+        // A way on, not an error, so it is not thrown: the person signs in,
+        // this notice over the sign-in page, and comes back to this link
+        // after. Thrown, the handler would send them away from the link, and
+        // Sentry would hear of every such visit.
         req.session.error = 'Sign in to confirm this address';
         await save_session(req);
         res.redirect(urlmod(config.pages.sign_in, {return: urlmod(config.pages.email_verify_confirm, {token: req.body.token})}));
