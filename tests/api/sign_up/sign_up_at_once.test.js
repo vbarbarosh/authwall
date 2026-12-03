@@ -72,8 +72,7 @@ async function sign_up_at_once(ctx, body)
 }
 
 // Only a UserFriendlyError reaches the person in its own words; any other
-// error is "An error occurred [req_…]" and goes to Sentry (error_handler,
-// sentry_before_send).
+// error is "An error occurred [req_…]" and goes to Sentry (error_handler).
 function assert_one_signed_in_one_refused(statuses)
 {
     const signed_in = statuses.filter(v => v.authenticated);

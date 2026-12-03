@@ -59,7 +59,7 @@ const text_fields_middleware = require('./helpers/middleware/text_fields_middlew
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 const urlparts = require('@vbarbarosh/node-helpers/src/urlparts');
 const urlxxx = require('./helpers/urlxxx');
-const {sentry_request_context, setup_sentry_error_handler} = require('./services/sentry');
+const {report_to_sentry, sentry_request_context} = require('./services/sentry');
 
 const LOGGED_HEADERS = new Set([
     'user-agent',
@@ -484,12 +484,12 @@ async function create_app()
         };
     }
 
-    setup_sentry_error_handler(app);
     app.use(error_handler);
 
     return app;
 }
 
+// The one place an error ends: it is logged, sent to Sentry, and answered.
 async function error_handler(error, req, res, next)
 {
     try {
@@ -507,49 +507,47 @@ async function error_handler(error, req, res, next)
         als.logger.write(`[error_handler] ⚠️ ${JSON.stringify(error.stack).slice(1, -1)} url=${urlxxx(req.url)} originalUrl=${urlxxx(req.originalUrl)}`);
     }
 
+    report_to_sentry(error);
+
     // Express knows an error handler by its four parameters; `next` is never
     // called, for Express's own handler prints the error's stack, file paths
     // and SQL to the client unless NODE_ENV=production.
     try {
-        await answer_error(error, req, res);
+        if (error instanceof EmailNotAuthorized) {
+            await insert_email_not_authorized_event(req, error);
+        }
+
+        if (req.session) {
+            if (error instanceof UserFriendlyError) {
+                req.session.error = error.message;
+            }
+            else {
+                req.session.error = `An error occurred [${req.uid}]`;
+            }
+            // MySQL 8.0 accessed over http://172.17.0.1:30600 required this
+            await save_session(req);
+        }
+
+        const path = urlparts(req.url).path;
+
+        if (req.url === req.originalUrl && path !== config.pages.sign_in) {
+            // Keep authenticated users inside the signed-in flow after route errors,
+            // e.g. a failed OAuth connect attempt that started from /auth/profile.
+            res.redirect(req.session?.user_id ? config.pages.profile : config.pages.sign_in);
+        }
+        else if (req.method === 'GET' && req.url === req.originalUrl) {
+            // GET /auth/sign-in threw an error — redirecting would loop
+            send_server_error(req, res);
+        }
+        else {
+            res.redirect(req.url);
+        }
     }
     catch (error) {
         // The answer failed too, the session's save on a database gone, say.
         als.logger.write(`[error_handler_failed] ⚠️ ${JSON.stringify({stack: error.stack, url: urlxxx(req.url)})}`);
+        report_to_sentry(error);
         send_server_error(req, res);
-    }
-}
-
-async function answer_error(error, req, res)
-{
-    if (error instanceof EmailNotAuthorized) {
-        await insert_email_not_authorized_event(req, error);
-    }
-
-    if (req.session) {
-        if (error instanceof UserFriendlyError) {
-            req.session.error = error.message;
-        }
-        else {
-            req.session.error = `An error occurred [${req.uid}]`;
-        }
-        // MySQL 8.0 accessed over http://172.17.0.1:30600 required this
-        await save_session(req);
-    }
-
-    const path = urlparts(req.url).path;
-
-    if (req.url === req.originalUrl && path !== config.pages.sign_in) {
-        // Keep authenticated users inside the signed-in flow after route errors,
-        // e.g. a failed OAuth connect attempt that started from /auth/profile.
-        res.redirect(req.session?.user_id ? config.pages.profile : config.pages.sign_in);
-    }
-    else if (req.method === 'GET' && req.url === req.originalUrl) {
-        // GET /auth/sign-in threw an error — redirecting would loop
-        send_server_error(req, res);
-    }
-    else {
-        res.redirect(req.url);
     }
 }
 

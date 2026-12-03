@@ -6,10 +6,9 @@ const sharp = require('sharp');
 const temp_uploads_dir = fs_path_resolve(__dirname, '../../../data/temp-uploads');
 
 // See photo_over_the_limit_is_refused_naming_the_limit.md. A refusal reaches
-// /auth/status in its own words only as a UserFriendlyError (answer_error in
-// create_app.js), and Sentry is sent none of those (sentry_before_send,
-// sentry.test.js): the words prove both. The first two tests are the
-// tester's, the photo over the limit and its control, a photo under it.
+// /auth/status in its own words only as a UserFriendlyError (error_handler in
+// create_app.js): the words prove it. The first two tests are the tester's,
+// the photo over the limit and its control, a photo under it.
 describe('Photo over the limit is refused, naming the limit | stories', function () {
 
     function temp_upload_count() {

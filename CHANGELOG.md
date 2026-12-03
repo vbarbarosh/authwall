@@ -307,6 +307,9 @@
   Trivy scans that image, not the checkout.
 - With `AUTHWALL_SIGN_UP=off` the sign-in page no longer says registration
   is closed: it only leaves out the **Create one** link.
+- Sentry hears of every error the error handler meets, a refusal too,
+  such as a wrong password; it heard only of an error of status 500 and
+  up, or of none.
 
 ### Fixed
 

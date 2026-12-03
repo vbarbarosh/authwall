@@ -1,5 +1,4 @@
 const Sentry = require('@sentry/node');
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const http = require('http');
 const https = require('https');
 const pkg = require('../../package.json');
@@ -43,7 +42,7 @@ function init_sentry(config)
             queues: false,
             graphQL: {document: false, variables: false},
         },
-        beforeSend: sentry_before_send,
+        beforeSend: sanitize_sentry_event,
         beforeSendSpan: sanitize_sentry_span,
         beforeBreadcrumb: sanitize_sentry_breadcrumb,
         transportOptions: {httpModule: sentry_http_module(config.sentry.dsn)},
@@ -94,20 +93,13 @@ function sentry_request_context(req, res, next)
     next();
 }
 
-function setup_sentry_error_handler(app)
+// An error error_handler met while answering a request: the request's
+// scope, its uid and user, goes with it
+function report_to_sentry(error)
 {
     if (Sentry.isInitialized()) {
-        Sentry.setupExpressErrorHandler(app);
+        Sentry.captureException(error);
     }
-}
-
-function sentry_before_send(event, hint)
-{
-    if (hint?.originalException instanceof UserFriendlyError) {
-        return null;
-    }
-
-    return sanitize_sentry_event(event);
 }
 
 // Every place a URL can appear in an event is a sink for the one-time
@@ -219,9 +211,8 @@ function is_sensitive_header(key)
 module.exports = {
     close_sentry,
     init_sentry,
-    sentry_before_send,
+    report_to_sentry,
     sentry_request_context,
-    setup_sentry_error_handler,
     sanitize_sentry_event,
     sanitize_sentry_span,
     sanitize_sentry_breadcrumb,

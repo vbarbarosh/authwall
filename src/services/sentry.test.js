@@ -1,13 +1,5 @@
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const assert = require('assert');
-const {sentry_before_send, sanitize_sentry_breadcrumb, sanitize_sentry_event, sanitize_sentry_span} = require('./sentry');
-
-class InvalidPassword extends UserFriendlyError
-{
-    constructor() {
-        super('Invalid password');
-    }
-}
+const {sanitize_sentry_breadcrumb, sanitize_sentry_event, sanitize_sentry_span} = require('./sentry');
 
 describe('sentry', function () {
 
@@ -151,18 +143,6 @@ describe('sentry', function () {
 
         assert.strictEqual(event.breadcrumbs[0].data.url, '/auth/magic-link/confirm?token=%5BFiltered%5D');
         assert.strictEqual(event.breadcrumbs[1].message, 'plain');
-    });
-
-    it('drops UserFriendlyError events', function () {
-        const error = new UserFriendlyError('Missing token');
-
-        assert.strictEqual(sentry_before_send({}, {originalException: error}), null);
-    });
-
-    it('drops UserFriendlyError subclasses', function () {
-        const error = new InvalidPassword();
-
-        assert.strictEqual(sentry_before_send({}, {originalException: error}), null);
     });
 
 });
