@@ -654,6 +654,10 @@
 - A profile photo from a phone is saved standing, as the preview showed it:
   it is turned by its EXIF Orientation before the crop. A photo tagged 6 or
   8 was saved lying on its side, one tagged 3 upside down.
+- Active sessions lists only the sessions that still sign someone in. An
+  ended one, its expiry passed or its days from the sign-in run out, stayed
+  in the list with a Revoke button until the prune deleted its row, a day
+  later by default and never with retention 0.
 
 ## 1.17.0
 

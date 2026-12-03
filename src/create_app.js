@@ -58,6 +58,7 @@ const session_cookie_count = require('./helpers/session_cookie_count');
 const session_cookie_twice_middleware = require('./helpers/middleware/session_cookie_twice_middleware');
 const session_email_verification = require('./helpers/models/session_email_verification');
 const session_ip_from_request = require('./helpers/session_ip_from_request');
+const sessions_live = require('./helpers/session/sessions_live');
 const target_path = require('./helpers/target_path');
 const text_fields_middleware = require('./helpers/middleware/text_fields_middleware');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
@@ -717,8 +718,7 @@ function make_ws_lease(interval_ms)
         const user_by_credential = new Map();
         const session_uids = Array.from(new Set(list.map(v => v[1].session_uid).filter(Boolean)));
         for (const uids of chunks(session_uids, 500)) {
-            const rows = await db('sessions').whereIn('uid', uids).where('expires_at', '>', now)
-                .where('created_at', '>', new Date(now.getTime() - config.cookie.max_age_days*86400000)).select('uid', 'user_id');
+            const rows = await sessions_live(now).whereIn('uid', uids).select('uid', 'user_id');
             for (const row of rows) {
                 user_by_credential.set(`session:${row.uid}`, row.user_id);
             }
@@ -1084,11 +1084,7 @@ async function authenticate_ws_session(req)
     // As the session store reads it: never past its deadline (AW-29).
     const now = new Date();
     const max_age_ms = config.cookie.max_age_days*86400000;
-    const session = await db('sessions')
-        .where({uid: cookie.uid})
-        .where('expires_at', '>', now)
-        .where('created_at', '>', new Date(now.getTime() - max_age_ms))
-        .first();
+    const session = await sessions_live(now).where({uid: cookie.uid}).first();
     if (!session?.user_id || !session.user_uid) {
         return ws_auth_reject('session_not_found', req);
     }

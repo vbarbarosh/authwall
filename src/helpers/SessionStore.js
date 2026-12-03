@@ -1,6 +1,7 @@
 const config = require('../../config');
 const db = require('../../db');
 const express_session = require('express-session');
+const sessions_live = require('./session/sessions_live');
 
 // Sessions are stored server-side (in the DB) rather than in stateless
 // signed cookies. This is a deliberate choice for an auth proxy: it buys
@@ -36,11 +37,7 @@ class SessionStore extends express_session.Store
         try {
             const now = new Date();
 
-            const row = await db('sessions')
-                .where({uid})
-                .where('expires_at', '>', now)
-                .where('created_at', '>', new Date(now.getTime() - max_age_ms()))
-                .first();
+            const row = await sessions_live(now).where({uid}).first();
             if (!row) {
                 callback(null, null);
                 return;

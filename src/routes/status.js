@@ -14,6 +14,7 @@ const is_recently_confirmed = require('../helpers/is_recently_confirmed');
 const pkg = require('../../package.json');
 const recent_confirmation_kinds = require('../helpers/recent_confirmation_kinds');
 const session_cookie_count = require('../helpers/session_cookie_count');
+const sessions_live = require('../helpers/session/sessions_live');
 const target_origin_form = require('../helpers/target_origin_form');
 const target_path = require('../helpers/target_path');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
@@ -165,7 +166,7 @@ async function status_get(req, res)
         avatar_url: user.avatar_url, // ?? 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYOiCQT7RdsZ50X6uSIX3IVaqwvfGiDD2EBQ&s',
         providers: frontend_user_identities(identities),
         current_session_uid: bearer ? null : req.sessionID,
-        sessions: bearer ? [] : frontend_sessions(await db('sessions').where({user_id})),
+        sessions: bearer ? [] : frontend_sessions(await sessions_live(new Date()).where({user_id})),
         // An action waiting for the owner to confirm it is them (routes/confirm.js).
         confirmation: bearer ? null : (req.session.confirmation ?? null),
         confirmed: bearer ? false : is_recently_confirmed(req),
