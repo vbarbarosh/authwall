@@ -1,3 +1,4 @@
+const Forbidden = require('../helpers/errors/Forbidden');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const config = require('../../config');
@@ -38,7 +39,7 @@ const routes = [
 async function personal_access_tokens_post(req, res)
 {
     if (!config.personal_access_tokens.enabled) {
-        throw new UserFriendlyError('Personal access tokens are disabled');
+        throw new Forbidden('Personal access tokens are disabled');
     }
 
     const label = normalize_text(String(req.body.label ?? '')).trim();
@@ -114,7 +115,7 @@ async function personal_access_tokens_post(req, res)
 async function personal_access_tokens_revoke_post(req, res)
 {
     if (!config.personal_access_tokens.enabled) {
-        throw new UserFriendlyError('Personal access tokens are disabled');
+        throw new Forbidden('Personal access tokens are disabled');
     }
 
     const uid = String(req.body.uid ?? '').trim();

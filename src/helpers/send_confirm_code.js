@@ -1,3 +1,4 @@
+const Forbidden = require('./errors/Forbidden');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const bcrypt = require('bcrypt');
 const config = require('../../config');
@@ -21,10 +22,10 @@ async function send_confirm_code(req)
     const user_id = req.session.user_id;
     const primary = await db('user_identities').where({user_id, type: const_user_identity.email}).whereNotNull('primary_at').first();
     if (!primary) {
-        throw new UserFriendlyError('Your account has no primary address. Confirm with your password.');
+        throw new Forbidden('Your account has no primary address. Confirm with your password.');
     }
     if (!config.mailer.enabled) {
-        throw new UserFriendlyError('Email delivery is disabled. Confirm with your password.');
+        throw new Forbidden('Email delivery is disabled. Confirm with your password.');
     }
 
     const recent = await db('confirm_codes').where({user_id}).orderBy('id', 'desc').first();

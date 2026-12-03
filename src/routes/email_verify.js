@@ -1,3 +1,4 @@
+const Forbidden = require('../helpers/errors/Forbidden');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const assign_primary_email = require('../helpers/assign_primary_email');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
@@ -202,7 +203,7 @@ async function email_verify_open_post(req, res)
 async function email_verify_confirm_post(req, res)
 {
     if (config.confirm_email.mode === 'link') {
-        throw new UserFriendlyError('Email verification code is disabled');
+        throw new Forbidden('Email verification code is disabled');
     }
 
     const {code} = req.body;

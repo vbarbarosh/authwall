@@ -1,6 +1,6 @@
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const Forbidden = require('./Forbidden');
 
-class EmailNotAuthorized extends UserFriendlyError
+class EmailNotAuthorized extends Forbidden
 {
 }
 

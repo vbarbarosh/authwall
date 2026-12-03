@@ -1,3 +1,4 @@
+const Forbidden = require('../helpers/errors/Forbidden');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const als = require('../helpers/als');
 const assert_password_valid = require('../helpers/assert/assert_password_valid');
@@ -150,7 +151,7 @@ async function profile_post(req, res)
             .whereNotNull('verified_at')
             .first();
         if (!ident) {
-            throw new UserFriendlyError('Cannot set or change password without a verified email or username');
+            throw new Forbidden('Cannot set or change password without a verified email or username');
         }
 
         // A user who signed up through an OAuth provider has no password yet.

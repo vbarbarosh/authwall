@@ -1,4 +1,4 @@
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const Forbidden = require('../errors/Forbidden');
 const crypto_equal = require('../crypto_equal');
 
 async function csrf_middleware(req, res, next)
@@ -7,7 +7,7 @@ async function csrf_middleware(req, res, next)
         next();
     }
     else {
-        next(new UserFriendlyError('Invalid CSRF Token'));
+        next(new Forbidden('Invalid CSRF Token'));
     }
 }
 

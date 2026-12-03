@@ -1,3 +1,4 @@
+const Forbidden = require('../helpers/errors/Forbidden');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const account_email_refusal = require('../helpers/account_email_refusal');
 const assert_password_valid = require('../helpers/assert/assert_password_valid');
@@ -147,15 +148,15 @@ async function sign_up_post(req, res)
     }
 
     if (email && !config.flows.password.allow_email) {
-        throw new UserFriendlyError('Email sign-up is disabled');
+        throw new Forbidden('Email sign-up is disabled');
     }
     if (username && !config.flows.password.allow_username) {
-        throw new UserFriendlyError('Username sign-up is disabled');
+        throw new Forbidden('Username sign-up is disabled');
     }
     if (username && has_email_access_rules()) {
         // Even an accompanying email is unverified at registration. Keep
         // restricted registrations on the configured email/OAuth flows.
-        throw new UserFriendlyError('Username sign-up is disabled when email access rules are configured');
+        throw new Forbidden('Username sign-up is disabled when email access rules are configured');
     }
 
     if (password !== password_confirm) {
@@ -250,7 +251,7 @@ async function sign_up_post(req, res)
 async function password_reset_request_post(req, res)
 {
     if (!config.mailer.enabled) {
-        throw new UserFriendlyError('Password reset is disabled');
+        throw new Forbidden('Password reset is disabled');
     }
 
     const email = req.body.email;
@@ -304,7 +305,7 @@ async function password_reset_request_post(req, res)
 async function password_reset_confirm_post(req, res)
 {
     if (!config.mailer.enabled) {
-        throw new UserFriendlyError('Password reset is disabled');
+        throw new Forbidden('Password reset is disabled');
     }
 
     const {token, password, password_confirm} = req.body;
@@ -366,7 +367,7 @@ async function change_password_post(req, res)
         .whereNotNull('verified_at')
         .first();
     if (!ident) {
-        throw new UserFriendlyError('Cannot set or change password without a verified email or username');
+        throw new Forbidden('Cannot set or change password without a verified email or username');
     }
 
     const user = await db('users').where({id: req.session.user_id}).first();

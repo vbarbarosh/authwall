@@ -1,10 +1,10 @@
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const Forbidden = require('../errors/Forbidden');
 const config = require('../../../config');
 
 function assert_sign_up_enabled()
 {
     if (!config.sign_up.enabled) {
-        throw new UserFriendlyError('Registration is closed');
+        throw new Forbidden('Registration is closed');
     }
 }
 

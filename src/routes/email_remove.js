@@ -1,4 +1,4 @@
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const Forbidden = require('../helpers/errors/Forbidden');
 const access_refusal_from_identities = require('../helpers/access_refusal_from_identities');
 const assign_primary_email = require('../helpers/assign_primary_email');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
@@ -47,7 +47,7 @@ async function email_remove_post(req, res)
             event_status: const_auth_event_status.failure,
             custom: {reason: 'last_identity'},
         });
-        throw new UserFriendlyError('Cannot remove email: it is your only sign-in method');
+        throw new Forbidden('Cannot remove email: it is your only sign-in method');
     }
 
     // The only verified address cannot be removed when the account would be
@@ -70,7 +70,7 @@ async function email_remove_post(req, res)
             event_status: const_auth_event_status.failure,
             custom: {reason: ident.verified_at ? 'last_verified_email' : 'last_email_under_access_rules'},
         });
-        throw new UserFriendlyError('Cannot remove email: a verified email is required to sign in');
+        throw new Forbidden('Cannot remove email: a verified email is required to sign in');
     }
     // A verified address is a way in and the way back (AW-77); an unverified
     // one authorizes nothing, and a user held at the verify step fixes a typo

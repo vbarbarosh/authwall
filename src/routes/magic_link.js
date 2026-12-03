@@ -1,3 +1,4 @@
+const Forbidden = require('../helpers/errors/Forbidden');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const assert_sign_up_enabled = require('../helpers/assert/assert_sign_up_enabled');
 const assign_primary_email = require('../helpers/assign_primary_email');
@@ -131,7 +132,7 @@ async function magic_link_open_post(req, res)
 async function magic_link_confirm_post(req, res)
 {
     if (config.flows.magic_link.mode === 'link') {
-        throw new UserFriendlyError('Sign-in by code is disabled');
+        throw new Forbidden('Sign-in by code is disabled');
     }
 
     const {code} = req.body;
@@ -269,7 +270,7 @@ async function find_email_identity_for_sign_in(email_normalized)
         return null;
     }
     if (!ident.verified_at) {
-        throw new UserFriendlyError('This email address is registered but not yet verified. Sign in with your password and verify it first.');
+        throw new Forbidden('This email address is registered but not yet verified. Sign in with your password and verify it first.');
     }
     return ident;
 }

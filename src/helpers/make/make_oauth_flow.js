@@ -1,3 +1,4 @@
+const Forbidden = require('../errors/Forbidden');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const access_refusal_from_identities = require('../access_refusal_from_identities');
 const allowed_return_url = require('../allowed_return_url');
@@ -435,7 +436,7 @@ async function confirm_with_provider(oauth_provider, req, res, ident)
     const user = await db('users').where({id: req.session.user_id}).first();
     if (user.password_hash !== null) {
         await insert_auth_event({req, event_type: const_auth_event.identity_confirmed, event_status: const_auth_event_status.noop, custom: {...custom, reason: 'has_password'}});
-        throw new UserFriendlyError('Confirm with your password.');
+        throw new Forbidden('Confirm with your password.');
     }
     if (!ident || (ident.user_id !== req.session.user_id)) {
         await insert_auth_event({req, event_type: const_auth_event.identity_confirmed, event_status: const_auth_event_status.failure, custom});
@@ -513,7 +514,7 @@ async function disconnect_post(oauth_provider, req, res)
             event_status: const_auth_event_status.failure,
             custom: {reason: 'last_identity'},
         });
-        throw new UserFriendlyError(oauth_provider.error_last_auth_method);
+        throw new Forbidden(oauth_provider.error_last_auth_method);
     }
     // Under email access rules the account must keep a way to meet them, as
     // at an address's removal: without this provider an account with no
@@ -527,7 +528,7 @@ async function disconnect_post(oauth_provider, req, res)
             event_status: const_auth_event_status.failure,
             custom: {reason: 'last_way_under_access_rules'},
         });
-        throw new UserFriendlyError('Cannot disconnect: a verified email is required to sign in');
+        throw new Forbidden('Cannot disconnect: a verified email is required to sign in');
     }
     await require_confirmation(req, {reason: 'provider_disconnect', next: config.pages.profile, message: 'Confirm it is you before disconnecting an account', disconnect: oauth_provider.user_identity_type});
 

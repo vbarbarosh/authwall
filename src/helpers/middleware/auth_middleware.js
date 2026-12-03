@@ -1,3 +1,4 @@
+const Forbidden = require('../errors/Forbidden');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const account_access_refusal = require('../account_access_refusal');
 const email_verification_required = require('../email_verification_required');
@@ -30,12 +31,12 @@ async function auth_middleware(req, res, next)
     // address they deny.
     const refusal = await account_access_refusal(req.session.user_id);
     if (refusal && (req.path !== '/auth/sign-out')) {
-        next(new UserFriendlyError(refusal.error));
+        next(new Forbidden(refusal.error));
         return;
     }
 
     if (!EMAIL_VERIFICATION_ALLOWED_PATHS.has(req.path) && await email_verification_required(req)) {
-        next(new UserFriendlyError('Email verification required'));
+        next(new Forbidden('Email verification required'));
         return;
     }
 

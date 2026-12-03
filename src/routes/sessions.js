@@ -1,3 +1,4 @@
+const Forbidden = require('../helpers/errors/Forbidden');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const complete_sign_out = require('../actions/complete_sign_out');
@@ -35,7 +36,7 @@ async function sessions_revoke_post(req, res)
             event_status: const_auth_event_status.failure,
             custom: {reason: 'cannot_revoke_current_session'},
         });
-        throw new UserFriendlyError('Cannot revoke current session');
+        throw new Forbidden('Cannot revoke current session');
     }
 
     const deleted = await db('sessions').where({uid, user_id: req.session.user_id}).delete();

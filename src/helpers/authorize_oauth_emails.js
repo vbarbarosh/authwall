@@ -1,4 +1,4 @@
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const Forbidden = require('./errors/Forbidden');
 const email_access_rules_refusal = require('./email_access_rules_refusal');
 const has_email_access_rules = require('./has_email_access_rules');
 const normalize_email = require('./normalize/normalize_email');
@@ -10,7 +10,7 @@ async function authorize_oauth_emails(emails, {require_one_when_access_rules = f
         .filter(v => v.email_normalized);
 
     if (require_one_when_access_rules && has_email_access_rules() && !out.length) {
-        throw new UserFriendlyError('A verified email is required');
+        throw new Forbidden('A verified email is required');
     }
 
     const refusal = await email_access_rules_refusal(out.map(v => v.email_normalized));
