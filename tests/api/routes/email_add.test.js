@@ -52,7 +52,7 @@ describe('POST /auth/email/add', function () {
         await this.http_post_json('/auth/email/add', {email});
 
         const status = await this.http_get_json('/auth/status');
-        assert.strictEqual(status.error, 'Verification email already sent. Please wait.');
+        assert.strictEqual(status.error, 'Verification email already sent, please wait');
         assert.strictEqual(this.sent_emails.length, 1);
         assert.strictEqual(status.providers.some(v => v.type === const_user_identity.email), false);
     });

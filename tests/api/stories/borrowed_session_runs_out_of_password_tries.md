@@ -9,9 +9,9 @@ and answer at once whether it was right.
 Each wrong current password counts against the budget "confirm it is you"
 already keeps for Ann's account: five failures within 15 minutes, wrong codes
 and wrong passwords alike. After the fifth, both forms and the confirmation
-refuse even the right password with *"Too many attempts. Try again later."*,
-and Ann's password stays as it was. Once the 15 minutes pass, the right
-password works again.
+refuse even the right password with
+*"Too many attempts, please try again later"*, and Ann's password stays
+as it was. Once the 15 minutes pass, the right password works again.
 
 Mallory sends 40 passwords at once to one of the three doors. No more than
 five are compared, and the rest are refused uncompared, as they would be one

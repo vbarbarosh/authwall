@@ -1,4 +1,4 @@
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const TooManyRequests = require('../errors/TooManyRequests');
 const client_limit_key = require('../client_limit_key');
 const config = require('../../../config');
 
@@ -31,7 +31,7 @@ function make_rate_limit_middleware(max, window_ms, enabled = config.rate_limiti
         counts.set(key, entry);
 
         if (entry.count > max) {
-            next(new UserFriendlyError('Too many requests, please try again later'));
+            next(new TooManyRequests());
             return;
         }
 

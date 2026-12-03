@@ -1,6 +1,6 @@
 const BadRequest = require('../helpers/errors/BadRequest');
 const Conflict = require('../helpers/errors/Conflict');
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const TooManyRequests = require('../helpers/errors/TooManyRequests');
 const assert_signed_in_recently = require('../helpers/assert_signed_in_recently');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const authorize_email = require('../helpers/authorize_email');
@@ -81,7 +81,7 @@ async function email_add_post(req, res)
             event_status: const_auth_event_status.noop,
             custom: {reason: 'verification_email_already_sent'},
         });
-        throw new UserFriendlyError('Verification email already sent. Please wait.');
+        throw new TooManyRequests('Verification email already sent, please wait');
     }
 
     // A confirmed address is a way in and the way back: a password reset

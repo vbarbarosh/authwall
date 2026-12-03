@@ -73,7 +73,7 @@ describe('Confirm it is you | stories', function () {
         for (const fields of [{code: '000000'}, {password: 'wrong'}, {code: '000000'}, {password: 'wrong'}, {code: '000000'}]) {
             await confirm(this, fields);
         }
-        assert.deepStrictEqual(await confirm(this, {password: 'pass123'}), {error: 'Too many attempts. Try again later.', confirmed_at: null});
+        assert.deepStrictEqual(await confirm(this, {password: 'pass123'}), {error: 'Too many attempts, please try again later', confirmed_at: null});
     });
 
     it('asks an account with no primary address for its password', async function () {

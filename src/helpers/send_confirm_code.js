@@ -1,5 +1,5 @@
 const Forbidden = require('./errors/Forbidden');
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const TooManyRequests = require('./errors/TooManyRequests');
 const bcrypt = require('bcrypt');
 const config = require('../../config');
 const const_auth_event = require('./const/const_auth_event');
@@ -30,7 +30,7 @@ async function send_confirm_code(req)
 
     const recent = await db('confirm_codes').where({user_id}).orderBy('id', 'desc').first();
     if (recent && ((Date.now() - new Date(recent.created_at).getTime()) < RESEND_COOLDOWN_MS)) {
-        throw new UserFriendlyError('Code already sent. Please wait.');
+        throw new TooManyRequests('Code already sent, please wait');
     }
 
     const code = random_code();

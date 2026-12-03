@@ -1,8 +1,8 @@
 const AccountHasNoEmail = require('../helpers/errors/AccountHasNoEmail');
 const BadRequest = require('../helpers/errors/BadRequest');
 const Conflict = require('../helpers/errors/Conflict');
+const TooManyRequests = require('../helpers/errors/TooManyRequests');
 const Unauthorized = require('../helpers/errors/Unauthorized');
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const assign_primary_email = require('../helpers/assign_primary_email');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const authorize_email = require('../helpers/authorize_email');
@@ -104,7 +104,7 @@ async function email_change_request_post(req, res)
             event_status: const_auth_event_status.noop,
             custom: {reason: 'email_changed_already_requested'},
         });
-        throw new UserFriendlyError('Email change already requested. Please wait.');
+        throw new TooManyRequests('Email change already requested, please wait');
     }
 
     // With a primary, the new address gets its link only once the primary

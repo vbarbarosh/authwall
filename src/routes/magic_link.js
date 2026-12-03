@@ -1,5 +1,6 @@
 const BadRequest = require('../helpers/errors/BadRequest');
 const Forbidden = require('../helpers/errors/Forbidden');
+const TooManyAttempts = require('../helpers/errors/TooManyAttempts');
 const Unauthorized = require('../helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const assert_sign_up_enabled = require('../helpers/assert/assert_sign_up_enabled');
@@ -159,7 +160,7 @@ async function magic_link_confirm_post(req, res)
     const now = new Date();
     const wrong_codes = req.app.locals.wrong_codes;
     if (wrong_codes.is_blocked(req.ip) || await is_code_budget_spent(const_auth_event.sign_in, email_normalized, now)) {
-        throw new UserFriendlyError('Too many attempts. Try again later.');
+        throw new TooManyAttempts();
     }
 
     const magic_link = await db('magic_links')

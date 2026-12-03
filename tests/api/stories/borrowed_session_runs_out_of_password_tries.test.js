@@ -28,7 +28,7 @@ describe('Borrowed session runs out of password tries | stories', function () {
             for (const guess of ['123456', 'password', 'ann2026', 'qwerty', 'letmein']) {
                 assert.strictEqual(await attempt(this, guess), 'Current password is incorrect');
             }
-            assert.strictEqual(await attempt(this, 'anns-pass-123'), 'Too many attempts. Try again later.');
+            assert.strictEqual(await attempt(this, 'anns-pass-123'), 'Too many attempts, please try again later');
             await this.assert_password({username: 'ann', password: 'anns-pass-123'});
         });
     }
@@ -41,8 +41,8 @@ describe('Borrowed session runs out of password tries | stories', function () {
         assert.strictEqual(await change_password(this, 'qwerty'), 'Current password is incorrect');
         assert.strictEqual(await confirm(this, 'letmein'), 'Password is incorrect');
 
-        assert.strictEqual(await confirm(this, 'anns-pass-123'), 'Too many attempts. Try again later.');
-        assert.strictEqual(await change_password(this, 'anns-pass-123'), 'Too many attempts. Try again later.');
+        assert.strictEqual(await confirm(this, 'anns-pass-123'), 'Too many attempts, please try again later');
+        assert.strictEqual(await change_password(this, 'anns-pass-123'), 'Too many attempts, please try again later');
     });
 
     // AW-87: the tries of a burst are counted before any is compared, not
@@ -77,7 +77,7 @@ describe('Borrowed session runs out of password tries | stories', function () {
         for (const guess of ['123456', 'password', 'ann2026', 'qwerty', 'letmein']) {
             await change_password(this, guess);
         }
-        assert.strictEqual(await change_password(this, 'anns-pass-123'), 'Too many attempts. Try again later.');
+        assert.strictEqual(await change_password(this, 'anns-pass-123'), 'Too many attempts, please try again later');
 
         await db('auth_events').where({user_id, event_type: const_auth_event.identity_confirmed}).update({created_at: new Date(Date.now() - 16*60*1000)});
         assert.strictEqual(await change_password(this, 'anns-pass-123'), null);

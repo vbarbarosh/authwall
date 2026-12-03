@@ -1,4 +1,4 @@
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const TooManyAttempts = require('./errors/TooManyAttempts');
 const const_auth_event = require('./const/const_auth_event');
 const const_auth_event_status = require('./const/const_auth_event_status');
 const db = require('../../db');
@@ -28,7 +28,7 @@ async function reserve_confirmation_try(req, user_id, method, now = new Date())
     if (Number(failures) > FAILURES_MAX) {
         // Refused uncompared: not a wrong answer.
         await release_confirmation_try(uid);
-        throw new UserFriendlyError('Too many attempts. Try again later.');
+        throw new TooManyAttempts();
     }
     return uid;
 }

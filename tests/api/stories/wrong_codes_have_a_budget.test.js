@@ -35,7 +35,7 @@ describe('Wrong codes have a budget per address and per IP | stories', function 
 
         this.client.cookies = new Map();
         await this.http_post_json('/auth/magic-link/request', {email: 'nobody@corp.test'});
-        assert.strictEqual(await guess_magic_code(this, this.sent_emails.at(-1).placeholders.code), 'Too many attempts. Try again later.');
+        assert.strictEqual(await guess_magic_code(this, this.sent_emails.at(-1).placeholders.code), 'Too many attempts, please try again later');
 
         // An hour on, the address has its budget back.
         await age_codes('magic_links', 61);
@@ -59,7 +59,7 @@ describe('Wrong codes have a budget per address and per IP | stories', function 
 
         await this.http_post_json('/auth/email-verify/request');
         await this.http_post_json('/auth/email-verify/confirm', {code: this.sent_emails.at(-1).placeholders.code});
-        assert.strictEqual((await this.http_get_json('/auth/status')).error, 'Too many attempts. Try again later.');
+        assert.strictEqual((await this.http_get_json('/auth/status')).error, 'Too many attempts, please try again later');
     });
 
     // AW-124: the guessing account cannot take its guesses back; they are
@@ -97,7 +97,7 @@ describe('Wrong codes have a budget per address and per IP | stories', function 
             await this.http_post_json('/auth/email/remove');
             await age_codes('email_verify_tokens', 2);
             await this.http_post_json('/auth/email/add', {email: 'nobody@corp.test'});
-            assert.strictEqual(await guess_verify_code(this, last_code(this)), 'Too many attempts. Try again later.');
+            assert.strictEqual(await guess_verify_code(this, last_code(this)), 'Too many attempts, please try again later');
         });
 
         async function sign_up(ctx) {
@@ -117,12 +117,12 @@ describe('Wrong codes have a budget per address and per IP | stories', function 
             await remove_the_account(this);
 
             await sign_up(this);
-            assert.strictEqual((await this.http_get_json('/auth/status')).error, 'Verification email already sent. Please wait.');
+            assert.strictEqual((await this.http_get_json('/auth/status')).error, 'Verification email already sent, please wait');
             assert.strictEqual((await db('users')).length, 0);
 
             await age_guesses(2);
             await sign_up(this);
-            assert.strictEqual(await guess_verify_code(this, last_code(this)), 'Too many attempts. Try again later.');
+            assert.strictEqual(await guess_verify_code(this, last_code(this)), 'Too many attempts, please try again later');
         });
 
         it('an address released as stale, and signed up for again, brings none', async function () {
@@ -139,7 +139,7 @@ describe('Wrong codes have a budget per address and per IP | stories', function 
             await this.http_post_json('/auth/sign-out');
             await this.http_post_json('/auth/sign-up', {email: 'nobody@corp.test', password: 'mallory-pass', password_confirm: 'mallory-pass'});
             assert.strictEqual((await db('users')).length, 2);
-            assert.strictEqual(await guess_verify_code(this, last_code(this)), 'Too many attempts. Try again later.');
+            assert.strictEqual(await guess_verify_code(this, last_code(this)), 'Too many attempts, please try again later');
         });
 
     });
@@ -159,7 +159,7 @@ describe('Wrong codes have a budget per address and per IP | stories', function 
             await this.http_post_json('/auth/magic-link/request', {email: 'fresh@corp.test'});
             await this.http_post_json('/auth/magic-link/confirm', {email: 'fresh@corp.test', code: this.sent_emails.at(-1).placeholders.code});
             assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {
-                error: 'Too many attempts. Try again later.',
+                error: 'Too many attempts, please try again later',
                 authenticated: false,
             });
         });

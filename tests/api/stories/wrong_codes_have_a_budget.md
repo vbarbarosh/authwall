@@ -9,8 +9,9 @@ address and guesses at its verification codes, resetting what it can.
 ## Expected
 
 An address gets 10 wrong codes per hour, counted across all its codes. After
-that, every code for it is refused with "Too many attempts. Try again later.",
-even the right one, until the wrong guesses are more than an hour old.
+that, every code for it is refused with
+"Too many attempts, please try again later", even the right one, until
+the wrong guesses are more than an hour old.
 Sign-in codes and email-verification codes each count this way.
 
 Nothing the guessing account does to its own codes gives it new guesses:

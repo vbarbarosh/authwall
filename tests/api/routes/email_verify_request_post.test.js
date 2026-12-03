@@ -39,7 +39,7 @@ describe('POST /auth/email-verify/request', function () {
         await this.http_post_json('/auth/email-verify/request');
         await this.http_post_json('/auth/email-verify/request');
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {
-            error: 'Verification email already sent. Please wait.',
+            error: 'Verification email already sent, please wait',
         });
     });
 

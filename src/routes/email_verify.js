@@ -1,8 +1,9 @@
 const AccountHasNoEmail = require('../helpers/errors/AccountHasNoEmail');
 const BadRequest = require('../helpers/errors/BadRequest');
 const Forbidden = require('../helpers/errors/Forbidden');
+const TooManyAttempts = require('../helpers/errors/TooManyAttempts');
+const TooManyRequests = require('../helpers/errors/TooManyRequests');
 const Unauthorized = require('../helpers/errors/Unauthorized');
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const assign_primary_email = require('../helpers/assign_primary_email');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const bcrypt = require('bcrypt');
@@ -77,7 +78,7 @@ async function email_verify_request_post(req, res)
             event_status: const_auth_event_status.noop,
             custom: {reason: 'verification_email_already_sent'},
         });
-        throw new UserFriendlyError('Verification email already sent. Please wait.');
+        throw new TooManyRequests('Verification email already sent, please wait');
     }
 
     const now = new Date();
@@ -219,7 +220,7 @@ async function email_verify_confirm_post(req, res)
     const now = new Date();
     const wrong_codes = req.app.locals.wrong_codes;
     if (wrong_codes.is_blocked(req.ip) || await is_code_budget_spent(const_auth_event.email_verified, ident.value_normalized, now)) {
-        throw new UserFriendlyError('Too many attempts. Try again later.');
+        throw new TooManyAttempts();
     }
 
     const record = await db('email_verify_tokens')

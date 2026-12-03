@@ -1,8 +1,8 @@
 const BadRequest = require('../helpers/errors/BadRequest');
 const Conflict = require('../helpers/errors/Conflict');
 const Forbidden = require('../helpers/errors/Forbidden');
+const TooManyRequests = require('../helpers/errors/TooManyRequests');
 const Unauthorized = require('../helpers/errors/Unauthorized');
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const UserNotFound = require('../helpers/errors/UserNotFound');
 const account_email_refusal = require('../helpers/account_email_refusal');
 const assert_password_valid = require('../helpers/assert/assert_password_valid');
@@ -190,7 +190,7 @@ async function sign_up_post(req, res)
         // The resend cooldown: an account removed and made again must not
         // mail the address more often than a resend would (AW-124).
         if (await is_sign_up_mail_recent(email_normalized)) {
-            throw new UserFriendlyError('Verification email already sent. Please wait.');
+            throw new TooManyRequests('Verification email already sent, please wait');
         }
     }
     if (username_normalized) {
