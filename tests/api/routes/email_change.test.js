@@ -51,7 +51,7 @@ describe('POST /auth/email-change/confirm/open', function () {
         await this.http_post_json('/auth/email-change/request', {email: 'new@authwall.test'});
 
         const status = await this.http_get_json('/auth/status');
-        assert.strictEqual(status.error, 'No email found');
+        assert.strictEqual(status.error, 'This account has no email address yet: add one, and a confirmation is sent to it');
         assert.strictEqual(status.providers.find(v => v.type === 'email'), undefined);
         assert.deepStrictEqual(this.sent_emails, []);
     });

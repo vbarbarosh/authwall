@@ -1,4 +1,5 @@
 const BadRequest = require('../helpers/errors/BadRequest');
+const Conflict = require('../helpers/errors/Conflict');
 const Forbidden = require('../helpers/errors/Forbidden');
 const Unauthorized = require('../helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
@@ -183,7 +184,7 @@ async function sign_up_post(req, res)
     if (email_normalized) {
         await release_pending_email(req, email_normalized);
         if (await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).first()) {
-            throw new UserFriendlyError('Email already exists');
+            throw new Conflict('Email already exists');
         }
         await authorize_email(email_normalized);
         // The resend cooldown: an account removed and made again must not
@@ -194,7 +195,7 @@ async function sign_up_post(req, res)
     }
     if (username_normalized) {
         if (await db('user_identities').where({type: const_user_identity.username, value_normalized: username_normalized}).first()) {
-            throw new UserFriendlyError('Username already exists');
+            throw new Conflict('Username already exists');
         }
     }
 
@@ -244,7 +245,7 @@ async function sign_up_post(req, res)
     }
     catch (error) {
         if (is_unique_violation(error)) {
-            throw new UserFriendlyError('Identity already exists')
+            throw new Conflict('Identity already exists')
         }
         throw error;
     }
@@ -331,7 +332,7 @@ async function password_reset_confirm_post(req, res)
         throw new Unauthorized('Invalid reset token');
     }
     if (reset.used_at) {
-        throw new UserFriendlyError('Reset token already used');
+        throw new Conflict('Reset token already used');
     }
     if (new Date(reset.expires_at) < new Date()) {
         throw new Unauthorized('Reset token expired');
@@ -349,7 +350,7 @@ async function password_reset_confirm_post(req, res)
         const now = new Date();
         const user_id = reset.user_id;
         if (!await consume_one_time_token('password_reset_tokens', reset.id, now)) {
-            throw new UserFriendlyError('Reset token already used');
+            throw new Conflict('Reset token already used');
         }
         await db('users').where({id: user_id}).update({password_hash, updated_at: now});
         await revoke_pending_tokens(user_id);

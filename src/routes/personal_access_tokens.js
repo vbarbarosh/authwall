@@ -1,7 +1,7 @@
 const BadRequest = require('../helpers/errors/BadRequest');
+const Conflict = require('../helpers/errors/Conflict');
 const Forbidden = require('../helpers/errors/Forbidden');
 const PersonalAccessTokenNotFound = require('../helpers/errors/PersonalAccessTokenNotFound');
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');
@@ -158,7 +158,7 @@ async function personal_access_tokens_revoke_post(req, res)
             event_status: const_auth_event_status.noop,
             custom: {personal_access_token_uid: uid, reason: 'already_revoked'},
         });
-        throw new UserFriendlyError('Personal access token already revoked');
+        throw new Conflict('Personal access token already revoked');
     }
 
     const now = new Date();

@@ -1,3 +1,4 @@
+const Conflict = require('../errors/Conflict');
 const Forbidden = require('../errors/Forbidden');
 const Unauthorized = require('../errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
@@ -154,7 +155,7 @@ async function callback_get(oauth_provider, req, res)
                         reason: 'linked_to_another_user',
                     },
                 });
-                throw new UserFriendlyError(oauth_provider.error_already_linked_to_another_user);
+                throw new Conflict(oauth_provider.error_already_linked_to_another_user);
             }
             // already connected
             await insert_auth_event({
@@ -182,7 +183,7 @@ async function callback_get(oauth_provider, req, res)
                 event_status: const_auth_event_status.failure,
                 custom: {reason: 'provider_already_connected'},
             });
-            throw new UserFriendlyError(oauth_provider.error_already_connected);
+            throw new Conflict(oauth_provider.error_already_connected);
         }
 
         // The primary address vouches for the owner. A provider account under
@@ -395,7 +396,7 @@ async function assert_emails_held_by_no_account(oauth_provider, verified_emails)
         .whereNotNull('verified_at')
         .first('id');
     if (held) {
-        throw new UserFriendlyError(oauth_provider.error_email_held_by_another_account);
+        throw new Conflict(oauth_provider.error_email_held_by_another_account);
     }
 }
 

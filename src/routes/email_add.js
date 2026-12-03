@@ -1,4 +1,5 @@
 const BadRequest = require('../helpers/errors/BadRequest');
+const Conflict = require('../helpers/errors/Conflict');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const assert_signed_in_recently = require('../helpers/assert_signed_in_recently');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
@@ -53,7 +54,7 @@ async function email_add_post(req, res)
             event_status: const_auth_event_status.noop,
             custom: {reason: 'email_already_connected'},
         });
-        throw new UserFriendlyError('Email already connected');
+        throw new Conflict('Email already connected');
     }
 
     await release_pending_email(req, email_normalized, {user_id});
@@ -66,7 +67,7 @@ async function email_add_post(req, res)
             event_status: const_auth_event_status.failure,
             custom: {reason: 'email_already_registered'},
         });
-        throw new UserFriendlyError('Email already registered');
+        throw new Conflict('Email already registered');
     }
 
     // Same cooldown as a resend: an add/remove loop must not mail the

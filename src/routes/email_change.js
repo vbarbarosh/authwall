@@ -1,4 +1,6 @@
+const AccountHasNoEmail = require('../helpers/errors/AccountHasNoEmail');
 const BadRequest = require('../helpers/errors/BadRequest');
+const Conflict = require('../helpers/errors/Conflict');
 const Unauthorized = require('../helpers/errors/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const assign_primary_email = require('../helpers/assign_primary_email');
@@ -71,13 +73,13 @@ async function email_change_request_post(req, res)
             event_status: const_auth_event_status.failure,
             custom: {reason: 'email_already_registered'},
         });
-        throw new UserFriendlyError('Email already registered');
+        throw new Conflict('Email already registered');
     }
 
     const user_id = req.session.user_id;
     const current_email_ident = await db('user_identities').where({user_id, type: const_user_identity.email}).first();
     if (!current_email_ident) {
-        throw new UserFriendlyError('No email found');
+        throw new AccountHasNoEmail();
     }
 
     // The current primary approves a move away from it. An account without a
@@ -220,7 +222,7 @@ async function email_change_confirm_open_post(req, res)
         .orderBy('id')
         .first();
     if (!ident) {
-        throw new UserFriendlyError('No email found');
+        throw new AccountHasNoEmail();
     }
 
     // The new address may have been taken since the request, and the insert
@@ -234,10 +236,10 @@ async function email_change_confirm_open_post(req, res)
         .whereNot({user_id: email_change.user_id})
         .first();
     if (holder?.verified_at) {
-        throw new UserFriendlyError('An account already uses this address');
+        throw new Conflict('An account already uses this address');
     }
     if (holder) {
-        throw new UserFriendlyError('Another account is still confirming this address: try again later');
+        throw new Conflict('Another account is still confirming this address: try again later');
     }
 
     await db.transaction(async function () {

@@ -1,3 +1,4 @@
+const AccountHasNoEmail = require('../helpers/errors/AccountHasNoEmail');
 const BadRequest = require('../helpers/errors/BadRequest');
 const Forbidden = require('../helpers/errors/Forbidden');
 const Unauthorized = require('../helpers/errors/Unauthorized');
@@ -29,7 +30,6 @@ const spend_attempt = require('../helpers/spend_attempt');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 const SECOND = 1000;
-const NO_ADDRESS_ERROR = 'This account has no email address yet: add one, and a confirmation is sent to it';
 
 // The mailed link opens a page; only its button acts, so a mail scanner's GET
 // changes nothing (AW-11).
@@ -62,7 +62,7 @@ async function email_verify_request_post(req, res)
         });
         // No address at all (a username sign-up, or an account from before
         // the email flow): the way through is adding one.
-        throw new UserFriendlyError(NO_ADDRESS_ERROR);
+        throw new AccountHasNoEmail();
     }
 
     const email_normalized = ident.value_normalized;
@@ -213,7 +213,7 @@ async function email_verify_confirm_post(req, res)
         if (await heal_verified_session(req, user_id)) {
             return redirect(req, res, config.pages.email_verify_success);
         }
-        throw new UserFriendlyError(NO_ADDRESS_ERROR);
+        throw new AccountHasNoEmail();
     }
 
     const now = new Date();

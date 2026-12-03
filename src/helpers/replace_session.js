@@ -1,4 +1,4 @@
-const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const Conflict = require('./errors/Conflict');
 const config = require('../../config');
 const const_user_identity = require('./const/const_user_identity');
 const db = require('../../db');
@@ -51,7 +51,7 @@ async function assert_password_unchanged(user)
         return db('users').where({id: user.id}).forShare().first('password_hash');
     });
     if (row?.password_hash !== user.password_hash) {
-        throw new UserFriendlyError('The password changed meanwhile: sign in again');
+        throw new Conflict('The password changed meanwhile: sign in again');
     }
 }
 
