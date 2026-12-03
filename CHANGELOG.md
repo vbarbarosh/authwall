@@ -651,6 +651,9 @@
   the password was the attacker's, and their browser stayed signed in. Of
   two changes on two devices at once, one device read "Password updated."
   for a password the other had replaced.
+- A profile photo from a phone is saved standing, as the preview showed it:
+  it is turned by its EXIF Orientation before the crop. A photo tagged 6 or
+  8 was saved lying on its side, one tagged 3 upside down.
 
 ## 1.17.0
 
