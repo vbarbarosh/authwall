@@ -354,6 +354,13 @@
 
 ### Fixed
 
+- A theme's `spa.html` removed while Authwall runs, or made a link that
+  leads out of its folder, is answered `500 An error occurred [req_…]`;
+  the log under that id names the file, and Sentry hears of it. It was
+  `200 Empty page` and a setting's name, which nothing logged.
+- An error on a page that would send the person back to that same page,
+  their profile when signed in, is answered there, never a redirect
+  without end.
 - A mail's time, `{{date}}`, is in UTC and says so: "Nov 28, 2026 ·
   05:53 UTC". It was the server's own hour with no zone, so a reader in
   another zone read a new sign-in or a password change at the wrong hour.

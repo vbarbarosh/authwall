@@ -386,16 +386,15 @@ async function create_app()
                 return res.redirect(config.pages.profile);
             }
 
-            // Read on every request, so a theme's edit shows at once; a page
+            // Read on every request, so a theme's edit shows at once. A page
             // removed while running, or turned into a link that leads out of
-            // the folder, leaves this answer.
+            // the folder, is the operator's to mend: the visitor reads "An
+            // error occurred [req_…]", the log and Sentry name the file.
             const is_outside = await is_file_outside_folder(SPA_FILE, PAGES_DIR);
-            if (!is_outside && await fs_exists(SPA_FILE)) {
-                res.sendFile(SPA_FILE);
+            if (is_outside || !await fs_exists(SPA_FILE)) {
+                throw new Error(`The page folder's spa.html is gone, or leads out of the folder: ${SPA_FILE} (a theme replaces the folder whole: docs/themes.md)`);
             }
-            else {
-                res.type('text').send(`Empty page\n\n${key}: GET ${path}`);
-            }
+            res.sendFile(SPA_FILE);
         });
     }
 
@@ -558,14 +557,16 @@ async function error_handler(error, req, res, next)
         }
 
         const path = urlparts(req.url).path;
+        const target = req.session?.user_id ? config.pages.profile : config.pages.sign_in;
 
-        if (req.url === req.originalUrl && path !== config.pages.sign_in) {
+        if (req.url === req.originalUrl && path !== config.pages.sign_in && path !== target) {
             // Keep authenticated users inside the signed-in flow after route errors,
             // e.g. a failed OAuth connect attempt that started from /auth/profile.
-            res.redirect(req.session?.user_id ? config.pages.profile : config.pages.sign_in);
+            res.redirect(target);
         }
         else if (req.method === 'GET' && req.url === req.originalUrl) {
-            // GET /auth/sign-in threw an error — redirecting would loop
+            // The page a failing GET would be sent to is this one: a redirect
+            // would loop, so the error is answered here.
             send_server_error(req, res);
         }
         else {

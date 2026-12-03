@@ -15,5 +15,6 @@ docs/themes.md)". A theme folder with its `spa.html` starts as before.
 
 Every screen is that one page, so without it no person can do anything,
 and a health check that answers 200 hides it. The page is still read on
-every request, so a theme's edit shows at once; a page removed while
-Authwall runs leaves the "Empty page" answer as it was.
+every request, so a theme's edit shows at once. A page removed while
+Authwall runs answers 500 with the request's id
+(page_gone_while_running_answers_500_with_its_id.md).
