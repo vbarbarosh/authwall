@@ -548,6 +548,9 @@
   `corp.test` both allowed and denied, stop the start, naming the entries.
   The start came up healthy, and everyone was told "Email domain is not
   allowed".
+- A verification code typed after the same mail's link verified the
+  address lands on "Email verified", as a right code does. It was
+  answered "No unverified email found".
 
 ## 1.17.0
 

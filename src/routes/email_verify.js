@@ -51,15 +51,7 @@ async function email_verify_request_post(req, res)
 
     const ident = await db('user_identities').where({user_id, type: const_user_identity.email}).whereNull('verified_at').first();
     if (!ident) {
-        // No unverified email. If the user already has a verified one, their
-        // session snapshot is just stale (they verified in another session) —
-        // heal it and send them on, rather than showing an error.
-        const verified = await db('user_identities').where({user_id, type: const_user_identity.email}).whereNotNull('verified_at').first();
-        if (verified) {
-            req.session.email = verified.value;
-            req.session.email_verified_at = new Date(verified.verified_at).toJSON();
-            delete req.session.error;
-            await save_session(req);
+        if (await heal_verified_session(req, user_id)) {
             return redirect(req, res, config.pages.profile);
         }
         await insert_auth_event({
@@ -216,8 +208,12 @@ async function email_verify_confirm_post(req, res)
     const user_id = req.session.user_id;
     const ident = await db('user_identities').where({user_id, type: const_user_identity.email}).whereNull('verified_at').first();
     if (!ident) {
-        const confirmed = await db('user_identities').where({user_id, type: const_user_identity.email}).first('id');
-        throw new UserFriendlyError(confirmed ? 'No unverified email found' : NO_ADDRESS_ERROR);
+        // Verified by its link meanwhile: the code has nothing left to do,
+        // and the page says what a right code would have said.
+        if (await heal_verified_session(req, user_id)) {
+            return redirect(req, res, config.pages.email_verify_success);
+        }
+        throw new UserFriendlyError(NO_ADDRESS_ERROR);
     }
 
     const now = new Date();
@@ -278,6 +274,22 @@ async function find_email_verify_to_open(token, now)
         return {error: 'Invalid or expired verification link', record: null};
     }
     return {error: null, record};
+}
+
+// No address waits to be verified, and one is verified: it was verified in
+// another session, and this session's copy is stale. The copy is healed, so
+// the person is sent on rather than shown an error. Returns the verified
+// address, or nothing when the account has none.
+async function heal_verified_session(req, user_id)
+{
+    const verified = await db('user_identities').where({user_id, type: const_user_identity.email}).whereNotNull('verified_at').first();
+    if (verified) {
+        req.session.email = verified.value;
+        req.session.email_verified_at = new Date(verified.verified_at).toJSON();
+        delete req.session.error;
+        await save_session(req);
+    }
+    return verified;
 }
 
 module.exports = routes;
