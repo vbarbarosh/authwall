@@ -1,3 +1,4 @@
+const BadGateway = require('./helpers/errors/BadGateway');
 const BadRequest = require('./helpers/errors/BadRequest');
 const EmailNotAuthorized = require('./helpers/errors/EmailNotAuthorized');
 const Forbidden = require('./helpers/errors/Forbidden');
@@ -439,16 +440,10 @@ async function create_app()
             }
         });
     });
+    // The app behind did not answer, cut its answer, or dropped a WebSocket.
+    // res is a `Socket` for WS upgrade errors and a `ServerResponse` for HTTP errors.
     proxy.on('error', function (error, req, res) {
-        als.logger.write(`[proxy_error] ⚠️ ${error.message} url=${urlxxx(req.url)} originalUrl=${urlxxx(req.originalUrl)}`);
-        // res is a `Socket` for WS upgrade errors and a `ServerResponse` for HTTP errors.
-        // An answer already started or cut cannot become a 502 (AW-76).
-        if ((typeof res.status === 'function') && !res.headersSent && !res.destroyed) {
-            res.status(502).send('Upstream service unavailable');
-        }
-        else {
-            res.destroy();
-        }
+        error_handler(new BadGateway('Upstream service unavailable', error), req, res);
     });
     // httpxy emits proxyRes before it copies the answer's headers to the client.
     proxy.on('proxyRes', function (proxy_res, req, res) {
@@ -503,6 +498,7 @@ async function error_handler(error, req, res, next)
             body: error.response?.data,
             headers: error.response?.headers,
             stack: error.stack,
+            cause: error.cause?.stack,
             url: urlxxx(req.url),
             originalUrl: urlxxx(req.originalUrl),
         };
@@ -527,7 +523,9 @@ async function error_handler(error, req, res, next)
         // sentence as text. The session is not read, for the refusal may be
         // that it cannot be (a cookie sent twice).
         if ((error instanceof HttpError) && !is_page_request(req)) {
-            if (res.headersSent) {
+            // An answer already started or cut, or a WebSocket's socket, takes
+            // no status: the connection is closed (AW-76).
+            if ((typeof res.status !== 'function') || res.headersSent || res.destroyed) {
                 res.destroy();
                 return;
             }

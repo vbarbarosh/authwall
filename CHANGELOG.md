@@ -74,6 +74,9 @@
 - A user or a password in `AUTHWALL_PUBLIC_URL`, or in a provider's
   `…_REDIRECT_URL`, now stops the start, naming the variable: take them
   out.
+- A log search or alert on `[proxy_error]` finds nothing now: the app
+  behind failing is logged as `[error_handler]` with "Upstream service
+  unavailable" and its `cause`.
 
 ### Security
 
@@ -307,6 +310,10 @@
   Trivy scans that image, not the checkout.
 - With `AUTHWALL_SIGN_UP=off` the sign-in page no longer says registration
   is closed: it only leaves out the **Create one** link.
+- The app behind not answering, cutting its answer, or dropping a
+  WebSocket reaches the error handler: the log line is `[error_handler]`
+  with the error met on the way as its `cause`, and Sentry hears of each,
+  where it heard of none. The 502 is `text/plain`.
 - A refusal written straight to the answer is thrown, and the error
   handler answers it: a script's personal access token refused, a request
   whose target is not a path, a sign-in cookie sent twice. The log and

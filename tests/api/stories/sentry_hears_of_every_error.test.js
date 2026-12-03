@@ -65,29 +65,53 @@ describe('Sentry hears of every error | stories', function () {
         assert.deepStrictEqual(sentry.events, ['Personal access tokens are disabled']);
     });
 
+    it('tells Ben of his app behind not answering, and why', async function () {
+        this.timeout(20000);
+        const sentry = await start_sentry();
+        const authwall = await start_authwall(sentry.server, dir);
+        try {
+            const down = await fetch(`${authwall.url}/open/page`);
+            assert.strictEqual(down.status, 502);
+            assert.strictEqual(down.headers.get('content-type'), 'text/plain; charset=utf-8');
+            assert.strictEqual(await down.text(), 'Upstream service unavailable');
+        }
+        finally {
+            await authwall.stop();
+            sentry.server.close();
+        }
+        assert.deepStrictEqual(sentry.events, ['Upstream service unavailable']);
+        assert.match(sentry.causes[0], /ECONNREFUSED/);
+    });
+
 });
 
-// A Sentry that keeps the message of every event it is sent
+// A Sentry that keeps the message of every event it is sent, and of the
+// cause it links
 async function start_sentry()
 {
     const events = [];
+    const causes = [];
     const server = http.createServer(function (req, res) {
         let body = '';
         req.on('data', v => body += v).on('end', function () {
-            events.push(...body.split('\n').map(event_exception).filter(Boolean));
+            for (const values of body.split('\n').map(event_exceptions).filter(Boolean)) {
+                events.push(values.at(-1));
+                causes.push(...values.slice(0, -1));
+            }
             res.end('{}');
         });
     });
     await promisify(v => server.listen(0, '127.0.0.1', v));
-    return {server, events};
+    return {server, events, causes};
 }
 
-// Authwall with Sentry at `sentry`
+// Authwall with Sentry at `sentry`, `/open/*` public, the app behind at a
+// port nothing listens on
 async function start_authwall(sentry, dir)
 {
     const port = await find_free_port();
     const env = {AUTHWALL_DB: `sqlite://${path.join(dir, 'db.sqlite3')}`, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port),
-        AUTHWALL_PUBLIC_URL: `http://127.0.0.1:${port}`, AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:9',
+        AUTHWALL_PUBLIC_URL: `http://127.0.0.1:${port}`, AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:9', AUTHWALL_PUBLIC_PATHS: '/open/*',
         AUTHWALL_SENTRY_DSN: `http://key@127.0.0.1:${sentry.address().port}/1`};
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: ROOT, env: {...clean_env, ...env}, stdio: 'ignore'});
@@ -97,11 +121,12 @@ async function start_authwall(sentry, dir)
     return {url, stop: () => (child.kill('SIGTERM'), exited)};
 }
 
-// The exception's message of an envelope's line, or null for any other line
-function event_exception(line)
+// The messages of an envelope line's exceptions, the causes first and the
+// error last, as Sentry orders them; null for any other line
+function event_exceptions(line)
 {
     try {
-        return JSON.parse(line).exception?.values?.[0]?.value ?? null;
+        return JSON.parse(line).exception?.values?.map(v => v.value) ?? null;
     }
     catch (error) {
         return null;

@@ -250,7 +250,7 @@ describe('websocket proxy', function () {
             client.write(['GET /realtime HTTP/1.1', `Host: 127.0.0.1:${port}`, 'Connection: Upgrade', 'Upgrade: websocket', 'Sec-WebSocket-Version: 13', 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==', `Authorization: Bearer ${token}`, 'Expect: 100-continue', '', ''].join('\r\n'));
             await new Promise(v => client.on('close', v));
 
-            assert.ok(this.written_logs.some(v => v.includes('[proxy_error]')), 'the drop reached the proxy\'s error handler');
+            assert.ok(this.written_logs.some(v => v.includes('[error_handler]') && v.includes('Upstream service unavailable') && v.includes('"cause"')), 'the drop reached error_handler, with its cause');
             const status = await new Promise(function (resolve, reject) {
                 http.get({host: '127.0.0.1', port, path: '/auth/status'}, v => resolve(v.statusCode)).on('error', reject);
             });

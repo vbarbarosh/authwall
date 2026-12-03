@@ -259,7 +259,7 @@ describe('proxy', function () {
             request.on('error', reject);
         });
         assert.deepStrictEqual(r, {status: 200, complete: false});
-        assert.ok(this.written_logs.some(v => v.includes('[proxy_error]')), 'no [proxy_error] line');
+        assert.ok(this.written_logs.some(v => v.includes('[error_handler]') && v.includes('Upstream service unavailable') && v.includes('"cause"')), 'no [error_handler] line with its cause');
 
         const health = await axios.get('/auth/health', {baseURL: config.public_url});
         assert.strictEqual(health.status, 200);

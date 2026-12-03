@@ -24,7 +24,7 @@ describe('Upstream early answer reaches the client | stories', function () {
         await using authwall = await start_authwall(app.port);
         const answer = await post_upload(authwall.port, UPLOAD_SIZE);
         assert.deepStrictEqual(answer, {status: 413, body: 'too big'});
-        assert.ok(!authwall.output().includes('[proxy_error]'), authwall.output().slice(-600));
+        assert.ok(!authwall.output().includes('[error_handler]'), authwall.output().slice(-600));
     });
 
     it('passes on the 413 to each of ten uploads at once, the app closing without a word', async function () {
@@ -35,7 +35,7 @@ describe('Upstream early answer reaches the client | stories', function () {
         await using authwall = await start_authwall(app.port);
         const answers = await Promise.all(Array.from({length: 10}, () => post_upload(authwall.port, UPLOAD_SIZE)));
         assert.deepStrictEqual(answers, Array(10).fill({status: 413, body: 'too big'}));
-        assert.ok(!authwall.output().includes('[proxy_error]'), authwall.output().slice(-600));
+        assert.ok(!authwall.output().includes('[error_handler]'), authwall.output().slice(-600));
     });
 
     it('answers 502 at once for an app that closes without an answer', async function () {
