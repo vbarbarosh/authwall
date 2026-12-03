@@ -110,7 +110,7 @@ relevant to its message.
 | `{{email}}`           | An email address relevant to the message       |
 | `{{new_email}}`       | The requested new email address (email change) |
 | `{{expires_minutes}}` | Minutes until the link or code expires         |
-| `{{date}}`            | A formatted timestamp                          |
+| `{{date}}`            | The time in UTC, as `Nov 28, 2026 · 05:53 UTC` |
 | `{{ip}}`              | The client IP address                          |
 | `{{ua}}`              | The client browser / user-agent                |
 | `{{label}}`           | A personal access token's label                |

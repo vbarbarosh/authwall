@@ -78,6 +78,8 @@
   behind failing is logged as `[error_handler]` with "Upstream service
   unavailable" and its `cause`. The same for `[ws_upgrade_error]`: a
   WebSocket's upgrade failing is an `[error_handler]` line.
+- `{{date}}` in a mail is in UTC and ends with `UTC`: a custom template
+  that wrote a zone after it names the zone twice.
 - A request's log lines start with its id, `[req_…]`, where they started
   with a group id of their own; the `[req_uid]` line that paired the two
   is gone. A search by the old group id finds a request's lines by its
@@ -352,6 +354,9 @@
 
 ### Fixed
 
+- A mail's time, `{{date}}`, is in UTC and says so: "Nov 28, 2026 ·
+  05:53 UTC". It was the server's own hour with no zone, so a reader in
+  another zone read a new sign-in or a password change at the wrong hour.
 - An account with no email address, held where a confirmed one is
   required, is asked on the confirmation page for one; adding it sends the
   link there. A username sign-up under the default flows, or an account
