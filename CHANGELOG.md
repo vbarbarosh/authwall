@@ -296,6 +296,9 @@
 
 ### Added
 
+- [Errors](docs/errors.md): what a person sees when something goes wrong,
+  how to find a request in the log by the id they send, what reaches
+  Sentry, and how the code raises an error.
 - `AUTHWALL_SEED_FILE`: the seed users from a CSV or JSON file instead of
   `AUTHWALL_SEED`, each password kept as its bcrypt hash; both set stops
   startup. A CSV's header row names its columns; a missing or unknown column,

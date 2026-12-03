@@ -60,6 +60,8 @@ nav:
     file: cli.md
   - title: Security model
     file: security.md
+  - title: Errors
+    file: errors.md
   - title: Configuration
     file: config.md
   - title: Glossary

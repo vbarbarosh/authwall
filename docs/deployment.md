@@ -127,10 +127,13 @@ to add or strip headers on proxied requests.
 The Docker image defaults to [`AUTHWALL_LOGGER=stdout`](config.md#authwall_logger),
 which is correct for containers — a log collector or `docker logs` picks it up.
 Use `daily` only when writing to a persistent log directory on disk.
+Every line a request writes carries its id, the one a person reads in
+"An error occurred [req_…]": [finding a request](errors.md#finding-a-request).
 
 ## Error reporting
 
-Set [`AUTHWALL_SENTRY_DSN`](config.md#sentry) to send exceptions to Sentry.
+Set [`AUTHWALL_SENTRY_DSN`](config.md#sentry) to send every error to Sentry
+([what reaches Sentry](errors.md#what-reaches-sentry)).
 Authwall strips cookies, authorization headers, and request bodies, and redacts
 OAuth `code` / `state` / `token` parameters before events are sent.
 
