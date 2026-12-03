@@ -807,7 +807,7 @@
       <div class="card-header">
         <a class="brand" href="/auth"><div class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><span class="brand-name">authwall</span></a>
         <h1 class="page-title">Confirm it is you</h1>
-        <p class="page-sub mt-4" id="cf-reason" data-testid="confirm-reason">Confirm it is you to continue.</p>
+        <p class="page-sub mt-4" id="cf-reason" data-testid="confirm-reason">Confirm it is you to continue</p>
       </div>
       <div class="card-body">
         <div class="form">
@@ -2283,12 +2283,12 @@ const CONFIRM_PROVIDER_ROUTES = {oauth_google: '/auth/google', oauth_github: '/a
 // AW-77): refused without a recent confirmation, they come back here; once
 // confirmed, the owner returns to the action's page and does it again.
 const OWNER_ACTIONS = {
-    pat_create: 'Creating a token needs the owner. Confirm it is you, then create it again.',
-    first_password: 'Setting a first password needs the owner. Confirm it is you, then set it again.',
-    account_remove: 'Removing your account needs the owner. Confirm it is you, then remove it again.',
-    email_add: 'Adding an email address needs the owner. Confirm it is you, then add it again.',
-    email_remove: 'Removing your email address needs the owner. Confirm it is you, then remove it again.',
-    provider_disconnect: 'Disconnecting {provider} needs the owner. Confirm it is you, then disconnect it again.',
+    pat_create: 'Creating a token needs the owner: confirm it is you, then create it again',
+    first_password: 'Setting a first password needs the owner: confirm it is you, then set it again',
+    account_remove: 'Removing your account needs the owner: confirm it is you, then remove it again',
+    email_add: 'Adding an email address needs the owner: confirm it is you, then add it again',
+    email_remove: 'Removing your email address needs the owner: confirm it is you, then remove it again',
+    provider_disconnect: 'Disconnecting {provider} needs the owner: confirm it is you, then disconnect it again',
 };
 
 // An action that takes two ways to confirm (account removal) asks one at a
@@ -2300,9 +2300,9 @@ const CONFIRM_STEP_WORDS = {password: 'your password', code: 'the code we sent t
 function confirm_steps_text(step, given)
 {
     if (!given.length) {
-        return `Removing your account takes two steps. First, ${CONFIRM_STEP_WORDS[step]}.`;
+        return `Removing your account takes two steps: first, ${CONFIRM_STEP_WORDS[step]}`;
     }
-    return `Second step: ${CONFIRM_STEP_WORDS[step]}. Then remove your account again.`;
+    return `Second step: ${CONFIRM_STEP_WORDS[step]}, then remove your account again`;
 }
 
 // After a refused action: whether it was refused for want of a confirmation,
@@ -2339,7 +2339,7 @@ function render_confirm(s) {
   const step = (c && (c.factors > 1)) ? CONFIRM_STEPS.find(v => ways[v] && !given.includes(v)) : null;
   const shown = Object.fromEntries(CONFIRM_STEPS.map(v => [v, step ? (step === v) : (ways[v] && !given.includes(v))]));
   if (c && (c.reason === 'email_change')) {
-    reason.textContent = 'Your account has no verified primary address to approve an email change. Confirm it is you to continue.';
+    reason.textContent = 'Your account has no verified primary address to approve an email change: confirm it is you to continue';
   } else if (step) {
     reason.textContent = confirm_steps_text(step, given);
   } else if (c && OWNER_ACTIONS[c.reason]) {
@@ -2349,10 +2349,10 @@ function render_confirm(s) {
     const emails = c.provider_emails.length ? c.provider_emails.join(', ') : 'no email address';
     const uses_primary = primary && c.provider_emails.some(v => v.toLowerCase() === primary.value.toLowerCase());
     reason.textContent = uses_primary
-      ? `${label} does not tell us whether it verified ${primary.value}. Confirm it is you to connect it.`
-      : `The ${label} account you are connecting (${emails}) does not use your primary address${primary ? ` (${primary.value})` : ''}. Confirm it is you to connect it.`;
+      ? `${label} does not tell us whether it verified ${primary.value}: confirm it is you to connect it`
+      : `The ${label} account you are connecting (${emails}) does not use your primary address${primary ? ` (${primary.value})` : ''}: confirm it is you to connect it`;
   } else {
-    reason.textContent = 'Confirm it is you to continue.';
+    reason.textContent = 'Confirm it is you to continue';
   }
   document.getElementById('cf-primary').textContent = primary ? primary.value : '';
   document.getElementById('cf-code-block').style.display = shown.code ? '' : 'none';

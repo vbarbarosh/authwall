@@ -30,7 +30,7 @@ test.describe('the profile password form', function () {
         await page.getByTestId('profile-new-password').fill('first-pass-123');
         await page.getByTestId('profile-new-password-confirm').fill('first-pass-123');
         await page.getByTestId('profile-password-submit').click();
-        await expect(page.getByTestId('confirm-reason')).toHaveText('Setting a first password needs the owner. Confirm it is you, then set it again.');
+        await expect(page.getByTestId('confirm-reason')).toHaveText('Setting a first password needs the owner: confirm it is you, then set it again');
 
         // The e2e mailer delivers nothing: the mailed code is set to one the test knows.
         await db('confirm_codes').where({user_id}).update({code_hash: bcrypt.hashSync('246810', 4)});

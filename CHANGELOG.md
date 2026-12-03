@@ -336,6 +336,8 @@
 - The page's own error sentences are one sentence each, with no final
   full stop, as the server's are: "Passwords do not match", "Authwall
   could not be reached: check the connection and try again".
+  The confirm step's reason too: "Disconnecting GitHub needs the owner:
+  confirm it is you, then disconnect it again".
 
 ### Fixed
 

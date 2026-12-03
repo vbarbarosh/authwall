@@ -18,7 +18,7 @@ test.describe('confirm it is you', function () {
         const {email} = await sign_up_with_primary(page);
 
         await page.goto('/auth/confirm');
-        await expect(page.getByTestId('confirm-reason')).toHaveText('Confirm it is you to continue.');
+        await expect(page.getByTestId('confirm-reason')).toHaveText('Confirm it is you to continue');
         await expect(page.getByTestId('confirm-view')).toContainText(`Enter the code we sent to ${email}.`);
 
         await page.getByTestId('confirm-password').fill('wrong-password');
@@ -41,7 +41,7 @@ test.describe('confirm it is you', function () {
         await page.getByTestId('profile-remove-confirm').fill('DELETE');
         await page.getByTestId('profile-remove-account').click();
         // The password alone first: no code, no "or" (the author, 10-25 18:03).
-        await expect(page.getByTestId('confirm-reason')).toHaveText('Removing your account takes two steps. First, your password.');
+        await expect(page.getByTestId('confirm-reason')).toHaveText('Removing your account takes two steps: first, your password');
         await expect(page.getByTestId('confirm-code')).toBeHidden();
         await expect(page.locator('label[for="cf-password"]')).toHaveText('Your password');
         await using db = open_e2e_db();
@@ -49,7 +49,7 @@ test.describe('confirm it is you', function () {
 
         await page.getByTestId('confirm-password').fill('pass1234');
         await page.getByTestId('confirm-password-submit').click();
-        await expect(page.getByTestId('confirm-reason')).toHaveText('Second step: the code we sent to your email. Then remove your account again.');
+        await expect(page.getByTestId('confirm-reason')).toHaveText('Second step: the code we sent to your email, then remove your account again');
         await expect(page.getByTestId('confirm-password')).toBeHidden();
         await expect(page.getByTestId('confirm-code')).toBeVisible();
 
@@ -76,7 +76,7 @@ test.describe('confirm it is you', function () {
         await page.goto('/auth/profile');
         const github = page.getByTestId('profile-connections').locator('.connection-item', {hasText: 'GitHub'});
         await github.getByRole('button', {name: 'Disconnect'}).click();
-        await expect(page.getByTestId('confirm-reason')).toHaveText('Disconnecting GitHub needs the owner. Confirm it is you, then disconnect it again.');
+        await expect(page.getByTestId('confirm-reason')).toHaveText('Disconnecting GitHub needs the owner: confirm it is you, then disconnect it again');
 
         await page.getByTestId('confirm-password').fill('pass1234');
         await page.getByTestId('confirm-password-submit').click();
@@ -98,7 +98,7 @@ test.describe('confirm it is you', function () {
         await page.goto('/auth/profile');
         await page.locator('#p-add-email-input').fill(added);
         await page.locator('#p-add-email-submit').click();
-        await expect(page.getByTestId('confirm-reason')).toHaveText('Adding an email address needs the owner. Confirm it is you, then add it again.');
+        await expect(page.getByTestId('confirm-reason')).toHaveText('Adding an email address needs the owner: confirm it is you, then add it again');
         await expect(page.getByTestId('confirm-code')).toBeHidden();
         await expect(page.locator('label[for="cf-password"]')).toHaveText('Your password');
         expect(await db('user_identities').where({user_id, type: 'email'}).first()).toBeUndefined();
@@ -125,7 +125,7 @@ test.describe('confirm it is you', function () {
         async function leave_a_disconnect_ask(page) {
             await page.goto('/auth/profile');
             await page.getByTestId('profile-connections').locator('.connection-item', {hasText: 'GitHub'}).getByRole('button', {name: 'Disconnect'}).click();
-            await expect(page.getByTestId('confirm-reason')).toHaveText('Disconnecting GitHub needs the owner. Confirm it is you, then disconnect it again.');
+            await expect(page.getByTestId('confirm-reason')).toHaveText('Disconnecting GitHub needs the owner: confirm it is you, then disconnect it again');
             await page.goto('/auth/profile');
         }
 
@@ -168,7 +168,7 @@ test.describe('confirm it is you', function () {
             await page.goto('/auth/profile');
             await page.getByTestId('profile-remove-confirm').fill('DELETE');
             await page.getByTestId('profile-remove-account').click();
-            await expect(page.getByTestId('confirm-reason')).toHaveText('Removing your account needs the owner. Confirm it is you, then remove it again.');
+            await expect(page.getByTestId('confirm-reason')).toHaveText('Removing your account needs the owner: confirm it is you, then remove it again');
             await page.goto('/auth/profile');
 
             const dialog = page.waitForEvent('dialog');
@@ -213,7 +213,7 @@ test.describe('confirm it is you', function () {
         });
 
         await page.goto('/auth/confirm');
-        await expect(page.getByTestId('confirm-reason')).toHaveText(`The Google account you are connecting (me@gmail.test) does not use your primary address (${email}). Confirm it is you to connect it.`);
+        await expect(page.getByTestId('confirm-reason')).toHaveText(`The Google account you are connecting (me@gmail.test) does not use your primary address (${email}): confirm it is you to connect it`);
 
         await page.getByTestId('confirm-password').fill('pass1234');
         await page.getByTestId('confirm-password-submit').click();

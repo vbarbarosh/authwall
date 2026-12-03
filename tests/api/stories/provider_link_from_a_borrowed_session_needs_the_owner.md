@@ -55,8 +55,7 @@ primary and is not inferred from anything else.
 - Any other provider account waits for the owner: a code mailed to the
   primary, or the current password. The profile says why: *"The Google account
   you are connecting (me@gmail.com) does not use your primary address
-  (mocha@work.test). Confirm it is you: enter the code we sent to
-  mocha@work.test, or your password."*
+  (mocha@work.test): confirm it is you to connect it"*.
 - An account with no primary confirms with its password. An account with
   neither confirms by signing in again with a provider it already has.
 - After confirming, the owner goes through the provider once more

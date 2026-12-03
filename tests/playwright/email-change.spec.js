@@ -62,7 +62,7 @@ test.describe('email change', function () {
         await page.getByTestId('email-change-email').fill(`new-${email}`);
         await page.getByTestId('email-change-submit').click();
 
-        await expect(page.getByTestId('confirm-reason')).toHaveText('Your account has no verified primary address to approve an email change. Confirm it is you to continue.');
+        await expect(page.getByTestId('confirm-reason')).toHaveText('Your account has no verified primary address to approve an email change: confirm it is you to continue');
         await page.getByTestId('confirm-password').fill('pass1234');
         await page.getByTestId('confirm-password-submit').click();
         await page.waitForURL(v => v.pathname === '/auth/email-change/request');
