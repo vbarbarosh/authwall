@@ -64,8 +64,10 @@ backend app:
   the `/auth/sidecar` endpoint.
 - **everything else** is the protected app. `forward_auth` makes a subrequest
   to Authwall's `/auth/sidecar`; on **200** Caddy copies `X-Auth-User` and
-  proxies to the app; on **401** it redirects the browser to the sign-in page
-  with a relative `return` path so the user comes back.
+  proxies to the app; on **401** it redirects the browser to the sign-in page,
+  on **403** to confirm the email first, the address Authwall names in
+  `X-Auth-Redirect`: the page asked is in it, its query too, so the user
+  comes back.
 
 `AUTHWALL_COOKIE_DOMAIN=mydomain.test` scopes the session cookie to every
 `*.mydomain.test` domain, so one sign-in covers all of them.

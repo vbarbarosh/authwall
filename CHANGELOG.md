@@ -89,6 +89,12 @@
   `[records_prune_failed]`, `[ws_lease_error]` and
   `[avatar_temp_cleanup_error]` are `[error_handler]` lines now, with the
   error's stack: a search or an alert on the old names finds nothing.
+- A gateway set up from the nginx or Caddy sidecar recipe: take the new
+  one's redirect, the address Authwall names in `X-Auth-Redirect`, with
+  this version. The old recipe still sends a person to sign in, and back
+  to the page cut at a `&`, a `+` or a `%23`, its query dropped. The new
+  one in front of an earlier Authwall redirects nowhere: nginx sends an
+  empty `Location`, Caddy its placeholder.
 
 ### Security
 
@@ -626,6 +632,12 @@
   lists hold the same way, a long IPv6 address breaking across lines. A
   theme copied from an earlier `spa.html` keeps the old rows until it
   takes the new `item-body` and `item-actions` markup and styles.
+- Signed in through the nginx or Caddy sidecar, a person is on the page
+  asked, its query too. The recipes built the way back from the path
+  alone, not encoded for a query: `/files/Tom&Jerry.pdf` came back as
+  `/files/Tom`, `/search?q=books` as `/search`. `/auth/sidecar` now names
+  the address to send the browser to, sign-in or the verify page, in
+  `X-Auth-Redirect`, and the recipes redirect to it.
 
 ## 1.17.0
 

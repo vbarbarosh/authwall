@@ -15,8 +15,9 @@ describe('Limited client behind nginx gets Authwall\'s 429 | stories', function 
             assert.ok(locations.length, 'no auth_request location');
             for (const location of locations) {
                 assert.deepStrictEqual(client_answer_from_check(location, {status: 429, headers: {'retry-after': '900'}}), {status: 429, target: '', retry_after: '900'});
-                assert.match(client_answer_from_check(location, {status: 401, headers: {}}).target, /^\/auth\/sign-in\?return=/);
-                assert.match(client_answer_from_check(location, {status: 403, headers: {}}).target, /^\/auth\/email-verify\?return=/);
+                for (const [status, target] of [[401, '/auth/sign-in?return=%2Fx'], [403, '/auth/email-verify?return=%2Fx']]) {
+                    assert.deepStrictEqual(client_answer_from_check(location, {status, headers: {'x-auth-redirect': target}}), {status: 302, target, retry_after: undefined});
+                }
                 for (const status of [400, 431, 302, 500, 502, 504]) {
                     const expected = [400, 431].includes(status) ? status : 500;
                     assert.strictEqual(client_answer_from_check(location, {status, headers: {}}).status, expected, `check answered ${status}`);
@@ -40,8 +41,10 @@ function nginx_auth_locations_from_text(text)
         }
         const source_by_variable = Object.fromEntries([...body.matchAll(/auth_request_set \$(\w+) \$(\w+);/g)].map(v => [v[1], v[2]]));
         const page_by_status = {};
-        for (const [, status, name] of body.matchAll(/error_page (\d+) = (@\w+);/g)) {
-            page_by_status[status] = locations.find(v => v[1] === name)?.[2];
+        for (const [, statuses, name] of body.matchAll(/error_page ([\d ]+) = (@\w+);/g)) {
+            for (const status of statuses.trim().split(/ +/)) {
+                page_by_status[status] = locations.find(v => v[1] === name)?.[2];
+            }
         }
         out.push({source_by_variable, page_by_status});
     }
@@ -79,5 +82,6 @@ function location_answer_from_body(body, value_by_variable)
     }
     const [, status, target = ''] = /return (\d+)(?: (\S+))?;/.exec(block);
     const retry_after = /add_header Retry-After \$(\w+) always;/.exec(block);
-    return {status: Number(status), target, retry_after: retry_after ? value_by_variable[retry_after[1]] : undefined};
+    const variable = /^\$(\w+)$/.exec(target);
+    return {status: Number(status), target: variable ? (value_by_variable[variable[1]] ?? '') : target, retry_after: retry_after ? value_by_variable[retry_after[1]] : undefined};
 }

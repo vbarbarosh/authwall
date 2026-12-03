@@ -25,7 +25,8 @@ connection is closed.
 
 The [sidecar](examples/authwall-sidecar-nginx/README.md)'s `401` and
 `403` are no errors: they are its decision, read by nginx `auth_request`
-or Caddy `forward_auth`, and carry no body.
+or Caddy `forward_auth`, and carry no body; `X-Auth-Redirect` names where
+the gateway sends the browser.
 
 ## Finding a request
 

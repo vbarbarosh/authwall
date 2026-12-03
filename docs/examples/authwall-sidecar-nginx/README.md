@@ -64,9 +64,11 @@ A single `*.mydomain.test` server serves two things:
 - **everything else** is the protected app. For each request nginx makes an
   internal `auth_request` to `/auth/sidecar`; on **200** it copies `X-Auth-User`
   and proxies to the app picked from the request `Host` by a `map`; on **401**
-  it redirects the browser to the sign-in page with a `return` URL so the user
-  comes back. Authwall's own refusals reach the client as they are: **429**
-  with its `Retry-After` after too many wrong tokens, **400** and **431**.
+  it redirects the browser to the sign-in page, on **403** to confirm the
+  email first, the address Authwall names in `X-Auth-Redirect`: the page
+  asked is in it, its query too, so the user comes back. Authwall's own
+  refusals reach the client as they are: **429** with its `Retry-After`
+  after too many wrong tokens, **400** and **431**.
 
 `AUTHWALL_COOKIE_DOMAIN=mydomain.test` scopes the session cookie to every
 `*.mydomain.test` domain, so one sign-in covers all of them.

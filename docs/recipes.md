@@ -796,11 +796,6 @@ map $http_authorization $authorization_without_authwall {
     "~^(?i:bearer)\s+awp_" "";
 }
 
-# The path asked for, still percent-encoded: the way back after sign-in.
-map $request_uri $authwall_return {
-    "~^(?<path>[^?]*)" $path;
-}
-
 server {
     listen 80;
     # Redirects keep the port the browser used (3000 below), not nginx's 80.
@@ -818,8 +813,9 @@ server {
         auth_request_set $auth_user $upstream_http_x_auth_user;
         auth_request_set $authwall_status $upstream_status;
         auth_request_set $authwall_retry_after $upstream_http_retry_after;
-        error_page 401 = @authwall_sign_in;
-        error_page 403 = @authwall_verify;
+        # Sign-in, or the address to confirm, with the page asked in it.
+        auth_request_set $authwall_redirect $upstream_http_x_auth_redirect;
+        error_page 401 403 = @authwall_redirect;
         # auth_request turns any other answer into its own 500.
         error_page 500 = @authwall_other;
 
@@ -841,12 +837,8 @@ server {
         proxy_pass_request_body off;
     }
 
-    location @authwall_sign_in {
-        return 302 /auth/sign-in?return=$authwall_return;
-    }
-
-    location @authwall_verify {
-        return 302 /auth/email-verify?return=$authwall_return;
+    location @authwall_redirect {
+        return 302 $authwall_redirect;
     }
 
     # Authwall refused the request itself: its status, with its wait; a
@@ -892,8 +884,8 @@ services:
 
 - signed in, a request goes on to the app with
   [`X-Auth-User`](security.md#the-x-auth-user-trust-boundary); signed out,
-  the browser goes to the sign-in page and comes back to the same path;
-  `403` sends it to confirm its email first
+  the browser goes to the sign-in page and comes back to the page it asked,
+  its query too; `403` sends it to confirm its email first
 - a client Authwall refuses itself gets Authwall's status: `429` with its
   `Retry-After` after too many wrong tokens, `400` or `431` for headers it
   cannot read; nginx's own `500` is left for a failure of Authwall

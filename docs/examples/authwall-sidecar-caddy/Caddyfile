@@ -19,18 +19,13 @@
 			uri /auth/sidecar
 			copy_headers X-Auth-User
 
-			# No session → send the browser to the sign-in page.
-			@unauthorized status 401
-			handle_response @unauthorized {
-				redir * /auth/sign-in?return={http.request.uri.path}
-			}
-
-			# Valid session but email not yet confirmed
-			# (AUTHWALL_CONFIRM_EMAIL_REQUIRED) → the verify page. Sending
-			# these to sign-in would just loop back here.
-			@needs_verification status 403
-			handle_response @needs_verification {
-				redir * /auth/email-verify?return={http.request.uri.path}
+			# No session (401) → the sign-in page; valid session but email
+			# not yet confirmed (403, AUTHWALL_CONFIRM_EMAIL_REQUIRED) → the
+			# verify page. Authwall names the address in X-Auth-Redirect,
+			# with the page asked, its query too, encoded for a query.
+			@refused status 401 403
+			handle_response @refused {
+				redir * {rp.header.X-Auth-Redirect}
 			}
 		}
 		# Authwall's token, a bearer token of its form (awp_…), stays with

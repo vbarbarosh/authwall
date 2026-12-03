@@ -14,7 +14,9 @@ const is_recently_confirmed = require('../helpers/is_recently_confirmed');
 const pkg = require('../../package.json');
 const recent_confirmation_kinds = require('../helpers/recent_confirmation_kinds');
 const session_cookie_count = require('../helpers/session_cookie_count');
+const target_origin_form = require('../helpers/target_origin_form');
 const target_path = require('../helpers/target_path');
+const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 const routes = [
     {req: 'GET /auth/status', fn: status_get},
@@ -214,6 +216,11 @@ async function get_confirm_email_status(user_id, identities)
 // proxy applies, so a public asset is not held at sign-in in sidecar mode.
 // When it is absent the path is treated as protected, matching the previous
 // behavior.
+//
+// A 401 or 403 names in X-Auth-Redirect where the gateway sends the browser:
+// sign-in, or the address to confirm, with the page asked as its return,
+// path and query encoded here. Neither nginx nor Caddy can encode it for a
+// query, and the address they built cut it at "&", "+" or "%23".
 async function sidecar_get(req, res)
 {
     // A decision holds for this request alone, its credential, its path and
@@ -221,16 +228,19 @@ async function sidecar_get(req, res)
     // for the next one (AW-172).
     res.set('Cache-Control', 'no-store');
 
+    const original_path = sidecar_original(req, target_path);
+    const original_url = sidecar_original(req, target_origin_form);
+    const sign_in_url = urlmod(config.pages.sign_in, {return: original_url});
+
     // The session cookie twice is refused, a public path too (AW-131): the
     // nginx recipes take it out of the app's Cookie header with one pattern,
     // which removes one copy, and the app would get the other. A script of
     // the app can plant the second for a path of its choosing.
     if (session_cookie_count(req.headers.cookie) > 1) {
+        res.set('X-Auth-Redirect', sign_in_url);
         res.status(401).send();
         return;
     }
-
-    const original_path = sidecar_original_path(req);
 
     // Public paths: admitted without an identity header, even for a signed-in
     // user, exactly as the proxy omits X-Auth-User for them.
@@ -246,18 +256,21 @@ async function sidecar_get(req, res)
             res.status(200).send();
             return;
         }
+        res.set('X-Auth-Redirect', sign_in_url);
         res.status(401).send();
         return;
     }
 
     const user = await db('users').where({id: user_id}).first();
     if (!user) {
+        res.set('X-Auth-Redirect', sign_in_url);
         res.status(401).send();
         return;
     }
 
     // As the proxy does: to sign in, where /auth/status names the reason (AW-80).
     if (await account_access_refusal(user.id)) {
+        res.set('X-Auth-Redirect', sign_in_url);
         res.status(401).send();
         return;
     }
@@ -270,6 +283,7 @@ async function sidecar_get(req, res)
     // authorized to use it yet. Bearer requests are skipped: they already had
     // verification enforced in personal_access_token_auth.
     if (!req.auth?.personal_access_token_uid && await email_verification_required(req)) {
+        res.set('X-Auth-Redirect', urlmod(config.pages.email_verify_request, {return: original_url}));
         res.status(403).send();
         return;
     }
@@ -278,14 +292,16 @@ async function sidecar_get(req, res)
     res.status(200).send();
 }
 
-function sidecar_original_path(req)
+// What the gateway's path headers name, each read by `read`: null when they
+// name nothing readable, or two that disagree.
+function sidecar_original(req, read)
 {
     const raws = [req.headers['x-original-uri'], req.headers['x-forwarded-uri']].filter(v => v !== undefined);
-    const paths = raws.map(v => target_path(String(v)));
-    if (!paths.length || paths.some(v => v === null || v !== paths[0])) {
+    const values = raws.map(v => read(String(v)));
+    if (!values.length || values.some(v => v === null || v !== values[0])) {
         return null;
     }
-    return paths[0];
+    return values[0];
 }
 
 // The ways the owner has confirmed for the confirmation now asked: an action
