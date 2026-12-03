@@ -84,6 +84,11 @@
   with a group id of their own; the `[req_uid]` line that paired the two
   is gone. A search by the old group id finds a request's lines by its
   `req_` id now.
+- The log lines `[send_email_nothrow_error]`,
+  `[complete_sign_up_email_error]`, `[complete_magic_link_request_error]`,
+  `[records_prune_failed]`, `[ws_lease_error]` and
+  `[avatar_temp_cleanup_error]` are `[error_handler]` lines now, with the
+  error's stack: a search or an alert on the old names finds nothing.
 
 ### Security
 
@@ -354,6 +359,11 @@
 
 ### Fixed
 
+- An error met where the work goes on with no answer to give (a mail that
+  does not leave, the hourly removal of old records, the check of an open
+  WebSocket's session, an upload's temporary file not removed) reaches
+  Sentry, and the log holds its stack. It was logged by its message
+  alone, and Sentry never heard of it.
 - A theme's `spa.html` removed while Authwall runs, or made a link that
   leads out of its folder, is answered `500 An error occurred [req_…]`;
   the log under that id names the file, and Sentry hears of it. It was

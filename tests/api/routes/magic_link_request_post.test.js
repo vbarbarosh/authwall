@@ -75,7 +75,7 @@ describe('POST /auth/magic-link/request', function () {
 
         const status2 = await this.http_get_json('/auth/status');
         assert.strictEqual(status2.error, null);
-        assert.ok(this.written_logs.some(v => String(v).includes('[complete_magic_link_request_error] "The mail service is down"')));
+        assert.ok(this.written_logs.some(v => String(v).includes('[error_handler] ⚠️ {"stack":"Error: The mail service is down')));
     });
 
 });

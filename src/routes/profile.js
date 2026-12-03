@@ -20,6 +20,7 @@ const multer = require('multer');
 const plural = require('@vbarbarosh/node-helpers/src/plural');
 const redirect = require('../helpers/redirect');
 const release_confirmation_try = require('../helpers/release_confirmation_try');
+const report_error = require('../helpers/report_error');
 const require_confirmation = require('../helpers/require_confirmation');
 const reserve_confirmation_try = require('../helpers/reserve_confirmation_try');
 const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
@@ -86,7 +87,7 @@ function remove_temp_upload(req, res, next)
         res.on('close', function () {
             fs_rm(path).catch(function (error) {
                 if (error.code !== 'ENOENT') {
-                    als.logger.write(`[avatar_temp_cleanup_error] ⚠️ ${path}: ${error.message}`);
+                    report_error(error);
                 }
             });
         });

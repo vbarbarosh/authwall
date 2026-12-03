@@ -104,6 +104,33 @@ describe('Sentry hears of every error | stories', function () {
         assert.deepStrictEqual(sentry.events, ['Unauthorized']);
     });
 
+    it('tells Ben of Ann\'s welcome mail that did not leave', async function () {
+        this.timeout(20000);
+        const sentry = await start_sentry();
+        const authwall = await start_authwall(sentry.server, dir, {mail_fails: true});
+        try {
+            const first = await fetch(`${authwall.url}/auth/status`);
+            const cookie = first.headers.getSetCookie().map(v => v.split(';')[0]).join('; ');
+            const {csrf_token} = await first.json();
+            const answer = await fetch(`${authwall.url}/auth/sign-up`, {
+                method: 'POST',
+                headers: {cookie, 'content-type': 'application/json'},
+                body: JSON.stringify({_csrf: csrf_token, email: 'ann@authwall.test', password: 'pass1234', password_confirm: 'pass1234'}),
+                redirect: 'manual',
+            });
+            assert.strictEqual(answer.status, 302);
+            assert.strictEqual(answer.headers.get('location'), '/auth/email-verify/sent');
+            // The mail leaves after the answer; a stop before it ends would
+            // close the database under it
+            await events_wait(sentry, 1);
+        }
+        finally {
+            await authwall.stop();
+            sentry.server.close();
+        }
+        assert.deepStrictEqual(sentry.events, ['Email delivery failed: mail unavailable\n\n{"message":"mail unavailable"}']);
+    });
+
 });
 
 // A Sentry that keeps the message of every event it is sent, and of the
@@ -126,16 +153,32 @@ async function start_sentry()
     return {server, events, causes};
 }
 
+// Until `sentry` holds `count` events, or 5s pass
+async function events_wait(sentry, count)
+{
+    for (let i = 0; i < 50 && sentry.events.length < count; ++i) {
+        await new Promise(v => setTimeout(v, 100));
+    }
+}
+
 // Authwall with Sentry at `sentry`, `/open/*` public, WebSockets on, the
-// app behind at a port nothing listens on
-async function start_authwall(sentry, dir)
+// app behind at a port nothing listens on. With `mail_fails`, its mails go
+// to Resend, which answers every one 500.
+async function start_authwall(sentry, dir, {mail_fails = false} = {})
 {
     const port = await find_free_port();
     const env = {AUTHWALL_DB: `sqlite://${path.join(dir, 'db.sqlite3')}`, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port),
         AUTHWALL_PUBLIC_URL: `http://127.0.0.1:${port}`, AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:9', AUTHWALL_PUBLIC_PATHS: '/open/*', AUTHWALL_WEBSOCKETS: 'true',
         AUTHWALL_SENTRY_DSN: `http://key@127.0.0.1:${sentry.address().port}/1`};
+    const node_args = [];
+    if (mail_fails) {
+        const preload = path.join(dir, 'resend_answers_500.js');
+        await fs.writeFile(preload, `require(${JSON.stringify(require.resolve('nock'))}).default('https://api.resend.com').persist().post('/emails').reply(500, {message: 'mail unavailable'});\n`);
+        node_args.push('--require', preload);
+        Object.assign(env, {AUTHWALL_MAILER: 'resend', AUTHWALL_RESEND_KEY: 're_test', AUTHWALL_RESEND_FROM: 'Authwall <noreply@authwall.test>'});
+    }
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
-    const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: ROOT, env: {...clean_env, ...env}, stdio: 'ignore'});
+    const child = child_process.spawn(process.execPath, [...node_args, 'src/index.js'], {cwd: ROOT, env: {...clean_env, ...env}, stdio: 'ignore'});
     const exited = new Promise(v => child.once('exit', v));
     const url = `http://127.0.0.1:${port}`;
     await health_wait(`${url}/auth/health`);

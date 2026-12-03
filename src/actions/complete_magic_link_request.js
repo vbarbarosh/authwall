@@ -1,11 +1,11 @@
 const allowed_return_url = require('../helpers/allowed_return_url');
-const als = require('../helpers/als');
 const config = require('../../config');
 const const_email = require('../helpers/const/const_email');
 const const_user_identity = require('../helpers/const/const_user_identity');
 const crypto_hash_sha256 = require('@vbarbarosh/node-helpers/src/crypto_hash_sha256');
 const db = require('../../db');
 const normalize_email = require('../helpers/normalize/normalize_email');
+const report_error = require('../helpers/report_error');
 const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
@@ -43,7 +43,7 @@ async function complete_magic_link_request(req, res, email, code, token)
     catch (error) {
         // The response is already sent; a session error would reveal eligibility
         // on the next status request, even if the request itself looked uniform.
-        als.logger.write(`[complete_magic_link_request_error] ${JSON.stringify(error.message)}`);
+        report_error(error);
     }
 }
 

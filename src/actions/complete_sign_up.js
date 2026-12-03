@@ -1,4 +1,3 @@
-const als = require('../helpers/als');
 const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');
 const const_email = require('../helpers/const/const_email');
@@ -6,6 +5,7 @@ const crypto_hash_sha256 = require('@vbarbarosh/node-helpers/src/crypto_hash_sha
 const insert_auth_event = require('../helpers/insert_auth_event');
 const redirect = require('../helpers/redirect');
 const replace_session = require('../helpers/replace_session');
+const report_error = require('../helpers/report_error');
 const send_email_nothrow = require('../helpers/send_email_nothrow');
 const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
@@ -47,7 +47,7 @@ async function complete_sign_up(req, res, user, token, ident, auth_event_custom 
             }, 'email_verify_tokens', {token_hash: crypto_hash_sha256(token).toString('base64url')});
         }
         catch (error) {
-            als.logger.write(`[complete_sign_up_email_error] ${JSON.stringify(error.message)}`);
+            report_error(error);
         }
     }
     else {

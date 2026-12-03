@@ -56,9 +56,12 @@ it has one, such as the upstream's refused connection.
 
 With [`AUTHWALL_SENTRY_DSN`](config.md#sentry) set, every error the
 error handler meets goes to Sentry, a refusal too, such as a wrong
-password. An event carries the request's id as the tag
-`authwall.req_uid`, which finds its lines in the log. What is removed
-from an event before it is sent:
+password. So does an error met where the work goes on with no answer to
+give: a mail that does not leave after the page answered, the hourly
+removal of old records, the check of an open WebSocket's session. Its
+`[error_handler]` line holds the stack. An event carries the request's
+id as the tag `authwall.req_uid`, which finds its lines in the log. What
+is removed from an event before it is sent:
 [Security model](security.md#error-reporting).
 
 ## Raising an error in the code
@@ -78,3 +81,7 @@ from an event before it is sent:
   `throw new UserNotFound()`.
 - Any other error is unexpected: the person reads "An error occurred
   [req_…]", and the log holds its stack.
+- Work that goes on past an error, with no answer to give (a mail sent
+  after the page answered, a timer), gives it to `report_error` in
+  `src/helpers/report_error.js`: the handler's log line and Sentry, as
+  for every other error.

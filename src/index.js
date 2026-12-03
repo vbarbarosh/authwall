@@ -12,7 +12,6 @@ const cli = require('@vbarbarosh/node-helpers/src/cli');
 const create_app = require('./create_app');
 const db_from_knexvars = require('./helpers/db_from_knexvars');
 const express_run = require('./helpers/express/express_run');
-const log_value_from_string = require('./helpers/log_value_from_string');
 const make_logger_daily = require('./services/logger/make_logger_daily');
 const make_logger_stdout = require('./services/logger/make_logger_stdout');
 const make_mailer_fake = require('./services/mailer/make_mailer_fake');
@@ -22,6 +21,7 @@ const make_mailer_ses = require('./services/mailer/make_mailer_ses');
 const pkg = require('../package.json');
 const records_prune = require('./helpers/records_prune');
 const render_config_summary = require('./helpers/render/render_config_summary');
+const report_error = require('./helpers/report_error');
 
 const PRUNE_EVERY_MS = 60*60*1000;
 
@@ -71,7 +71,7 @@ async function records_prune_tick()
         }
     }
     catch (error) {
-        als.logger.write(`[records_prune_failed] ${log_value_from_string(error.message)}`);
+        report_error(error);
     }
 }
 

@@ -57,6 +57,7 @@ const proxyaddr = require('proxy-addr');
 const random_base62 = require('./helpers/random/random_base62');
 const random_uid = require('./helpers/random/random_uid');
 const random_uid_session = require('./helpers/random/random_uid_session');
+const report_error = require('./helpers/report_error');
 const save_session = require('./helpers/save_session');
 const session_cookie_count = require('./helpers/session_cookie_count');
 const session_cookie_twice_middleware = require('./helpers/middleware/session_cookie_twice_middleware');
@@ -493,23 +494,7 @@ async function create_app()
 // The one place an error ends: it is logged, sent to Sentry, and answered.
 async function error_handler(error, req, res, next)
 {
-    try {
-        const details = {
-            status: error.response?.status,
-            body: error.response?.data,
-            headers: error.response?.headers,
-            stack: error.stack,
-            cause: error.cause?.stack,
-            url: urlxxx(req.url),
-            originalUrl: urlxxx(req.originalUrl),
-        };
-        als.logger.write(`[error_handler] ⚠️ ${JSON.stringify(details)}`);
-    }
-    catch (error2) {
-        als.logger.write(`[error_handler] ⚠️ ${JSON.stringify(error.stack).slice(1, -1)} url=${urlxxx(req.url)} originalUrl=${urlxxx(req.originalUrl)}`);
-    }
-
-    report_to_sentry(error);
+    report_error(error, req);
 
     // Express knows an error handler by its four parameters; `next` is never
     // called, for Express's own handler prints the error's stack, file paths
@@ -827,7 +812,7 @@ function make_ws_lease(interval_ms)
         }
         running = true;
         check_now().catch(function (error) {
-            als.logger.write(`[ws_lease_error] ⚠️ ${error.message}`);
+            report_error(error);
         }).finally(function () {
             running = false;
             if (again) {

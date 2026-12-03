@@ -1,5 +1,5 @@
-const als = require('./als');
 const config = require('../../config');
+const report_error = require('./report_error');
 const send_email = require('./send_email');
 
 async function send_email_nothrow(params)
@@ -12,7 +12,7 @@ async function send_email_nothrow(params)
         await send_email(params);
     }
     catch (error) {
-        als.logger.write(`[send_email_nothrow_error] ${error.message}`);
+        report_error(error);
     }
 }
 
