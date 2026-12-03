@@ -567,6 +567,17 @@
 - A verification code typed after the same mail's link verified the
   address lands on "Email verified", as a right code does. It was
   answered "No unverified email found".
+- The profile shows each address and its label in its row on any screen.
+  An unconfirmed address's row, with Unverified, Verify, Change and
+  Remove, cut the address to nothing and laid Unverified over "Email" at
+  every width; on a 320 px phone Remove went past the window, cut to
+  "Remo", and Upload photo lay over the name. A row's badge and buttons
+  now go under its text when they would cut it, and an address wider
+  than its row wraps, shown whole; a token label or a browser name ends
+  in an ellipsis, the whole one in its tooltip. The sessions and tokens
+  lists hold the same way, a long IPv6 address breaking across lines. A
+  theme copied from an earlier `spa.html` keeps the old rows until it
+  takes the new `item-body` and `item-actions` markup and styles.
 
 ## 1.17.0
 

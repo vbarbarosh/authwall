@@ -279,9 +279,21 @@
       box-shadow: 0 6px 16px -6px rgba(79,70,229,.6);
     }
     .avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .avatar-info { flex: 1; min-width: 0; }
-    .avatar-name { font-weight: 600; font-size: 15px; }
-    .avatar-uid { font-size: 11px; color: var(--text-subtle); font-family: var(--mono); }
+
+    .avatar-info {
+      flex: 1 1 auto; min-width: 0;
+    }
+
+    .avatar-name {
+      font-weight: 600; font-size: 15px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    .avatar-uid {
+      font-size: 11px; color: var(--text-subtle); font-family: var(--mono);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
     .avatar-actions { display: flex; flex-direction: column; gap: 6px; }
 
     /* ── Sessions ── */
@@ -295,11 +307,22 @@
     .session-icon {
       width: 36px; height: 36px; background: var(--primary-soft); border-radius: 9px;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--primary);
+      align-self: flex-start;
     }
     .session-icon svg { width: 18px; height: 18px; }
-    .session-info { flex: 1; min-width: 0; }
+
+    .session-info {
+      flex: 1 1 auto; min-width: 0;
+    }
+
     .session-ua { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .session-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* An IPv6 address is one long word: it breaks rather than leave the row. */
+    .session-meta {
+      font-size: 11px; color: var(--text-muted); margin-top: 2px;
+      overflow-wrap: anywhere;
+    }
+
     .session-badge {
       font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; flex-shrink: 0;
     }
@@ -316,15 +339,46 @@
     .connection-logo {
       width: 32px; height: 32px; border-radius: 8px;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      align-self: flex-start;
     }
     .connection-logo.google { background: #fff; border: 1px solid var(--border); }
     .connection-logo svg { width: 18px; height: 18px; }
-    .connection-detail { flex: 1; min-width: 0; }
+
+    .connection-detail {
+      flex: 1 1 auto; min-width: 0;
+    }
+
     .connection-label { font-size: 13px; font-weight: 600; }
-    .connection-value { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* The value is shown whole, wrapped where the row ends: an address is
+       where a person looks for a typo, and a phone shows no tooltip. */
+    .connection-value {
+      font-size: 12px; color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+
     .connection-status { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; flex-shrink: 0; }
     .connection-status.linked { background: #dcfce7; color: #15803d; }
     .connection-status.unlinked { background: #f1f3f6; color: var(--text-muted); }
+
+    /* ── Rows: a logo, then the text and its actions ──
+       .item-body holds the text column (.connection-detail, .session-info,
+       .avatar-info) and .item-actions, the badge and the buttons. The text
+       column is as wide as its longest line (flex: 1 1 auto): while the
+       actions fit beside it they stay there, at the right; when they would
+       cut it, they go to a line of their own under it, and wrap there. The
+       gap is as small as inside the actions, for each opens with a badge or
+       a button that has its own padding. A text wider than the row wraps
+       (a connection's value) or ends in an ellipsis (a name, a label). The
+       logo stays at the top, beside the label. */
+    .item-body {
+      flex: 1; min-width: 0;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+    }
+
+    .item-actions {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+    }
 
     /* ── Misc ── */
     .section-title {
@@ -812,15 +866,17 @@
           <!-- Avatar + name block -->
           <div class="avatar-upload">
             <div class="avatar" id="p-avatar"><span id="p-avatar-initials">?</span></div>
-            <div class="avatar-info">
-              <div class="avatar-name" id="p-display-name">—</div>
-              <div class="avatar-uid" id="p-uid"></div>
-            </div>
-            <div class="avatar-actions">
-              <label class="btn btn-outline btn-sm" style="cursor:pointer">
-                Upload photo
-                <input type="file" id="p-avatar-file" accept="image/*" style="display:none">
-              </label>
+            <div class="item-body">
+              <div class="avatar-info">
+                <div class="avatar-name" id="p-display-name">—</div>
+                <div class="avatar-uid" id="p-uid"></div>
+              </div>
+              <div class="avatar-actions">
+                <label class="btn btn-outline btn-sm" style="cursor:pointer">
+                  Upload photo
+                  <input type="file" id="p-avatar-file" accept="image/*" style="display:none">
+                </label>
+              </div>
             </div>
           </div>
 
@@ -1873,11 +1929,15 @@ function render_user_data(s) {
         }[p.type];
         return `<div class="connection-item">
           <div class="connection-logo ${meta.cls || ''}" style="background:${meta.bg}">${meta.icon}</div>
-          <div class="connection-detail">
-            <div class="connection-label">${meta.label}</div>
-            <div class="connection-value" style="color:var(--text-subtle)">Not connected</div>
+          <div class="item-body">
+            <div class="connection-detail">
+              <div class="connection-label">${meta.label}</div>
+              <div class="connection-value" style="color:var(--text-subtle)">Not connected</div>
+            </div>
+            <div class="item-actions">
+              <a href="${href}" class="btn btn-ghost btn-sm" style="color:var(--primary);flex-shrink:0">Connect</a>
+            </div>
           </div>
-          <a href="${href}" class="btn btn-ghost btn-sm" style="color:var(--primary);flex-shrink:0">Connect</a>
         </div>`;
       }
 
@@ -1909,12 +1969,16 @@ function render_user_data(s) {
 
       return `<div class="connection-item">
         <div class="connection-logo ${meta.cls || ''}" style="background:${meta.bg}">${meta.icon}</div>
-        <div class="connection-detail">
-          <div class="connection-label">${meta.label}</div>
-          <div class="connection-value">${escape_html(p.value || '')}</div>
+        <div class="item-body">
+          <div class="connection-detail">
+            <div class="connection-label">${meta.label}</div>
+            <div class="connection-value">${escape_html(p.value || '')}</div>
+          </div>
+          <div class="item-actions">
+            ${p.primary_at ? '<span class="connection-status linked" data-testid="primary-badge">Primary</span>' : `<span class="connection-status ${status_cls}">${status_label}</span>`}
+            ${action}
+          </div>
         </div>
-        ${p.primary_at ? '<span class="connection-status linked" data-testid="primary-badge">Primary</span>' : `<span class="connection-status ${status_cls}">${status_label}</span>`}
-        ${action}
       </div>`;
     }).join('');
 
@@ -1977,14 +2041,18 @@ function render_user_data(s) {
       const action = is_exp ? '' : `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex-shrink:0" data-revoke-pat="${escape_html(token.uid)}">Revoke</button>`;
       return `<div class="session-item">
         <div class="session-icon">${ICON_DESKTOP}</div>
-        <div class="session-info">
-          <div class="session-ua">${escape_html(token.label)}</div>
-          <div class="session-meta" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;white-space:normal;margin-top:4px">
-            ${prefix_chip}<span>${escape_html(used_text)} · ${expires_html}</span>
+        <div class="item-body">
+          <div class="session-info">
+            <div class="session-ua" title="${escape_html(token.label)}">${escape_html(token.label)}</div>
+            <div class="session-meta" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;white-space:normal;margin-top:4px">
+              ${prefix_chip}<span>${escape_html(used_text)} · ${expires_html}</span>
+            </div>
+          </div>
+          <div class="item-actions">
+            <span class="connection-status ${status_cls}" style="flex-shrink:0">${status_label}</span>
+            ${action}
           </div>
         </div>
-        <span class="connection-status ${status_cls}" style="flex-shrink:0">${status_label}</span>
-        ${action}
       </div>`;
     };
 
@@ -2017,11 +2085,13 @@ function render_user_data(s) {
       : `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex-shrink:0" data-revoke="${escape_html(sess.uid)}">Revoke</button>`;
     return `<div class="session-item">
       <div class="session-icon">${device_icon}</div>
-      <div class="session-info">
-        <div class="session-ua">${escape_html(name)}</div>
-        <div class="session-meta">${meta}</div>
+      <div class="item-body">
+        <div class="session-info">
+          <div class="session-ua" title="${escape_html(name)}">${escape_html(name)}</div>
+          <div class="session-meta">${meta}</div>
+        </div>
+        <div class="item-actions">${right}</div>
       </div>
-      ${right}
     </div>`;
   };
 
