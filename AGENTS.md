@@ -87,6 +87,15 @@ A node script of `bin/`, with no extension, goes in as a `.js` copy.
 Read the rules the linter leaves out: naming, FMT-27, FMT-30, FMT-31,
 FMT-33 to FMT-37, FLOW-05, FLOW-13 and FN-17.
 
+### Errors
+
+Every error is thrown, and the one error handler answers it:
+`error_handler` in `src/create_app.js`.
+An error a person is to see is the `UserFriendlyError` of
+`@vbarbarosh/node-helpers`, or a subclass of it.
+An answer written past the handler is an exception, a single case:
+its comment says why it is written that way.
+
 ## How to work
 
 What is expected of an agent: how it does the work, without the author having
