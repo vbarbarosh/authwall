@@ -1,7 +1,20 @@
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const {defineConfig, devices} = require('@playwright/test');
 
 // No .env here: the server the run starts would get the database it names,
 // and seed and sign up users in it (AW-105).
+
+// A database file of the run's own, which its workers and its server
+// inherit, gone when the run ends: one file kept for every run gathered
+// their rows, and a test passed or failed by how many runs came before
+// (AW-150). An exported AUTHWALL_DB names one of its own.
+if (!process.env.AUTHWALL_DB) {
+    const file = path.join(os.tmpdir(), `authwall-e2e-${process.pid}.sqlite3`);
+    process.env.AUTHWALL_DB = `sqlite://${file}`;
+    process.on('exit', () => fs.rmSync(file, {force: true}));
+}
 
 // see https://playwright.dev/docs/test-configuration
 module.exports = defineConfig({
@@ -82,8 +95,8 @@ module.exports = defineConfig({
             PORT: '3000',
             LISTEN: '127.0.0.1',
             AUTHWALL_LOGGER: 'daily',
-            // Own database file: an e2e run must not seed users into data/db.sqlite3.
-            AUTHWALL_DB: process.env.AUTHWALL_DB ?? `sqlite://${require('path').join(require('os').tmpdir(), 'authwall-e2e.sqlite3')}`,
+            // Never data/db.sqlite3: an e2e run seeds and signs up users.
+            AUTHWALL_DB: process.env.AUTHWALL_DB,
             AUTHWALL_PUBLIC_URL: 'http://localhost:3000',
             AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:0',
             AUTHWALL_WEBSOCKETS: 'on',
