@@ -34,6 +34,7 @@ describe('Token status tells who, not where | stories', function () {
         assert.strictEqual(status.user_uid, user_uid);
         assert.deepStrictEqual(status.providers.map(v => v.value), ['ann']);
         assert.deepStrictEqual(status.sessions, []);
+        assert.strictEqual(status.sessions_unlisted_count, 0);
         assert.deepStrictEqual(status.personal_access_tokens, []);
         assert.strictEqual(status.current_session_uid, null);
         assert.strictEqual(status.csrf_token, null);

@@ -19,6 +19,8 @@ const target_origin_form = require('../helpers/target_origin_form');
 const target_path = require('../helpers/target_path');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
+const SESSIONS_LISTED = 20;
+
 const routes = [
     {req: 'GET /auth/status', fn: status_get},
     {req: 'GET /auth/sidecar', fn: sidecar_get},
@@ -148,6 +150,8 @@ async function status_get(req, res)
     const sign_in_names = [const_user_identity.email, const_user_identity.username];
     const can_change_password = config.flows.password.enabled && identities.some(v => v.verified_at && sign_in_names.includes(v.type));
 
+    const account_sessions = bearer ? {sessions: [], unlisted_count: 0} : await account_sessions_list(user_id, req.sessionID);
+
     res.send({
         error,
         authenticated: true,
@@ -166,7 +170,8 @@ async function status_get(req, res)
         avatar_url: user.avatar_url, // ?? 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYOiCQT7RdsZ50X6uSIX3IVaqwvfGiDD2EBQ&s',
         providers: frontend_user_identities(identities),
         current_session_uid: bearer ? null : req.sessionID,
-        sessions: bearer ? [] : frontend_sessions(await sessions_live(new Date()).where({user_id})),
+        sessions: frontend_sessions(account_sessions.sessions),
+        sessions_unlisted_count: account_sessions.unlisted_count,
         // An action waiting for the owner to confirm it is them (routes/confirm.js).
         confirmation: bearer ? null : (req.session.confirmation ?? null),
         confirmed: bearer ? false : is_recently_confirmed(req),
@@ -174,6 +179,21 @@ async function status_get(req, res)
         ...optional,
         version: pkg.version,
     });
+}
+
+// The sessions the page lists: this device, then the SESSIONS_LISTED others
+// used most recently, newest first, and how many more there are. An account
+// a test run signs in to on every push holds thousands, and the page drew
+// every one. The store marks a use as its request ends, so this device can
+// rank below others used since: it is taken by its uid.
+async function account_sessions_list(user_id, session_uid)
+{
+    const now = new Date();
+    const current = await sessions_live(now).where({user_id, uid: session_uid});
+    const others = await sessions_live(now).where({user_id}).whereNot({uid: session_uid})
+        .orderBy('last_seen_at', 'desc').orderBy('id', 'desc').limit(SESSIONS_LISTED);
+    const {n} = await sessions_live(now).where({user_id}).whereNot({uid: session_uid}).count({n: '*'}).first();
+    return {sessions: [...current, ...others], unlisted_count: Number(n) - others.length};
 }
 
 async function get_confirm_email_status(user_id, identities)

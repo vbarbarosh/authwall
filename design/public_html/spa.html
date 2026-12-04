@@ -2098,10 +2098,16 @@ function render_user_data(s) {
   const cur_el = document.getElementById('sessions-current');
   if (cur_el) cur_el.innerHTML = current ? render_session(current, true) : '<div class="text-sm text-muted" style="padding:8px 0">—</div>';
 
+  // The answer lists the 20 other sessions used most recently and counts
+  // the rest: an account a test run signs in to holds thousands.
+  const unlisted = s.sessions_unlisted_count || 0;
+  const unlisted_html = unlisted
+    ? `<div class="text-sm text-muted" style="padding:8px 0" data-testid="sessions-unlisted">${unlisted.toLocaleString('en')} more ${unlisted === 1 ? 'session' : 'sessions'}, not listed: Revoke all other sessions signs them out too.</div>`
+    : '';
   const oth_el = document.getElementById('sessions-others');
   if (oth_el) {
     oth_el.innerHTML = others.length
-      ? others.map(s => render_session(s, false)).join('')
+      ? others.map(s => render_session(s, false)).join('') + unlisted_html
       : '<div class="text-sm text-muted" style="padding:8px 0">No other active sessions.</div>';
     // wire revoke buttons
     oth_el.querySelectorAll('[data-revoke]').forEach(btn => {

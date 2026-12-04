@@ -49,6 +49,10 @@
 - A theme's `spa.html`, or with a mailer on an email template, that the
   image's user 1000 cannot read now stops the start, naming the file: make
   the files of a mounted folder readable to that user.
+- A theme's `spa.html` made from an earlier page lists the 20 other
+  sessions used most recently and says nothing of the rest: copy the
+  shipped page's `sessions-unlisted` line, which reads
+  `sessions_unlisted_count` from `/auth/status`.
 - `AUTHWALL_UPSTREAM_URL` at Authwall's own address, where it listens or
   `AUTHWALL_PUBLIC_URL`'s origin, now stops the start, naming it: inside a
   container `localhost` is Authwall itself, so give the app's address.
@@ -362,6 +366,13 @@
   finds every line of the request in the log: its beginning, the error
   with its stack, its answer. The id was on one line only, and a second
   search by the log's own group id found the rest.
+- Active sessions lists this device and the 20 other sessions used most
+  recently, newest first, then how many more there are:
+  "1,980 more sessions, not listed: Revoke all other sessions signs them
+  out too." `/auth/status` sent every live session, in the order they were
+  made, on every switch between account pages: 569 KB at 2,000, and a page
+  186 screens long with Revoke all at its foot. It now sends the 20 and
+  `sessions_unlisted_count`.
 
 ### Fixed
 
