@@ -8,18 +8,18 @@
 # listens on plain HTTP port 80 and needs no TLS.
 
 :80 {
-	@apps host apps.mydomain.test
-	handle @apps {
-		reverse_proxy apps:8080
-	}
+    @apps host apps.mydomain.test
+    handle @apps {
+        reverse_proxy apps:8080
+    }
 
-	@notes host notes.mydomain.test
-	handle @notes {
-		reverse_proxy notes:8080
-	}
+    @notes host notes.mydomain.test
+    handle @notes {
+        reverse_proxy notes:8080
+    }
 
-	@echo host echo.mydomain.test
-	handle @echo {
-		reverse_proxy echo:8080
-	}
+    @echo host echo.mydomain.test
+    handle @echo {
+        reverse_proxy echo:8080
+    }
 }

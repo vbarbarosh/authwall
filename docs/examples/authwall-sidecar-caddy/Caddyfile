@@ -8,69 +8,69 @@
 # imports it with its own backend app.
 
 (gate) {
-	# Authwall's UI and endpoints.
-	handle /auth/* {
-		reverse_proxy authwall:3000
-	}
+    # Authwall's UI and endpoints.
+    handle /auth/* {
+        reverse_proxy authwall:3000
+    }
 
-	# A page asks, with no cookies, before it sends JSON to an app on another
-	# domain (a CORS preflight). Caddy answers it, never Authwall, which would
-	# send it to sign-in, nor the app, which may answer OPTIONS as GET and
-	# hand a stranger its page. Yes to a page under the cookie domain, which
-	# shares the sign-in; to any other no Access-Control-Allow-Origin, which
-	# lets nothing through.
-	@preflight {
-		method OPTIONS
-		header Origin *
-		header Access-Control-Request-Method *
-	}
-	handle @preflight {
-		@shares_sign_in header_regexp Origin ^http://([a-z0-9-]+\.)*mydomain\.test(:[0-9]+)?$
-		header @shares_sign_in {
-			Access-Control-Allow-Origin {header.Origin}
-			Access-Control-Allow-Credentials true
-			Access-Control-Allow-Methods {header.Access-Control-Request-Method}
-			Access-Control-Allow-Headers {header.Access-Control-Request-Headers}
-		}
-		header Vary Origin
-		respond 204
-	}
+    # A page asks, with no cookies, before it sends JSON to an app on another
+    # domain (a CORS preflight). Caddy answers it, never Authwall, which would
+    # send it to sign-in, nor the app, which may answer OPTIONS as GET and
+    # hand a stranger its page. Yes to a page under the cookie domain, which
+    # shares the sign-in; to any other no Access-Control-Allow-Origin, which
+    # lets nothing through.
+    @preflight {
+        method OPTIONS
+        header Origin *
+        header Access-Control-Request-Method *
+    }
+    handle @preflight {
+        @shares_sign_in header_regexp Origin ^http://([a-z0-9-]+\.)*mydomain\.test(:[0-9]+)?$
+        header @shares_sign_in {
+            Access-Control-Allow-Origin {header.Origin}
+            Access-Control-Allow-Credentials true
+            Access-Control-Allow-Methods {header.Access-Control-Request-Method}
+            Access-Control-Allow-Headers {header.Access-Control-Request-Headers}
+        }
+        header Vary Origin
+        respond 204
+    }
 
-	# The protected app, gated by an auth subrequest to Authwall.
-	handle {
-		forward_auth authwall:3000 {
-			uri /auth/sidecar
-			copy_headers X-Auth-User
+    # The protected app, gated by an auth subrequest to Authwall.
+    handle {
+        forward_auth authwall:3000 {
+            uri /auth/sidecar
+            copy_headers X-Auth-User
 
-			# No session (401) → the sign-in page; valid session but email
-			# not yet confirmed (403, AUTHWALL_CONFIRM_EMAIL_REQUIRED) → the
-			# verify page. Authwall names the address in X-Auth-Redirect,
-			# with the page asked, its query too, encoded for a query.
-			@refused status 401 403
-			handle_response @refused {
-				redir * {rp.header.X-Auth-Redirect}
-			}
-		}
-		# Authwall's token, a bearer token of its form (awp_…), stays with
-		# Authwall once it is checked; the app's own Authorization goes on.
-		@authwall_token header_regexp Authorization ^(?i:bearer)\s+awp_
-		request_header @authwall_token -Authorization
-		reverse_proxy {args[0]} {
-			# Authwall's session cookie stays with Authwall (AW-19).
-			header_up Cookie "(^|;\s*)authwall\.sid=[^;]*" ""
-			header_up Cookie "^;\s*" ""
-		}
-	}
+            # No session (401) → the sign-in page; valid session but email
+            # not yet confirmed (403, AUTHWALL_CONFIRM_EMAIL_REQUIRED) → the
+            # verify page. Authwall names the address in X-Auth-Redirect,
+            # with the page asked, its query too, encoded for a query.
+            @refused status 401 403
+            handle_response @refused {
+                redir * {rp.header.X-Auth-Redirect}
+            }
+        }
+        # Authwall's token, a bearer token of its form (awp_…), stays with
+        # Authwall once it is checked; the app's own Authorization goes on.
+        @authwall_token header_regexp Authorization ^(?i:bearer)\s+awp_
+        request_header @authwall_token -Authorization
+        reverse_proxy {args[0]} {
+            # Authwall's session cookie stays with Authwall (AW-19).
+            header_up Cookie "(^|;\s*)authwall\.sid=[^;]*" ""
+            header_up Cookie "^;\s*" ""
+        }
+    }
 }
 
 http://apps.mydomain.test {
-	import gate apps:8080
+    import gate apps:8080
 }
 
 http://notes.mydomain.test {
-	import gate notes:8080
+    import gate notes:8080
 }
 
 http://echo.mydomain.test {
-	import gate echo:8080
+    import gate echo:8080
 }
