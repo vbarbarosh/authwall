@@ -2897,6 +2897,28 @@ function read_email_code() {
   return plain.value.replace(/\D/g, '');
 }
 
+// The sign-in form posts itself, and the page is drawn afresh after the
+// answer: the name typed is kept in this tab for that one load, to stand in
+// its field again beside the error. The app on this origin learns nothing
+// new from it: /auth/status tells its scripts who signs in.
+const SIGN_IN_USERNAME = 'authwall_sign_in_username';
+
+// sessionStorage, or null where the browser refuses it (cookies blocked):
+// reading the property throws there, and the field stays empty as before.
+function session_storage()
+{
+    try {
+        return window.sessionStorage;
+    }
+    catch {
+        return null;
+    }
+}
+
+document.getElementById('si-form').addEventListener('submit', function () {
+    session_storage()?.setItem(SIGN_IN_USERNAME, document.getElementById('si-user').value);
+});
+
 // ── Sign Out ─────────────────────────────────────────────────────────────────
 document.getElementById('so-submit').addEventListener('click', async () => {
   hide_error('so-error');
@@ -2979,7 +3001,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (si_csrf) si_csrf.value = status.csrf_token || '';
   if (status.error && viewFromPath(window.location.pathname) === 'sign-in') {
     show_error('si-error-msg', 'si-error', status.error);
+        const si_user = document.getElementById('si-user');
+        if (!si_user.value) {
+            si_user.value = session_storage()?.getItem(SIGN_IN_USERNAME) ?? '';
+        }
   }
+    session_storage()?.removeItem(SIGN_IN_USERNAME);
   render_user_data(status);
   refresh_account_view(initial, status);
 

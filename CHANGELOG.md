@@ -630,6 +630,9 @@
   PostgreSQL it answered "An error occurred" and left no record, and a
   token label with one answered 500. Every text field of an event, and a
   token's label, is stored without control characters.
+- After a wrong password the sign-in page keeps the name typed in its
+  field, the password field empty; the name came back empty, and was
+  typed again.
 - Two copies started together on an empty PostgreSQL database both come
   up. When their creates of knex's migrations table met at once, the
   second was refused the name of the table's id sequence and stopped its
