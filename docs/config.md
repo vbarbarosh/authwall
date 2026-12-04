@@ -641,6 +641,11 @@ PostgreSQL user without write grants, or a read-only database
 ("AUTHWALL_DB: user authwall cannot write to database authwall"). The
 start checks it with a write it takes back.
 
+A PostgreSQL database must be in UTF8, and the start stops on one in
+another encoding, naming it ("AUTHWALL_DB: database authwall is in
+LATIN1, and Authwall needs UTF8"), before it makes a table; see
+[Database](deployment.md#database) for the way out.
+
 Examples:
 
 ```sh

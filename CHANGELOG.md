@@ -35,6 +35,9 @@
   fix and never a password: a SQLite file or its folder Authwall cannot
   write, a MySQL or PostgreSQL user without write grants, or a read-only
   database.
+- A PostgreSQL database not in UTF8, LATIN1 or SQL_ASCII, now stops the
+  start, naming its encoding: move it into a UTF8 one as
+  [Database](docs/deployment.md#database) says.
 - A theme folder without `spa.html` now stops the start, naming the file:
   mount the folder that holds it over `design/public_html`.
 - With a mailer on, a folder mounted over `design/emails` that lacks a

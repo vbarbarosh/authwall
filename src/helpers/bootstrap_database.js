@@ -1,5 +1,6 @@
 const Promise = require('bluebird');
 const als = require('./als');
+const assert_database_utf8 = require('./assert/assert_database_utf8');
 const assert_database_writable = require('./assert/assert_database_writable');
 const db = require('../../db');
 const is_migrations_race = require('./is_migrations_race');
@@ -43,6 +44,8 @@ async function bootstrap_database()
         throw new Error(`Invalid database driver: ${db.client.config.custom.name}`);
     }
     als.logger.write(`🧬 ${db.client.config.custom.label} version: ${version}`);
+
+    await assert_database_utf8();
 
     await migrations_apply();
 

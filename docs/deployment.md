@@ -87,6 +87,19 @@ Authwall supports SQLite (default), MySQL, and PostgreSQL, selected by
   URI. Use this when you want managed backups, or when running more than one
   Authwall instance against shared state.
 
+A PostgreSQL database must be in UTF8. One in LATIN1 cannot keep a name in
+Cyrillic or with an emoji, one in SQL_ASCII counts a column's length in
+bytes, so the start stops on either, naming the encoding. Make a UTF8 one,
+and with Authwall stopped move the data of the old one over:
+
+```sh
+psql -c "CREATE DATABASE authwall_utf8 ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0"
+pg_dump authwall | psql authwall_utf8
+```
+
+Then point `AUTHWALL_DB` at `authwall_utf8`. `TEMPLATE template0` and the
+`C` locale let the server make UTF8 whatever its own default is.
+
 Pending migrations are applied automatically when Authwall starts — there is no
 separate migration step to run for a deployed instance. On boot Authwall waits
 for the database to accept connections before serving traffic.
