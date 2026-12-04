@@ -778,6 +778,11 @@
   turned away and the request failed at once: its page went to the sign-in
   page as if the person had signed out ("Acquire connection error"). The
   docs of `AUTHWALL_DB` say how many a copy opens.
+- Sign in with GitHub keeps every address GitHub lists as verified, its
+  primary as the account's primary, as docs/oauth-providers.md says; a
+  connect confirms the account's own pending copy of any of them. Only
+  the first was kept, so a sign-in link to the second made a new, empty
+  account.
 
 ## 1.17.0
 

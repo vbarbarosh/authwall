@@ -226,9 +226,9 @@ async function callback_get(oauth_provider, req, res)
             event_type: const_auth_event.identity_added,
         });
 
-        // Also add the verified email if not already taken
-        const verified_email = verified_emails[0];
-        if (verified_email) {
+        // Also add every address the provider verified, its primary first
+        // (docs/oauth-providers.md), unless another account holds it
+        for (const verified_email of verified_emails) {
             await release_pending_email(req, verified_email.email_normalized, {user_id: req.session.user_id, proof: true});
             await db('user_identities').insert({
                 uid: random_uid_user_identity(),
@@ -246,6 +246,8 @@ async function callback_get(oauth_provider, req, res)
                 .where({user_id: req.session.user_id, type: const_user_identity.email, value_normalized: verified_email.email_normalized})
                 .whereNull('verified_at')
                 .update({verified_at: now, updated_at: now});
+        }
+        if (verified_emails.length) {
             await assign_primary_email(req.session.user_id);
         }
 
@@ -289,11 +291,11 @@ async function callback_get(oauth_provider, req, res)
     else {
         await assert_emails_held_by_no_account(oauth_provider, verified_emails);
         assert_sign_up_enabled();
-        // The provider's word proves its address; its pending one claims only (AW-82).
-        if (verified_emails[0]) {
-            await release_pending_email(req, verified_emails[0].email_normalized, {proof: true});
+        // The provider's word proves its addresses; its pending one claims only (AW-82).
+        for (const verified_email of verified_emails) {
+            await release_pending_email(req, verified_email.email_normalized, {proof: true});
         }
-        else if (pending_emails[0]) {
+        if (!verified_emails.length && pending_emails[0]) {
             await release_pending_email(req, pending_emails[0].email_normalized);
         }
         try {
@@ -315,8 +317,9 @@ async function callback_get(oauth_provider, req, res)
                     provider_emails: provider_emails_json,
                     provider_unconfirmed_emails: provider_unconfirmed_emails_json,
                 });
-                const verified_email = verified_emails[0];
-                if (verified_email) {
+                // Every verified address, the provider's primary first: the
+                // oldest becomes the account's primary.
+                for (const verified_email of verified_emails) {
                     await db('user_identities').insert({
                         uid: random_uid_user_identity(),
                         user_id,
@@ -327,12 +330,14 @@ async function callback_get(oauth_provider, req, res)
                         updated_at: now,
                         verified_at: now,
                     }).onConflict(['type', 'value_normalized']).ignore();
+                }
+                if (verified_emails.length) {
                     await assign_primary_email(user_id);
                 }
                 // An address another account holds stays with it, as a verified
                 // one does.
                 const pending_email = pending_emails[0];
-                if (!verified_email && pending_email) {
+                if (!verified_emails.length && pending_email) {
                     await db('user_identities').insert({
                         uid: random_uid_user_identity(),
                         user_id,
