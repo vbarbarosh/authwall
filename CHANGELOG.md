@@ -783,6 +783,9 @@
   connect confirms the account's own pending copy of any of them. Only
   the first was kept, so a sign-in link to the second made a new, empty
   account.
+- The sign-in form shows "Forgot password?" only where a reset can be
+  asked, with a mailer. Without one it led to a reset form that ended in
+  "Password reset is disabled".
 
 ## 1.17.0
 

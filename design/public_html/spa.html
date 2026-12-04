@@ -556,7 +556,7 @@
             <div class="field">
               <div class="label-row">
                 <label for="si-pass">Password</label>
-                <span class="label-link" onclick="showView('pw-reset-req')">Forgot password?</span>
+                <span class="label-link" onclick="showView('pw-reset-req')" data-password-reset>Forgot password?</span>
               </div>
               <input type="password" id="si-pass" name="password" placeholder="••••••••" autocomplete="current-password" required data-testid="signin-password">
             </div>
@@ -1763,6 +1763,8 @@ function apply_flows(flows, actions = {})
   show('[data-flow-divider="signin-oauth"]', has_oauth && (has_password || has_magic));
   show('[data-flow-divider="signup-oauth"]', has_oauth && has_password);
   show('[data-flow-divider="signin-magic"]', has_password && has_magic);
+    // A reset is mailed: no mailer, no reset (can_change_email says whether it is on).
+    show('[data-password-reset]', actions.can_change_email !== false);
 
   show('[data-magic-mode="code"]', has_code);
   show('[data-confirm-email-mode="code"]', confirm_email_has_code);
