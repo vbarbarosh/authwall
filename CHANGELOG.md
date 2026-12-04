@@ -392,6 +392,13 @@
 
 ### Fixed
 
+- A page under the cookie domain sends JSON to an app on another of its
+  domains, with the person's cookies. Authwall answers the browser's
+  question before it, a CORS preflight, itself: yes to a page that shares
+  its sign-in, on its own host or under its cookie domain, nothing to any
+  other, and the app never sees it. The question went to sign-in, and the
+  browser gave up: "Failed to fetch". Behind nginx or Caddy as a sidecar
+  the gateway answers it, as the sidecar examples now do.
 - An error met where the work goes on with no answer to give (a mail that
   does not leave, the hourly removal of old records, the check of an open
   WebSocket's session, an upload's temporary file not removed) reaches

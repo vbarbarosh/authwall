@@ -68,6 +68,11 @@ backend app:
   on **403** to confirm the email first, the address Authwall names in
   `X-Auth-Redirect`: the page asked is in it, its query too, so the user
   comes back.
+- **a CORS preflight**, the question a page asks with no cookies before it
+  sends JSON to another domain, Caddy answers itself: yes to a page under
+  `mydomain.test`, which shares the sign-in. Neither Authwall nor the app
+  sees it; the app answers the request that follows with its own CORS
+  headers.
 
 `AUTHWALL_COOKIE_DOMAIN=mydomain.test` scopes the session cookie to every
 `*.mydomain.test` domain, so one sign-in covers all of them.
@@ -89,7 +94,7 @@ backend app:
 
 - Replace the `apps` / `notes` / `echo` services with your own apps.
 - Add or edit the per-domain site blocks in the `Caddyfile` to match your
-  domains.
+  domains, and name your cookie domain in the `@shares_sign_in` matcher.
 - The `/auth/` path prefix is reserved for Authwall on every domain — if an app
   has its own routes under `/auth/`, route them more specifically.
 - For HTTPS, give the domains real names and drop the `http://` prefix — Caddy

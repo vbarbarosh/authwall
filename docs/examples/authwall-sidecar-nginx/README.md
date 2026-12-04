@@ -69,6 +69,11 @@ A single `*.mydomain.test` server serves two things:
   asked is in it, its query too, so the user comes back. Authwall's own
   refusals reach the client as they are: **429** with its `Retry-After`
   after too many wrong tokens, **400** and **431**.
+- **a CORS preflight**, the question a page asks with no cookies before it
+  sends JSON to another domain, nginx answers itself: yes to a page under
+  `mydomain.test`, which shares the sign-in. Neither Authwall nor the app
+  sees it; the app answers the request that follows with its own CORS
+  headers.
 
 `AUTHWALL_COOKIE_DOMAIN=mydomain.test` scopes the session cookie to every
 `*.mydomain.test` domain, so one sign-in covers all of them.
@@ -89,7 +94,8 @@ A single `*.mydomain.test` server serves two things:
 ## What to change for your app
 
 - Replace the `apps` / `notes` / `echo` services with your own apps.
-- Edit the `map $host $upstream` entries in `nginx.conf` to match your domains.
+- Edit the `map $host $upstream` entries in `nginx.conf` to match your domains,
+  and the `$cors_origin_shares_sign_in` map to name your cookie domain.
 - The `/auth/` path prefix is reserved for Authwall on every domain — if an app
   has its own routes under `/auth/`, route them more specifically.
 - For HTTPS, terminate TLS in front of nginx and set `AUTHWALL_PUBLIC_URL`

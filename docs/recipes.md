@@ -720,6 +720,11 @@ To try it on your own machine, add both names to `/etc/hosts`:
 - Authwall faces the clients itself here, with no proxy in front, so
   `AUTHWALL_TRUST_PROXY=none` keeps a client from naming its own address in
   `X-Forwarded-For`
+- a page of one app may send JSON to the other with the person's cookies
+  (`credentials: 'include'`): Authwall answers the browser's question
+  before it, a CORS preflight, for every page under `myapp.test`, and never
+  passes it on; the app answers the request itself, with
+  `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials`
 - another app is one more block in the `Caddyfile` and one more service; for
   three apps, see the [reverse-proxy example](examples/authwall-proxy-caddy/)
 
@@ -897,6 +902,10 @@ services:
   never set a cookie named `authwall.sid`, which would replace the user's
   session
 - publish only nginx: an app reachable another way skips the check
+- a page of another app that sends JSON here asks first, with no cookies (a
+  CORS preflight): answer it in nginx, as the
+  [sidecar example](examples/authwall-sidecar-nginx/) does; Authwall would
+  send it to sign-in, and the app must not see it
 - several domains on one nginx: the
   [sidecar example](examples/authwall-sidecar-nginx/)
 

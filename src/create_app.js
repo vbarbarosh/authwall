@@ -36,6 +36,7 @@ const httpxy = require('httpxy');
 const is_file_outside_folder = require('./helpers/is_file_outside_folder');
 const is_optional_auth_path = require('./helpers/is_optional_auth_path');
 const is_origin_form = require('./helpers/is_origin_form');
+const is_origin_sharing_sign_in = require('./helpers/is_origin_sharing_sign_in');
 const is_public_path = require('./helpers/is_public_path');
 const landing_middleware = require('./helpers/middleware/landing_middleware');
 const log_value_from_string = require('./helpers/log_value_from_string');
@@ -492,6 +493,40 @@ async function create_app()
     return app;
 }
 
+// A browser asks this before a page of another origin sends its request:
+// JSON, or a method other than GET and POST. It asks without cookies, so
+// the question would go to sign-in and the page's request never left.
+function is_cors_preflight(req)
+{
+    return (req.method === 'OPTIONS') && ('origin' in req.headers) && ('access-control-request-method' in req.headers);
+}
+
+// Authwall answers the question itself, and the app never sees it: an app
+// that answers OPTIONS as it answers GET would hand a stranger's question
+// its private page. Yes to a page that shares the sign-in; to any other
+// origin an answer that lets nothing through. The request that follows is
+// checked as every other, and the app answers it with its own CORS headers.
+function cors_preflight_answer(req, res)
+{
+    const origin = req.headers.origin;
+    res.vary('Origin');
+    res.vary('Access-Control-Request-Method');
+    res.vary('Access-Control-Request-Headers');
+    if (is_origin_sharing_sign_in(origin)) {
+        als.logger.write(`[auth_cors_preflight_allowed] ${req.path} ${JSON.stringify(origin)}`);
+        res.set('Access-Control-Allow-Origin', origin);
+        res.set('Access-Control-Allow-Credentials', 'true');
+        res.set('Access-Control-Allow-Methods', req.headers['access-control-request-method']);
+        if (req.headers['access-control-request-headers']) {
+            res.set('Access-Control-Allow-Headers', req.headers['access-control-request-headers']);
+        }
+    }
+    else {
+        als.logger.write(`[auth_cors_preflight_refused] ${req.path} ${JSON.stringify(origin)}`);
+    }
+    res.status(204).end();
+}
+
 async function sign_in_required(req, res, next)
 {
     try {
@@ -500,6 +535,11 @@ async function sign_in_required(req, res, next)
 
         if (is_public_path(path) || (!user_id && is_optional_auth_path(path))) {
             next();
+            return;
+        }
+
+        if (!user_id && is_cors_preflight(req)) {
+            cors_preflight_answer(req, res);
             return;
         }
 
