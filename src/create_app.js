@@ -930,8 +930,9 @@ function set_forwarded_headers(headers, ip, proto, host)
 }
 
 // The upstream never sees Authwall's session cookie (AW-19): neither
-// authwall.sid nor a connect.sid that Authwall signed before the rename. A
-// connect.sid of the upstream's own, which Authwall did not sign, passes.
+// authwall.sid nor a connect.sid that Authwall signed before the rename, nor
+// the round count of its erasers. A connect.sid of the upstream's own, which
+// Authwall did not sign, passes.
 function strip_authwall_cookies(headers)
 {
     const cookie = headers.cookie;
@@ -941,7 +942,7 @@ function strip_authwall_cookies(headers)
     const kept = String(cookie).split(';').filter(function (part) {
         const index = part.indexOf('=');
         const name = part.slice(0, (index === -1) ? undefined : index).trim();
-        if (name === const_cookie.session) {
+        if ((name === const_cookie.session) || (name === const_cookie.erase_round)) {
             return false;
         }
         if (name === const_cookie.legacy_session) {

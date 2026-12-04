@@ -28,7 +28,7 @@ describe('Session cookie sent twice erases the planted copy | stories', function
         assert.strictEqual(response.headers.get('location'), '/private/notes?tab=1');
         assert.ok(erasers.includes('authwall.sid=; Path=/private; Max-Age=0; HttpOnly'), erasers.join('\n'));
         assert.ok(erasers.includes('authwall.sid=; Path=/private/; Max-Age=0; HttpOnly'), erasers.join('\n'));
-        assert.ok(erasers.every(v => v.startsWith('authwall.sid=; ') && v.includes('; Max-Age=0')), erasers.join('\n'));
+        assert.ok(erasers.every(v => (v.startsWith('authwall.sid=; ') && v.includes('; Max-Age=0')) || v.startsWith('authwall.erase=')), erasers.join('\n'));
         assert.ok(!erasers.some(v => v.startsWith('authwall.sid=; Path=/;') && !v.includes('Domain=')), erasers.join('\n'));
     });
 

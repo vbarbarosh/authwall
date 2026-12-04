@@ -63,7 +63,15 @@ opaque session id, in the `authwall.sid` cookie.
   cookie twice is decided by neither: Authwall erases every copy but its own
   and opens the page again, so the person goes on as themselves; a form
   posted, a page more than four parts deep or a WebSocket is refused, the
-  copies erased all the same; `/auth/sidecar` answers 401.
+  copies erased all the same; `/auth/sidecar` answers 401. A copy written
+  as a partitioned cookie, which Chromium keeps apart from the person's
+  own, is erased by an eraser that says `Partitioned`, sent only to a
+  browser that sends `Sec-CH-UA`: Firefox and Safari keep none apart and
+  would read it as an eraser of the person's own. No answer carries more
+  than 2 KB of erasers, under nginx's 4 KB; the rest go in the next
+  answers, counted by `authwall.erase`, a cookie Authwall signs for the
+  page and never forwards. A copy still sent when they are all out is
+  refused, naming the way out: clear the site's cookies.
 - Every answer of `/auth/sidecar` says `Cache-Control: no-store`: a
   decision holds for one request, its credential and its path. A cache
   between the gateway and Authwall that kept one would hand one user's

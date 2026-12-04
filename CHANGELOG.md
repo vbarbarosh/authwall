@@ -658,6 +658,11 @@
   ended one, its expiry passed or its days from the sign-in run out, stayed
   in the list with a Revoke button until the prune deleted its row, a day
   later by default and never with retention 0.
+- A partitioned copy of the session cookie, written by a script in Chrome,
+  is erased: the page opens. It stayed, and every page under its path
+  redirected to itself until Chrome stopped on "too many redirects". The
+  erasers of a cookie sent twice go out in answers under nginx's 4 KB, a
+  copy left refused with the way out; a deep host name got nginx's 502.
 
 ## 1.17.0
 
