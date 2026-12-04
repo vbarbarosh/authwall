@@ -23,7 +23,7 @@ describe('Strict cookie with a provider stops the start | stories', function () 
     it('stops the start with Google on, naming the variable and the way out', function () {
         const run = load_config({AUTHWALL_COOKIE_SAMESITE: 'strict', AUTHWALL_FLOWS: 'username,google', ...GOOGLE});
         assert.notStrictEqual(run.status, 0, run.output);
-        assert.ok(run.output.includes('AUTHWALL_COOKIE_SAMESITE=strict cannot hold a sign-in with Google: the way back from a provider is a navigation its page starts, which carries no SameSite=Strict cookie; set AUTHWALL_COOKIE_SAMESITE=lax, or turn the providers off in AUTHWALL_FLOWS (docs/config.md)'), run.output);
+        assert.ok(run.output.includes('AUTHWALL_COOKIE_SAMESITE=strict cannot hold a sign-in with Google: the way back from a provider is a navigation its page starts, which carries no SameSite=Strict cookie; set AUTHWALL_COOKIE_SAMESITE=lax, or turn the providers off with AUTHWALL_FLOWS=username (docs/config.md)'), run.output);
     });
 
     it('names every provider that is on', function () {

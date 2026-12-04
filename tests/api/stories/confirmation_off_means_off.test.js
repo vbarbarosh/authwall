@@ -62,7 +62,7 @@ describe('Confirmation off means off | stories', function () {
     it('an allow list with email sign-up and off stops the start: an allowed address must be confirmed', function () {
         assert.throws(
             () => make_config({...env, AUTHWALL_CONFIRM_EMAIL: 'off', AUTHWALL_ALLOWED_DOMAINS: 'corp.test'}),
-            /^Error: Email allow rules \(AUTHWALL_ALLOWED_DOMAINS\) need confirmed addresses, and AUTHWALL_CONFIRM_EMAIL sends no confirmation: set it to link, code or link_and_code with AUTHWALL_CONFIRM_EMAIL_REQUIRED unset or true, or disable the email flow$/
+            /^Error: Email allow rules \(AUTHWALL_ALLOWED_DOMAINS\) need confirmed addresses, and AUTHWALL_CONFIRM_EMAIL sends no confirmation: set it to link, code or link_and_code with AUTHWALL_CONFIRM_EMAIL_REQUIRED unset or true$/
         );
         assert.throws(
             () => make_config({...env, AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'true', AUTHWALL_CONFIRM_EMAIL: 'off', AUTHWALL_ALLOWED_DOMAINS: 'corp.test'}),
@@ -81,7 +81,7 @@ describe('Confirmation off means off | stories', function () {
             AUTHWALL_FACEBOOK_REDIRECT_URL: 'https://auth.example.com/auth/facebook/callback',
             AUTHWALL_ALLOWED_DOMAINS: 'corp.test',
         };
-        assert.throws(() => make_config(facebook), /AUTHWALL_CONFIRM_EMAIL sends no confirmation: .*, or disable Facebook$/);
+        assert.throws(() => make_config(facebook), /AUTHWALL_CONFIRM_EMAIL sends no confirmation: set it to link, code or link_and_code with AUTHWALL_CONFIRM_EMAIL_REQUIRED unset or true$/);
     });
 
     describe('Bea signs up, confirmation off', function () {

@@ -10,8 +10,8 @@ The start stops, naming the variable, the providers that are on and the
 way out: "AUTHWALL_COOKIE_SAMESITE=strict cannot hold a sign-in with
 Google: the way back from a provider is a navigation its page starts,
 which carries no SameSite=Strict cookie; set AUTHWALL_COOKIE_SAMESITE=lax,
-or turn the providers off in AUTHWALL_FLOWS". Strict with no provider
-starts, and so does lax with one.
+or turn the providers off with AUTHWALL_FLOWS=username".
+Strict with no provider starts, and so does lax with one.
 
 ## Why
 

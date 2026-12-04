@@ -332,7 +332,7 @@ function make_config(input = {})
         throw new Error(`${label} sign-in is half set up: ${names.join(' and ')} ${(names.length === 1) ? 'is' : 'are'} missing. Set all three of its variables, or none.`);
     }
 
-    const flows = parse_flows_setting(env.AUTHWALL_FLOWS, {
+    const flows_settings = {
         password_enabled: config.flows.password.enabled,
         username_enabled: config.flows.password.allow_username,
         email_enabled: config.flows.password.allow_email,
@@ -345,7 +345,8 @@ function make_config(input = {})
         facebook_enabled: config.flows.facebook.enabled,
         twitter_enabled: config.flows.twitter.enabled,
         discord_enabled: config.flows.discord.enabled,
-    });
+    };
+    const flows = parse_flows_setting(env.AUTHWALL_FLOWS, flows_settings);
     Object.assign(config.flows.password, flows.password);
     Object.assign(config.flows.magic_link, flows.magic_link);
     Object.assign(config.flows.google, flows.google);
@@ -357,12 +358,17 @@ function make_config(input = {})
 
     resolve_email_verification_required(config);
     validate_email_verification_required(config);
-    validate_email_access_rules(config);
+    // The AUTHWALL_FLOWS that turns flows off, named by a refusal as a way
+    // out only when the start with it gets through.
+    function flows_off(names) {
+        return flows_off_that_start(env, config, flows_settings, names);
+    }
+    validate_email_access_rules(config, flows_off);
 
     if (config.cookie.same_site === 'none' && !config.cookie.secure) {
         throw new Error('cookie.same_site=none requires cookie.secure=true');
     }
-    assert_strict_cookie_without_providers(config);
+    assert_strict_cookie_without_providers(config, flows_off);
     assert_secure_cookie_over_https(config);
     assert_upstream_not_authwall(config);
 
@@ -374,7 +380,7 @@ function make_config(input = {})
 // sign-in's state is not found, and every provider sign-in landed on the
 // sign-in page, signed out, with no word. Strict with a provider on stops
 // the start, naming both.
-function assert_strict_cookie_without_providers(config)
+function assert_strict_cookie_without_providers(config, flows_off)
 {
     if (config.cookie.same_site !== 'strict') {
         return;
@@ -382,7 +388,9 @@ function assert_strict_cookie_without_providers(config)
     const name_by_flow = {google: 'Google', github: 'GitHub', microsoft: 'Microsoft', facebook: 'Facebook', twitter: 'X', discord: 'Discord'};
     const names = Object.keys(name_by_flow).filter(v => config.flows[v].enabled).map(v => name_by_flow[v]);
     if (names.length) {
-        throw new Error(`AUTHWALL_COOKIE_SAMESITE=strict cannot hold a sign-in with ${names.join(', ')}: the way back from a provider is a navigation its page starts, which carries no SameSite=Strict cookie; set AUTHWALL_COOKIE_SAMESITE=lax, or turn the providers off in AUTHWALL_FLOWS (docs/config.md)`);
+        const flows = flows_off(Object.keys(name_by_flow));
+        const off = flows ? `, or turn the providers off with AUTHWALL_FLOWS=${flows}` : '';
+        throw new Error(`AUTHWALL_COOKIE_SAMESITE=strict cannot hold a sign-in with ${names.join(', ')}: the way back from a provider is a navigation its page starts, which carries no SameSite=Strict cookie; set AUTHWALL_COOKIE_SAMESITE=lax${off} (docs/config.md)`);
     }
 }
 
@@ -624,7 +632,7 @@ function validate_email_verification_required(config)
 // describe a door nobody can enter, and the startup summary would announce
 // "only listed domains can sign in" over it. Refuse to start instead, as a
 // contradictory AUTHWALL_CONFIRM_EMAIL_REQUIRED already does.
-function validate_email_access_rules(config)
+function validate_email_access_rules(config, flows_off)
 {
     const configured = [
         ['AUTHWALL_ALLOWED_EMAILS', config.access.allowed_emails],
@@ -643,14 +651,17 @@ function validate_email_access_rules(config)
     // An address typed into email sign-up proves nothing until it is
     // confirmed; with confirmation off it would pass an allow list as typed
     // (AW-01). Facebook's is pending the same way: Facebook never says it
-    // confirmed it (AW-05).
+    // confirmed it (AW-05). Both go off together: chosen automatically, the
+    // email flow comes on with Facebook gone.
     const allow_rules = configured.filter(v => v.startsWith('AUTHWALL_ALLOWED_'));
     const pending_flows = [email_flow_enabled(config) && 'the email flow', config.flows.facebook.enabled && 'Facebook'].filter(Boolean);
     if (allow_rules.length && pending_flows.length && !config.confirm_email.required) {
+        const flows = flows_off(['email', 'facebook']);
+        const disable = flows ? `, or disable ${pending_flows.join(' and ')} with AUTHWALL_FLOWS=${flows}` : '';
         if (!config.confirm_email.enabled) {
-            throw new Error(`Email allow rules (${allow_rules.join(', ')}) need confirmed addresses, and AUTHWALL_CONFIRM_EMAIL sends no confirmation: set it to link, code or link_and_code with AUTHWALL_CONFIRM_EMAIL_REQUIRED unset or true, or disable ${pending_flows.join(' and ')}`);
+            throw new Error(`Email allow rules (${allow_rules.join(', ')}) need confirmed addresses, and AUTHWALL_CONFIRM_EMAIL sends no confirmation: set it to link, code or link_and_code with AUTHWALL_CONFIRM_EMAIL_REQUIRED unset or true${disable}`);
         }
-        throw new Error(`Email allow rules (${allow_rules.join(', ')}) need confirmed addresses: set AUTHWALL_CONFIRM_EMAIL_REQUIRED=true, or disable ${pending_flows.join(' and ')}`);
+        throw new Error(`Email allow rules (${allow_rules.join(', ')}) need confirmed addresses: set AUTHWALL_CONFIRM_EMAIL_REQUIRED=true${disable}`);
     }
 
     // An allowed address loses only to a denied address, as written or
@@ -686,6 +697,56 @@ function email_flow_enabled(config)
 function oauth_flow_enabled(config)
 {
     return ['google', 'github', 'microsoft', 'facebook', 'twitter', 'discord'].some(name => config.flows[name].enabled);
+}
+
+// The flows that are on, as AUTHWALL_FLOWS names them.
+function flows_named(flows)
+{
+    const out = [];
+    if (flows.password.enabled && flows.password.allow_username) {
+        out.push('username');
+    }
+    if (flows.password.enabled && flows.password.allow_email) {
+        out.push('email');
+    }
+    if (flows.magic_link.enabled) {
+        out.push(`magic_${flows.magic_link.mode}`);
+    }
+    for (const name of ['google', 'github', 'microsoft', 'facebook', 'twitter', 'discord']) {
+        if (flows[name].enabled) {
+            out.push(name);
+        }
+    }
+    return out;
+}
+
+// The AUTHWALL_FLOWS that turns these flows off, when the start with it
+// gets through; else null. Listed, they are taken out of the list; chosen
+// automatically, the choice is made again without them. None left is no
+// way out: an empty AUTHWALL_FLOWS is the automatic choice, which turns them
+// on again by the mailer or the provider's keys.
+function flows_off_that_start(env, config, flows_settings, names)
+{
+    const auto = ['', 'auto'].includes(String(env.AUTHWALL_FLOWS ?? '').trim().toLowerCase());
+    const off = Object.fromEntries(names.map(v => [`${v}_enabled`, false]));
+    const flows = auto ? parse_flows_setting('auto', {...flows_settings, ...off}) : config.flows;
+    const left = flows_named(flows).filter(v => !names.includes(v));
+    if (!left.length) {
+        return null;
+    }
+    const out = left.join(',');
+    try {
+        make_config({...env, AUTHWALL_FLOWS: out});
+        return out;
+    }
+    catch (error) {
+        // Refused in turn, as the start refuses, by a plain Error: not a way
+        // out. Anything else is a fault, and goes up.
+        if (error.constructor !== Error) {
+            throw error;
+        }
+        return null;
+    }
 }
 
 function resolve_mailer_provider(mailer)

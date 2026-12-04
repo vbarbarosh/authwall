@@ -674,6 +674,12 @@
   the other made, or is told in words, as when it comes second. The unique
   index stopped the second write, and on MySQL two first sign-ins
   deadlocked.
+- A start refused for an allow list or a strict cookie names turning flows
+  off only with the `AUTHWALL_FLOWS` that does it, tried first, and only
+  when that starts. With the flow the only one listed, following "disable
+  the email flow" emptied `AUTHWALL_FLOWS`, which turned the same flow on
+  again, and the start stopped with the same words; with `AUTHWALL_FLOWS`
+  unset, the words never said what to write.
 
 ## 1.17.0
 

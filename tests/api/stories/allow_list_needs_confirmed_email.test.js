@@ -15,7 +15,7 @@ describe('Allow list needs confirmed addresses | stories', function () {
         it(`refuses to start with ${name}, the email flow and confirmation off`, function () {
             assert.throws(
                 () => make_config({...env, AUTHWALL_FLOWS: 'email', AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'false', [name]: value}),
-                new RegExp(`^Error: Email allow rules \\(${name}\\) need confirmed addresses: set AUTHWALL_CONFIRM_EMAIL_REQUIRED=true, or disable the email flow$`)
+                new RegExp(`^Error: Email allow rules \\(${name}\\) need confirmed addresses: set AUTHWALL_CONFIRM_EMAIL_REQUIRED=true$`)
             );
         });
     }
@@ -24,11 +24,11 @@ describe('Allow list needs confirmed addresses | stories', function () {
         const facebook = {AUTHWALL_FACEBOOK_CLIENT_ID: 'id', AUTHWALL_FACEBOOK_CLIENT_SECRET: 'secret', AUTHWALL_FACEBOOK_REDIRECT_URL: 'http://authwall.test/auth/facebook/callback'};
         assert.throws(
             () => make_config({...env, ...facebook, AUTHWALL_FLOWS: 'facebook', AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'false', AUTHWALL_ALLOWED_DOMAINS: 'corp.test'}),
-            /^Error: Email allow rules \(AUTHWALL_ALLOWED_DOMAINS\) need confirmed addresses: set AUTHWALL_CONFIRM_EMAIL_REQUIRED=true, or disable Facebook$/
+            /^Error: Email allow rules \(AUTHWALL_ALLOWED_DOMAINS\) need confirmed addresses: set AUTHWALL_CONFIRM_EMAIL_REQUIRED=true$/
         );
         assert.throws(
-            () => make_config({...env, ...facebook, AUTHWALL_FLOWS: 'email,facebook', AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'false', AUTHWALL_ALLOWED_DOMAINS: 'corp.test'}),
-            /, or disable the email flow and Facebook$/
+            () => make_config({...env, ...facebook, AUTHWALL_FLOWS: 'email,facebook,magic_link', AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'false', AUTHWALL_ALLOWED_DOMAINS: 'corp.test'}),
+            /, or disable the email flow and Facebook with AUTHWALL_FLOWS=magic_link$/
         );
     });
 

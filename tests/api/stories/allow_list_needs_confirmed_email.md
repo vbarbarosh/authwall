@@ -6,7 +6,9 @@ enabled, and `AUTHWALL_CONFIRM_EMAIL_REQUIRED=false`.
 ## Expected
 
 Authwall refuses to start. The error names the allow-rule variables that are
-set and the two ways out: require confirmation, or disable the email flow.
+set and the ways out: require confirmation, or disable the email flow,
+named with the `AUTHWALL_FLOWS` that does it when one starts
+(`start_refusal_names_only_ways_out_that_start.md`).
 
 It starts when confirmation is required or left unset (it then resolves to
 enabled), when the email flow is off and only magic links or OAuth bring

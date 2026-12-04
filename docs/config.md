@@ -848,11 +848,13 @@ proof of nothing until it is confirmed. So with `AUTHWALL_ALLOWED_EMAILS` or
 `AUTHWALL_ALLOWED_DOMAINS` set and the email flow enabled, Authwall refuses to
 start when `AUTHWALL_CONFIRM_EMAIL_REQUIRED=false`, or when
 `AUTHWALL_CONFIRM_EMAIL` is off. Leave it unset with confirmation on (it then
-resolves to enabled) or disable the email flow. Facebook's address comes in
-pending the same way ([Facebook](oauth-providers.md#facebook)): with an allow
-list and Facebook enabled, unset resolves to enabled and `false` refuses to
-start. Magic links and the other providers bring in only addresses they have
-verified.
+resolves to enabled), or disable the email flow with the `AUTHWALL_FLOWS` the
+refusal names when one starts: an empty `AUTHWALL_FLOWS` is the automatic
+choice, which turns the email flow on again by the mailer. Facebook's address
+comes in pending the same way ([Facebook](oauth-providers.md#facebook)): with
+an allow list and Facebook enabled, unset resolves to enabled and `false`
+refuses to start. Magic links and the other providers bring in only addresses
+they have verified.
 
 A username sign-in refused by these rules answers *"Invalid username or
 password"*, exactly as a wrong password does, so the form cannot be used to
