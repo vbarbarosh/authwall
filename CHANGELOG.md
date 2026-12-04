@@ -680,6 +680,15 @@
   the email flow" emptied `AUTHWALL_FLOWS`, which turned the same flow on
   again, and the start stopped with the same words; with `AUTHWALL_FLOWS`
   unset, the words never said what to write.
+- A request offering an upgrade other than a WebSocket, as `h2c` from
+  Java's HttpClient or `curl --http2`, gets the app's answer. With
+  `AUTHWALL_WEBSOCKETS` on it went to the WebSocket handler, which closed a
+  token's request unanswered and refused an anonymous one on a public path;
+  with it off it reached the app still asking to switch, and an app serving
+  WebSockets answered 400. The caller's `Connection`, `Upgrade` and the
+  headers `Connection` names no longer reach the app, as the app's no longer
+  reach the caller; a name in `Connection` never takes off a header Authwall
+  sets.
 
 ## 1.17.0
 

@@ -414,6 +414,9 @@ async function create_app()
     const upstream_agent = upstream_agent_from_url(config.upstream.url);
     proxy.on('proxyReq', function (proxy_req, req, res) {
         res.on('error', ignore_socket_error);
+        // The caller's Connection, kept for httpxy to answer the caller by,
+        // stays here; Node's agent sets the app connection's own.
+        proxy_req.removeHeader('connection');
         // httpxy (http-proxy-middleware >= 4) pipes the client body only
         // after the upstream socket connects, and Node holds the request
         // line + headers back until the first write. Send them now so the
@@ -467,6 +470,7 @@ async function create_app()
         }
         const forwarded = {ip: req.ip, proto: req.protocol, host: req.host};
         const user_uid = is_public_path(target_path(req.originalUrl)) ? null : authenticated_user_uid(req);
+        upstream_request_connection_headers_drop(req.headers);
         upstream_headers_set(req.headers, forwarded, user_uid);
         // The 'error' handler answers or destroys the response; next() would answer twice (AW-76).
         proxy.web(req, res, {agent: upstream_agent}).catch(function (error) {
@@ -477,6 +481,7 @@ async function create_app()
     if (config.websockets.enabled) {
         const handle_ws_upgrade = make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lease);
         app.setup_server = function (server) {
+            server.shouldUpgradeCallback = is_websocket_upgrade;
             server.on('upgrade', handle_ws_upgrade);
         };
     }
@@ -968,6 +973,38 @@ function signed_by_authwall(value)
         return false;
     }
     return decoded.startsWith('s:') && (cookie_signature.unsign(decoded.slice(2), config.secrets.express_session) !== false);
+}
+
+// The upgrade proxy.ws() takes: a GET asking for a WebSocket. Any other
+// Upgrade, as h2c from Java's HttpClient and curl --http2, is answered as the
+// plain request it also is (RFC 9110, 7.8), as with WebSockets off: it went to
+// the WebSocket handler, which closed a token's request unanswered and
+// refused an anonymous one on a public path.
+function is_websocket_upgrade(req)
+{
+    return (req.method === 'GET') && (String(req.headers.upgrade ?? '').toLowerCase() === 'websocket');
+}
+
+// The headers of the person's own connection to Authwall stay with it and
+// never reach the app (RFC 9110, 7.6.1): Proxy-Connection, Keep-Alive,
+// Upgrade and each header Connection names; Connection itself goes as the
+// request leaves (proxyReq). An Upgrade passed on asked the app to switch a
+// connection Authwall answers as plain HTTP: an app serving WebSockets
+// answered 400, one speaking h2c 101. They go before Authwall sets its own,
+// so a name in Connection never takes off X-Forwarded-For, X-Auth-User or a
+// header of AUTHWALL_SET_HEADERS.
+function upstream_request_connection_headers_drop(headers)
+{
+    const names = new Set(['proxy-connection', 'keep-alive', 'upgrade']);
+    for (const header of ['connection', 'proxy-connection']) {
+        for (const token of String(headers[header] ?? '').split(',')) {
+            names.add(token.trim().toLowerCase());
+        }
+    }
+    names.delete('connection');
+    for (const name of names) {
+        delete headers[name];
+    }
 }
 
 // The headers of the app's own connection to Authwall stay with it and never

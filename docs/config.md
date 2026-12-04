@@ -304,13 +304,16 @@ Enables proxying of WebSocket connections to the upstream app.
 - Values: `yes`, `no`, `true`, `false`, `on`, `off`
 - Default: `false`
 
-When disabled, Authwall does not handle the HTTP `Upgrade` event, and any
-`Upgrade: websocket` request falls through as a normal HTTP request — which
-the upstream will typically reject.
+When disabled, Authwall takes no upgrade: an `Upgrade: websocket` request is
+answered as the plain HTTP request it also is, and reaches the upstream
+without its `Upgrade` and `Connection` headers.
 
-When enabled, Authwall accepts WebSocket upgrades on any path that isn't
-under `/auth/`, authenticates the upgrade, sets the same trusted `X-Auth-User`
-header it uses for HTTP requests, and forwards the upgrade to the upstream.
+When enabled, Authwall accepts WebSocket upgrades (a `GET` with
+`Upgrade: websocket`) on any path that isn't under `/auth/`, authenticates the
+upgrade, sets the same trusted `X-Auth-User` header it uses for HTTP requests,
+and forwards the upgrade to the upstream. Any other upgrade, as `h2c` from
+Java's HttpClient or `curl --http2`, is answered as a plain HTTP request, as
+when disabled.
 
 ### Authenticating a WebSocket upgrade
 
