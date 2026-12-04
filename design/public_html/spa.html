@@ -1669,9 +1669,17 @@ function password_strength(pw) {
   return 'strong';
 }
 
-function initials(name, fallback) {
-  if (!name) return fallback || '?';
-  return name.trim().split(/\s+/).map(w => w[0]).join('').toUpperCase().slice(0, 2);
+// The first letter of the first two words, as a person sees each: an emoji or
+// a flag spans several UTF-16 units, and its first unit alone is a broken
+// character; a letter typed with its accent apart lost the accent.
+function initials(name, fallback)
+{
+    const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) {
+        return fallback || '?';
+    }
+    const graphemes = new Intl.Segmenter();
+    return words.slice(0, 2).map(v => [...graphemes.segment(v)][0].segment).join('').toUpperCase();
 }
 
 function escape_html(value) {
