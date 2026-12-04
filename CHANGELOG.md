@@ -696,7 +696,8 @@
   the same moment, by one account or by two, no longer ends in "An error
   occurred" in one of them: it is told in words why, as when it comes
   second, "Email already registered" or "An account already uses this
-  address". The unique index stopped the second write.
+  address". The unique index stopped the second write, and on MySQL 5.7
+  two changes of address deadlocked.
 - A partitioned copy of the session cookie, written by a script in Chrome,
   is erased: the page opens. It stayed, and every page under its path
   redirected to itself until Chrome stopped on "too many redirects". The

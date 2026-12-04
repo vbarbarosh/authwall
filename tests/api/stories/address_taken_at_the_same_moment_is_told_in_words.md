@@ -18,4 +18,6 @@ whichever of Ann and Bob comes second reads "Email already registered", or
 Each looked for the address, found it free, and wrote it. The unique index
 on `user_identities` stopped the second write, and that browser read "An
 error occurred". The one stopped now asks again and answers from what the
-other wrote; a change refused keeps its link unspent.
+other wrote; a change refused keeps its link unspent. MySQL 5.7 stops one
+of two changes to one address with a deadlock instead: that change runs
+once more, waits for the other, and is stopped by the index.

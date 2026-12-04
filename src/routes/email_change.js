@@ -18,6 +18,7 @@ const csrf_middleware = require('../helpers/middleware/csrf_middleware');
 const date_add_minutes = require('@vbarbarosh/node-helpers/src/date_add_minutes');
 const db = require('../../db');
 const insert_auth_event = require('../helpers/insert_auth_event');
+const is_deadlock = require('../helpers/is_deadlock');
 const is_unique_violation = require('../helpers/is_unique_violation');
 const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
 const normalize_email = require('../helpers/normalize/normalize_email');
@@ -240,7 +241,7 @@ async function email_change_confirm_open_post(req, res)
     await assert_email_change_unheld(email_change);
 
     try {
-        await email_change_commit(email_change, ident, now);
+        await email_change_commit_past_deadlock(email_change, ident, now);
     }
     catch (error) {
         // The same link opened a moment before in another browser, or the
@@ -274,6 +275,22 @@ async function assert_email_change_unheld(email_change)
     }
     if (holder) {
         throw new Conflict('Another account is still confirming this address: try again later');
+    }
+}
+
+// MySQL 5.7 answers two changes to one address confirmed at once with a
+// deadlock, where the others stop the second with the unique index. The one
+// rolled back runs once more: it waits for the other, and meets its address.
+async function email_change_commit_past_deadlock(email_change, ident, now)
+{
+    try {
+        await email_change_commit(email_change, ident, now);
+    }
+    catch (error) {
+        if (!is_deadlock(error)) {
+            throw error;
+        }
+        await email_change_commit(email_change, ident, now);
     }
 }
 
