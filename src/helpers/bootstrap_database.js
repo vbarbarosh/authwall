@@ -13,8 +13,11 @@ async function bootstrap_database()
     const delay_ms = 1000;
 
     for (let attempt = 1; attempt <= max_attempts; ++attempt) {
+        // A connection of its own: the pool waits for one, and a wrong
+        // password or a host not up yet would wait its whole minute, then
+        // say only that the pool is full.
         try {
-            await db.raw('SELECT 1');
+            await db.client.destroyRawConnection(await db.client.acquireRawConnection());
             break;
         }
         catch (error) {

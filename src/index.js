@@ -32,7 +32,11 @@ async function main()
     // Closed last: what ends before it may still report to it
     await using _sentry = {[Symbol.asyncDispose]: sentry.close_sentry};
 
-    const db = db_from_knexvars(config.knexvars);
+    // A database that allows fewer connections than the pool's max turns
+    // the next one away: the request then waits for a connection the pool
+    // holds, which a request ends in milliseconds, and is not failed. The
+    // scripts of bin/ keep knex's answer, the refusal at once.
+    const db = db_from_knexvars({...config.knexvars, pool: {...config.knexvars.pool, propagateCreateError: false}});
     await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
 
     await using logger = make_logger();

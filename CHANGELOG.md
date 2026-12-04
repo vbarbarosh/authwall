@@ -754,6 +754,11 @@
   nobody could sign in or sign up, with a bare 500, while `/auth/health`
   answered 200. The first start after the upgrade rewrites the sessions
   table once.
+- A signed-in page on a database that allows fewer connections than a copy
+  opens, up to 10, waits for one the copy holds. The next connection was
+  turned away and the request failed at once: its page went to the sign-in
+  page as if the person had signed out ("Acquire connection error"). The
+  docs of `AUTHWALL_DB` say how many a copy opens.
 
 ## 1.17.0
 

@@ -627,6 +627,12 @@ Set `sqlite://` with a file path to keep SQLite but use a different file (a
 side deployment, or a database the test suite can own). Set `mysql://` or
 `postgres://` when Authwall should use MySQL or PostgreSQL instead.
 
+On MySQL and PostgreSQL each running copy of Authwall opens up to 10
+connections under load. A database that allows fewer turns the next one
+away, and the request waits for a connection the copy already holds: pages
+load a little later, and nobody is signed out. Allow the database user 10
+connections for every copy, beside whatever else shares its limit.
+
 Authwall makes a new SQLite file readable by its owner only (`0600`), and
 leaves the mode of an existing one as it is. A file made by an earlier
 version is `0644` under the usual umask: run `chmod 600` on it.

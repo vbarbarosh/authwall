@@ -85,7 +85,8 @@ Authwall supports SQLite (default), MySQL, and PostgreSQL, selected by
   a persistent volume.
 - **MySQL / PostgreSQL** — set `AUTHWALL_DB` to a `mysql://` or `postgres://`
   URI. Use this when you want managed backups, or when running more than one
-  Authwall instance against shared state.
+  Authwall instance against shared state. Each copy opens up to 10
+  connections: see [`AUTHWALL_DB`](config.md#authwall_db).
 
 A PostgreSQL database must be in UTF8. One in LATIN1 cannot keep a name in
 Cyrillic or with an emoji, one in SQL_ASCII counts a column's length in
