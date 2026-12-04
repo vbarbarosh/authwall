@@ -16,6 +16,7 @@ const fs_mkdirp = require('@vbarbarosh/node-helpers/src/fs_mkdirp');
 const fs_path_dirname = require('@vbarbarosh/node-helpers/src/fs_path_dirname');
 const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
 const fs_rm = require('@vbarbarosh/node-helpers/src/fs_rm');
+const fs_rmf = require('@vbarbarosh/node-helpers/src/fs_rmf');
 const insert_auth_event = require('../helpers/insert_auth_event');
 const multer = require('multer');
 const plural = require('@vbarbarosh/node-helpers/src/plural');
@@ -177,6 +178,14 @@ async function profile_post(req, res)
             await require_confirmation(req, {reason: 'first_password', next: config.pages.profile, message: 'Confirm it is you before setting a password'});
         }
         update.password_hash = await bcrypt.hash(password, config.bcrypt_rounds);
+    }
+
+    // Remove photo, once the checks above passed: a refused save removes
+    // nothing (AW-39). The initials come back, and the stored photo is no
+    // longer served. A photo already gone, or a provider's picture, has no file.
+    if (!req.file && req.body.remove_avatar === '1') {
+        await fs_rmf(fs_path_resolve(config.uploads_dir, user.slug, 'avatar.webp'));
+        update.avatar_url = null;
     }
 
     // One transaction, as a reset's: a new password and the end of every

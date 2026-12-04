@@ -343,6 +343,10 @@
   a plain password or a bad hash stops startup.
 - `bin/password-hash`, formerly `bin/bcrypt`, makes such a hash, and the image
   has it: `docker run --rm vbarbarosh/authwall bin/password-hash '…'`.
+- The profile offers "Remove photo" while a photo is set: a click takes
+  the photo away at once and the initials come back. The stored file is
+  removed, so its address no longer serves it. A photo could be replaced
+  but never taken away.
 
 ### Changed
 

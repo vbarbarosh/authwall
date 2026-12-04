@@ -877,6 +877,7 @@
                   Upload photo
                   <input type="file" id="p-avatar-file" accept="image/*" style="display:none">
                 </label>
+                <button type="button" class="btn btn-ghost btn-sm" id="p-avatar-remove" data-testid="profile-avatar-remove" style="display:none">Remove photo</button>
               </div>
             </div>
           </div>
@@ -1874,6 +1875,8 @@ function render_user_data(s) {
       av.innerHTML = `<span>${escape_html(initials(display, '?'))}</span>`;
     }
   }
+    // Remove photo, while there is a photo to remove.
+    document.getElementById('p-avatar-remove').style.display = s.avatar_url ? '' : 'none';
   if (document.getElementById('p-display-name'))
     document.getElementById('p-display-name').textContent = display || '(no name)';
   const uid_el = document.getElementById('p-uid');
@@ -2583,6 +2586,21 @@ document.getElementById('p-avatar-file').addEventListener('change', function () 
     if (av) av.innerHTML = `<img src="${e.target.result}" alt="">`;
   };
   reader.readAsDataURL(this.files[0]);
+});
+
+// Remove photo: the stored photo goes at once and the initials come back; a
+// photo chosen and not saved yet goes with it.
+document.getElementById('p-avatar-remove').addEventListener('click', async function () {
+    hide_error('p-save-error');
+    set_loading('p-avatar-remove', true);
+    const {error} = await http_post_urlencoded('/auth/profile', {remove_avatar: '1'});
+    set_loading('p-avatar-remove', false);
+    if (error) {
+        show_error('p-save-error-msg', 'p-save-error', error);
+        return;
+    }
+    document.getElementById('p-avatar-file').value = '';
+    render_user_data(_status);
 });
 
 // ── Profile — Change password ────────────────────────────────────────────────
