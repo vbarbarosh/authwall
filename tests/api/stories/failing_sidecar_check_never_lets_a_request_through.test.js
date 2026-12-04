@@ -1,4 +1,4 @@
-const SessionStore = require('../../../src/helpers/SessionStore');
+const SessionStore = require('../../../src/helpers/session/SessionStore');
 const assert = require('assert');
 const axios = require('axios');
 const config = require('../../../config');

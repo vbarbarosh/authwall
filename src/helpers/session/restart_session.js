@@ -1,5 +1,5 @@
-const promisify = require('./promisify');
-const random_base62 = require('./random/random_base62');
+const promisify = require('../promisify');
+const random_base62 = require('../random/random_base62');
 
 // The session starts over, signed out, on the same device: its ip and ua
 // kept, a new form token. A refusal thrown after it reaches the sign-in

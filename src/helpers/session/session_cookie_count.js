@@ -1,4 +1,4 @@
-const const_cookie = require('./const/const_cookie');
+const const_cookie = require('../const/const_cookie');
 
 // How many times a Cookie header names Authwall's session cookie.
 function session_cookie_count(cookie_header)

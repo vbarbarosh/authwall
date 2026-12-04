@@ -1,4 +1,4 @@
-const normalize_ip = require('./normalize/normalize_ip');
+const normalize_ip = require('../normalize/normalize_ip');
 
 // The request's address as a session keeps it, in sessions.ip's 64
 // characters, cut as an auth event's is: with AUTHWALL_TRUST_PROXY=any it is

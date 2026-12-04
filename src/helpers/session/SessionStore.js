@@ -1,7 +1,7 @@
-const config = require('../../config');
-const db = require('../../db');
+const config = require('../../../config/index');
+const db = require('../../../db/index');
 const express_session = require('express-session');
-const sessions_live = require('./session/sessions_live');
+const sessions_live = require('./sessions_live');
 
 // Sessions are stored server-side (in the DB) rather than in stateless
 // signed cookies. This is a deliberate choice for an auth proxy: it buys

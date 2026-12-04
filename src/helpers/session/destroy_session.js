@@ -1,4 +1,4 @@
-const promisify = require('./promisify');
+const promisify = require('../promisify');
 
 async function destroy_session(req)
 {

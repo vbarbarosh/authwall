@@ -2,7 +2,7 @@ const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');
 const insert_auth_event = require('../helpers/insert_auth_event');
 const redirect = require('../helpers/redirect');
-const save_session = require('../helpers/save_session');
+const save_session = require('../helpers/session/save_session');
 
 async function complete_email_verify_confirm(req, res, ident)
 {

@@ -41,7 +41,7 @@ const release_confirmation_try = require('../helpers/release_confirmation_try');
 const release_pending_email = require('../helpers/release_pending_email');
 const require_confirmation = require('../helpers/require_confirmation');
 const reserve_confirmation_try = require('../helpers/reserve_confirmation_try');
-const restart_session = require('../helpers/restart_session');
+const restart_session = require('../helpers/session/restart_session');
 const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
 const users_create = require('../helpers/models/users_create');
 

@@ -26,7 +26,7 @@ const random_hex = require('@vbarbarosh/node-helpers/src/random_hex');
 const redirect = require('../helpers/redirect');
 const release_pending_email = require('../helpers/release_pending_email');
 const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
-const save_session = require('../helpers/save_session');
+const save_session = require('../helpers/session/save_session');
 const spend_attempt = require('../helpers/spend_attempt');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 

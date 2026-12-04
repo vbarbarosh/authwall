@@ -1,6 +1,6 @@
 const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');
-const destroy_session = require('../helpers/destroy_session');
+const destroy_session = require('../helpers/session/destroy_session');
 const insert_auth_event = require('../helpers/insert_auth_event');
 const redirect = require('../helpers/redirect');
 

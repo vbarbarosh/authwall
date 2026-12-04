@@ -14,7 +14,7 @@ const record_confirmation = require('../helpers/record_confirmation');
 const redirect = require('../helpers/redirect');
 const release_confirmation_try = require('../helpers/release_confirmation_try');
 const reserve_confirmation_try = require('../helpers/reserve_confirmation_try');
-const save_session = require('../helpers/save_session');
+const save_session = require('../helpers/session/save_session');
 const send_confirm_code = require('../helpers/send_confirm_code');
 const spend_attempt = require('../helpers/spend_attempt');
 

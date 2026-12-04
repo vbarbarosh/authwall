@@ -4,7 +4,7 @@ const config = require('../../../config');
 const const_cookie = require('../const/const_cookie');
 const is_origin_form = require('../is_origin_form');
 const net = require('net');
-const session_cookie_count = require('../session_cookie_count');
+const session_cookie_count = require('../session/session_cookie_count');
 
 // The deepest page whose stray copies are erased and which is opened again:
 // a deeper one is refused, so the answer's headers stay small.
