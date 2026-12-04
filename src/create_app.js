@@ -29,6 +29,7 @@ const file_read_state = require('./helpers/file_read_state');
 const format_hrtime0 = require('./helpers/format/format_hrtime0');
 const fs_exists = require('@vbarbarosh/node-helpers/src/fs_exists');
 const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
+const fs_read_utf8 = require('@vbarbarosh/node-helpers/src/fs_read_utf8');
 const has_email_access_rules = require('./helpers/has_email_access_rules');
 const http = require('http');
 const https = require('https');
@@ -49,11 +50,13 @@ const oauth_provider_google = require('./oauth_providers/oauth_provider_google')
 const oauth_provider_microsoft = require('./oauth_providers/oauth_provider_microsoft');
 const oauth_provider_twitter = require('./oauth_providers/oauth_provider_twitter');
 const personal_access_token_from_authorization = require('./helpers/personal_access_token_from_authorization');
+const pkg = require('../package.json');
 const proxyaddr = require('proxy-addr');
 const random_base62 = require('./helpers/random/random_base62');
 const random_uid = require('./helpers/random/random_uid');
 const random_uid_session = require('./helpers/random/random_uid_session');
 const redirect = require('./helpers/redirect');
+const release_from_page = require('./helpers/release_from_page');
 const report_error = require('./helpers/errors/report_error');
 const save_session = require('./helpers/session/save_session');
 const session_cookie_count = require('./helpers/session/session_cookie_count');
@@ -122,6 +125,14 @@ async function create_app()
     }
     if (await is_file_outside_folder(SPA_FILE, PAGES_DIR)) {
         throw new Error(`The page folder's spa.html is a link that leads out of the folder: ${SPA_FILE} (copy the file into the folder: docs/themes.md)`);
+    }
+    // A theme is a copy of the page and stays the release it was made from:
+    // after an upgrade the page's fixes never reach it, and its footer shows
+    // the server's release. The start names a page of another release, or of
+    // none, and goes on.
+    const page_release = release_from_page(await fs_read_utf8(SPA_FILE));
+    if (page_release !== pkg.version) {
+        als.logger.write(`[theme_page_from_another_release] ⚠️ page=${page_release === null ? 'none' : log_value_from_string(page_release)} server=${pkg.version} make the theme again from this release's spa.html: docs/themes.md`);
     }
 
     // With a mailer on, every template is looked for, whatever flows are

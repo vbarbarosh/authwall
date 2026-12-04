@@ -60,7 +60,16 @@ if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
     exit 1
 fi
 
-git add package.json package-lock.json
+# The page names its release: a theme copied from it is told apart after
+# an upgrade (docs/themes.md).
+sed -i "s|<meta name=\"authwall-version\" content=\"[^\"]*\">|<meta name=\"authwall-version\" content=\"$version\">|" design/public_html/spa.html
+if ! grep -q "<meta name=\"authwall-version\" content=\"$version\">" design/public_html/spa.html; then
+    git checkout -- package.json package-lock.json design/public_html/spa.html
+    echo -e "${RED}error: design/public_html/spa.html has no authwall-version meta to set${RESET}" >&2
+    exit 1
+fi
+
+git add package.json package-lock.json design/public_html/spa.html
 git commit -m "release $tag"
 git tag $tag
 

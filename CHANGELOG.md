@@ -110,6 +110,11 @@
 - An app behind Authwall no longer gets a cookie of its own whose name
   starts with `authwall.`, nor can it set one: that family is Authwall's now
   (`AUTHWALL_COOKIE_NAME`). Such a cookie of the app's takes another name.
+- A theme made from an earlier release's page now gets one line at the
+  start, `[theme_page_from_another_release]`, naming both releases: make
+  the theme again from this release's `spa.html` (docs/themes.md). The
+  page names its release in `<meta name="authwall-version">`; keep that
+  line in the theme.
 
 ### Security
 

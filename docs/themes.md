@@ -58,3 +58,20 @@ know which screens and buttons the configuration allows, and posts its forms
 to the `/auth/` routes with those ids.
 Keep the `<noscript>` line under the logo too, in words of your own:
 without JavaScript the page shows nothing else.
+Keep the `<meta name="authwall-version">` line as it came: it names the
+release the page is from.
+
+## After an upgrade
+
+A theme is a copy of the page, and stays the release it was made from:
+the fixes an upgrade brings to the page never reach it, and its footer
+shows the server's release, so nothing looks old. Each upgrade can change
+the page. When the theme's page names another release, or none, the start
+writes one line and goes on:
+
+```
+[theme_page_from_another_release] ⚠️ page=1.17.3 server=1.18.0 make the theme again from this release's spa.html: docs/themes.md
+```
+
+Take the new release's page out of the image as above, and make your
+changes to it again.
