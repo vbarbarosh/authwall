@@ -175,6 +175,9 @@ test.describe('mailed link', function () {
         await page.setViewportSize({width: 360, height: 740});
         await page.goto(`/auth/email-change/approve?token=${token}`);
         await expect(page.getByTestId('link-text')).toContainText(email);
+        // Measured once the page shows it: until the first status answer the
+        // preloader covers a view with no box.
+        await expect(page.getByTestId('link-text')).toBeVisible();
 
         const card = await page.getByTestId('link-view').locator('.card').boundingBox();
         const text = await page.getByTestId('link-text').boundingBox();
