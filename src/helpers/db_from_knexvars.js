@@ -6,12 +6,24 @@ const knex = require('knex');
 // the process umask, 0644 under the usual 022, and every user of the machine
 // could read the password hashes and addresses in it (AW-169). An existing
 // file keeps its mode.
+//
+// Each MySQL and PostgreSQL connection sets what Authwall reads and writes
+// by, whatever its administrator set for the server, the database or the
+// role; the others keep theirs. Here, not in knexfile.js: a function there
+// cannot be copied with the config (structuredClone).
 function db_from_knexvars(knexvars)
 {
     if (knexvars.connection?.filename) {
         sqlite_file_create(knexvars.connection.filename);
     }
-    return knex(knexvars);
+    switch (knexvars.client) {
+    case 'mysql2':
+        return knex({...knexvars, pool: {...knexvars.pool, afterCreate: mysql_text_as_sent}});
+    case 'pg':
+        return knex({...knexvars, pool: {...knexvars.pool, afterCreate: postgres_dates_and_strings_standard}});
+    default:
+        return knex(knexvars);
+    }
 }
 
 function sqlite_file_create(filename)
@@ -24,6 +36,30 @@ function sqlite_file_create(filename)
             throw error;
         }
     }
+}
+
+// mysql2 escapes a quote in text with a backslash. With NO_BACKSLASH_ESCAPES
+// in sql_mode the server keeps the backslash: a session saved as
+// {\"csrf_token\":…} could not be read back, and nobody stayed signed in.
+// The rest of the mode stays as it is.
+function mysql_text_as_sent(conn, done)
+{
+    conn.query("SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(CONCAT(',', @@SESSION.sql_mode, ','), ',NO_BACKSLASH_ESCAPES,', ','))", function (error) {
+        done(error, conn);
+    });
+}
+
+// node-postgres reads a date from ISO text only. With a DateStyle of SQL,
+// German or Postgres every date read was null: a session's deadline counted
+// from 1970, and nobody stayed signed in. The order of day and month a
+// DateStyle names stays; ISO text has one order. With
+// standard_conforming_strings off, a backslash in a string of the
+// migrations' SQL escaped its closing quote, and the start stopped.
+function postgres_dates_and_strings_standard(conn, done)
+{
+    conn.query('SET DateStyle TO ISO; SET standard_conforming_strings TO on', function (error) {
+        done(error, conn);
+    });
 }
 
 module.exports = db_from_knexvars;

@@ -25,6 +25,16 @@ describe('is_migrations_race', function () {
         }
     });
 
+    it('takes it for a race in the language the server\'s administrator set', function () {
+        const errors = [
+            knex_error(MYSQL_LOCK_TABLE, 'Tabelle \'knex_migrations_lock\' bereits vorhanden', {code: 'ER_TABLE_EXISTS_ERROR'}),
+            knex_error(PG_TABLE, 'Relation »knex_migrations« existiert bereits', {code: '42P07', schema: undefined}),
+        ];
+        for (const error of errors) {
+            assert.strictEqual(is_migrations_race(error), true, error.message);
+        }
+    });
+
     it('takes a name PostgreSQL refuses in its catalog on knex\'s own create for a race', function () {
         const errors = [
             knex_error(PG_TABLE, 'duplicate key value violates unique constraint "pg_type_typname_nsp_index"', {code: '23505', schema: 'pg_catalog', table: 'pg_type', constraint: 'pg_type_typname_nsp_index'}),

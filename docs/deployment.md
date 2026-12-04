@@ -100,6 +100,12 @@ pg_dump authwall | psql authwall_utf8
 Then point `AUTHWALL_DB` at `authwall_utf8`. `TEMPLATE template0` and the
 `C` locale let the server make UTF8 whatever its own default is.
 
+Authwall's own connections set what it reads and writes by, whatever the
+administrator set for the server, the database or the role: on MySQL they
+drop `NO_BACKSLASH_ESCAPES` from `sql_mode`, on PostgreSQL they set
+`DateStyle` to ISO and `standard_conforming_strings` on. Every other app
+keeps the server's settings.
+
 Pending migrations are applied automatically when Authwall starts — there is no
 separate migration step to run for a deployed instance. On boot Authwall waits
 for the database to accept connections before serving traffic.

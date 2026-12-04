@@ -724,6 +724,14 @@
   answered "Verification email already sent. Please wait." Send on that
   page, and an address added there, keep the page too; the code ended on
   "Email verified!".
+- A MySQL or PostgreSQL server set by its administrator for every app on
+  it keeps people signed in: Authwall's own connections drop
+  `NO_BACKSLASH_ESCAPES` from MySQL's `sql_mode`, and set PostgreSQL's
+  `DateStyle` to ISO and `standard_conforming_strings` on; the server, the
+  database and the role keep their settings. With the first two nobody
+  stayed signed in, each sign-in landing on sign-in again; with the third
+  the start stopped. Copies started together on a MySQL server whose
+  messages are not in English all come up, where one stopped.
 
 ## 1.17.0
 
