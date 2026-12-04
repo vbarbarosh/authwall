@@ -114,6 +114,11 @@ async function email_change_request_post(req, res)
     const token = random_hex();
     const approve_token = primary ? random_hex() : null;
     const now = new Date();
+    // The change asked last is the one meant: an earlier one still in
+    // flight, to a mistyped address say, ends here, its approval and its
+    // link refused. A change has no other way to be taken back. Marked used,
+    // not deleted: the rows hold the wait before an address is asked again.
+    await db('email_change_tokens').where({user_id}).whereNull('used_at').update({used_at: now, updated_at: now});
     await db('email_change_tokens').insert({
         user_id,
         email,

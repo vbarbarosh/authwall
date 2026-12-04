@@ -201,7 +201,9 @@ Microsoft and Facebook are asked for a new sign-in.
 Changing the account's email changes the primary address, so it needs the
 current primary first: Authwall mails it a link to approve the move, and only
 after that approval does the new address get its confirmation link. An
-account without a primary confirms it is the owner before asking.
+account without a primary confirms it is the owner before asking. A new
+request ends the one before it, its approval and its link refused: a change
+to a mistyped address is taken back by asking again for the right one.
 
 The same confirmation is asked before the other actions that a signed-in
 session alone must not take: adding an address, removing a verified one,

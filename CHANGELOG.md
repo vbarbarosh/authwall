@@ -732,6 +732,10 @@
   stayed signed in, each sign-in landing on sign-in again; with the third
   the start stopped. Copies started together on a MySQL server whose
   messages are not in English all come up, where one stopped.
+- An email change asked again ends the earlier one still in flight: its
+  approval and its link are refused. A change to a mistyped address kept its
+  link for 30 minutes after the owner asked for the right one, and whoever
+  read that mailbox could move the account to their address.
 
 ## 1.17.0
 
