@@ -53,6 +53,7 @@ const proxyaddr = require('proxy-addr');
 const random_base62 = require('./helpers/random/random_base62');
 const random_uid = require('./helpers/random/random_uid');
 const random_uid_session = require('./helpers/random/random_uid_session');
+const redirect = require('./helpers/redirect');
 const report_error = require('./helpers/errors/report_error');
 const save_session = require('./helpers/session/save_session');
 const session_cookie_count = require('./helpers/session/session_cookie_count');
@@ -369,9 +370,12 @@ async function create_app()
                 als.logger.write(`[auth_go_to_login] GET ${path}`);
                 return res.redirect(urlmod(config.pages.sign_in, {return: req.originalUrl}));
             }
+            // A sign-in link opened by someone signed in already, an app's
+            // "Sign in" on a page left open or a bookmark: they go where the
+            // link returns to, as after a sign-in; with none, to the profile.
             if (signed_in_redirect_spa_pages.has(path) && req.session?.user_id) {
                 als.logger.write(`[auth_go_to_profile] GET ${path}`);
-                return res.redirect(config.pages.profile);
+                return redirect(req, res, config.pages.profile);
             }
 
             // Read on every request, so a theme's edit shows at once. A page

@@ -510,6 +510,9 @@
 - A sign-in by a magic link or its code, by a provider, or a sign-up reached
   from the sign-in page lands on the page it was asked for (`return`), as the
   password form always did; each landed on `/`.
+- A sign-in or sign-up link opened by someone signed in already goes to its
+  `return`, an app's page, as after a sign-in; it went to the profile and
+  dropped it.
 - A confirmed email change is answered at once, and a notice to the old
   address that fails is logged instead of undoing the change: the notice
   went out inside the change's transaction, before its commit.
