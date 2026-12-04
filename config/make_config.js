@@ -1,4 +1,5 @@
 const canonical_path = require('../src/helpers/canonical_path');
+const const_cookie = require('../src/helpers/const/const_cookie');
 const const_email = require('../src/helpers/const/const_email');
 const crypto = require('crypto');
 const email_without_tag = require('../src/helpers/email_without_tag');
@@ -19,6 +20,7 @@ const parse_trust_proxy = require('../src/helpers/parse/parse_trust_proxy');
 const parse_unset_headers = require('../src/helpers/parse/parse_unset_headers');
 const resolve_yaml_vars = require('../src/helpers/resolve_yaml_vars');
 const strict_bool = require('../src/helpers/strict/strict_bool');
+const strict_cookie_name = require('../src/helpers/strict/strict_cookie_name');
 const strict_enum = require('../src/helpers/strict/strict_enum');
 const strict_float = require('../src/helpers/strict/strict_float');
 const strict_http_url = require('../src/helpers/strict/strict_http_url');
@@ -204,6 +206,7 @@ function make_config(input = {})
         bcrypt_rounds: make(settings.bcrypt_rounds, {type: 'int', min: 4, max: 31, default: 12, before: strict_int('AUTHWALL_BCRYPT_ROUNDS', {min: 4, max: 31})}),
 
         cookie: make(settings.cookie, {
+            name: {type: 'str', default: const_cookie.session, before: strict_cookie_name('AUTHWALL_COOKIE_NAME')},
             domain: {type: 'str', after: v => v.trim() || undefined},
             path: {type: 'str', after: v => v.startsWith('/') ? v : '/'},
             same_site: {type: 'enum', options: ['lax', 'strict', 'none'], before: strict_enum('AUTHWALL_COOKIE_SAMESITE', ['lax', 'strict', 'none'])},

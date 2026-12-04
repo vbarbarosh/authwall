@@ -96,10 +96,10 @@ function stray_session_cookie_erasers(hostname, segments, partitioned)
         for (const path of paths) {
             const domain_attribute = domain ? `; Domain=${domain}` : '';
             if ((domain !== own_domain) || (path !== config.cookie.path)) {
-                out.push(`${const_cookie.session}=; Path=${path}${domain_attribute}; Max-Age=0; HttpOnly${secure}`);
+                out.push(`${config.cookie.name}=; Path=${path}${domain_attribute}; Max-Age=0; HttpOnly${secure}`);
             }
             if (partitioned) {
-                out.push(`${const_cookie.session}=; Path=${path}${domain_attribute}; Max-Age=0; Secure; Partitioned`);
+                out.push(`${config.cookie.name}=; Path=${path}${domain_attribute}; Max-Age=0; Secure; Partitioned`);
             }
         }
     }

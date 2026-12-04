@@ -52,6 +52,7 @@ exception: only `0` disables it.
 | [`AUTHWALL_SEED`](#authwall_seed)                                           | Bootstrap users created at startup                     |
 | [`AUTHWALL_SEED_FILE`](#authwall_seed_file)                                 | A CSV or JSON file of seed users, passwords hashed     |
 | [`AUTHWALL_COOKIE_DOMAIN`](#authwall_cookie_domain)                         | Session cookie domain                                  |
+| [`AUTHWALL_COOKIE_NAME`](#authwall_cookie_name)                             | Session cookie name, for a second Authwall on a host   |
 | [`AUTHWALL_COOKIE_PATH`](#authwall_cookie_path)                             | Session cookie path                                    |
 | [`AUTHWALL_COOKIE_SAMESITE`](#authwall_cookie_samesite)                     | SameSite value for the session cookie                  |
 | [`AUTHWALL_COOKIE_SECURE`](#authwall_cookie_secure)                         | Whether session cookies require HTTPS                  |
@@ -750,6 +751,7 @@ docker run --rm vbarbarosh/authwall bin/password-hash 'alice-pass-1'
 ```
 
 <a id="authwall_cookie_domain"></a>
+<a id="authwall_cookie_name"></a>
 <a id="authwall_cookie_path"></a>
 <a id="authwall_cookie_samesite"></a>
 <a id="authwall_cookie_secure"></a>
@@ -759,6 +761,7 @@ docker run --rm vbarbarosh/authwall bin/password-hash 'alice-pass-1'
 Configures the session cookie Authwall sets after sign-in.
 
 - `AUTHWALL_COOKIE_DOMAIN` — `Domain` attribute. Default: unset; the cookie is scoped to the exact host of the response.
+- `AUTHWALL_COOKIE_NAME` — the cookie's name. Default: `authwall.sid`. A second Authwall on the same host name, on another port, takes one of its own, as `authwall.tasks.sid`: a browser keeps one cookie per name and host whatever the port, and two Authwalls with one name sign each other out. It starts with `authwall.`: each Authwall keeps every `authwall.` cookie from its app, its own and the other's, so neither app gets the other's session. Any other name, or `authwall.erase`, refuses to start. Behind the nginx or Caddy sidecar recipes it is the gateway that removes the cookie: its pattern names this one, on a host with two Authwalls both.
 - `AUTHWALL_COOKIE_PATH` — `Path` attribute. Default: `/`. Values that do not start with `/` are normalized to `/`.
 - `AUTHWALL_COOKIE_SAMESITE` — `SameSite` attribute. Values: `lax`, `strict`, `none` (case-insensitive). Default: `lax`. An unrecognized value refuses to start.
 - `AUTHWALL_COOKIE_SECURE` — `Secure` attribute. Values: `yes`, `no`, `true`, `false`, `on`, `off` (case-insensitive). Default: `true` when `AUTHWALL_PUBLIC_URL` starts with `https://`, otherwise `false`. Empty means unset (use the default); any other value refuses to start.

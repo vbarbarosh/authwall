@@ -5,7 +5,6 @@ const assign_primary_email = require('../src/helpers/assign_primary_email');
 const axios = require('axios');
 const bcrypt = require('bcrypt');
 const config = require('../config');
-const const_cookie = require('../src/helpers/const/const_cookie');
 const const_email = require('../src/helpers/const/const_email');
 const const_user_identity = require('../src/helpers/const/const_user_identity');
 const cookie_signature = require('cookie-signature');
@@ -242,12 +241,12 @@ function create_client(base_url)
     };
 
     async function load_session(cookies) {
-        const pair = cookies.get(const_cookie.session);
+        const pair = cookies.get(config.cookie.name);
         if (!pair) {
             return null;
         }
 
-        const signed = decodeURIComponent(pair.slice(`${const_cookie.session}=`.length));
+        const signed = decodeURIComponent(pair.slice(`${config.cookie.name}=`.length));
         if (!signed.startsWith('s:')) {
             throw new Error('Invalid session cookie');
         }
@@ -273,12 +272,12 @@ function create_client(base_url)
     }
 
     async function add_to_session(cookies, vars) {
-        const pair = cookies.get(const_cookie.session);
+        const pair = cookies.get(config.cookie.name);
         if (!pair) {
             throw new Error('Empty session');
         }
 
-        const signed = decodeURIComponent(pair.slice(`${const_cookie.session}=`.length));
+        const signed = decodeURIComponent(pair.slice(`${config.cookie.name}=`.length));
         if (!signed.startsWith('s:')) {
             throw new Error('Invalid session cookie');
         }

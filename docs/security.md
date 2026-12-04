@@ -42,17 +42,20 @@ forge the header itself.
 ## Sessions and cookies
 
 Sign-in state is kept in a server-side session; the browser holds only an
-opaque session id, in the `authwall.sid` cookie.
+opaque session id, in the `authwall.sid` cookie, or the one
+[`AUTHWALL_COOKIE_NAME`](config.md#authwall_cookie_name) names for a second
+Authwall on the host name.
 
-- The app behind Authwall never receives that cookie: Authwall drops it from
-  every request and WebSocket it forwards, in proxy and in direct mode, and
+- The app behind Authwall never receives that cookie, nor any other whose
+  name starts with `authwall.`, another Authwall's on the host name: Authwall
+  drops them from every request and WebSocket it forwards, in proxy and in direct mode, and
   the nginx and Caddy sidecar examples drop it too. nginx's pattern removes
   one copy, so `/auth/sidecar` refuses a request that carries the cookie
   twice, as a script of the app can make the browser send it. The app learns
   who the user is from `X-Auth-User` alone.
 - Nor can the app set it: Authwall drops from the app's answers, a
   WebSocket's too, every `Set-Cookie` the browser would send back as
-  `authwall.sid`, whatever its `Path` or `Domain`, and logs
+  `authwall.sid` or another `authwall.` cookie, whatever its `Path` or `Domain`, and logs
   `upstream_session_cookie_dropped`. One answer of an app page cannot put
   another session in the browser, or end it; the app's other cookies pass.
   Behind the nginx and Caddy sidecar examples the app's answer goes to the

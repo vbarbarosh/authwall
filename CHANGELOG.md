@@ -107,6 +107,9 @@
   to the page cut at a `&`, a `+` or a `%23`, its query dropped. The new
   one in front of an earlier Authwall redirects nowhere: nginx sends an
   empty `Location`, Caddy its placeholder.
+- An app behind Authwall no longer gets a cookie of its own whose name
+  starts with `authwall.`, nor can it set one: that family is Authwall's now
+  (`AUTHWALL_COOKIE_NAME`). Such a cookie of the app's takes another name.
 
 ### Security
 
@@ -321,6 +324,11 @@
 
 ### Added
 
+- `AUTHWALL_COOKIE_NAME`: the session cookie's name, for a second Authwall
+  on the same host name, as `authwall.tasks.sid`. With one name the two
+  signed each other out: a browser keeps one cookie per name and host,
+  whatever the port. Each Authwall keeps every `authwall.` cookie from its
+  app, so neither app gets the other's session.
 - [Errors](docs/errors.md): what a person sees when something goes wrong,
   how to find a request in the log by the id they send, what reaches
   Sentry, and how the code raises an error.

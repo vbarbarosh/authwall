@@ -249,8 +249,9 @@ async function create_app()
     app.use(session_cookie_twice_middleware);
     app.use(express_session({
         // Its own name: an upstream that is an Express app keeps connect.sid
-        // for itself (AW-19).
-        name: const_cookie.session,
+        // for itself (AW-19), and another Authwall on the same host name keeps
+        // its own (AUTHWALL_COOKIE_NAME).
+        name: config.cookie.name,
         genid: random_uid_session,
         store: new SessionStore(),
         resave: false,
@@ -934,9 +935,10 @@ function set_forwarded_headers(headers, ip, proto, host)
     }
 }
 
-// The upstream never sees Authwall's session cookie (AW-19): neither
-// authwall.sid nor a connect.sid that Authwall signed before the rename, nor
-// the round count of its erasers. A connect.sid of the upstream's own, which
+// The upstream never sees Authwall's session cookie (AW-19): no cookie of
+// Authwall's family, its own session, another Authwall's on the same host
+// name or the round count of its erasers, nor a connect.sid that Authwall
+// signed before the rename. A connect.sid of the upstream's own, which
 // Authwall did not sign, passes.
 function strip_authwall_cookies(headers)
 {
@@ -947,7 +949,7 @@ function strip_authwall_cookies(headers)
     const kept = String(cookie).split(';').filter(function (part) {
         const index = part.indexOf('=');
         const name = part.slice(0, (index === -1) ? undefined : index).trim();
-        if ((name === const_cookie.session) || (name === const_cookie.erase_round)) {
+        if (name.startsWith(const_cookie.family)) {
             return false;
         }
         if (name === const_cookie.legacy_session) {
@@ -1030,7 +1032,8 @@ function upstream_answer_connection_headers_drop(proxy_res)
 
 // The upstream's answer never sets Authwall's session cookie, the other half
 // of AW-19: one Set-Cookie of an app page would hand the browser another
-// session, or none. Every spelling the browser sends back as authwall.sid
+// session, or none, of this Authwall or of another on the same host name.
+// Every spelling the browser sends back as a cookie of Authwall's family
 // goes, whatever its Path or Domain; every other cookie of the app passes.
 function upstream_answer_session_cookie_drop(proxy_res, req)
 {
@@ -1038,7 +1041,7 @@ function upstream_answer_session_cookie_drop(proxy_res, req)
     if (!set_cookies) {
         return;
     }
-    const kept = set_cookies.filter(v => cookie_name_from_set_cookie(v) !== const_cookie.session);
+    const kept = set_cookies.filter(v => !String(cookie_name_from_set_cookie(v)).startsWith(const_cookie.family));
     if (kept.length === set_cookies.length) {
         return;
     }
@@ -1199,7 +1202,7 @@ function ws_cookie_summary(cookie_header)
         return 'missing';
     }
 
-    const value = cookie_value(cookie_header, const_cookie.session);
+    const value = cookie_value(cookie_header, config.cookie.name);
     if (!value) {
         return 'session_cookie_missing';
     }
@@ -1235,7 +1238,7 @@ function ws_session_cookie(cookie_header)
         return {uid: null, reason: 'session_cookie_twice'};
     }
 
-    const value = cookie_value(cookie_header, const_cookie.session);
+    const value = cookie_value(cookie_header, config.cookie.name);
     if (!value) {
         return {uid: null, reason: 'session_cookie_missing'};
     }

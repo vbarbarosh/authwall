@@ -79,6 +79,7 @@ websockets:
   recheck_seconds: 30
 
 cookie:
+  name: ${AUTHWALL_COOKIE_NAME}
   domain: ${AUTHWALL_COOKIE_DOMAIN}
   path: ${AUTHWALL_COOKIE_PATH}
   secure: ${AUTHWALL_COOKIE_SECURE}
