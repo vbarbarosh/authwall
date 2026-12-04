@@ -24,6 +24,8 @@ const db = require('../../../db');
 const format_date_pretty_24 = require('../format/format_date_pretty_24');
 const get_user_email_and_name = require('../models/get_user_email_and_name');
 const insert_auth_event = require('../insert_auth_event');
+const is_deadlock = require('../is_deadlock');
+const is_unique_violation = require('../is_unique_violation');
 const oauth_intent_from_state = require('../oauth_intent_from_state');
 const oauth_state_from_intent = require('../oauth_state_from_intent');
 const random_base62 = require('../random/random_base62');
@@ -109,7 +111,7 @@ async function callback_get(oauth_provider, req, res)
     const user_info = await oauth_provider.fetch_user_info(tokens);
     const sub = oauth_sub(user_info.sub);
 
-    const ident = await db('user_identities').where({
+    let ident = await db('user_identities').where({
         type: oauth_provider.user_identity_type,
         value_normalized: sub,
     }).first();
@@ -142,50 +144,8 @@ async function callback_get(oauth_provider, req, res)
             throw new Unauthorized('Authentication required');
         }
 
-        if (ident) {
-            if (ident.user_id !== req.session.user_id) {
-                await insert_auth_event({
-                    req,
-                    ident: {
-                        type: oauth_provider.user_identity_type,
-                        value: sub,
-                        value_normalized: sub,
-                    },
-                    event_type: const_auth_event.identity_added,
-                    event_status: const_auth_event_status.failure,
-                    custom: {
-                        reason: 'linked_to_another_user',
-                    },
-                });
-                throw new Conflict(oauth_provider.error_already_linked_to_another_user);
-            }
-            // already connected
-            await insert_auth_event({
-                req,
-                ident,
-                event_type: const_auth_event.identity_added,
-                event_status: const_auth_event_status.noop,
-                custom: {reason: 'already_connected'},
-            });
-            return redirect(req, res, '/auth/profile');
-        }
-
-        // One account per provider (a unique index backs it): a second one,
-        // linked from a borrowed session, would outlive the owner's (AW-24).
-        const connected = await db('user_identities').where({user_id: req.session.user_id, type: oauth_provider.user_identity_type}).first();
-        if (connected) {
-            await insert_auth_event({
-                req,
-                ident: {
-                    type: oauth_provider.user_identity_type,
-                    value: sub,
-                    value_normalized: sub,
-                },
-                event_type: const_auth_event.identity_added,
-                event_status: const_auth_event_status.failure,
-                custom: {reason: 'provider_already_connected'},
-            });
-            throw new Conflict(oauth_provider.error_already_connected);
+        if (await connect_answer_if_linked(oauth_provider, req, res, ident, sub)) {
+            return;
         }
 
         // The primary address vouches for the owner. A provider account under
@@ -229,18 +189,32 @@ async function callback_get(oauth_provider, req, res)
         delete req.session.confirmation;
 
         const now = new Date();
-        await db('user_identities').insert({
-            uid: random_uid_user_identity(),
-            user_id: req.session.user_id,
-            type: oauth_provider.user_identity_type,
-            value: sub,
-            value_normalized: sub,
-            created_at: now,
-            updated_at: now,
-            verified_at: now,
-            provider_emails: provider_emails_json,
-            provider_unconfirmed_emails: provider_unconfirmed_emails_json,
-        });
+        try {
+            await db('user_identities').insert({
+                uid: random_uid_user_identity(),
+                user_id: req.session.user_id,
+                type: oauth_provider.user_identity_type,
+                value: sub,
+                value_normalized: sub,
+                created_at: now,
+                updated_at: now,
+                verified_at: now,
+                provider_emails: provider_emails_json,
+                provider_unconfirmed_emails: provider_unconfirmed_emails_json,
+            });
+        }
+        catch (error) {
+            // Another browser connected it a moment before, to this account
+            // or to another: the answer is the one it would get second.
+            if (!is_unique_violation(error)) {
+                throw error;
+            }
+            const linked = await provider_identity_find_committed(oauth_provider, sub);
+            if (!await connect_answer_if_linked(oauth_provider, req, res, linked, sub)) {
+                throw error;
+            }
+            return;
+        }
 
         await insert_auth_event({
             req,
@@ -322,54 +296,70 @@ async function callback_get(oauth_provider, req, res)
         else if (pending_emails[0]) {
             await release_pending_email(req, pending_emails[0].email_normalized);
         }
-        await db.transaction(async function () {
-            const now = new Date();
-            const display_name = user_info.name;
-            const avatar_url = user_info.avatar;
-            const user = await users_create({display_name, avatar_url});
-            user_id = user.id;
-            await db('user_identities').insert({
-                uid: random_uid_user_identity(),
-                user_id,
-                type: oauth_provider.user_identity_type,
-                value: sub,
-                value_normalized: sub,
-                created_at: now,
-                updated_at: now,
-                verified_at: now,
-                provider_emails: provider_emails_json,
-                provider_unconfirmed_emails: provider_unconfirmed_emails_json,
-            });
-            const verified_email = verified_emails[0];
-            if (verified_email) {
+        try {
+            await db.transaction(async function () {
+                const now = new Date();
+                const display_name = user_info.name;
+                const avatar_url = user_info.avatar;
+                const user = await users_create({display_name, avatar_url});
+                user_id = user.id;
                 await db('user_identities').insert({
                     uid: random_uid_user_identity(),
                     user_id,
-                    type: const_user_identity.email,
-                    value: verified_email.email,
-                    value_normalized: verified_email.email_normalized,
+                    type: oauth_provider.user_identity_type,
+                    value: sub,
+                    value_normalized: sub,
                     created_at: now,
                     updated_at: now,
                     verified_at: now,
-                }).onConflict(['type', 'value_normalized']).ignore();
-                await assign_primary_email(user_id);
+                    provider_emails: provider_emails_json,
+                    provider_unconfirmed_emails: provider_unconfirmed_emails_json,
+                });
+                const verified_email = verified_emails[0];
+                if (verified_email) {
+                    await db('user_identities').insert({
+                        uid: random_uid_user_identity(),
+                        user_id,
+                        type: const_user_identity.email,
+                        value: verified_email.email,
+                        value_normalized: verified_email.email_normalized,
+                        created_at: now,
+                        updated_at: now,
+                        verified_at: now,
+                    }).onConflict(['type', 'value_normalized']).ignore();
+                    await assign_primary_email(user_id);
+                }
+                // An address another account holds stays with it, as a verified
+                // one does.
+                const pending_email = pending_emails[0];
+                if (!verified_email && pending_email) {
+                    await db('user_identities').insert({
+                        uid: random_uid_user_identity(),
+                        user_id,
+                        type: const_user_identity.email,
+                        value: pending_email.email,
+                        value_normalized: pending_email.email_normalized,
+                        created_at: now,
+                        updated_at: now,
+                        verified_at: null,
+                    }).onConflict(['type', 'value_normalized']).ignore();
+                }
+            });
+        }
+        catch (error) {
+            // The same person's other browser made the account a moment
+            // before: the unique index on user_identities stopped this one,
+            // or on MySQL the two inserts deadlocked. This one signs in to
+            // the account the other made.
+            if (!is_unique_violation(error) && !is_deadlock(error)) {
+                throw error;
             }
-            // An address another account holds stays with it, as a verified
-            // one does.
-            const pending_email = pending_emails[0];
-            if (!verified_email && pending_email) {
-                await db('user_identities').insert({
-                    uid: random_uid_user_identity(),
-                    user_id,
-                    type: const_user_identity.email,
-                    value: pending_email.email,
-                    value_normalized: pending_email.email_normalized,
-                    created_at: now,
-                    updated_at: now,
-                    verified_at: null,
-                }).onConflict(['type', 'value_normalized']).ignore();
+            ident = await provider_identity_find_committed(oauth_provider, sub);
+            if (!ident) {
+                throw error;
             }
-        });
+            user_id = ident.user_id;
+        }
     }
 
     const user = await db('users').where({id: user_id}).first();
@@ -382,6 +372,71 @@ async function callback_get(oauth_provider, req, res)
         const oauth_ident = {type: oauth_provider.user_identity_type, value: sub, value_normalized: sub};
         await complete_sign_up(req, res, user, token, oauth_ident, {}, code);
     }
+}
+
+// Answers a connect when the provider account is linked already, or this
+// account has one of this provider: its own, done, the profile opened;
+// another account's, or a second one, refused in words. True once answered;
+// false when neither holds and the connect goes on.
+async function connect_answer_if_linked(oauth_provider, req, res, ident, sub)
+{
+    if (ident) {
+        if (ident.user_id !== req.session.user_id) {
+            await insert_auth_event({
+                req,
+                ident: {
+                    type: oauth_provider.user_identity_type,
+                    value: sub,
+                    value_normalized: sub,
+                },
+                event_type: const_auth_event.identity_added,
+                event_status: const_auth_event_status.failure,
+                custom: {
+                    reason: 'linked_to_another_user',
+                },
+            });
+            throw new Conflict(oauth_provider.error_already_linked_to_another_user);
+        }
+        // already connected
+        await insert_auth_event({
+            req,
+            ident,
+            event_type: const_auth_event.identity_added,
+            event_status: const_auth_event_status.noop,
+            custom: {reason: 'already_connected'},
+        });
+        redirect(req, res, '/auth/profile');
+        return true;
+    }
+
+    // One account per provider (a unique index backs it): a second one,
+    // linked from a borrowed session, would outlive the owner's (AW-24).
+    const connected = await db('user_identities').where({user_id: req.session.user_id, type: oauth_provider.user_identity_type}).first();
+    if (connected) {
+        await insert_auth_event({
+            req,
+            ident: {
+                type: oauth_provider.user_identity_type,
+                value: sub,
+                value_normalized: sub,
+            },
+            event_type: const_auth_event.identity_added,
+            event_status: const_auth_event_status.failure,
+            custom: {reason: 'provider_already_connected'},
+        });
+        throw new Conflict(oauth_provider.error_already_connected);
+    }
+    return false;
+}
+
+// The provider account's identity as committed, read under a share lock,
+// which waits for an insert another request has not committed yet: on MySQL
+// two inserts of one key can deadlock before either commits.
+async function provider_identity_find_committed(oauth_provider, sub)
+{
+    return db.transaction(async function () {
+        return db('user_identities').where({type: oauth_provider.user_identity_type, value_normalized: sub}).forShare().first();
+    });
 }
 
 // A sign-in with an address the provider vouches for, which another account

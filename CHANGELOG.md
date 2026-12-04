@@ -663,6 +663,12 @@
   redirected to itself until Chrome stopped on "too many redirects". The
   erasers of a cookie sent twice go out in answers under nginx's 4 KB, a
   copy left refused with the way out; a deep host name got nginx's 502.
+- A sign-in or a connect with a provider from two browsers at the same
+  moment, or two sign-in links to a new address opened at once, no longer
+  ends in "An error occurred" in one of them: it signs in to the account
+  the other made, or is told in words, as when it comes second. The unique
+  index stopped the second write, and on MySQL two first sign-ins
+  deadlocked.
 
 ## 1.17.0
 

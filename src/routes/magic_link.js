@@ -21,6 +21,7 @@ const date_add_minutes = require('@vbarbarosh/node-helpers/src/date_add_minutes'
 const db = require('../../db');
 const insert_auth_event = require('../helpers/insert_auth_event');
 const is_code_budget_spent = require('../helpers/is_code_budget_spent');
+const is_unique_violation = require('../helpers/is_unique_violation');
 const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
 const normalize_email = require('../helpers/normalize/normalize_email');
 const random_code = require('../helpers/random/random_code');
@@ -243,8 +244,25 @@ async function find_magic_link_to_open(token, now)
 // and the account found or made, in one transaction (AW-112): a failure
 // halfway leaves neither a user without its address nor a spent link, and
 // the same link or code tries again. Null when the link was spent already.
-// The address is the one typed when the link was mailed.
+// The address is the one typed when the link was mailed. Two links to one new
+// address opened at once both make the account: the unique index on
+// user_identities stops the later insert once the other commits, its
+// transaction is rolled back whole, its link unspent, and once more it finds
+// the account the other made.
 async function prove_mailbox(req, magic_link, now)
+{
+    try {
+        return await prove_mailbox_once(req, magic_link, now);
+    }
+    catch (error) {
+        if (!is_unique_violation(error)) {
+            throw error;
+        }
+        return prove_mailbox_once(req, magic_link, now);
+    }
+}
+
+async function prove_mailbox_once(req, magic_link, now)
 {
     return db.transaction(async function () {
         if (!await consume_one_time_token('magic_links', magic_link.id, now)) {
