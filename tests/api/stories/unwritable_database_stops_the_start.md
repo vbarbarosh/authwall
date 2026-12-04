@@ -23,5 +23,6 @@ the start writes the migrations' lock row and takes the write back
 (`assert_database_writable`); a write the database refuses stops the
 start, as a mistyped URL does. It ran after the migrations, so a
 migration still to apply met the refusal first and printed the driver's
-error. A new database has no lock row yet, and the check steps aside. Only a refusal is named so: a busy file or
-a lost connection stops the start with its own error.
+error. A new database has no lock row yet, and the check steps aside.
+Only a refusal is named so: a busy file or a lost connection stops the
+start with its own error.
