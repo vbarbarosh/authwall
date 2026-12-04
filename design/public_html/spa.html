@@ -1370,7 +1370,7 @@ function return_search() {
   return ret ? '?' + new URLSearchParams({return: ret}) : '';
 }
 
-const RETURN_VIEWS = new Set(['sign-in', 'sign-up', 'magic-req', 'magic-sent', 'magic-confirm']);
+const RETURN_VIEWS = new Set(['sign-in', 'sign-up', 'magic-req', 'magic-sent', 'magic-confirm', 'email-verify-req', 'email-verify-sent']);
 
 // The account views, as the server keeps them (protected_spa_pages in
 // src/create_app.js): a visit of their address with nobody signed in is sent
@@ -2801,7 +2801,7 @@ document.getElementById('ev-add-submit').addEventListener('click', async functio
         return;
     }
     set_loading('ev-add-submit', true);
-    const {final_url, error} = await http_post_urlencoded('/auth/email/add', {email});
+    const {final_url, error} = await http_post_urlencoded('/auth/email/add' + return_search(), {email});
     set_loading('ev-add-submit', false);
     // Not held at this step, an account confirms it is the owner first, as on the profile.
     if (error && await confirm_if_asked({reason: 'email_add'})) {
@@ -2831,7 +2831,7 @@ async function request_email_verification({button_id = null, error_id, error_msg
   hide_error('ev-error');
   hide_error('ev-code-error');
   if (button_id) set_loading(button_id, true);
-  const { final_url, error } = await http_post_urlencoded('/auth/email-verify/request', {});
+  const { final_url, error } = await http_post_urlencoded('/auth/email-verify/request' + return_search(), {});
   if (button_id) set_loading(button_id, false);
   if (error) return show_error(error_msg_id, error_id, error);
   navigate_after(final_url);
@@ -2851,7 +2851,7 @@ document.getElementById('ev-code-submit').addEventListener('click', async () => 
   const expected = _status?.flows?.confirm_email?.code_length || 6;
   if (code.length < expected) return show_error('ev-code-error-msg', 'ev-code-error', `Please enter all ${expected} digits of the code`);
   set_loading('ev-code-submit', true);
-  const { final_url, error } = await http_post_urlencoded('/auth/email-verify/confirm', { code });
+  const { final_url, error } = await http_post_urlencoded('/auth/email-verify/confirm' + return_search(), { code });
   set_loading('ev-code-submit', false);
   if (error) return show_error('ev-code-error-msg', 'ev-code-error', error);
   navigate_after(final_url);

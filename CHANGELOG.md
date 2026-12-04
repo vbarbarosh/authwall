@@ -53,6 +53,11 @@
   sessions used most recently and says nothing of the rest: copy the
   shipped page's `sessions-unlisted` line, which reads
   `sessions_unlisted_count` from `/auth/status`.
+- A theme's `spa.html` made from an earlier page lands a sign-up on the
+  code, and the code then ends on "Email verified!", not on the page the
+  sign-up came from: add `email-verify-req` and `email-verify-sent` to its
+  `RETURN_VIEWS`, and post the verify request, the code and the verify
+  page's add with `return_search()`, as the shipped page does.
 - `AUTHWALL_UPSTREAM_URL` at Authwall's own address, where it listens or
   `AUTHWALL_PUBLIC_URL`'s origin, now stops the start, naming it: inside a
   container `localhost` is Authwall itself, so give the app's address.
@@ -700,6 +705,14 @@
   headers `Connection` names no longer reach the app, as the app's no longer
   reach the caller; a name in `Connection` never takes off a header Authwall
   sets.
+- A sign-up whose address must be confirmed lands on "Check your email",
+  where the mailed code goes, whatever page it came from, and the code
+  brings the person back to that page. Opened from a page of the app, by
+  the form or a provider, it went back to the page at once: the person was
+  held there on "Verify your email", with no place for the code, and Send
+  answered "Verification email already sent. Please wait." Send on that
+  page, and an address added there, keep the page too; the code ended on
+  "Email verified!".
 
 ## 1.17.0
 

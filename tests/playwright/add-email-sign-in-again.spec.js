@@ -39,9 +39,10 @@ test.describe('Sign in again under a refused add', function () {
     // The next add gets `answer` from the server, as a held account's would.
     async function email_add_stub(page, answer) {
         let answered = false;
-        await page.unroute('/auth/email/add');
+        await page.unroute('/auth/email/add**');
         await page.unroute('/auth/status');
-        await page.route('/auth/email/add', async function (route) {
+        // The verify form's add carries the page's return.
+        await page.route('/auth/email/add**', async function (route) {
             answered = true;
             await route.fulfill({status: 200, contentType: 'application/json', json: {}});
         });

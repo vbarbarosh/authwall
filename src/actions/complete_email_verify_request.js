@@ -1,10 +1,10 @@
+const allowed_return_url = require('../helpers/allowed_return_url');
 const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');
 const const_email = require('../helpers/const/const_email');
 const crypto_hash_sha256 = require('@vbarbarosh/node-helpers/src/crypto_hash_sha256');
 const db = require('../../db');
 const insert_auth_event = require('../helpers/insert_auth_event');
-const redirect = require('../helpers/redirect');
 const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
@@ -37,7 +37,9 @@ async function complete_email_verify_request(req, res, user_id, ident, token, co
         event_type: const_auth_event.email_verification_requested,
     });
 
-    redirect(req, res, config.pages.email_verify_notice);
+    // The notice always, where the mailed code goes; the page the person was
+    // held on goes along as its return, followed once the address is confirmed.
+    res.redirect(urlmod(config.pages.email_verify_notice, {return: allowed_return_url(req.query.return)}));
 }
 
 module.exports = complete_email_verify_request;

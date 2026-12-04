@@ -99,6 +99,9 @@ The following `data-testid` values are the supported Playwright contract:
   with a return to it; the demo bar still shows every view.
 - Failed sign-in keeps the user on the sign-in view and exposes an error banner.
 - Successful sign-in with `?return=` lands on that protected route.
+- A sign-up whose address must be confirmed, with `?return=`, lands on the
+  verify sent view, which keeps the return; the right code lands on that route.
+  Send and an address added on the verify request view keep its return too.
 - The magic-link request flow reaches the sent view after submission.
 - Fresh and repeated magic-link requests show the same "Check your email" notice;
   it says that asking again within a minute sends nothing new and that a code

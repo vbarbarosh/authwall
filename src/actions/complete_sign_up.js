@@ -1,3 +1,4 @@
+const allowed_return_url = require('../helpers/allowed_return_url');
 const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');
 const const_email = require('../helpers/const/const_email');
@@ -28,7 +29,17 @@ async function complete_sign_up(req, res, user, token, ident, auth_event_custom 
         custom: {...auth_event_custom, replaced_session_uid},
     });
 
-    redirect(req, res, token && config.confirm_email.required ? config.pages.email_verify_notice : '/');
+    // A sign-up still to confirm always lands on the notice, where the mailed
+    // code goes. The page it came from, as redirect() would take it, goes
+    // along as the notice's own return, followed once the address is
+    // confirmed; taken first, it held the person with nowhere to type the code.
+    if (token && config.confirm_email.required) {
+        const return_url = allowed_return_url(req.query.return) ?? allowed_return_url(res.locals.return_url);
+        res.redirect(urlmod(config.pages.email_verify_notice, {return: return_url}));
+    }
+    else {
+        redirect(req, res, '/');
+    }
 
     if (token) {
         // The account stands when its welcome fails; the link in it goes, so
