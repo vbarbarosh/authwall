@@ -44,7 +44,10 @@ forge the header itself.
 Sign-in state is kept in a server-side session; the browser holds only an
 opaque session id, in the `authwall.sid` cookie, or the one
 [`AUTHWALL_COOKIE_NAME`](config.md#authwall_cookie_name) names for a second
-Authwall on the host name.
+Authwall on the host name. A browser's session starts at its first
+`/auth/status`, where the pages get the token their forms send back; a
+gateway's check, a page or one of its files starts none, and writes no
+sessions row.
 
 - The app behind Authwall never receives that cookie, nor any other whose
   name starts with `authwall.`, another Authwall's on the host name: Authwall

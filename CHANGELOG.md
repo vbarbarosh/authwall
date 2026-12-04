@@ -743,6 +743,11 @@
   approval and its link are refused. A change to a mistyped address kept its
   link for 30 minutes after the owner asked for the right one, and whoever
   read that mailbox could move the account to their address.
+- A gateway's check at `/auth/sidecar`, a page or one of its files writes
+  no sessions row: a browser's session starts at `/auth/status`, where
+  its form token is handed out. Every request under `/auth` started one,
+  and a visitor not signed in spent a row, and its id, on each check of
+  each file of a page.
 
 ## 1.17.0
 

@@ -12,6 +12,7 @@ const is_optional_auth_path = require('../helpers/is_optional_auth_path');
 const is_public_path = require('../helpers/is_public_path');
 const is_recently_confirmed = require('../helpers/is_recently_confirmed');
 const pkg = require('../../package.json');
+const random_base62 = require('../helpers/random/random_base62');
 const recent_confirmation_kinds = require('../helpers/recent_confirmation_kinds');
 const session_cookie_count = require('../helpers/session/session_cookie_count');
 const sessions_live = require('../helpers/session/sessions_live');
@@ -37,6 +38,12 @@ async function status_get(req, res)
     // browser session's fields, the sessions and the tokens left empty.
     const bearer = !!req.auth?.personal_access_token_uid;
     const user_id = req.auth?.user_id ?? req.session?.user_id ?? null;
+    // A browser's session starts here, where the token its forms send back
+    // is handed out: a request that takes none, a gateway's check or a
+    // file of a page, writes no sessions row, and spends no id.
+    if (!bearer && !req.session.csrf_token) {
+        req.session.csrf_token = random_base62();
+    }
 
     let user = null;
     if (user_id) {

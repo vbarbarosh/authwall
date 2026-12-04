@@ -1,6 +1,7 @@
 const config = require('../../../config/index');
 const db = require('../../../db/index');
 const express_session = require('express-session');
+const session_ip_from_request = require('./session_ip_from_request');
 const sessions_live = require('./sessions_live');
 
 // Sessions are stored server-side (in the DB) rather than in stateless
@@ -78,7 +79,13 @@ class SessionStore extends express_session.Store
             const now = new Date();
             const expires_at = row_expires_at(data, now);
 
-            const {user_id, user_uid, ip, ua, cookie, created_at, ...custom} = data;
+            const {user_id, user_uid, ip: session_ip, ua: session_ua, cookie, created_at, ...custom} = data;
+            // Where the session came from: the request that first keeps
+            // something in it, a form's token or a provider's state, whichever
+            // it is (express-session hands the store the session, its request
+            // with it).
+            const ip = session_ip ?? session_ip_from_request(data.req);
+            const ua = session_ua ?? data.req.headers['user-agent'] ?? 'n/a';
             if ((data.uid === uid) || (row_uid_by_session.get(data) === uid)) {
                 await db('sessions').where({uid}).update({user_id, user_uid, ip, ua, custom: JSON.stringify(custom), updated_at: now, last_seen_at: now, expires_at});
             }

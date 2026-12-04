@@ -280,16 +280,6 @@ async function create_app()
         }
         next();
     });
-    app.use('/auth', function (req, res, next) {
-        if (req.session && !req.session.ip) {
-            req.session.ip = session_ip_from_request(req);
-            req.session.ua = req.headers['user-agent'] ?? 'n/a';
-        }
-        if (req.session && !req.session.csrf_token) {
-            req.session.csrf_token = random_base62();
-        }
-        next();
-    });
     // After the session, so the refusal's words reach the page.
     app.use('/auth', text_fields_middleware);
     app.use(sentry_request_context);
