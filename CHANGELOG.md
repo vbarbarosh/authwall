@@ -748,6 +748,12 @@
   its form token is handed out. Every request under `/auth` started one,
   and a visitor not signed in spent a row, and its id, on each check of
   each file of a page.
+- Sign-in and sign-up go on however many sessions rows were ever written:
+  `sessions.id` is a `bigint` on MySQL and PostgreSQL. Its integer ran
+  out at 2,147,483,647 on PostgreSQL and 4,294,967,295 on MySQL, and then
+  nobody could sign in or sign up, with a bare 500, while `/auth/health`
+  answered 200. The first start after the upgrade rewrites the sessions
+  table once.
 
 ## 1.17.0
 
