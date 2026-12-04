@@ -2924,7 +2924,7 @@ document.getElementById('si-form').addEventListener('submit', function () {
 document.getElementById('so-submit').addEventListener('click', async () => {
   hide_error('so-error');
   set_loading('so-submit', true);
-  const { final_url, error } = await http_post_urlencoded('/auth/sign-out', {});
+  const { final_url, error } = await http_post_urlencoded('/auth/sign-out' + return_search(), {});
   set_loading('so-submit', false);
   // Not signed out until Authwall says so (M-14).
   if (error) return show_error('so-error-msg', 'so-error', error);

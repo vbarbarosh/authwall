@@ -107,6 +107,8 @@ module.exports = defineConfig({
             AUTHWALL_MAILER: 'fake',
             AUTHWALL_FLOWS: 'username,email,magic_link_and_code,google,github,discord',
             AUTHWALL_SEED: 'foo:foo',
+            // A page of the app open to guests: a sign-out comes back to it.
+            AUTHWALL_OPTIONAL_AUTH_PATHS: '/landing',
             AUTHWALL_GOOGLE_CLIENT_ID: 'playwright_google_client_id',
             AUTHWALL_GOOGLE_CLIENT_SECRET: 'playwright_google_client_secret',
             AUTHWALL_GOOGLE_REDIRECT_URL: 'http://localhost:3000/auth/google/callback',

@@ -595,6 +595,9 @@
   to it. It stayed on the page: the profile showed "(no name)" and
   "Loading…" for good, and the sign-out page told a person already
   signed out "You're signed in as" them.
+- A sign-out from a link that names a page to come back to (`return`) comes
+  back to it; the Sign out button posted without it, and the person was
+  left on the sign-in form.
 - The sessions page shows the address a session was last used from, as
   the security notes say, so a cookie copied and used from another
   network stands out. It showed the sign-in address for good. An address
