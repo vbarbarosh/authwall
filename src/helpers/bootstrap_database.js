@@ -46,10 +46,9 @@ async function bootstrap_database()
     als.logger.write(`🧬 ${db.client.config.custom.label} version: ${version}`);
 
     await assert_database_utf8();
+    await assert_database_writable();
 
     await migrations_apply();
-
-    await assert_database_writable();
 
     als.logger.write(`✅ ${db.client.config.custom.label} is ready`);
 }

@@ -23,13 +23,17 @@ const REFUSED_WRITE_CODES = [
 
 // A database Authwall can read but not write starts, answers its health
 // check, and then fails every sign-in on its session. A write made and taken
-// back finds it at start, which stops, naming what to fix and never a
-// password. It writes the migrations' lock row: every database has it once
-// the migrations ran, and knex, not the app, decides its columns. The value
-// changes, since SQLite skips a row written unchanged, and then never needs
-// the journal a read-only folder refuses.
+// back finds it at start, before the migrations, which stops, naming what
+// to fix and never a password. It writes the migrations' lock row: every
+// database has it once the migrations ran, and knex, not the app, decides
+// its columns. A new database has no table yet, and the migrations write it
+// first. The value changes, since SQLite skips a row written unchanged, and
+// then never needs the journal a read-only folder refuses.
 async function assert_database_writable()
 {
+    if (!await db.schema.hasTable('knex_migrations_lock')) {
+        return;
+    }
     try {
         await db.transaction(async function () {
             await db('knex_migrations_lock').increment('is_locked', 1);

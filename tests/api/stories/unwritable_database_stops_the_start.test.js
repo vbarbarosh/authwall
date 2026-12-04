@@ -27,16 +27,23 @@ describe('Unwritable database stops the start | stories', function () {
     this.timeout(30000);
 
     // What is made read-only, in the folder of the file: the file, or the
-    // folder itself, so no journal can be made beside the file.
-    for (const {title, read_only_path, mode} of [
-        {title: 'a read-only file', read_only_path: 'db.sqlite3', mode: 0o400},
-        {title: 'a file in a read-only directory', read_only_path: '.', mode: 0o500},
+    // folder itself, so no journal can be made beside the file. A migration
+    // still to apply meets the check first, not the driver's refusal.
+    for (const {title, read_only_path, mode, migration_to_apply} of [
+        {title: 'a read-only file', read_only_path: 'db.sqlite3', mode: 0o400, migration_to_apply: false},
+        {title: 'a file in a read-only directory', read_only_path: '.', mode: 0o500, migration_to_apply: false},
+        {title: 'a read-only file with a migration to apply', read_only_path: 'db.sqlite3', mode: 0o400, migration_to_apply: true},
     ]) {
         it(`stops the start, naming the SQLite file: ${title}`, async function () {
             await using dir = await make_temp_dir();
             const file = path.join(dir.path, 'db.sqlite3');
             const migrate = await run_node(['bin/migrate'], {AUTHWALL_DB: `sqlite://${file}`});
             assert.strictEqual(migrate.code, 0, migrate.output);
+            if (migration_to_apply) {
+                const sqlite = new Database(file);
+                sqlite.exec('DELETE FROM knex_migrations WHERE id = (SELECT MAX(id) FROM knex_migrations)');
+                sqlite.close();
+            }
             if (NOBODY) {
                 await fs.chown(dir.path, NOBODY.uid, NOBODY.gid);
                 await fs.chown(file, NOBODY.uid, NOBODY.gid);
