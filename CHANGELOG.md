@@ -658,6 +658,11 @@
   ended one, its expiry passed or its days from the sign-in run out, stayed
   in the list with a Revoke button until the prune deleted its row, a day
   later by default and never with retention 0.
+- An address added, or a change of address confirmed, in two browsers at
+  the same moment, by one account or by two, no longer ends in "An error
+  occurred" in one of them: it is told in words why, as when it comes
+  second, "Email already registered" or "An account already uses this
+  address". The unique index stopped the second write.
 - A partitioned copy of the session cookie, written by a script in Chrome,
   is erased: the page opens. It stayed, and every page under its path
   redirected to itself until Chrome stopped on "too many redirects". The

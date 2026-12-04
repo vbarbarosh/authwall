@@ -14,6 +14,7 @@ const csrf_middleware = require('../helpers/middleware/csrf_middleware');
 const db = require('../../db');
 const email_verification_required = require('../helpers/email_verification_required');
 const insert_auth_event = require('../helpers/insert_auth_event');
+const is_unique_violation = require('../helpers/is_unique_violation');
 const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
 const normalize_email = require('../helpers/normalize/normalize_email');
 const random_uid_user_identity = require('../helpers/random/random_uid_user_identity');
@@ -45,30 +46,9 @@ async function email_add_post(req, res)
     await authorize_email(email_normalized);
 
     const user_id = req.session.user_id;
-    const current_email_ident = await db('user_identities').where({user_id, type: const_user_identity.email}).first();
-    if (current_email_ident) {
-        await insert_auth_event({
-            req,
-            ident: current_email_ident,
-            event_type: const_auth_event.identity_added,
-            event_status: const_auth_event_status.noop,
-            custom: {reason: 'email_already_connected'},
-        });
-        throw new Conflict('Email already connected');
-    }
-
+    await assert_no_email_yet(req, user_id);
     await release_pending_email(req, email_normalized, {user_id});
-    const existing_ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).first();
-    if (existing_ident) {
-        await insert_auth_event({
-            req,
-            ident: existing_ident,
-            event_type: const_auth_event.identity_added,
-            event_status: const_auth_event_status.failure,
-            custom: {reason: 'email_already_registered'},
-        });
-        throw new Conflict('Email already registered');
-    }
+    await assert_email_unheld(req, email_normalized);
 
     // Same cooldown as a resend: an add/remove loop must not mail the
     // address more often than a verification request would.
@@ -100,18 +80,30 @@ async function email_add_post(req, res)
 
     const now = new Date();
     const uid = random_uid_user_identity();
-    await db.transaction(async function () {
-        await db('user_identities').insert({
-            uid,
-            user_id,
-            type: const_user_identity.email,
-            value: email,
-            value_normalized: email_normalized,
-            created_at: now,
-            updated_at: now,
-            verified_at: null,
+    try {
+        await db.transaction(async function () {
+            await db('user_identities').insert({
+                uid,
+                user_id,
+                type: const_user_identity.email,
+                value: email,
+                value_normalized: email_normalized,
+                created_at: now,
+                updated_at: now,
+                verified_at: null,
+            });
         });
-    });
+    }
+    catch (error) {
+        // Added a moment before, from this account's other browser or by
+        // another account: the answer is the one it would get second.
+        if (!is_unique_violation(error)) {
+            throw error;
+        }
+        await assert_no_email_yet(req, user_id);
+        await assert_email_unheld(req, email_normalized);
+        throw error;
+    }
     const {token, code} = await create_email_verify_token(user_id, email_normalized, now);
 
     const ident = await db('user_identities').where({uid}).first();
@@ -121,6 +113,38 @@ async function email_add_post(req, res)
         event_type: const_auth_event.identity_added,
     });
     await complete_email_verify_request(req, res, user_id, ident, token, code);
+}
+
+// The form adds an account's first address; one with an address changes it.
+async function assert_no_email_yet(req, user_id)
+{
+    const current_email_ident = await db('user_identities').where({user_id, type: const_user_identity.email}).first();
+    if (current_email_ident) {
+        await insert_auth_event({
+            req,
+            ident: current_email_ident,
+            event_type: const_auth_event.identity_added,
+            event_status: const_auth_event_status.noop,
+            custom: {reason: 'email_already_connected'},
+        });
+        throw new Conflict('Email already connected');
+    }
+}
+
+// An address another account holds, confirmed or still pending, is not added.
+async function assert_email_unheld(req, email_normalized)
+{
+    const existing_ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).first();
+    if (existing_ident) {
+        await insert_auth_event({
+            req,
+            ident: existing_ident,
+            event_type: const_auth_event.identity_added,
+            event_status: const_auth_event_status.failure,
+            custom: {reason: 'email_already_registered'},
+        });
+        throw new Conflict('Email already registered');
+    }
 }
 
 module.exports = routes;

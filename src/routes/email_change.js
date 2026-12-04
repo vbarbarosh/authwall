@@ -18,6 +18,7 @@ const csrf_middleware = require('../helpers/middleware/csrf_middleware');
 const date_add_minutes = require('@vbarbarosh/node-helpers/src/date_add_minutes');
 const db = require('../../db');
 const insert_auth_event = require('../helpers/insert_auth_event');
+const is_unique_violation = require('../helpers/is_unique_violation');
 const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
 const normalize_email = require('../helpers/normalize/normalize_email');
 const random_hex = require('@vbarbarosh/node-helpers/src/random_hex');
@@ -231,6 +232,34 @@ async function email_change_confirm_open_post(req, res)
     // (release_pending_email, AW-25); one that does not, and a confirmed
     // address, are told in words, the link left unspent.
     await release_pending_email(req, email_change.email_normalized, {user_id: email_change.user_id, proof: true, now});
+    await assert_email_change_unheld(email_change);
+
+    try {
+        await email_change_commit(email_change, ident, now);
+    }
+    catch (error) {
+        // The same link opened a moment before in another browser, or the
+        // address taken by another account's change: the answer is the one
+        // it would get second, the link left unspent.
+        if (!is_unique_violation(error)) {
+            throw error;
+        }
+        const again = await find_email_change_to_confirm(req.body.token, now);
+        if (again.error) {
+            throw new Unauthorized(again.error);
+        }
+        await assert_email_change_unheld(email_change);
+        throw error;
+    }
+    // After the commit, as a password change: the notice to the old address
+    // neither holds the transaction open while it is delivered nor undoes the
+    // change when it fails, and the browser is told of a change made (M-06).
+    await complete_email_change_confirm(req, res, email_change.user_id, ident.value, email_change.email);
+}
+
+// Another account's address, confirmed or still pending, is not taken.
+async function assert_email_change_unheld(email_change)
+{
     const holder = await db('user_identities')
         .where({type: const_user_identity.email, value_normalized: email_change.email_normalized})
         .whereNot({user_id: email_change.user_id})
@@ -241,7 +270,11 @@ async function email_change_confirm_open_post(req, res)
     if (holder) {
         throw new Conflict('Another account is still confirming this address: try again later');
     }
+}
 
+// The link spent and the address swapped, in one transaction.
+async function email_change_commit(email_change, ident, now)
+{
     await db.transaction(async function () {
         await db('email_change_tokens').where({id: email_change.id}).update({used_at: now, updated_at: now});
 
@@ -267,10 +300,6 @@ async function email_change_confirm_open_post(req, res)
         });
         await assign_primary_email(email_change.user_id);
     });
-    // After the commit, as a password change: the notice to the old address
-    // neither holds the transaction open while it is delivered nor undoes the
-    // change when it fails, and the browser is told of a change made (M-06).
-    await complete_email_change_confirm(req, res, email_change.user_id, ident.value, email_change.email);
 }
 
 async function find_email_change_to_approve(token, now)
