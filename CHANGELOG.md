@@ -803,6 +803,11 @@
 - The profile offers "Verify →" on an unconfirmed address only with a
   mailer. Without one its Send was answered 404: the route that mails a
   verification is not mounted.
+- A provider that is off keeps its row in the profile, with no
+  Disconnect, and the confirm view offers no sign-in again with it: both
+  were answered 404, its routes are not mounted. With no other way, the
+  confirm view says the account has nothing to confirm with, where it
+  stood empty.
 - Removing an account with no password counts a linked provider as a way
   to confirm only while it is on. One that was off was asked for as the
   second way, and the account could not be removed.

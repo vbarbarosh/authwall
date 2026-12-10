@@ -842,7 +842,7 @@
             <p class="text-center text-sm text-muted">Or sign in again with an account you have linked:</p>
             <div id="cf-providers"></div>
           </div>
-          <p id="cf-none" class="text-sm text-muted" style="display:none">Your account has nothing to confirm with: no primary address, no password, no linked account.</p>
+          <p id="cf-none" class="text-center text-sm text-muted" style="display:none">Your account has nothing to confirm with here: no password, no code to a primary address, no linked account that signs in here.</p>
         </div>
       </div>
       <div class="card-footer"><span class="text-link" onclick="showView('profile')">← Back to profile</span></div>
@@ -1979,7 +1979,8 @@ function render_user_data(s) {
           oauth_twitter: '/auth/twitter/disconnect',
           oauth_discord: '/auth/discord/disconnect',
         }[p.type];
-        action = `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex-shrink:0" onclick="handle_disconnect('${endpoint}', {reason: 'provider_disconnect', disconnect: '${p.type}'})">Disconnect</button>`;
+        // A provider that is off has no disconnect route (create_app.js).
+        action = s.flows?.[p.type.slice('oauth_'.length)] ? `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex-shrink:0" onclick="handle_disconnect('${endpoint}', {reason: 'provider_disconnect', disconnect: '${p.type}'})">Disconnect</button>` : '';
       }
 
       return `<div class="connection-item">
@@ -2353,7 +2354,8 @@ function render_confirm(s) {
   // The ways this account has; a way already given for this ask is not
   // offered again. Two-step actions offer only the next one.
   const given = s.confirmed_with || [];
-  const linked = (s.providers || []).map(p => p.type).filter(v => CONFIRM_PROVIDER_ROUTES[v]);
+  // A provider that is off has no route to sign in again with (create_app.js).
+  const linked = (s.providers || []).map(v => v.type).filter(v => CONFIRM_PROVIDER_ROUTES[v] && s.flows?.[v.slice('oauth_'.length)]);
   // A code needs the mailer; can_change_email says whether it is on. A
   // linked provider confirms an account with no password only (AW-123).
   const ways = {password: Boolean(s.has_password), code: Boolean(primary && s.actions?.can_change_email !== false), provider: (linked.length > 0) && !s.has_password};
@@ -2386,7 +2388,7 @@ function render_confirm(s) {
   // from the fixed maps above, never from the server's values.
   document.getElementById('cf-providers').innerHTML = linked.map(v => `<a class="btn btn-outline mt-8" href="${CONFIRM_PROVIDER_ROUTES[v]}?confirm=1" data-testid="confirm-provider-${v}">Sign in again with ${CONFIRM_PROVIDER_LABELS[v]}</a>`).join('');
   document.getElementById('cf-providers-block').style.display = shown.provider ? '' : 'none';
-  document.getElementById('cf-none').style.display = (primary || s.has_password || linked.length) ? 'none' : '';
+  document.getElementById('cf-none').style.display = (ways.password || ways.code || ways.provider) ? 'none' : '';
 }
 
 async function confirm_submit(fields, button_id) {
