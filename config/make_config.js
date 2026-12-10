@@ -27,6 +27,7 @@ const strict_http_url = require('../src/helpers/strict/strict_http_url');
 const strict_int = require('../src/helpers/strict/strict_int');
 const strict_link_url = require('../src/helpers/strict/strict_link_url');
 const strict_port = require('../src/helpers/strict/strict_port');
+const strict_str = require('../src/helpers/strict/strict_str');
 const yaml = require('yaml');
 
 const data_dir = fs_path_resolve(__dirname, '../data');
@@ -157,7 +158,7 @@ function make_config(input = {})
 
         confirm_email: make(settings.confirm_email, {
             required: {type: 'bool', default: null, nullable: true, before: strict_bool('AUTHWALL_CONFIRM_EMAIL_REQUIRED')},
-            mode: {type: 'str', default: 'auto'},
+            mode: {type: 'str', default: 'auto', before: strict_str},
             expires_minutes: {type: 'int', min: 1, default: 15},
             code_length: {type: 'int', min: 4, max: 32, default: 6},
             max_attempts: {type: 'int', min: 1, default: 5},
@@ -229,7 +230,7 @@ function make_config(input = {})
             },
             magic_link: {
                 enabled: 'bool',
-                mode: {type: 'str', default: 'auto'},
+                mode: {type: 'str', default: 'auto', before: strict_str},
                 max_attempts: {type: 'int', min: 1, default: 5},
             },
             google: {
@@ -283,7 +284,7 @@ function make_config(input = {})
                 from: {type: 'str', nullable: true},
             },
             ses: {
-                region: {type: 'str', default: 'us-east-1'},
+                region: {type: 'str', default: 'us-east-1', before: strict_str},
                 key: {type: 'str', nullable: true},
                 secret: {type: 'str', nullable: true},
                 session_token: {type: 'str', nullable: true},

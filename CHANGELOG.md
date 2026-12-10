@@ -790,6 +790,12 @@
 - The sign-in form shows "Forgot password?" only where a reset can be
   asked, with a mailer. Without one it led to a reset form that ended in
   "Password reset is disabled".
+- An empty `AUTHWALL_SES_REGION`, `AUTHWALL_CONFIRM_EMAIL` or
+  `AUTHWALL_MAGIC_LINK`, as an env file's blank line passes, is the
+  default, as docs/config.md says of every variable: the region was
+  empty and no mail left, the other two went off with a warning. A
+  deployment with such a blank line gets the default at its next start:
+  the confirmation or the magic link comes on where a mailer is set.
 
 ## 1.17.0
 
