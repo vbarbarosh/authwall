@@ -11,10 +11,20 @@ describe('Start refusal names only ways out that start | stories', function () {
     const GOOGLE = {AUTHWALL_GOOGLE_CLIENT_ID: 'gid', AUTHWALL_GOOGLE_CLIENT_SECRET: 'gsecret', AUTHWALL_GOOGLE_REDIRECT_URL: 'https://auth.example.com/auth/google/callback', AUTHWALL_COOKIE_SAMESITE: 'strict'};
     const FACEBOOK = {AUTHWALL_FACEBOOK_CLIENT_ID: 'fbid', AUTHWALL_FACEBOOK_CLIENT_SECRET: 'fbsecret', AUTHWALL_FACEBOOK_REDIRECT_URL: 'https://auth.example.com/auth/facebook/callback', ...ALLOW, AUTHWALL_CONFIRM_EMAIL: 'off'};
 
+    // Bob's variables: Facebook, and no mailer yet.
+    const NO_MAILER = {
+        AUTHWALL_SECRET: '12345678901234567890123456789012',
+        AUTHWALL_PUBLIC_URL: 'https://auth.example.com',
+        AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080',
+        AUTHWALL_FLOWS: 'facebook',
+        AUTHWALL_FACEBOOK_CLIENT_ID: 'fbid',
+        AUTHWALL_FACEBOOK_CLIENT_SECRET: 'fbsecret',
+        AUTHWALL_FACEBOOK_REDIRECT_URL: 'https://auth.example.com/auth/facebook/callback',
+    };
     // The start's refusal of these variables, or null when they load.
-    function refusal(vars) {
+    function refusal(vars, env = process.env) {
         try {
-            make_config({...process.env, ...vars});
+            make_config({...env, ...vars});
             return null;
         }
         catch (error) {
@@ -31,6 +41,18 @@ describe('Start refusal names only ways out that start | stories', function () {
         ]) {
             assert.strictEqual(refusal(vars), message);
             assert.strictEqual(refusal({...vars, ...fix}), null, JSON.stringify(fix));
+        }
+    });
+
+    it('names the mailer where there is none, and with it the start gets through', function () {
+        for (const [vars, message, way_out] of [
+            [{AUTHWALL_ALLOWED_DOMAINS: 'corp.test'}, 'Email allow rules (AUTHWALL_ALLOWED_DOMAINS) need confirmed addresses, and there is no mailer to send a confirmation: configure a mailer (AUTHWALL_MAILER) with AUTHWALL_CONFIRM_EMAIL and AUTHWALL_CONFIRM_EMAIL_REQUIRED unset', {AUTHWALL_ALLOWED_DOMAINS: 'corp.test'}],
+            [{AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'true'}, 'AUTHWALL_CONFIRM_EMAIL_REQUIRED needs a confirmation to send, and there is no mailer to send it: configure a mailer (AUTHWALL_MAILER) with AUTHWALL_CONFIRM_EMAIL unset, or turn AUTHWALL_CONFIRM_EMAIL_REQUIRED off', {AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'true'}],
+            [{AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'true', AUTHWALL_CONFIRM_EMAIL: 'off'}, 'AUTHWALL_CONFIRM_EMAIL_REQUIRED needs a confirmation to send, and there is no mailer to send it: configure a mailer (AUTHWALL_MAILER) with AUTHWALL_CONFIRM_EMAIL unset, or turn AUTHWALL_CONFIRM_EMAIL_REQUIRED off', {AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'true'}],
+            [{AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'true', AUTHWALL_ALLOWED_DOMAINS: 'corp.test'}, 'AUTHWALL_CONFIRM_EMAIL_REQUIRED needs a confirmation to send, and there is no mailer to send it: configure a mailer (AUTHWALL_MAILER) with AUTHWALL_CONFIRM_EMAIL unset', {AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'true', AUTHWALL_ALLOWED_DOMAINS: 'corp.test'}],
+        ]) {
+            assert.strictEqual(refusal(vars, NO_MAILER), message);
+            assert.strictEqual(refusal({...way_out, AUTHWALL_MAILER: 'fake'}, NO_MAILER), null);
         }
     });
 

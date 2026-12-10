@@ -623,6 +623,15 @@ function validate_email_verification_required(config)
     // it cannot be turned off either (AW-01).
     if (!config.confirm_email.enabled) {
         const allow_rules = [...config.access.allowed_emails, ...config.access.allowed_domains];
+        // No mailer, no confirmation, whatever AUTHWALL_CONFIRM_EMAIL says: a
+        // mode set with no mailer is refused where the setting is read. The
+        // mailer is the way out then, and a mode is named only beside one.
+        if (!config.mailer.enabled) {
+            const ways_out = allow_rules.length
+                ? 'configure a mailer (AUTHWALL_MAILER) with AUTHWALL_CONFIRM_EMAIL unset'
+                : 'configure a mailer (AUTHWALL_MAILER) with AUTHWALL_CONFIRM_EMAIL unset, or turn AUTHWALL_CONFIRM_EMAIL_REQUIRED off';
+            throw new Error(`AUTHWALL_CONFIRM_EMAIL_REQUIRED needs a confirmation to send, and there is no mailer to send it: ${ways_out}`);
+        }
         const ways_out = allow_rules.length
             ? 'set AUTHWALL_CONFIRM_EMAIL to link, code or link_and_code'
             : 'set AUTHWALL_CONFIRM_EMAIL to link, code or link_and_code, or turn AUTHWALL_CONFIRM_EMAIL_REQUIRED off';
@@ -662,6 +671,10 @@ function validate_email_access_rules(config, flows_off)
     if (allow_rules.length && pending_flows.length && !config.confirm_email.required) {
         const flows = flows_off(['email', 'facebook']);
         const disable = flows ? `, or disable ${pending_flows.join(' and ')} with AUTHWALL_FLOWS=${flows}` : '';
+        // The same here: with no mailer it is the mailer that is named.
+        if (!config.mailer.enabled) {
+            throw new Error(`Email allow rules (${allow_rules.join(', ')}) need confirmed addresses, and there is no mailer to send a confirmation: configure a mailer (AUTHWALL_MAILER) with AUTHWALL_CONFIRM_EMAIL and AUTHWALL_CONFIRM_EMAIL_REQUIRED unset${disable}`);
+        }
         if (!config.confirm_email.enabled) {
             throw new Error(`Email allow rules (${allow_rules.join(', ')}) need confirmed addresses, and AUTHWALL_CONFIRM_EMAIL sends no confirmation: set it to link, code or link_and_code with AUTHWALL_CONFIRM_EMAIL_REQUIRED unset or true${disable}`);
         }

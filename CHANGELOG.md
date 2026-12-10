@@ -796,6 +796,10 @@
   empty and no mail left, the other two went off with a warning. A
   deployment with such a blank line gets the default at its next start:
   the confirmation or the magic link comes on where a mailer is set.
+- A start refused for a confirmation nobody is sent names the mailer
+  where there is none: "there is no mailer to send it: configure a
+  mailer (AUTHWALL_MAILER)". It named a mode of AUTHWALL_CONFIRM_EMAIL,
+  which was refused in its turn, "requires a configured mailer".
 
 ## 1.17.0
 

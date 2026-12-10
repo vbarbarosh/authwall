@@ -81,7 +81,7 @@ describe('Confirmation off means off | stories', function () {
             AUTHWALL_FACEBOOK_REDIRECT_URL: 'https://auth.example.com/auth/facebook/callback',
             AUTHWALL_ALLOWED_DOMAINS: 'corp.test',
         };
-        assert.throws(() => make_config(facebook), /AUTHWALL_CONFIRM_EMAIL sends no confirmation: set it to link, code or link_and_code with AUTHWALL_CONFIRM_EMAIL_REQUIRED unset or true$/);
+        assert.throws(() => make_config(facebook), /there is no mailer to send a confirmation: configure a mailer \(AUTHWALL_MAILER\) with AUTHWALL_CONFIRM_EMAIL and AUTHWALL_CONFIRM_EMAIL_REQUIRED unset$/);
     });
 
     describe('Bea signs up, confirmation off', function () {
