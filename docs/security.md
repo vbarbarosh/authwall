@@ -216,7 +216,7 @@ asked for it, in the session that made it, within ten minutes; that action
 spends it, and the next one asks again. Removing the account takes two
 different ways when the account has two: its password, the code mailed to
 its primary address, and, without a password, a sign-in with a linked
-provider. An unverified
+provider that is on. An unverified
 address is removed without asking: it is no way in, and removing it is how a
 typo is fixed. A user held at the verify step adds the right address without
 asking within ten minutes of signing in, since the confirmation is shut to

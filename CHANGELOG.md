@@ -800,6 +800,9 @@
   where there is none: "there is no mailer to send it: configure a
   mailer (AUTHWALL_MAILER)". It named a mode of AUTHWALL_CONFIRM_EMAIL,
   which was refused in its turn, "requires a configured mailer".
+- Removing an account with no password counts a linked provider as a way
+  to confirm only while it is on. One that was off was asked for as the
+  second way, and the account could not be removed.
 
 ## 1.17.0
 
