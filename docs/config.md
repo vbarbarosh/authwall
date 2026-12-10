@@ -1099,7 +1099,7 @@ This is the last step of configuration: every other variable (mailer, OAuth cred
 
 How each value behaves:
 
-- `auto` — every flow whose prerequisites are already in place is enabled. Configure flows via their own env vars, and they show up automatically.
+- `auto` — every flow whose prerequisites are already in place is enabled, with one exception: once an OAuth provider is configured, the password and magic-link flows are off ([`auto` mode](sign-in-flows.md#auto-mode)). Configure flows via their own env vars, and they show up automatically.
 - comma-separated list — only the listed flows are enabled, and each one must already be fully configured.
 
 The `magic_link_and_code` value is shorthand for both `magic_link` and `magic_code` together.
