@@ -1764,8 +1764,8 @@ function apply_flows(flows, actions = {})
   show('[data-flow-divider="signin-oauth"]', has_oauth && (has_password || has_magic));
   show('[data-flow-divider="signup-oauth"]', has_oauth && has_password);
   show('[data-flow-divider="signin-magic"]', has_password && has_magic);
-    // A reset is mailed: no mailer, no reset (can_change_email says whether it is on).
-    show('[data-password-reset]', actions.can_change_email !== false);
+  // A reset is mailed: no mailer, no reset (can_change_email says whether it is on).
+  show('[data-password-reset]', actions.can_change_email !== false);
 
   show('[data-magic-mode="code"]', has_code);
   show('[data-confirm-email-mode="code"]', confirm_email_has_code);
@@ -1875,8 +1875,8 @@ function render_user_data(s) {
       av.innerHTML = `<span>${escape_html(initials(display, '?'))}</span>`;
     }
   }
-    // Remove photo, while there is a photo to remove.
-    document.getElementById('p-avatar-remove').style.display = s.avatar_url ? '' : 'none';
+  // Remove photo, while there is a photo to remove.
+  document.getElementById('p-avatar-remove').style.display = s.avatar_url ? '' : 'none';
   if (document.getElementById('p-display-name'))
     document.getElementById('p-display-name').textContent = display || '(no name)';
   const uid_el = document.getElementById('p-uid');
@@ -3006,7 +3006,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (el) el.textContent = email_param;
     const mc = document.getElementById('mc-email-display');
     if (mc) mc.textContent = email_param;
-        document.getElementById('ml-email').value = email_param;
+    document.getElementById('ml-email').value = email_param;
     const pr = document.getElementById('pr-email');
     if (pr) pr.value = email_param;
   }
@@ -3014,21 +3014,21 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 2. Fetch status in parallel — update UI when it arrives
   const status = await api_status();
   render_version_link(status);
-    if (status.flows) {
-        apply_flows(status.flows, status.actions);
-    }
+  if (status.flows) {
+    apply_flows(status.flows, status.actions);
+  }
   render_confirm_email_status(status);
   sync_sign_in_form();
   const si_csrf = document.getElementById('si-csrf');
   if (si_csrf) si_csrf.value = status.csrf_token || '';
   if (status.error && viewFromPath(window.location.pathname) === 'sign-in') {
     show_error('si-error-msg', 'si-error', status.error);
-        const si_user = document.getElementById('si-user');
-        if (!si_user.value) {
-            si_user.value = session_storage()?.getItem(SIGN_IN_USERNAME) ?? '';
-        }
+    const si_user = document.getElementById('si-user');
+    if (!si_user.value) {
+      si_user.value = session_storage()?.getItem(SIGN_IN_USERNAME) ?? '';
+    }
   }
-    session_storage()?.removeItem(SIGN_IN_USERNAME);
+  session_storage()?.removeItem(SIGN_IN_USERNAME);
   render_user_data(status);
   refresh_account_view(initial, status);
 
