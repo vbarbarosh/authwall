@@ -800,6 +800,9 @@
   where there is none: "there is no mailer to send it: configure a
   mailer (AUTHWALL_MAILER)". It named a mode of AUTHWALL_CONFIRM_EMAIL,
   which was refused in its turn, "requires a configured mailer".
+- The profile offers "Verify →" on an unconfirmed address only with a
+  mailer. Without one its Send was answered 404: the route that mails a
+  verification is not mounted.
 - Removing an account with no password counts a linked provider as a way
   to confirm only while it is on. One that was off was asked for as the
   second way, and the account could not be removed.

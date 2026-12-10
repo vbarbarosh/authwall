@@ -1959,7 +1959,8 @@ function render_user_data(s) {
       const status_cls = p.verified_at ? 'linked' : 'unlinked';
       let action = '';
       if (p.type === 'email' && !p.verified_at) {
-        action = `<button class="btn btn-ghost btn-sm" style="color:var(--primary);flex-shrink:0" onclick="showView('email-verify-req')">Verify →</button>`;
+        // A verification is mailed: no mailer, no route to ask for one (can_change_email says whether it is on).
+        action = s.actions?.can_change_email ? `<button class="btn btn-ghost btn-sm" style="color:var(--primary);flex-shrink:0" onclick="showView('email-verify-req')">Verify →</button>` : '';
       }
       // A change replaces the primary address, or the only address of an
       // account without one (routes/email_change.js).
