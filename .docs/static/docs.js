@@ -26,6 +26,8 @@
     setup_current_section();
     setup_mermaid();
     setup_search();
+    setup_menu();
+    setup_focus_below_header();
 
     if (button) {
         button.addEventListener('click', function () {
@@ -161,6 +163,12 @@
 
             pre.parentNode.insertBefore(wrapper, pre);
             wrapper.appendChild(pre);
+            if (pre.dataset.lang) {
+                const label = document.createElement('span');
+                label.className = 'code-lang';
+                label.textContent = pre.dataset.lang;
+                wrapper.appendChild(label);
+            }
             wrapper.appendChild(button);
 
             button.addEventListener('click', function () {
@@ -253,10 +261,86 @@
         // A character typed outside a field starts a search, that character
         // included (UIM-11). Every other key keeps what the browser does with
         // it: Enter and Space press, Shift+Tab goes back, the arrows scroll.
+        // Ctrl+K (Cmd+K on a Mac), the key the box shows, goes to the search
+        // from anywhere, a field included, and selects what is in it.
+        const keys = box.querySelector('.search-keys');
+        if (keys && /Mac|iPhone|iPad/.test(navigator.platform)) {
+            keys.textContent = '⌘ K';
+        }
         document.addEventListener('keydown', function (event) {
-            if (is_search_keystroke(event)) {
+            if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && (event.key.toLowerCase() === 'k')) {
+                event.preventDefault();
+                input.focus();
+                input.select();
+            }
+            else if (is_search_keystroke(event)) {
                 input.focus();
             }
+        });
+    }
+
+    // Below 960px the sidebar is a drawer over the page: the menu button
+    // opens it; Escape, the dimmed page, or a link in it closes it, and the
+    // focus goes back to the button.
+    function setup_menu() {
+        const toggle = document.querySelector('.menu-toggle');
+        const sidebar = document.querySelector('.sidebar');
+        const backdrop = document.querySelector('.sidebar-backdrop');
+        if (!toggle || !sidebar || !backdrop) {
+            return;
+        }
+
+        function set_open(open) {
+            document.body.classList.toggle('sidebar-open', open);
+            backdrop.hidden = !open;
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            toggle.setAttribute('aria-label', open ? 'Close the menu' : 'Open the menu');
+        }
+
+        toggle.addEventListener('click', function () {
+            set_open(true);
+            const first = sidebar.querySelector('.nav-link.is-active') || sidebar.querySelector('summary, a');
+            if (first) {
+                first.focus({preventScroll: true});
+            }
+        });
+
+        backdrop.addEventListener('click', function () {
+            set_open(false);
+        });
+
+        sidebar.addEventListener('click', function (event) {
+            if (event.target.closest('a')) {
+                set_open(false);
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if ((event.key === 'Escape') && document.body.classList.contains('sidebar-open')) {
+                set_open(false);
+                toggle.focus();
+            }
+        });
+    }
+
+    // What Tab or Shift+Tab focuses in the article lands below the sticky
+    // header, where scroll-margin puts what a browser scrolls to itself.
+    // Firefox leaves a focused code block, a <pre> that scrolls sideways,
+    // where it is, under the header too.
+    function setup_focus_below_header() {
+        const header = document.querySelector('.site-header');
+        const content = document.querySelector('.content');
+        if (!header || !content) {
+            return;
+        }
+
+        content.addEventListener('focusin', function (event) {
+            const top = event.target.getBoundingClientRect().top;
+            if (!event.target.matches(':focus-visible') || (top >= header.getBoundingClientRect().bottom)) {
+                return;
+            }
+            const margin = parseFloat(getComputedStyle(event.target).scrollMarginTop);
+            window.scrollBy({top: top - margin, behavior: 'instant'});
         });
     }
 

@@ -37,8 +37,10 @@ async function main()
     const source_dir = resolve_repo_path(config.source || 'docs');
     const output_dir = resolve_repo_path(config.output || 'build/docs');
     const static_dir = resolve_repo_path(config.static || '.docs/static');
-    const nav = normalize_nav(config.nav || []);
+    const groups = normalize_groups(config.nav || []);
+    const nav = groups.flatMap(v => v.items);
     const pages = collect_pages(nav);
+    const top_nav = normalize_top_nav(config.top_nav || [], pages);
     const highlighter = await create_highlighter();
 
     validate_pages(source_dir, pages);
@@ -51,11 +53,11 @@ async function main()
     fs.writeFileSync(path.join(output_dir, '.nojekyll'), '');
 
     if (config.build?.classic !== false) {
-        build_classic({config, source_dir, output_dir, nav, pages, highlighter});
+        build_classic({config, source_dir, output_dir, groups, top_nav, pages, highlighter});
     }
 
     if (config.build?.single !== false) {
-        build_single({config, source_dir, output_dir, nav, pages, highlighter});
+        build_single({config, source_dir, output_dir, groups, top_nav, pages, highlighter});
     }
 
     copy_assets(output_dir);
@@ -79,8 +81,44 @@ function resolve_repo_path(value)
 async function create_highlighter()
 {
     return shiki.createHighlighter({
-        themes: ['catppuccin-latte', 'ayu-dark'],
+        themes: ['github-light', 'github-dark'],
         langs: ['bash', 'docker', 'http', 'javascript', 'js', 'nginx', 'sh', 'shell', 'sql', 'yaml'],
+    });
+}
+
+// The sidebar's groups: `{group, items}`, or a page alone, a group with no
+// title.
+function normalize_groups(items)
+{
+    if (!Array.isArray(items)) {
+        throw new Error('docs nav must be an array');
+    }
+
+    return items.map(function (item) {
+        if (item && item.group) {
+            return {title: String(item.group), items: normalize_nav(item.items || [])};
+        }
+        return {title: '', items: normalize_nav([item])};
+    });
+}
+
+// The top bar's links: a page, `{title?, file}`, or a menu of pages,
+// `{title, items: [{title?, file}]}`; a title left out is the page's own.
+function normalize_top_nav(items, pages)
+{
+    if (!Array.isArray(items)) {
+        throw new Error('docs top_nav must be an array');
+    }
+
+    return items.map(function (item) {
+        const links = (item.items || [item]).map(function (link) {
+            const page = pages.by_file.get(normalize_doc_path(link.file || ''));
+            if (!page) {
+                throw new Error(`docs top_nav names a page not in the nav: ${link.file}`);
+            }
+            return {title: String(link.title || page.title), page};
+        });
+        return {title: String(item.title || links[0].title), menu: Boolean(item.items), links};
     });
 }
 
@@ -183,7 +221,7 @@ function prepare_output_dir(output_dir)
     fs.mkdirSync(output_dir, {recursive: true});
 }
 
-function build_classic({config, source_dir, output_dir, nav, pages, highlighter})
+function build_classic({config, source_dir, output_dir, groups, top_nav, pages, highlighter})
 {
     const search_index = [];
 
@@ -202,7 +240,8 @@ function build_classic({config, source_dir, output_dir, nav, pages, highlighter}
 
         const html = render_shell({
             config,
-            nav,
+            groups,
+            top_nav,
             page,
             mode: 'classic',
             page_output: page.output,
@@ -219,7 +258,7 @@ function build_classic({config, source_dir, output_dir, nav, pages, highlighter}
     write_output(output_dir, 'static/search-index.json', JSON.stringify(search_index));
 }
 
-function build_single({config, source_dir, output_dir, nav, pages, highlighter})
+function build_single({config, source_dir, output_dir, groups, top_nav, pages, highlighter})
 {
     const sections = [];
 
@@ -235,7 +274,8 @@ function build_single({config, source_dir, output_dir, nav, pages, highlighter})
 
     const html = render_shell({
         config,
-        nav,
+        groups,
+        top_nav,
         page: {
             title: 'Single page',
             file: '',
@@ -486,13 +526,18 @@ function use_syntax_highlight(md, highlighter)
         if (lang === 'mermaid') {
             return render_mermaid_block(token.content);
         }
-        return highlighter.codeToHtml(token.content.replace(/[\r\n]+$/, ''), {
+        const html = highlighter.codeToHtml(token.content.replace(/[\r\n]+$/, ''), {
             lang,
             themes: {
-                light: 'catppuccin-latte',
-                dark: 'ayu-dark',
+                light: 'github-light',
+                dark: 'github-dark',
             },
         });
+        // The fence's own word names the language in the block's corner
+        // (docs.js draws it): caddyfile stays caddyfile, though shiki reads
+        // it as plain text.
+        const label = String(token.info || '').trim().split(/\s+/)[0].toLowerCase();
+        return label ? html.replace('<pre ', `<pre data-lang="${escape_html(label)}" `) : html;
     };
 }
 
@@ -674,7 +719,7 @@ function resolve_target_page(current_file, target, pages)
     return null;
 }
 
-function render_shell({config, nav, page, mode, page_output, content, toc})
+function render_shell({config, groups, top_nav, page, mode, page_output, content, toc})
 {
     const title = page.title === config.title ? config.title : `${page.title} - ${config.title}`;
     const css_href = relative_output_href(page_output, 'static/docs.css');
@@ -700,25 +745,29 @@ function render_shell({config, nav, page, mode, page_output, content, toc})
 </head>
 <body>
     <header class="site-header">
+        <button class="menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open the menu">${icon_menu()}</button>
         <div class="brand-group">
             <a class="brand" href="${escape_html(relative_output_href(page_output, 'index.html'))}">${escape_html(config.title || 'Docs')}</a>
             <span class="brand-version">v${escape_html(pkg.version)}</span>
         </div>
-        <div class="search" data-mode="${escape_html(mode)}" data-index="${escape_html(search_index_href)}">
-            <input class="search-input" type="search" placeholder="Search docs…" aria-label="Search docs" autocomplete="off" spellcheck="false">
-            <button class="search-clear" type="button" hidden aria-label="Clear search and highlights">✕</button>
-            <div class="search-results" hidden></div>
-        </div>
-        <div class="header-actions">
+        <div class="header-main">
+            <div class="search" data-mode="${escape_html(mode)}" data-index="${escape_html(search_index_href)}">
+                <input class="search-input" type="search" placeholder="Search" aria-label="Search docs" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" spellcheck="false">
+                <kbd class="search-keys" aria-hidden="true">Ctrl K</kbd>
+                <button class="search-clear" type="button" hidden aria-label="Clear search and highlights">✕</button>
+                <div class="search-results" hidden></div>
+            </div>
+            ${render_top_nav(top_nav, page, mode, page_output)}
             <a class="mode-link" href="${escape_html(mode_href)}">${escape_html(mode_label)}</a>
-            ${render_github_link()}
-            ${render_theme_switch()}
+            <div class="header-actions">
+                ${render_github_link()}
+                ${render_theme_switch()}
+            </div>
         </div>
     </header>
     <div class="docs-shell">
-        <aside class="sidebar" aria-label="Documentation navigation">
-            <p class="sidebar-title">Documentation</p>
-            ${render_nav(nav, page, mode, page_output)}
+        <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
+            ${render_nav_groups(groups, page, mode, page_output)}
         </aside>
         <main class="content">
             ${content}
@@ -727,11 +776,56 @@ function render_shell({config, nav, page, mode, page_output, content, toc})
             ${render_toc(toc)}
         </aside>
     </div>
+    <div class="sidebar-backdrop" hidden></div>
     <script src="${escape_html(filter_href)}"></script>
     <script src="${escape_html(js_href)}"></script>
 </body>
 </html>
 `;
+}
+
+// The top bar's links (UI-06: section links between the search and the
+// icons): a page is a link, a menu a button that shows its pages on hover
+// or focus. The one holding the current page is in the accent colour.
+function render_top_nav(top_nav, current_page, mode, current_output)
+{
+    if (!top_nav.length) {
+        return '';
+    }
+
+    const parts = top_nav.map(function (item) {
+        const active = item.links.some(v => v.page.file === current_page.file) ? ' is-active' : '';
+        if (!item.menu) {
+            return `<a class="top-nav-link${active}" href="${escape_html(page_href(item.links[0].page, mode, current_output))}">${escape_html(item.title)}</a>`;
+        }
+        const links = item.links.map(function (link) {
+            const current = (link.page.file === current_page.file) ? ' is-active' : '';
+            return `<a class="top-nav-item${current}" href="${escape_html(page_href(link.page, mode, current_output))}">${escape_html(link.title)}</a>`;
+        });
+        return [
+            '<div class="top-nav-menu">',
+            `<button class="top-nav-link${active}" type="button" aria-haspopup="true">${escape_html(item.title)}${icon_chevron('icon-chevron-down')}</button>`,
+            `<div class="top-nav-flyout">${links.join('')}</div>`,
+            '</div>',
+        ].join('');
+    });
+
+    return `<nav class="top-nav" aria-label="Sections">${parts.join('')}</nav>`;
+}
+
+function page_href(page, mode, current_output)
+{
+    return (mode === 'single') ? `#${page.slug}` : relative_output_href(current_output, page.output);
+}
+
+function icon_chevron(class_name)
+{
+    return `<svg class="icon-chevron ${class_name}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg>`;
+}
+
+function icon_menu()
+{
+    return '<svg class="icon-menu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 }
 
 function render_github_link()
@@ -777,6 +871,33 @@ function normalize_github_url(value)
         .replace(/\/$/, '');
 }
 
+// The sidebar: a group per titled block, collapsible; the current page's
+// group is open, and in single-page mode every group is, the whole book
+// being on the page.
+function render_nav_groups(groups, current_page, mode, current_output)
+{
+    const parts = groups.map(function (group) {
+        const list = render_nav(group.items, current_page, mode, current_output);
+        if (!group.title) {
+            return `<div class="nav-group">${list}</div>`;
+        }
+        const open = ((mode === 'single') || nav_holds_page(group.items, current_page)) ? ' open' : '';
+        return [
+            `<details class="nav-group"${open}>`,
+            `<summary class="nav-group-title"><span>${escape_html(group.title)}</span>${icon_chevron('icon-chevron-toggle')}</summary>`,
+            list,
+            '</details>',
+        ].join('');
+    });
+
+    return parts.join('');
+}
+
+function nav_holds_page(items, page)
+{
+    return items.some(v => (v.page.file === page.file) || nav_holds_page(v.children, page));
+}
+
 function render_nav(items, current_page, mode, current_output)
 {
     if (!items.length) {
@@ -784,17 +905,23 @@ function render_nav(items, current_page, mode, current_output)
     }
 
     const body = items.map(function (item) {
-        const href = mode === 'single'
-            ? `#${item.page.slug}`
-            : relative_output_href(current_output, item.page.output);
+        const href = page_href(item.page, mode, current_output);
         const active = item.page.file === current_page.file ? ' is-active' : '';
         const sections = mode === 'single' ? render_nav_sections(item.page.toc || []) : '';
-        const children = render_nav(item.children, current_page, mode, current_output);
+        const link = `<a class="nav-link${active}" href="${escape_html(href)}">${html_breakable(item.title)}</a>`;
+        if (!item.children.length) {
+            return `<li>${link}${sections}</li>`;
+        }
+        // A page with pages under it: its link opens it, the chevron beside
+        // it shows or hides them.
+        const open = ((mode === 'single') || nav_holds_page([item], current_page)) ? ' open' : '';
         return [
             '<li>',
-            `<a class="nav-link${active}" href="${escape_html(href)}">${escape_html(item.title)}</a>`,
+            `<details class="nav-sub"${open}>`,
+            `<summary class="nav-sub-row">${link}${icon_chevron('icon-chevron-toggle')}</summary>`,
             sections,
-            children,
+            render_nav(item.children, current_page, mode, current_output),
+            '</details>',
             '</li>',
         ].join('');
     }).join('');
@@ -813,7 +940,7 @@ function render_nav_sections(toc)
     }
 
     const body = sections.map(function (item) {
-        return `<li><a class="nav-link nav-section" href="#${escape_html(item.id)}">${escape_html(item.title)}</a></li>`;
+        return `<li><a class="nav-link nav-section" href="#${escape_html(item.id)}">${html_breakable(item.title)}</a></li>`;
     }).join('');
 
     return `<ul class="nav-list nav-sections">${body}</ul>`;
@@ -831,8 +958,8 @@ function render_page_pager(page, pages, current_output)
 
     return [
         '<nav class="page-pager" aria-label="Previous and next pages">',
-        prev ? render_page_pager_link('Previous', prev, current_output, 'prev') : '<span></span>',
-        next ? render_page_pager_link('Next', next, current_output, 'next') : '<span></span>',
+        prev ? render_page_pager_link('Previous page', prev, current_output, 'prev') : '<span></span>',
+        next ? render_page_pager_link('Next page', next, current_output, 'next') : '<span></span>',
         '</nav>',
     ].join('');
 }
@@ -843,11 +970,13 @@ function render_page_pager_link(label, page, current_output, direction)
     return [
         `<a class="page-pager-link page-pager-${escape_html(direction)}" href="${escape_html(href)}">`,
         `<span class="page-pager-label">${escape_html(label)}</span>`,
-        `<span class="page-pager-title">${escape_html(page.title)}</span>`,
+        `<span class="page-pager-title">${html_breakable(page.title)}</span>`,
         '</a>',
     ].join('');
 }
 
+// "On this page": the page's h2 and h3, an h3 indented under its h2. A page
+// with no h2 and no h3 has none, and the column stays empty.
 function render_toc(toc)
 {
     if (!toc.length) {
@@ -855,11 +984,18 @@ function render_toc(toc)
     }
 
     const items = toc.map(function (item) {
-        const indent = item.level === 3 ? ' style="padding-left: 14px"' : '';
-        return `<li><a class="toc-link" href="#${escape_html(item.id)}"${indent}>${escape_html(item.title)}</a></li>`;
+        const sub = (item.level === 3) ? ' toc-link-sub' : '';
+        return `<li><a class="toc-link${sub}" href="#${escape_html(item.id)}">${html_breakable(item.title)}</a></li>`;
     }).join('');
 
-    return `<p class="toc-title">On this page</p><ul class="toc-list">${items}</ul>`;
+    return `<nav class="toc-nav" aria-labelledby="toc-title"><p class="toc-title" id="toc-title">On this page</p><ul class="toc-list">${items}</ul></nav>`;
+}
+
+// A setting's name is one long word: it may break after an underscore,
+// AUTHWALL_PERSONAL_ACCESS_ / TOKENS, never inside a part.
+function html_breakable(text)
+{
+    return escape_html(text).replace(/_(?=[^_])/g, '_<wbr>');
 }
 
 function normalize_doc_path(value)

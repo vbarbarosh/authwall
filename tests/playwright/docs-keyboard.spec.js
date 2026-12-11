@@ -106,10 +106,12 @@ test.describe('docs search results from the keyboard (classic)', function () {
         await expect(page.locator('.search-input')).toHaveValue('sess');
     });
 
+    // Tab goes on to what follows the search in the top bar: its first
+    // section link.
     test('Tab out of the results closes them', async function ({page}) {
         await page.locator('.search-result').last().focus();
         await page.keyboard.press('Tab');
-        await expect(page.locator('.mode-link')).toBeFocused();
+        await expect(page.locator('.top-nav').getByRole('link', {name: 'Guide'})).toBeFocused();
         await expect(page.locator('.search-results')).toBeHidden();
     });
 });

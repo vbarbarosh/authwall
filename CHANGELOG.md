@@ -402,6 +402,15 @@
   Font License: every reader sees the same letters, and no font is asked
   of another address. The text shows in the system's font until Inter
   arrives. It was set in each machine's own font.
+- The documentation has a new look. The sidebar holds four groups,
+  Guide, Run it, Sign-in and Reference, the page's own open, each opened
+  and closed by its title; it was one list. The top bar carries the
+  search, reached from anywhere with Ctrl K (⌘ K on a Mac), the links
+  Guide, Reference and Changelog, and the icons. A code block names its
+  language in its corner, and Copy shows there under the mouse. A note,
+  a tip or a warning is tinted in its own colour. On a phone or a tablet
+  the sidebar is a drawer behind the menu button at the top left; it
+  stood above the article and took up to half the screen.
 
 ### Fixed
 

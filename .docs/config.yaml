@@ -8,63 +8,87 @@ build:
   classic: true
   single: true
 
+# The sidebar: groups of pages, the current page's group open.
 nav:
-  - title: Overview
-    file: README.md
-  - title: Overview & quick start
-    file: overview.md
-  - title: Architecture
-    file: architecture.md
-  - title: Getting started
+  - group: Guide
+    items:
+      - title: Overview
+        file: README.md
+      - title: Overview & quick start
+        file: overview.md
+      - title: Architecture
+        file: architecture.md
+      - title: Getting started
+        file: getting-started.md
+      - title: Recipes
+        file: recipes.md
+  - group: Run it
+    items:
+      - title: Deployment
+        file: deployment.md
+      - title: Deployment examples
+        file: examples/README.md
+        children:
+          - title: Direct
+            file: examples/authwall-direct/README.md
+            config_files:
+              - docker-compose.yaml
+          - title: Proxy with nginx
+            file: examples/authwall-proxy-nginx/README.md
+            config_files:
+              - docker-compose.yaml
+              - nginx.conf
+          - title: Proxy with Caddy
+            file: examples/authwall-proxy-caddy/README.md
+            config_files:
+              - docker-compose.yaml
+              - Caddyfile
+          - title: Sidecar with nginx
+            file: examples/authwall-sidecar-nginx/README.md
+            config_files:
+              - docker-compose.yaml
+              - nginx.conf
+          - title: Sidecar with Caddy
+            file: examples/authwall-sidecar-caddy/README.md
+            config_files:
+              - docker-compose.yaml
+              - Caddyfile
+  - group: Sign-in
+    items:
+      - title: Sign-in flows
+        file: sign-in-flows.md
+      - title: OAuth providers
+        file: oauth-providers.md
+      - title: Emails
+        file: emails.md
+      - title: Themes
+        file: themes.md
+  - group: Reference
+    items:
+      - title: CLI tools
+        file: cli.md
+      - title: Security model
+        file: security.md
+      - title: Errors
+        file: errors.md
+      - title: Configuration
+        file: config.md
+      - title: Glossary
+        file: glossary.md
+      - title: Changelog
+        file: ../CHANGELOG.md
+
+# The links in the top bar, beside the search: a page, or a menu of pages.
+# A title left out is the page's title in the nav.
+top_nav:
+  - title: Guide
     file: getting-started.md
-  - title: Recipes
-    file: recipes.md
-  - title: Deployment
-    file: deployment.md
-  - title: Deployment examples
-    file: examples/README.md
-    children:
-      - title: Direct
-        file: examples/authwall-direct/README.md
-        config_files:
-          - docker-compose.yaml
-      - title: Proxy with nginx
-        file: examples/authwall-proxy-nginx/README.md
-        config_files:
-          - docker-compose.yaml
-          - nginx.conf
-      - title: Proxy with Caddy
-        file: examples/authwall-proxy-caddy/README.md
-        config_files:
-          - docker-compose.yaml
-          - Caddyfile
-      - title: Sidecar with nginx
-        file: examples/authwall-sidecar-nginx/README.md
-        config_files:
-          - docker-compose.yaml
-          - nginx.conf
-      - title: Sidecar with Caddy
-        file: examples/authwall-sidecar-caddy/README.md
-        config_files:
-          - docker-compose.yaml
-          - Caddyfile
-  - title: Sign-in flows
-    file: sign-in-flows.md
-  - title: OAuth providers
-    file: oauth-providers.md
-  - title: Emails
-    file: emails.md
-  - title: Themes
-    file: themes.md
-  - title: CLI tools
-    file: cli.md
-  - title: Security model
-    file: security.md
-  - title: Errors
-    file: errors.md
-  - title: Configuration
-    file: config.md
-  - title: Glossary
-    file: glossary.md
+  - title: Reference
+    items:
+      - file: config.md
+      - file: cli.md
+      - file: errors.md
+      - file: security.md
+      - file: glossary.md
   - title: Changelog
     file: ../CHANGELOG.md
