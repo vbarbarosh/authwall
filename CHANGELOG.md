@@ -811,6 +811,9 @@
 - Removing an account with no password counts a linked provider as a way
   to confirm only while it is on. One that was off was asked for as the
   second way, and the account could not be removed.
+- The documentation's search box shows its ✕ only while there is
+  something to clear: words in the box, or words highlighted on the page.
+  It stood in the empty box, on every page.
 
 ## 1.17.0
 

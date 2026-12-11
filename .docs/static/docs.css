@@ -94,6 +94,13 @@ html {
     -webkit-text-size-adjust: 100%;
 }
 
+/* What the page marks hidden is not shown, whatever display its class
+   gives it: a class's display beats the browser's own rule for hidden, and
+   the search's ✕ stood in the empty box. */
+[hidden] {
+    display: none !important;
+}
+
 /* Anchor targets land below the sticky header. This is scroll-margin on the
    targets, not scroll-padding on the scrollport: the search input lives inside
    the sticky header, and a scrollport padding made every focus and every
