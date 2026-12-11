@@ -26,7 +26,8 @@
     setup_current_section();
     setup_mermaid();
     setup_search();
-    setup_menu();
+    setup_drawer();
+    setup_top_nav_menus();
     setup_focus_below_header();
 
     if (button) {
@@ -279,10 +280,13 @@
         });
     }
 
-    // Below 960px the sidebar is a drawer over the page: the menu button
-    // opens it; Escape, the dimmed page, or a link in it closes it, and the
-    // focus goes back to the button.
-    function setup_menu() {
+    // Below 1024px the sidebar is a drawer over the page, a dialog while it is
+    // open: the menu button opens it, the page behind is inert, and Tab and
+    // Shift+Tab go round its links. Escape or the dimmed page closes it and
+    // the focus goes back to the button; a link in it closes it on its way.
+    // Widened to 1024px or more, the page closes it: the sidebar is a column
+    // again.
+    function setup_drawer() {
         const toggle = document.querySelector('.menu-toggle');
         const sidebar = document.querySelector('.sidebar');
         const backdrop = document.querySelector('.sidebar-backdrop');
@@ -290,11 +294,34 @@
             return;
         }
 
+        const behind = Array.from(document.querySelectorAll('.site-header, .content, .toc'));
+        const narrow = window.matchMedia('(max-width: 1023px)');
+
         function set_open(open) {
             document.body.classList.toggle('sidebar-open', open);
             backdrop.hidden = !open;
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
             toggle.setAttribute('aria-label', open ? 'Close the menu' : 'Open the menu');
+            for (const element of behind) {
+                element.inert = open;
+            }
+            if (open) {
+                sidebar.setAttribute('role', 'dialog');
+                sidebar.setAttribute('aria-modal', 'true');
+            }
+            else {
+                sidebar.removeAttribute('role');
+                sidebar.removeAttribute('aria-modal');
+            }
+        }
+
+        function is_open() {
+            return document.body.classList.contains('sidebar-open');
+        }
+
+        function close_to_toggle() {
+            set_open(false);
+            toggle.focus();
         }
 
         toggle.addEventListener('click', function () {
@@ -305,9 +332,7 @@
             }
         });
 
-        backdrop.addEventListener('click', function () {
-            set_open(false);
-        });
+        backdrop.addEventListener('click', close_to_toggle);
 
         sidebar.addEventListener('click', function (event) {
             if (event.target.closest('a')) {
@@ -315,10 +340,104 @@
             }
         });
 
+        // The links and group titles Tab can reach: none inside a closed
+        // group.
+        sidebar.addEventListener('keydown', function (event) {
+            if ((event.key !== 'Tab') || !is_open()) {
+                return;
+            }
+            const targets = Array.from(sidebar.querySelectorAll('a[href], summary')).filter(v => v.checkVisibility());
+            const first = targets[0];
+            const last = targets[targets.length - 1];
+            if (event.shiftKey && (document.activeElement === first)) {
+                event.preventDefault();
+                last.focus();
+            }
+            else if (!event.shiftKey && (document.activeElement === last)) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
+
         document.addEventListener('keydown', function (event) {
-            if ((event.key === 'Escape') && document.body.classList.contains('sidebar-open')) {
+            if ((event.key === 'Escape') && is_open()) {
+                close_to_toggle();
+            }
+        });
+
+        narrow.addEventListener('change', function () {
+            if (!narrow.matches && is_open()) {
                 set_open(false);
-                toggle.focus();
+            }
+        });
+    }
+
+    // A menu of the top bar, Reference: Enter, Space or a click on its
+    // button shows its pages and hides them again; the mouse resting on it
+    // shows them until it leaves, and a click then keeps them. Escape, a
+    // click outside, or the focus leaving it hides them. aria-expanded says
+    // which, and the pages show by it alone.
+    function setup_top_nav_menus() {
+        for (const menu of document.querySelectorAll('.top-nav-menu')) {
+            setup_top_nav_menu(menu);
+        }
+    }
+
+    function setup_top_nav_menu(menu) {
+        let previewed = false;
+
+        const button = menu.querySelector('.top-nav-link');
+
+        function set_open(open) {
+            previewed = false;
+            button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        function is_open() {
+            return button.getAttribute('aria-expanded') === 'true';
+        }
+
+        button.addEventListener('click', function () {
+            if (previewed) {
+                previewed = false;
+                return;
+            }
+            set_open(!is_open());
+        });
+
+        menu.addEventListener('pointerenter', function (event) {
+            if ((event.pointerType === 'mouse') && !is_open()) {
+                set_open(true);
+                previewed = true;
+            }
+        });
+
+        menu.addEventListener('pointerleave', function (event) {
+            if ((event.pointerType === 'mouse') && previewed) {
+                set_open(false);
+            }
+        });
+
+        menu.addEventListener('focusout', function (event) {
+            if (event.relatedTarget && !menu.contains(event.relatedTarget)) {
+                set_open(false);
+            }
+        });
+
+        document.addEventListener('click', function (event) {
+            if (is_open() && !menu.contains(event.target)) {
+                set_open(false);
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if ((event.key !== 'Escape') || !is_open()) {
+                return;
+            }
+            const had_focus = menu.contains(document.activeElement);
+            set_open(false);
+            if (had_focus) {
+                button.focus();
             }
         });
     }

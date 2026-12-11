@@ -14,7 +14,7 @@ test.describe('the docs header', function () {
         await page.route('https://cdn.jsdelivr.net/**', v => v.abort());
     });
 
-    for (const width of [375, 900, 1280, 1920]) {
+    for (const width of [375, 900, 960, 980, 1023, 1024, 1280, 1920]) {
         test(`${width}px: the switch last at the right, the icons alike, the search over the content`, async function ({page}) {
             await page.setViewportSize({width, height: 700});
             await page.goto(`${DOCS}/config.html`);

@@ -785,15 +785,16 @@ function render_shell({config, groups, top_nav, page, mode, page_output, content
 }
 
 // The top bar's links (UI-06: section links between the search and the
-// icons): a page is a link, a menu a button that shows its pages on hover
-// or focus. The one holding the current page is in the accent colour.
+// icons): a page is a link, a menu a button that shows its pages below it
+// (docs.js opens and closes it). The one holding the current page is in the
+// accent colour.
 function render_top_nav(top_nav, current_page, mode, current_output)
 {
     if (!top_nav.length) {
         return '';
     }
 
-    const parts = top_nav.map(function (item) {
+    const parts = top_nav.map(function (item, i) {
         const active = item.links.some(v => v.page.file === current_page.file) ? ' is-active' : '';
         if (!item.menu) {
             return `<a class="top-nav-link${active}" href="${escape_html(page_href(item.links[0].page, mode, current_output))}">${escape_html(item.title)}</a>`;
@@ -804,8 +805,8 @@ function render_top_nav(top_nav, current_page, mode, current_output)
         });
         return [
             '<div class="top-nav-menu">',
-            `<button class="top-nav-link${active}" type="button" aria-haspopup="true">${escape_html(item.title)}${icon_chevron('icon-chevron-down')}</button>`,
-            `<div class="top-nav-flyout">${links.join('')}</div>`,
+            `<button class="top-nav-link${active}" type="button" aria-expanded="false" aria-controls="top-nav-menu-${i}">${escape_html(item.title)}${icon_chevron('icon-chevron-down')}</button>`,
+            `<div class="top-nav-flyout" id="top-nav-menu-${i}">${links.join('')}</div>`,
             '</div>',
         ].join('');
     });

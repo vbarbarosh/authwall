@@ -297,7 +297,7 @@ table {
     min-width: 0;
 }
 
-/* The section links: a page, or a menu of pages shown on hover or focus. */
+/* The section links: a page, or a menu of pages shown below its button. */
 .top-nav {
     display: flex;
     align-items: center;
@@ -351,13 +351,17 @@ table {
     box-shadow: var(--shadow-flyout);
     visibility: hidden;
     opacity: 0;
-    transition: opacity 0.2s ease, visibility 0.2s ease;
+    transition: opacity 0.2s ease, visibility 0s linear 0.2s;
 }
 
-.top-nav-menu:hover .top-nav-flyout,
-.top-nav-menu:focus-within .top-nav-flyout {
+/* The pages show while the button says the menu is open: docs.js sets
+   aria-expanded on a click, Enter or Space, and while the mouse rests on
+   it. They are visible at once, so a Tab pressed right after Enter goes
+   into them, and fade in; closing, they go once faded. */
+.top-nav-link[aria-expanded="true"] + .top-nav-flyout {
     visibility: visible;
     opacity: 1;
+    transition: opacity 0.2s ease;
 }
 
 .top-nav-item {
@@ -1293,8 +1297,9 @@ pre.mermaid svg {
 
 /* A tablet and a phone: the header in two rows, the brand and the icons,
    then the search and the mode link; the sidebar opens over the page from
-   the menu button. */
-@media (max-width: 959px) {
+   the menu button. Up to 1023px: below 1000px the top bar's one row cannot
+   hold the search, the section links and the icons. */
+@media (max-width: 1023px) {
     :root {
         --header-h: 109px;
     }
