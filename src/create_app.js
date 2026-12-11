@@ -1039,7 +1039,10 @@ function is_websocket_upgrade(req)
 // connection Authwall answers as plain HTTP: an app serving WebSockets
 // answered 400, one speaking h2c 101. They go before Authwall sets its own,
 // so a name in Connection never takes off X-Forwarded-For, X-Auth-User or a
-// header of AUTHWALL_SET_HEADERS.
+// header of AUTHWALL_SET_HEADERS. Content-Length and Transfer-Encoding stay
+// whatever Connection names: they frame the body, and Node has read it by
+// them. Taken off a GET, a DELETE or an OPTIONS, they left the body to reach
+// the app as a request of its own, with any X-Auth-User it carried.
 function upstream_request_connection_headers_drop(headers)
 {
     const names = new Set(['proxy-connection', 'keep-alive', 'upgrade']);
@@ -1049,6 +1052,8 @@ function upstream_request_connection_headers_drop(headers)
         }
     }
     names.delete('connection');
+    names.delete('content-length');
+    names.delete('transfer-encoding');
     for (const name of names) {
         delete headers[name];
     }
