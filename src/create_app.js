@@ -1042,7 +1042,9 @@ function is_websocket_upgrade(req)
 // header of AUTHWALL_SET_HEADERS. Content-Length and Transfer-Encoding stay
 // whatever Connection names: they frame the body, and Node has read it by
 // them. Taken off a GET, a DELETE or an OPTIONS, they left the body to reach
-// the app as a request of its own, with any X-Auth-User it carried.
+// the app as a request of its own, with any X-Auth-User it carried. Host
+// stays too: in proxy mode it tells the reverse proxy behind which domain
+// was asked for, and with it gone Node sent that proxy its own address.
 function upstream_request_connection_headers_drop(headers)
 {
     const names = new Set(['proxy-connection', 'keep-alive', 'upgrade']);
@@ -1054,6 +1056,7 @@ function upstream_request_connection_headers_drop(headers)
     names.delete('connection');
     names.delete('content-length');
     names.delete('transfer-encoding');
+    names.delete('host');
     for (const name of names) {
         delete headers[name];
     }

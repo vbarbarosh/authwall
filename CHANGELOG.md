@@ -761,7 +761,8 @@
   WebSockets answered 400. The caller's `Connection`, `Upgrade` and the
   headers `Connection` names no longer reach the app, as the app's no longer
   reach the caller; a name in `Connection` never takes off a header Authwall
-  sets, nor `Content-Length` or `Transfer-Encoding`, which frame the body.
+  sets, nor `Content-Length` or `Transfer-Encoding`, which frame the body,
+  nor `Host`, which proxy mode passes on as the caller sent it.
 - A sign-up whose address must be confirmed lands on "Check your email",
   where the mailed code goes, whatever page it came from, and the code
   brings the person back to that page. Opened from a page of the app, by
