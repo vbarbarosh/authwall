@@ -814,6 +814,10 @@
 - The documentation's search box shows its ✕ only while there is
   something to clear: words in the box, or words highlighted on the page.
   It stood in the empty box, on every page.
+- A search of the documentation typed before its index has arrived
+  shows the results of the words in the box. It could show those of its
+  first letters, whichever answer came last, or show results in a box
+  just cleared.
 
 ## 1.17.0
 

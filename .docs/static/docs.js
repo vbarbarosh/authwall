@@ -395,7 +395,13 @@
                 close();
                 return;
             }
+            // The index can arrive after more was typed, or the box was
+            // cleared, and the answers to several requests in any order:
+            // only the words in the box now get their results shown.
             load().then(function (data) {
+                if (!is_spec_in_box(spec)) {
+                    return;
+                }
                 const match = window.filter1_from_spec_fuzzy(spec);
                 const terms = highlight_terms(spec);
                 results = data.filter(function (entry) {
@@ -403,7 +409,15 @@
                 }).slice(0, 40);
                 active = results.length ? 0 : -1;
                 render(terms);
-            }).catch(close);
+            }).catch(function () {
+                if (is_spec_in_box(spec)) {
+                    close();
+                }
+            });
+        }
+
+        function is_spec_in_box(spec) {
+            return input.value.trim().toLowerCase() === spec;
         }
 
         function render(terms)
