@@ -23,6 +23,9 @@ const theme_icons = {
 // collected while rendering and copied into the output dir at the end.
 const asset_files = new Map();
 
+// The named character references an HTML writer uses for text.
+const CHAR_BY_REFERENCE_NAME = new Map([['amp', '&'], ['lt', '<'], ['gt', '>'], ['quot', '"'], ['apos', "'"]]);
+
 main().catch(function (err) {
     console.error(err.stack || err.message || err);
     process.exit(1);
@@ -301,17 +304,25 @@ function extract_sections(html)
     return sections;
 }
 
+// The text of a piece of HTML as the page shows it: the tags dropped, then
+// each character reference turned back into its character. shiki writes &
+// and < as &#x26; and &#x3C;, markdown-it as &amp; and &lt;. One pass, so a
+// "&amp;lt;" written in a page stays the text "&lt;".
 function html_to_text(html)
 {
-    return html
-        .replace(/<[^>]*>/g, ' ')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;/g, "'")
-        .replace(/&amp;/g, '&')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const text = html.replace(/<[^>]*>/g, ' ');
+    const decoded = text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, char_from_reference);
+    return decoded.replace(/\s+/g, ' ').trim();
+}
+
+// A reference it does not know stays as written.
+function char_from_reference(reference, name)
+{
+    if (name.startsWith('#')) {
+        const code = /^#x/i.test(name) ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+        return (code <= 0x10ffff) ? String.fromCodePoint(code) : reference;
+    }
+    return CHAR_BY_REFERENCE_NAME.get(name) ?? reference;
 }
 
 function render_config_files_markdown(source_dir, page)

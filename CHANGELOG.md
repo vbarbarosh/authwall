@@ -818,6 +818,11 @@
   shows the results of the words in the box. It could show those of its
   first letters, whichever answer came last, or show results in a box
   just cleared.
+- Code in a result of the documentation's search reads as on the page,
+  `mkdir -p data && sudo chown` and `Authwall <noreply@myapp.test>`: it
+  read `&#x26;&#x26;` and `&#x3C;`, and a search for `&&` or for
+  `AUTHWALL_<PROVIDER>_CLIENT_ID` missed every code block. A search for
+  `amp` no longer shows a `&` beside it as `&amp;`.
 
 ## 1.17.0
 

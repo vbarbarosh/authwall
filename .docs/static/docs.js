@@ -625,20 +625,35 @@
             }
         });
         const start = pos > 48 ? pos - 48 : 0;
-        let html = escape_html(text.slice(start, start + 200));
+        let html = render_hits(text.slice(start, start + 200), terms);
         if (start > 0) {
             html = '… ' + html;
         }
         if (start + 200 < text.length) {
             html = html + ' …';
         }
-        if (terms.length) {
-            const re = new RegExp(terms.map(escape_regexp).join('|'), 'gi');
-            html = html.replace(re, function (hit) {
-                return '<mark class="search-hit">' + hit + '</mark>';
-            });
-        }
         return html;
+    }
+
+    // The text as HTML, each hit of a term in a <mark>. The hits are found in
+    // the text, and each piece is escaped on its own: a hit never falls inside
+    // an escape such as &amp;, and nothing of the text becomes markup.
+    function render_hits(text, terms) {
+        if (!terms.length) {
+            return escape_html(text);
+        }
+
+        let last = 0;
+
+        const re = new RegExp(terms.map(escape_regexp).join('|'), 'gi');
+        const parts = [];
+        for (const match of text.matchAll(re)) {
+            parts.push(escape_html(text.slice(last, match.index)));
+            parts.push(`<mark class="search-hit">${escape_html(match[0])}</mark>`);
+            last = match.index + match[0].length;
+        }
+        parts.push(escape_html(text.slice(last)));
+        return parts.join('');
     }
 
     function escape_regexp(value)
