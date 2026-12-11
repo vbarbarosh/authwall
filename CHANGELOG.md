@@ -398,6 +398,10 @@
   made, on every switch between account pages: 569 KB at 2,000, and a page
   186 screens long with Revoke all at its foot. It now sends the 20 and
   `sessions_unlisted_count`.
+- The documentation is set in Inter, shipped with it under the SIL Open
+  Font License: every reader sees the same letters, and no font is asked
+  of another address. The text shows in the system's font until Inter
+  arrives. It was set in each machine's own font.
 
 ### Fixed
 
