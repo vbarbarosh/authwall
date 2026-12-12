@@ -213,7 +213,12 @@ session alone must not take: adding an address, removing a verified one,
 disconnecting a provider, creating a personal access token, setting a first
 password and removing the account. A confirmation covers the one action that
 asked for it, in the session that made it, within ten minutes; that action
-spends it, and the next one asks again. Removing the account takes two
+spends it, and the next one asks again. The session keeps one waiting
+action, and a proof counts for the one the page showed above it: when
+another tab, or someone else holding the session, has put another action in
+its place by then, nothing is confirmed and the page shows the action that
+waits now. An action waits ten minutes, and a mailed code confirms only in
+the browser that asked for it. Removing the account takes two
 different ways when the account has two: its password, the code mailed to
 its primary address, and, without a password, a sign-in with a linked
 provider that is on. An unverified

@@ -71,12 +71,12 @@ describe('Provider link from a borrowed session needs the owner | stories', func
         await google_callback(this, '/auth/google?connect=1', {sub: 'mocha-google', email: 'mocha@gmail.test'});
         assert.deepStrictEqual(await google_subs(), []);
         const status = await this.http_get_json('/auth/status');
-        assert.deepStrictEqual(status.confirmation, {next: '/auth/google?connect=1', reason: 'provider_connect', provider: 'oauth_google', subject: 'mocha-google', provider_emails: ['mocha@gmail.test']});
+        assert.partialDeepStrictEqual(status.confirmation, {next: '/auth/google?connect=1', reason: 'provider_connect', provider: 'oauth_google', subject: 'mocha-google', provider_emails: ['mocha@gmail.test']});
         assert.strictEqual(status.confirmed, false);
 
         await this.wait_for_emails(1);
         const {code} = this.sent_emails.find(v => v.name === const_email.confirm_code).placeholders;
-        await this.http_post_json('/auth/confirm', {code});
+        await this.http_post_json('/auth/confirm', {...await this.confirmation_shown(), code});
         await google_callback(this, status.confirmation.next, {sub: 'mocha-google', email: 'mocha@gmail.test'});
 
         assert.deepStrictEqual(await google_subs(), ['mocha-google']);
@@ -88,7 +88,7 @@ describe('Provider link from a borrowed session needs the owner | stories', func
         await google_callback(this, '/auth/google?connect=1', {sub: 'mocha-google', email: 'mocha@gmail.test'});
         await this.wait_for_emails(1);
         const {code} = this.sent_emails.find(v => v.name === const_email.confirm_code).placeholders;
-        await this.http_post_json('/auth/confirm', {code});
+        await this.http_post_json('/auth/confirm', {...await this.confirmation_shown(), code});
 
         // Before the flow comes back, the browser's Google session is someone
         // else's: the confirmation was for Mocha's account, not this one.

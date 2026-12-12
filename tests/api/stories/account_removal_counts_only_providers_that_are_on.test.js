@@ -12,7 +12,7 @@ describe('account removal counts only providers that are on | story', function (
         const {user_id} = await sign_in_with_google_linked(this);
 
         await this.http_post_json('/auth/account/remove', {confirmation: 'DELETE'});
-        assert.deepStrictEqual((await this.http_get_json('/auth/status')).confirmation, {next: config.pages.profile, reason: 'account_remove', factors: 1});
+        assert.partialDeepStrictEqual((await this.http_get_json('/auth/status')).confirmation, {next: config.pages.profile, reason: 'account_remove', factors: 1});
         await this.confirm();
         await this.http_post_json('/auth/account/remove', {confirmation: 'DELETE'});
         assert.strictEqual(await db('users').where({id: user_id}).first(), undefined);
@@ -31,7 +31,7 @@ describe('account removal counts only providers that are on | story', function (
             await sign_in_with_google_linked(this);
 
             await this.http_post_json('/auth/account/remove', {confirmation: 'DELETE'});
-            assert.deepStrictEqual((await this.http_get_json('/auth/status')).confirmation, {next: config.pages.profile, reason: 'account_remove', factors: 2});
+            assert.partialDeepStrictEqual((await this.http_get_json('/auth/status')).confirmation, {next: config.pages.profile, reason: 'account_remove', factors: 2});
         });
 
     });

@@ -131,7 +131,7 @@ describe('Confirm it is you | stories', function () {
         await this.http_get_json(urlmod('/auth/github/callback', {state: sess.oauth_state, code: 'fake_code'}));
         assert.strictEqual((await this.http_get_json('/auth/status')).confirmation.next, '/auth/github?connect=1');
 
-        assert.strictEqual(await google(this, '/auth/google?confirm=1', 'mocha-google'), '/auth/github?connect=1');
+        assert.strictEqual(await google(this, await this.confirm_link('/auth/google'), 'mocha-google'), '/auth/github?connect=1');
     });
 
 });

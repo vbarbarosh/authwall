@@ -1,6 +1,7 @@
 const BadRequest = require('../helpers/errors/classes/BadRequest');
 const Forbidden = require('../helpers/errors/classes/Forbidden');
 const Unauthorized = require('../helpers/errors/classes/Unauthorized');
+const assert_confirmation_shown = require('../helpers/assert/assert_confirmation_shown');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const bcrypt = require('bcrypt');
 const config = require('../../config');
@@ -39,7 +40,9 @@ async function confirm_request_post(req, res)
     redirect(req, res, config.pages.confirm);
 }
 
-// POST /auth/confirm (code | password)
+// POST /auth/confirm (confirmation_uid, code | password)
+// confirmation_uid: the ask the page showed above the field; none when it
+// showed none.
 async function confirm_post(req, res)
 {
     const user_id = req.session.user_id;
@@ -48,6 +51,7 @@ async function confirm_post(req, res)
     if ((typeof code !== 'string') && (typeof password !== 'string')) {
         throw new BadRequest('Missing fields');
     }
+    await assert_confirmation_shown(req, req.body.confirmation_uid ?? null, method);
 
     const user = await db('users').where({id: user_id}).first();
     if ((method === 'password') && (user.password_hash === null)) {
@@ -56,7 +60,7 @@ async function confirm_post(req, res)
 
     const now = new Date();
     const tried = await reserve_confirmation_try(req, user_id, method, now);
-    const ok = (method === 'code') ? await confirm_by_code(user_id, code, now) : await bcrypt.compare(password, user.password_hash);
+    const ok = (method === 'code') ? await confirm_by_code(req, code, now) : await bcrypt.compare(password, user.password_hash);
     if (!ok) {
         throw new Unauthorized((method === 'code') ? 'Invalid or expired code' : 'Password is incorrect');
     }
@@ -70,13 +74,14 @@ async function confirm_post(req, res)
     redirect(req, res, config.pages.profile);
 }
 
-async function confirm_by_code(user_id, code, now)
+// The code is typed in the browser that asked for it: the one another
+// browser of the account asked for confirms nothing here (AW-88).
+async function confirm_by_code(req, code, now)
 {
     const record = await db('confirm_codes')
-        .where({user_id})
+        .where({id: req.session.confirm_code_id ?? 0, user_id: req.session.user_id})
         .whereNull('used_at')
         .where('expires_at', '>', now)
-        .orderBy('id', 'desc')
         .first();
     if (!record) {
         return false;

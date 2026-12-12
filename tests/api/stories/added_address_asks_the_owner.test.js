@@ -27,7 +27,7 @@ describe('Adding an address asks "confirm it is you" | stories', function () {
         const status = await ctx.http_get_json('/auth/status');
         assert.strictEqual(status.error, 'Confirm it is you before adding an email');
         assert.strictEqual(status.confirmed, false);
-        assert.deepStrictEqual(status.confirmation, {next: config.pages.profile, reason: 'email_add'});
+        assert.partialDeepStrictEqual(status.confirmation, {next: config.pages.profile, reason: 'email_add'});
         assert.deepStrictEqual(await account_emails(), []);
         assert.deepStrictEqual(ctx.sent_emails.map(v => v.name), []);
         return status;

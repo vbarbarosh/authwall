@@ -1,5 +1,6 @@
 const account_access_refusal = require('../helpers/account_access_refusal');
 const config = require('../../config');
+const confirmation_from_session = require('../helpers/confirmation_from_session');
 const confirmation_key = require('../helpers/confirmation_key');
 const const_user_identity = require('../helpers/const/const_user_identity');
 const db = require('../../db');
@@ -180,7 +181,7 @@ async function status_get(req, res)
         sessions: frontend_sessions(account_sessions.sessions),
         sessions_unlisted_count: account_sessions.unlisted_count,
         // An action waiting for the owner to confirm it is them (routes/confirm.js).
-        confirmation: bearer ? null : (req.session.confirmation ?? null),
+        confirmation: bearer ? null : confirmation_from_session(req.session),
         confirmed: bearer ? false : is_recently_confirmed(req),
         confirmed_with: bearer ? [] : confirmed_with(req),
         ...optional,
@@ -336,7 +337,7 @@ function sidecar_original(req, read)
 // that wants two (account removal) is asked the other way next.
 function confirmed_with(req)
 {
-    if (!is_recently_confirmed(req) || (confirmation_key(req.session.confirmed_for) !== confirmation_key(req.session.confirmation))) {
+    if (!is_recently_confirmed(req) || (confirmation_key(req.session.confirmed_for) !== confirmation_key(confirmation_from_session(req.session)))) {
         return [];
     }
     return recent_confirmation_kinds(req);

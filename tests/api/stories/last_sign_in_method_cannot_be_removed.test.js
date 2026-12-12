@@ -95,7 +95,7 @@ describe('Last sign-in method cannot be removed | stories', function () {
         // again; the confirmation is for this connect (AW-81).
         nock('https://oauth2.googleapis.com').post('/token').reply(200, {access_token: 'fake-token'});
         nock('https://www.googleapis.com').get('/oauth2/v3/userinfo').reply(200, {sub: 'google-sub-chain', name: 'Test User', picture: null, email: null, email_verified: false});
-        await this.client.get_json_no_redirects('/auth/google?confirm=1');
+        await this.client.get_json_no_redirects(await this.confirm_link('/auth/google'));
         const sess_confirm = await this.client.get_session();
         await this.client.get_json_no_redirects(urlmod('/auth/google/callback', {state: sess_confirm.oauth_state, code: 'fake_code'}));
 

@@ -1,5 +1,6 @@
 const Unauthorized = require('./errors/classes/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const confirmation_from_asked = require('./confirmation_from_asked');
 const save_session = require('./session/save_session');
 const send_confirm_code = require('./send_confirm_code');
 const spend_confirmation = require('./spend_confirmation');
@@ -16,7 +17,7 @@ async function require_confirmation(req, {reason, next, message, ...details})
     if (await spend_confirmation(req, asked)) {
         return;
     }
-    req.session.confirmation = asked;
+    req.session.confirmation = confirmation_from_asked(asked);
     await save_session(req);
     try {
         await send_confirm_code(req);

@@ -59,10 +59,11 @@ async function sign_in_via_github(client, opts)
 // A GitHub-only account with no email has neither a primary address nor a
 // password: it confirms it is the owner by signing in with GitHub again. The
 // redirect after it, to the action that asked, is not followed.
-async function confirm_via_github(client, opts)
+async function confirm_via_github(ctx, opts)
 {
+    const client = ctx.client;
     mock_github(opts);
-    await client.get_json_no_redirects('/auth/github?confirm=1');
+    await client.get_json_no_redirects(await ctx.confirm_link('/auth/github'));
     const sess = await client.get_session();
     await client.get_json_no_redirects(urlmod('/auth/github/callback', {state: sess.oauth_state, code: 'fake_code'}));
 }
@@ -118,7 +119,7 @@ describe('GitHub account without email cannot set a password | stories', functio
         // primary to vouch, the connect asks first; GitHub confirms it, and the
         // confirmation is for this connect only (AW-81).
         await connect_google(this.client, {email: 'user@example.com'});
-        await confirm_via_github(this.client, {email: null});
+        await confirm_via_github(this, {email: null});
         await connect_google(this.client, {email: 'user@example.com'});
 
         const status = await this.http_get_json('/auth/status');

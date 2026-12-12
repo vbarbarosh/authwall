@@ -2298,6 +2298,10 @@ document.getElementById('mc-submit').addEventListener('click', async () => {
 });
 
 // ── Confirm it is you ────────────────────────────────────────────────────────
+// The ask the confirm view shows, by its uid: a proof is given for that one
+// and no other (AW-139). Null while it shows none.
+let confirm_shown_uid = null;
+
 const CONFIRM_PROVIDER_LABELS = {oauth_google: 'Google', oauth_github: 'GitHub', oauth_microsoft: 'Microsoft', oauth_facebook: 'Facebook', oauth_twitter: 'X', oauth_discord: 'Discord'};
 const CONFIRM_PROVIDER_ROUTES = {oauth_google: '/auth/google', oauth_github: '/auth/github', oauth_microsoft: '/auth/microsoft', oauth_facebook: '/auth/facebook', oauth_twitter: '/auth/twitter', oauth_discord: '/auth/discord'};
 
@@ -2351,6 +2355,7 @@ function render_confirm(s) {
   const c = s.confirmation;
   const reason = document.getElementById('cf-reason');
   if (!reason) return;
+  confirm_shown_uid = c ? c.uid : null;
   // The ways this account has; a way already given for this ask is not
   // offered again. Two-step actions offer only the next one.
   const given = s.confirmed_with || [];
@@ -2385,26 +2390,46 @@ function render_confirm(s) {
   document.getElementById('cf-password-submit').className = `btn ${shown.code ? 'btn-outline' : 'btn-primary'} mt-8`;
   document.querySelector('#cf-providers-block > p').textContent = (shown.code || shown.password) ? 'Or sign in again with an account you have linked:' : 'Sign in again with an account you have linked:';
   // A fresh sign-in with a linked account confirms too; labels and routes come
-  // from the fixed maps above, never from the server's values.
-  document.getElementById('cf-providers').innerHTML = linked.map(v => `<a class="btn btn-outline mt-8" href="${CONFIRM_PROVIDER_ROUTES[v]}?confirm=1" data-testid="confirm-provider-${v}">Sign in again with ${CONFIRM_PROVIDER_LABELS[v]}</a>`).join('');
+  // from the fixed maps above, never from the server's values. The link names
+  // the ask drawn here, as the forms do.
+  const provider_query = new URLSearchParams(c ? {confirm: 1, confirmation_uid: c.uid} : {confirm: 1});
+  document.getElementById('cf-providers').innerHTML = linked.map(v => `<a class="btn btn-outline mt-8" href="${CONFIRM_PROVIDER_ROUTES[v]}?${escape_html(provider_query)}" data-testid="confirm-provider-${v}">Sign in again with ${CONFIRM_PROVIDER_LABELS[v]}</a>`).join('');
   document.getElementById('cf-providers-block').style.display = shown.provider ? '' : 'none';
   document.getElementById('cf-none').style.display = (ways.password || ways.code || ways.provider) ? 'none' : '';
+}
+
+// Empties the fields a proof is typed in.
+function confirm_proof_clear()
+{
+    for (const input of document.querySelectorAll('#cf-code .otp-input')) {
+        input.value = '';
+    }
+    document.getElementById('cf-password').value = '';
 }
 
 async function confirm_submit(fields, button_id) {
   hide_error('cf-error');
   set_loading(button_id, true);
-  const { error } = await http_post_urlencoded('/auth/confirm', fields);
+  const shown = confirm_shown_uid ? {confirmation_uid: confirm_shown_uid} : {};
+  const { error } = await http_post_urlencoded('/auth/confirm', {...fields, ...shown});
   set_loading(button_id, false);
-  if (error) return show_error('cf-error-msg', 'cf-error', error);
   // The status the post brought.
   const s = _status;
+  if (error) {
+    // The ask that waits now is drawn again. When it is another one than the
+    // proof was typed under, the proof is not left in the fields for it.
+    const typed_under_uid = confirm_shown_uid;
+    if (s) {
+      render_confirm(s);
+    }
+    if (confirm_shown_uid !== typed_under_uid) {
+      confirm_proof_clear();
+    }
+    return show_error('cf-error-msg', 'cf-error', error);
+  }
   // An action that takes two ways stays here for the second one.
   if (s.confirmation && ((s.confirmation.factors || 1) > (s.confirmed_with || []).length)) {
-    for (const input of document.querySelectorAll('#cf-code .otp-input')) {
-      input.value = '';
-    }
-    document.getElementById('cf-password').value = '';
+    confirm_proof_clear();
     render_confirm(s);
     return;
   }

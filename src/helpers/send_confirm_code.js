@@ -9,6 +9,7 @@ const date_add_minutes = require('@vbarbarosh/node-helpers/src/date_add_minutes'
 const db = require('../../db');
 const insert_auth_event = require('./insert_auth_event');
 const random_code = require('./random/random_code');
+const save_session = require('./session/save_session');
 const send_email_or_remove_row = require('./send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
@@ -44,6 +45,10 @@ async function send_confirm_code(req)
         updated_at: now,
         expires_at: date_add_minutes(now, CODE_MINUTES),
     });
+    // The code is typed in this browser only (routes/confirm.js, AW-88).
+    const {id} = await db('confirm_codes').where({user_id, code_hash}).first('id');
+    req.session.confirm_code_id = id;
+    await save_session(req);
     await insert_auth_event({req, ident: primary, event_type: const_auth_event.identity_confirmation_requested});
 
     // A code that failed to leave holds no wait: asked again at once, it is

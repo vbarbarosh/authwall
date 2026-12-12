@@ -51,7 +51,7 @@ describe('Changing the primary address needs both addresses | stories', function
         await this.http_post_json(config.pages.email_change_request, {email: 'mocha@new.test'});
         const status = await this.http_get_json('/auth/status');
         assert.strictEqual(status.error, 'Confirm it is you before changing your email');
-        assert.deepStrictEqual(status.confirmation, {next: config.pages.email_change_request, reason: 'email_change'});
+        assert.partialDeepStrictEqual(status.confirmation, {next: config.pages.email_change_request, reason: 'email_change'});
         assert.deepStrictEqual(this.sent_emails, []);
 
         await this.mark_confirmed({reason: 'email_change'});

@@ -30,7 +30,7 @@ describe('Actions that need the owner ask "confirm it is you" | stories', functi
         const status = await ctx.http_get_json('/auth/status');
         assert.strictEqual(status.error, message);
         assert.strictEqual(status.confirmed, false);
-        assert.deepStrictEqual(status.confirmation, confirmation);
+        assert.partialDeepStrictEqual(status.confirmation, confirmation);
     }
 
     it('a borrowed session cannot swap the primary address: removing it asks first (AW-77)', async function () {

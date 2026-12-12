@@ -1,3 +1,4 @@
+const confirmation_from_session = require('./confirmation_from_session');
 const confirmation_key = require('./confirmation_key');
 const recent_confirmation_kinds = require('./recent_confirmation_kinds');
 
@@ -7,7 +8,7 @@ const recent_confirmation_kinds = require('./recent_confirmation_kinds');
 // (account removal), and a way given too long ago no longer counts (AW-109).
 function record_confirmation(req, kind)
 {
-    const asked = req.session.confirmation ?? null;
+    const asked = confirmation_from_session(req.session);
     const same_ask = (confirmation_key(req.session.confirmed_for) === confirmation_key(asked));
     const given = same_ask ? recent_confirmation_kinds(req) : [];
     const now = new Date().toJSON();

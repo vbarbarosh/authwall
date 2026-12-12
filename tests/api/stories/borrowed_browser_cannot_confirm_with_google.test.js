@@ -28,7 +28,7 @@ describe('Borrowed browser cannot confirm with Google | stories', function () {
     async function sign_in_again_with_google(ctx, sub) {
         nock('https://oauth2.googleapis.com').post('/token').reply(200, {access_token: 'fake-token'});
         nock('https://www.googleapis.com').get('/oauth2/v3/userinfo').reply(200, {sub, name: 'Ann', picture: null, email: null, email_verified: false});
-        await ctx.client.get_json_no_redirects('/auth/google?confirm=1');
+        await ctx.client.get_json_no_redirects(await ctx.confirm_link('/auth/google'));
         const {oauth_state} = await ctx.client.get_session();
         await ctx.client.get_json_no_redirects(urlmod('/auth/google/callback', {state: oauth_state, code: 'fake_code'})).catch(e => e.response);
         return ctx.http_get_json('/auth/status');
@@ -38,7 +38,7 @@ describe('Borrowed browser cannot confirm with Google | stories', function () {
         nock('https://github.com').post('/login/oauth/access_token').reply(200, {access_token: 'fake-token', token_type: 'bearer', scope: 'user:email'});
         nock('https://api.github.com').get('/user').reply(200, {id, name: 'Gil', avatar_url: null});
         nock('https://api.github.com').get('/user/emails').reply(200, []);
-        await ctx.client.get_json_no_redirects('/auth/github?confirm=1');
+        await ctx.client.get_json_no_redirects(await ctx.confirm_link('/auth/github'));
         const {oauth_state} = await ctx.client.get_session();
         await ctx.client.get_json_no_redirects(urlmod('/auth/github/callback', {state: oauth_state, code: 'fake_code'})).catch(e => e.response);
         return ctx.http_get_json('/auth/status');
@@ -78,7 +78,7 @@ describe('Borrowed browser cannot confirm with Google | stories', function () {
         await link(user_id, const_user_identity.oauth_google, 'ann-google');
 
         await this.http_post_json('/auth/account/remove', {confirmation: 'DELETE'});
-        assert.deepStrictEqual((await this.http_get_json('/auth/status')).confirmation, {next: config.pages.profile, reason: 'account_remove', factors: 1});
+        assert.partialDeepStrictEqual((await this.http_get_json('/auth/status')).confirmation, {next: config.pages.profile, reason: 'account_remove', factors: 1});
     });
 
     it('asks Microsoft and Facebook for a new sign-in at a confirmation, and not at a sign-in', async function () {

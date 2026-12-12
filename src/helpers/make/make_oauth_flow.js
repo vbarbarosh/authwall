@@ -5,6 +5,7 @@ const Unauthorized = require('../errors/classes/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const access_refusal_from_identities = require('../access_refusal_from_identities');
 const allowed_return_url = require('../allowed_return_url');
+const assert_confirmation_shown = require('../assert/assert_confirmation_shown');
 const assert_removal_allowed = require('../assert/assert_removal_allowed');
 const assert_sign_up_enabled = require('../assert/assert_sign_up_enabled');
 const assign_primary_email = require('../assign_primary_email');
@@ -13,6 +14,8 @@ const authorize_oauth_emails = require('../authorize_oauth_emails');
 const complete_sign_in = require('../../actions/complete_sign_in');
 const complete_sign_up = require('../../actions/complete_sign_up');
 const config = require('../../../config');
+const confirmation_from_asked = require('../confirmation_from_asked');
+const confirmation_from_session = require('../confirmation_from_session');
 const const_auth_event = require('../const/const_auth_event');
 const const_auth_event_status = require('../const/const_auth_event_status');
 const const_oauth_intent = require('../const/const_oauth_intent');
@@ -74,6 +77,9 @@ async function authorize_get(oauth_provider, req, res)
     // The page the sign-in was asked for waits here while the person is at
     // the provider; the callback lands there.
     req.session.oauth_return_url = (intent === const_oauth_intent.login) ? allowed_return_url(req.query.return) : null;
+    // The ask the confirm page showed beside this button: the return gives
+    // its proof for that one and no other (AW-139).
+    req.session.oauth_confirmation_uid = (typeof req.query.confirmation_uid === 'string') ? req.query.confirmation_uid : null;
     await save_session(req);
 
     // A confirmation asks the provider for a new sign-in where it can be
@@ -90,7 +96,7 @@ async function authorize_get(oauth_provider, req, res)
 async function callback_get(oauth_provider, req, res)
 {
     const {code, state} = req.query;
-    const {oauth_state, oauth_code_verifier, oauth_return_url} = req.session;
+    const {oauth_state, oauth_code_verifier, oauth_return_url, oauth_confirmation_uid} = req.session;
 
     // Prevent accidentally losing state on invalid requests
     // delete req.session.oauth_state;
@@ -105,6 +111,7 @@ async function callback_get(oauth_provider, req, res)
     delete req.session.oauth_state;
     delete req.session.oauth_code_verifier;
     delete req.session.oauth_return_url;
+    delete req.session.oauth_confirmation_uid;
     res.locals.return_url = oauth_return_url;
 
     const tokens = await oauth_provider.exchange_code_for_tokens(code, oauth_code_verifier);
@@ -118,7 +125,7 @@ async function callback_get(oauth_provider, req, res)
 
     const oauth_intent = oauth_intent_from_state(state);
     if (oauth_intent === const_oauth_intent.confirm) {
-        await confirm_with_provider(oauth_provider, req, res, ident);
+        await confirm_with_provider(oauth_provider, req, res, ident, oauth_confirmation_uid ?? null);
         return;
     }
     // An address the provider does not vouch for (Facebook's, AW-05) passes
@@ -161,7 +168,7 @@ async function callback_get(oauth_provider, req, res)
             provider_emails,
         };
         if (!await returns_primary_email(req.session.user_id, oauth_provider, verified_emails) && !await spend_confirmation(req, asked)) {
-            req.session.confirmation = asked;
+            req.session.confirmation = confirmation_from_asked(asked);
             await save_session(req);
             await insert_auth_event({
                 req,
@@ -491,7 +498,7 @@ async function create_pending_email_token(user_id)
 // password only. Most providers ask nothing where the browser is still signed
 // in to them, so the click proves the browser, not the person; an account
 // with a password confirms with it (AW-123).
-async function confirm_with_provider(oauth_provider, req, res, ident)
+async function confirm_with_provider(oauth_provider, req, res, ident, shown_uid)
 {
     if (!req.session.user_id) {
         throw new Unauthorized('Authentication required');
@@ -506,12 +513,13 @@ async function confirm_with_provider(oauth_provider, req, res, ident)
         await insert_auth_event({req, event_type: const_auth_event.identity_confirmed, event_status: const_auth_event_status.failure, custom});
         throw new Unauthorized('This account is not linked to yours: sign in with an account you have linked');
     }
+    await assert_confirmation_shown(req, shown_uid, oauth_provider.user_identity_type);
     const enough = record_confirmation(req, 'provider');
     await save_session(req);
     await insert_auth_event({req, ident, event_type: const_auth_event.identity_confirmed, custom});
     // An action that wants a second way to confirm (account removal) comes
     // back to the confirmation page for it.
-    res.redirect(enough ? (req.session.confirmation?.next ?? config.pages.profile) : config.pages.confirm);
+    res.redirect(enough ? (confirmation_from_session(req.session)?.next ?? config.pages.profile) : config.pages.confirm);
 }
 
 // A provider account vouches for the owner only when it returns the account's

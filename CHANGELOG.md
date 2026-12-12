@@ -118,6 +118,12 @@
 - An app behind Authwall with a Sentry of its own no longer gets
   Authwall's `Sentry-Trace` and `Baggage`: its trace starts at the app,
   where it continued Authwall's.
+- A theme's `spa.html` made from an earlier page confirms nothing while
+  an action waits, and answers "Nothing was confirmed: another action is
+  now waiting, check what it is before you confirm". Post
+  `confirmation_uid`, the `uid` of the status answer's `confirmation`,
+  with the password or the code, and add it to the "Sign in again"
+  links, as the shipped page's `render_confirm` and `confirm_submit` do.
 
 ### Security
 
@@ -341,6 +347,16 @@
   13 spans a request to Sentry, and a `Sentry-Trace` ending in `-0`
   kept it out at rate 1. A request that is traced still joins the trace
   its header names.
+- A password, a code or a sign-in again with a provider confirms the
+  action the page shows above it, and no other. The session keeps one
+  waiting action, and the proof counted for whatever it held when the
+  proof arrived: someone holding a copy of a session cookie, or a second
+  tab, put another action there while the owner typed, and the password
+  approved a personal access token or the removal of the account. Now
+  nothing is confirmed, and the page shows the action that waits. An
+  action waits ten minutes, where it waited as long as the session
+  lived, and a mailed code confirms only in the browser that asked for
+  it, where it confirmed any browser signed in to the account.
 
 ### Added
 

@@ -47,6 +47,8 @@ async function spin(ctx, _this, fn)
         _this.add_user = add_user;
         _this.sign_in = sign_in;
         _this.confirm = confirm;
+        _this.confirmation_shown = confirmation_shown;
+        _this.confirm_link = confirm_link;
         _this.approve_email_change = approve_email_change;
         _this.assert_password = assert_password;
         _this.http_get_json = (url) => _this.client.get_json(url);
@@ -487,11 +489,13 @@ async function sign_in(params)
 }
 
 // Confirms it is the owner (routes/confirm.js): with the password when given,
-// otherwise with a code mailed to the primary address.
+// otherwise with a code mailed to the primary address. As the page does, it
+// names the ask it was shown.
 async function confirm({password = null} = {})
 {
+    const shown = await this.confirmation_shown();
     if (password) {
-        await this.http_post_json('/auth/confirm', {password});
+        await this.http_post_json('/auth/confirm', {...shown, password});
     }
     else {
         // An action that asked has mailed a code already; otherwise ask for one.
@@ -504,11 +508,26 @@ async function confirm({password = null} = {})
         }
         const {code} = this.sent_emails[i].placeholders;
         this.sent_emails.splice(i, 1);
-        await this.http_post_json('/auth/confirm', {code});
+        await this.http_post_json('/auth/confirm', {...shown, code});
     }
 
     const status = await this.http_get_json('/auth/status');
     assert.strictEqual(status.confirmed, true, `confirm() failed: ${status.error}`);
+}
+
+// What the confirm page posts beside a proof: the ask it shows, by its uid;
+// nothing when it shows none.
+async function confirmation_shown()
+{
+    const {confirmation} = await this.http_get_json('/auth/status');
+    return confirmation ? {confirmation_uid: confirmation.uid} : {};
+}
+
+// The confirm page's "Sign in again" link of a provider: its route, naming
+// the ask the page shows.
+async function confirm_link(route)
+{
+    return urlmod(route, {confirm: 1, ...await this.confirmation_shown()});
 }
 
 // Opens the approval link that a change of the primary address mails to the
