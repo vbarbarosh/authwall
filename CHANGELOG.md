@@ -408,6 +408,12 @@
   account: its password and sessions were gone.
 - An email change spends its link only if nothing ended it since the
   click: a link ended a moment before still changed the address.
+- A variable that `config/settings.yaml` does not read stops the start.
+  With a settings file kept from an older version, `AUTHWALL_SIGN_UP=0`
+  changed nothing and registration stayed open; `AUTHWALL_COOKIE_NAME`
+  and `AUTHWALL_SEED_FILE` were dropped the same way. A file whose line
+  was replaced by a value is refused as well while the variable is set:
+  put the line back, or unset the variable.
 
 ### Added
 

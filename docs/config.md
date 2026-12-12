@@ -12,6 +12,13 @@ fell back to a different option. An out-of-range number, an
 unrecognized enum, or an unparseable boolean is a startup error,
 not a silent default; an empty value means "use the default".
 
+A variable reaches the configuration through its line in
+`config/settings.yaml`. A settings file of your own, kept from an older
+version, has no line for a variable added since: a variable that is set
+and that the file does not read is a startup error too. Take the file of
+the version you run, `docker run --rm vbarbarosh/authwall cat
+config/settings.yaml`, and make your changes in it again.
+
 Boolean variables (`AUTHWALL_SIGN_UP`, `AUTHWALL_COOKIE_SECURE`,
 `AUTHWALL_CONFIRM_EMAIL_REQUIRED`, `AUTHWALL_PERSONAL_ACCESS_TOKENS`, and
 `AUTHWALL_WEBSOCKETS`) share these values:

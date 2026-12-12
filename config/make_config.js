@@ -29,6 +29,7 @@ const strict_link_url = require('../src/helpers/strict/strict_link_url');
 const strict_port = require('../src/helpers/strict/strict_port');
 const strict_str = require('../src/helpers/strict/strict_str');
 const yaml = require('yaml');
+const yaml_var_names = require('../src/helpers/yaml_var_names');
 
 const data_dir = fs_path_resolve(__dirname, '../data');
 const logs_dir = fs_path_resolve(__dirname, '../data/logs');
@@ -40,6 +41,9 @@ const settings_file = fs_path_resolve(__dirname, 'settings.yaml');
 const authwall_env_vars_file = fs_path_resolve(__dirname, 'authwall_env_vars.txt');
 
 const known_authwall_env_names = load_authwall_env_names();
+// The variables read below from the environment itself; every other one
+// reaches the configuration through a ${NAME} of the settings file.
+const env_names_read_here = ['AUTHWALL_DB', 'AUTHWALL_FLOWS', 'AUTHWALL_LOGGER', 'AUTHWALL_OPTIONAL_AUTH_PATHS', 'AUTHWALL_PUBLIC_PATHS', 'AUTHWALL_SECRET', 'AUTHWALL_TRUST_PROXY'];
 
 // Every Docker recipe mounts a host folder at data/, and the image runs as
 // its node user: a folder Docker made as root for a missing mount, or one of
@@ -56,9 +60,11 @@ function make_config(input = {})
     const env = {...input};
     const settings_text = fs.readFileSync(settings_file, {encoding: 'utf8'});
     validate_authwall_env_names(env, settings_text);
+    const settings_parsed = yaml.parse(settings_text);
+    assert_env_read(env, settings_parsed);
     const secret = load_secret(env);
     const settings = resolve_yaml_vars(
-        yaml.parse(settings_text),
+        settings_parsed,
         env
     );
     const public_url = parse_public_url(settings.public_url) ?? 'http://127.0.0.1:3000';
@@ -565,6 +571,19 @@ function validate_authwall_env_names(env, settings_text)
     const unknown = Object.keys(env).filter(v => v.startsWith('AUTHWALL_') && !allowed.has(v)).sort();
     if (unknown.length) {
         throw new Error(`Unrecognized AUTHWALL env var(s): ${unknown.join(', ')}`);
+    }
+}
+
+// A settings file kept from an older version, or one whose line was written
+// over, has no place for a variable: it would change nothing, without a word,
+// and sign-up switched off would stay on (AW-133). An empty variable asks
+// for nothing.
+function assert_env_read(env, settings_parsed)
+{
+    const read = new Set([...env_names_read_here, ...yaml_var_names(settings_parsed)]);
+    const unread = Object.keys(env).filter(v => v.startsWith('AUTHWALL_') && !read.has(v) && !is_unset(env[v])).sort();
+    if (unread.length) {
+        throw new Error(`config/settings.yaml does not read ${unread.join(', ')}: the file is older than this Authwall, or its line was replaced. Put the line of this version's file back, or unset the variable`);
     }
 }
 
