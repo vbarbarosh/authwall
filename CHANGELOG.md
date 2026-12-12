@@ -381,6 +381,16 @@
   picture with it; the auth log records `account_removed` with its uid
   and the reason `no_identity_left`. It stayed as a row nobody could
   sign in to, the browser left open on it still signed in.
+- A confirmation is spent by the browser that gave it. A copy of the
+  session cookie could wait for the owner to confirm creating a token
+  and create one first: a confirmation covered its action, whoever sent
+  it. A browser now gets a key of its own when it signs in, and with
+  each proof that it is the owner: the cookie `authwall.sid.browser`,
+  which goes to Authwall's own pages on that host alone, never to
+  another host of `AUTHWALL_COOKIE_DOMAIN`. A request without it finds
+  no confirmation and is asked to confirm; so is a browser at another
+  host of the cookie's domain, which has the key from then on. A held
+  account's first address takes the browser that signed in.
 
 ### Added
 

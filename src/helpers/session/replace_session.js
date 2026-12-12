@@ -1,4 +1,5 @@
 const Conflict = require('../errors/classes/Conflict');
+const browser_key_give = require('../browser_key_give');
 const config = require('../../../config/index');
 const const_user_identity = require('../const/const_user_identity');
 const db = require('../../../db/index');
@@ -16,6 +17,7 @@ async function replace_session(req, user)
     req.session.ip = session_ip_from_request(req);
     req.session.ua = req.headers['user-agent'] ?? 'n/a';
     req.session.csrf_token = random_base62();
+    browser_key_give(req);
     if (config.confirm_email.required) {
         const {email, email_verified_at} = await session_email_verification(user.id);
         req.session.email = email;

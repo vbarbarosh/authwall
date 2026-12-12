@@ -220,9 +220,18 @@ its place by then, nothing is confirmed and the page shows the action that
 waits now. An action waits ten minutes, and a mailed code confirms only in
 the browser that asked for it. A confirmation to add or change an address,
 or to set a first password, covers that address or that password, and the
-page names the address above the proof. A confirmed request for a personal
-access token is not told from another one: whoever holds the session and
-sends it first gets the token. Removing the account takes two
+page names the address above the proof. A confirmation is spent by the
+browser that gave it: a browser gets a key of its own when it signs in, and
+with each proof that it is the owner, the cookie `authwall.sid.browser` (the
+session cookie's name and `.browser`), which goes to Authwall's own pages on
+that host alone and which no script reads. The session cookie is sent with
+every request of the host, and to every host of `AUTHWALL_COOKIE_DOMAIN`; a
+copy of it read where the key is not sent finds no confirmation: it is asked
+to confirm, and cannot use the owner's. A browser signed in at one host of
+the cookie's domain is asked to confirm at another, and has the key there
+from then on. The key does not stop a copy of the whole browser profile,
+which holds it too, nor a script in a page of the app, which runs in the
+owner's browser. Removing the account takes two
 different ways when the account has two: its password, the code mailed to
 its primary address, and, without a password, a sign-in with a linked
 provider that is on. An unverified

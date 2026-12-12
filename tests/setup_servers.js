@@ -51,6 +51,7 @@ async function spin(ctx, _this, fn)
         _this.confirmation_shown = confirmation_shown;
         _this.confirm_link = confirm_link;
         _this.post_from_a_copy = post_from_a_copy;
+        _this.post_with_the_session_alone = post_with_the_session_alone;
         _this.approve_email_change = approve_email_change;
         _this.assert_password = assert_password;
         _this.http_get_json = (url) => _this.client.get_json(url);
@@ -541,6 +542,21 @@ async function post_from_a_copy(url, fields)
 {
     const owner = this.client.cookies;
     this.client.cookies = new Map(owner);
+    try {
+        return await this.http_post_json(url, fields);
+    }
+    finally {
+        this.client.cookies = owner;
+    }
+}
+
+// One request from whoever holds the session cookie and nothing else of the
+// owner's browser: a copy read where that cookie is sent and the browser's
+// key is not, as at a sibling host of the cookie's domain.
+async function post_with_the_session_alone(url, fields)
+{
+    const owner = this.client.cookies;
+    this.client.cookies = new Map([[config.cookie.name, owner.get(config.cookie.name)]]);
     try {
         return await this.http_post_json(url, fields);
     }
