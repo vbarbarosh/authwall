@@ -319,6 +319,12 @@ SDK's `Sentry-Trace` or `Baggage`, which name Authwall's version, its
 Sentry environment and the public key of its DSN. The app behind, a
 sign-in provider and the mail service receive neither.
 
+Which requests are traced is Authwall's choice alone, at
+`AUTHWALL_SENTRY_TRACES_SAMPLE_RATE`. The `Sentry-Trace` and `Baggage`
+of a request name its trace and nothing more: a flag, a rate or a
+number in them that says "trace this one" or "leave this one out" is
+not read.
+
 ## Response headers
 
 Authwall sets these on its own pages and endpoints (everything under `/auth`);

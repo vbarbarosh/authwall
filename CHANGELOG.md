@@ -334,6 +334,13 @@
   and the mail service received both with each request, and read in
   them Authwall's version, its Sentry environment and the public key of
   its DSN.
+- With Sentry's tracing on, `AUTHWALL_SENTRY_TRACES_SAMPLE_RATE` alone
+  decides which requests are traced. A request decided it for itself:
+  a `Sentry-Trace` ending in `-1`, or a `Baggage` naming a sample rate
+  or a sample number of the sender's, had it traced whatever the rate,
+  13 spans a request to Sentry, and a `Sentry-Trace` ending in `-0`
+  kept it out at rate 1. A request that is traced still joins the trace
+  its header names.
 
 ### Added
 

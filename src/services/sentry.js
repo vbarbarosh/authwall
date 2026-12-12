@@ -1,4 +1,5 @@
 const Sentry = require('@sentry/node');
+const diagnostics_channel = require('diagnostics_channel');
 const http = require('http');
 const https = require('https');
 const pkg = require('../../package.json');
@@ -10,6 +11,14 @@ const urlxxx = require('../helpers/urlxxx');
 // process ends kept it alive, and every stop waited for express_run's
 // ten-second fallback and exited 1.
 const SENTRY_REQUEST_DEADLINE_MS = 3000;
+// `sentry-trace` as a request carries it: the trace, the span that sent
+// the request and, last, whether its sender sampled it
+const SENTRY_TRACE = /^\s*([0-9a-f]{32})-([0-9a-f]{16})(-[01])?\s*$/;
+
+// The trace headers a request was sent with, while they are cut
+const trace_headers_by_request = new WeakMap();
+// The servers seen: the first listener of each puts them back
+const servers_seen = new WeakSet();
 
 let initialized = false;
 
@@ -61,8 +70,63 @@ function init_sentry(config)
     }
 
     Sentry.init(options);
+    // Node's HTTP server announces each request on this channel before it
+    // emits it, and the SDK reads the request's headers as it is emitted,
+    // ahead of every `request` listener and middleware: the headers are
+    // cut here, or too late. The SDK finds the server on the same channel.
+    if (config.sentry.traces_sample_rate != null) {
+        diagnostics_channel.subscribe('http.server.request.start', trace_headers_cut);
+    }
     initialized = true;
     return true;
+}
+
+// Authwall's rate decides which requests are traced, never a request.
+// A request names its trace in `sentry-trace` and `baggage`, and beside
+// it says whether to trace it: a "sampled" flag, a sample rate, the
+// number to hold against the rate. The SDK takes its word, and a
+// stranger's requests were traced each time, whatever the rate. It reads
+// the two headers as the server emits the request: before that they are
+// cut to the trace and its span, and the server's first listener puts
+// them back as sent, for the app behind.
+// Nothing in it may throw, nor in `trace_headers_restore`: both run
+// before Express, where an error meets no handler and ends the process.
+function trace_headers_cut({request, server})
+{
+    if (!servers_seen.has(server)) {
+        servers_seen.add(server);
+        server.prependListener('request', trace_headers_restore);
+    }
+
+    const {'sentry-trace': sentry_trace, baggage} = request.headers;
+    if ((sentry_trace === undefined) && (baggage === undefined)) {
+        return;
+    }
+
+    trace_headers_by_request.set(request, {sentry_trace, baggage});
+    const found = SENTRY_TRACE.exec(sentry_trace ?? '');
+    delete request.headers['sentry-trace'];
+    delete request.headers.baggage;
+    if (found) {
+        request.headers['sentry-trace'] = `${found[1]}-${found[2]}`;
+    }
+}
+
+// A server's first listener: the request's trace headers are as it sent
+// them again
+function trace_headers_restore(request)
+{
+    const sent = trace_headers_by_request.get(request);
+    if (!sent) {
+        return;
+    }
+
+    if (sent.sentry_trace !== undefined) {
+        request.headers['sentry-trace'] = sent.sentry_trace;
+    }
+    if (sent.baggage !== undefined) {
+        request.headers.baggage = sent.baggage;
+    }
 }
 
 // At the stop: what is queued is sent, within SENTRY_REQUEST_DEADLINE_MS,
