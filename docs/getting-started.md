@@ -67,7 +67,7 @@ The shipped `docker-compose.yaml` defines three services:
 | Service       | Image                 | Role                                                  |
 |---------------|-----------------------|-------------------------------------------------------|
 | `authwall`    | `vbarbarosh/authwall` | The auth proxy, published on host port `3000`         |
-| `mysql`       | `mysql:8.4.8`         | Persistent storage for users and sessions             |
+| `mysql`       | `mysql:8.4.13`        | Persistent storage for users and sessions             |
 | `echo-server` | `jmalloc/echo-server` | A stand-in upstream app that echoes each request back |
 
 MySQL sits on a network of its own, `db`, which only Authwall joins: the

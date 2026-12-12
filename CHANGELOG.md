@@ -414,6 +414,9 @@
   drawer behind the menu button at the top left: Tab stays in it, and
   Escape closes it. On a phone it stood above the article and took up to
   half the screen.
+- The repository's `docker-compose.yaml` runs MySQL 8.4.13, the newest
+  of the 8.4 line; it ran 8.4.8. The server brings a data folder made
+  by 8.4.8 up to date at its first start.
 
 ### Fixed
 
