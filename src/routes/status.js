@@ -5,6 +5,7 @@ const confirmation_key = require('../helpers/confirmation_key');
 const const_user_identity = require('../helpers/const/const_user_identity');
 const db = require('../../db');
 const email_verification_required = require('../helpers/email_verification_required');
+const frontend_confirmation = require('../helpers/models/frontend_confirmation');
 const frontend_personal_access_tokens = require('../helpers/models/frontend_personal_access_tokens');
 const frontend_sessions = require('../helpers/models/frontend_sessions');
 const frontend_user_identities = require('../helpers/models/frontend_user_identities');
@@ -181,7 +182,7 @@ async function status_get(req, res)
         sessions: frontend_sessions(account_sessions.sessions),
         sessions_unlisted_count: account_sessions.unlisted_count,
         // An action waiting for the owner to confirm it is them (routes/confirm.js).
-        confirmation: bearer ? null : confirmation_from_session(req.session),
+        confirmation: bearer ? null : frontend_confirmation(confirmation_from_session(req.session)),
         confirmed: bearer ? false : is_recently_confirmed(req),
         confirmed_with: bearer ? [] : confirmed_with(req),
         ...optional,

@@ -46,7 +46,7 @@ async function add_start(ctx, username, email)
 {
     ctx.client.cookies = new Map();
     await ctx.http_post_json('/auth/sign-in', {username, password: `${username}s-pass`});
-    await ctx.mark_confirmed({reason: 'email_add'});
+    await ctx.mark_confirmed({reason: 'email_add', email});
     const {csrf_token} = await ctx.client.get_json('/auth/status');
     return {cookies: ctx.client.cookies, post: ['/auth/email/add', {email, _csrf: csrf_token}]};
 }

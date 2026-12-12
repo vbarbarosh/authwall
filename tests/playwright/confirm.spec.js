@@ -98,7 +98,7 @@ test.describe('confirm it is you', function () {
         await page.goto('/auth/profile');
         await page.locator('#p-add-email-input').fill(added);
         await page.locator('#p-add-email-submit').click();
-        await expect(page.getByTestId('confirm-reason')).toHaveText('Adding an email address needs the owner: confirm it is you, then add it again');
+        await expect(page.getByTestId('confirm-reason')).toHaveText(`Adding ${added} needs the owner: confirm it is you, then add it again`);
         await expect(page.getByTestId('confirm-code')).toBeHidden();
         await expect(page.locator('label[for="cf-password"]')).toHaveText('Your password');
         expect(await db('user_identities').where({user_id, type: 'email'}).first()).toBeUndefined();

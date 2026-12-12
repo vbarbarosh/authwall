@@ -32,18 +32,6 @@ describe('A confirmation approves the action the owner was shown | stories', fun
         return ctx.http_get_json('/auth/status');
     }
 
-    // One request from whoever holds a copy of Ann's session cookie.
-    async function post_from_a_copy(ctx, url, fields) {
-        const owner = ctx.client.cookies;
-        ctx.client.cookies = new Map(owner);
-        try {
-            return await ctx.http_post_json(url, fields);
-        }
-        finally {
-            ctx.client.cookies = owner;
-        }
-    }
-
     // Starts a sign-in with Google and returns the state it waits for.
     async function google_start(ctx, route) {
         await ctx.client.get_json_no_redirects(route);
@@ -64,14 +52,14 @@ describe('A confirmation approves the action the owner was shown | stories', fun
         const shown = await ask_shown(this);
         assert.strictEqual(shown.reason, 'email_remove');
 
-        await post_from_a_copy(this, '/auth/personal-access-tokens', {label: 'mine'});
+        await this.post_from_a_copy('/auth/personal-access-tokens', {label: 'mine'});
         const status = await confirm_shown(this, shown, {password: 'anns-pass'});
         assert.strictEqual(status.confirmed, false);
         assert.strictEqual(status.error, CHANGED);
         // Her page shows the action that waits now.
         assert.strictEqual(status.confirmation.reason, 'pat_create');
 
-        await post_from_a_copy(this, '/auth/personal-access-tokens', {label: 'mine'});
+        await this.post_from_a_copy('/auth/personal-access-tokens', {label: 'mine'});
         assert.strictEqual((await db('personal_access_tokens')).length, 0);
         assert.strictEqual((await db('auth_events').where({event_type: 'identity_confirmed', event_status: 'success'})).length, 0);
     });
@@ -79,7 +67,7 @@ describe('A confirmation approves the action the owner was shown | stories', fun
     it('the action shown goes through, once: Ann starts her removal again, confirms it, and her address is removed', async function () {
         await this.sign_in({username: 'ann', email: 'ann@authwall.test', password: 'anns-pass'});
         await this.http_post_json('/auth/email/remove', {});
-        await post_from_a_copy(this, '/auth/personal-access-tokens', {label: 'mine'});
+        await this.post_from_a_copy('/auth/personal-access-tokens', {label: 'mine'});
 
         await this.http_post_json('/auth/email/remove', {});
         const shown = await ask_shown(this);
@@ -89,7 +77,7 @@ describe('A confirmation approves the action the owner was shown | stories', fun
         assert.strictEqual(status.confirmed, true);
 
         // The copy's token is not what she confirmed; her removal is.
-        await post_from_a_copy(this, '/auth/personal-access-tokens', {label: 'mine'});
+        await this.post_from_a_copy('/auth/personal-access-tokens', {label: 'mine'});
         assert.strictEqual((await db('personal_access_tokens')).length, 0);
         await this.http_post_json('/auth/email/remove', {});
         assert.strictEqual((await db('user_identities').where({type: 'email'})).length, 0);
@@ -99,7 +87,7 @@ describe('A confirmation approves the action the owner was shown | stories', fun
         await this.sign_in({username: 'ann', email: 'ann@authwall.test', password: 'anns-pass'});
         assert.strictEqual(await ask_shown(this), null);
 
-        await post_from_a_copy(this, '/auth/personal-access-tokens', {label: 'mine'});
+        await this.post_from_a_copy('/auth/personal-access-tokens', {label: 'mine'});
         const status = await confirm_shown(this, null, {password: 'anns-pass'});
         assert.strictEqual(status.confirmed, false);
         assert.strictEqual(status.error, CHANGED);
@@ -114,13 +102,13 @@ describe('A confirmation approves the action the owner was shown | stories', fun
 
         // While Ann is at Google, the copy asks to remove her account.
         const confirm_state = await google_start(this, urlmod('/auth/google', {confirm: 1, confirmation_uid: shown.uid}));
-        await post_from_a_copy(this, '/auth/account/remove', {confirmation: 'DELETE'});
+        await this.post_from_a_copy('/auth/account/remove', {confirmation: 'DELETE'});
         await google_return(this, confirm_state, 'ann-google');
 
         const status = await this.http_get_json('/auth/status');
         assert.strictEqual(status.confirmed, false);
         assert.strictEqual(status.error, CHANGED);
-        await post_from_a_copy(this, '/auth/account/remove', {confirmation: 'DELETE'});
+        await this.post_from_a_copy('/auth/account/remove', {confirmation: 'DELETE'});
         assert.strictEqual((await db('users')).length, 1);
     });
 

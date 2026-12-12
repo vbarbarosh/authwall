@@ -16,6 +16,7 @@ const complete_password_reset_request = require('../actions/complete_password_re
 const complete_sign_in = require('../actions/complete_sign_in');
 const complete_sign_up = require('../actions/complete_sign_up');
 const config = require('../../config');
+const confirmation_digest = require('../helpers/confirmation_digest');
 const const_auth_event = require('../helpers/const/const_auth_event');
 const const_auth_event_status = require('../helpers/const/const_auth_event_status');
 const const_user_identity = require('../helpers/const/const_user_identity');
@@ -405,7 +406,7 @@ async function change_password_post(req, res)
     }
     // A first password has no current one to prove the owner (AW-04).
     if (!has_password) {
-        await require_confirmation(req, {reason: 'first_password', next: config.pages.profile, message: 'Confirm it is you before setting a password'});
+        await require_confirmation(req, {reason: 'first_password', next: config.pages.profile, message: 'Confirm it is you before setting a password', request_key: confirmation_digest(password)});
     }
 
     // One transaction, as a reset's: the new password and the end of every

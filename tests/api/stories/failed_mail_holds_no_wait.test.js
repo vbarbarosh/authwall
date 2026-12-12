@@ -91,7 +91,7 @@ describe('Failed mail holds no wait | stories', function () {
 
     it('lets Resend send at once after an added address whose link failed', async function () {
         await this.sign_in({username: 'mocha', password: 'pass1234'});
-        await this.mark_confirmed({reason: 'email_add'});
+        await this.mark_confirmed({reason: 'email_add', email: 'added@authwall.test'});
         this.sent_emails.splice(0);
         mail_fail_once();
         await this.http_post_json('/auth/email/add', {email: 'added@authwall.test'});
@@ -114,12 +114,12 @@ describe('Failed mail holds no wait | stories', function () {
 
     it('sends an email change asked again at once after its link failed, with no primary', async function () {
         await this.sign_in({email: 'old@authwall.test', password: 'pass1234', verified: false});
-        await this.mark_confirmed({reason: 'email_change'});
+        await this.mark_confirmed({reason: 'email_change', email: 'new@authwall.test'});
         this.sent_emails.splice(0);
         mail_fail_once();
         await this.http_post_json('/auth/email-change/request', {email: 'new@authwall.test'});
         assert.match(await read_error(this), /^An error occurred/);
-        await this.mark_confirmed({reason: 'email_change'});
+        await this.mark_confirmed({reason: 'email_change', email: 'new@authwall.test'});
         await this.http_post_json('/auth/email-change/request', {email: 'new@authwall.test'});
         assert.strictEqual(await read_error(this), null);
         assert.deepStrictEqual(this.sent_emails.map(v => v.name), [const_email.email_change_requested]);

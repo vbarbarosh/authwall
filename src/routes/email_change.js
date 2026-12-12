@@ -88,7 +88,7 @@ async function email_change_request_post(req, res)
     // primary has no one to ask, so the owner confirms it is them first.
     const primary = await db('user_identities').where({user_id, type: const_user_identity.email}).whereNotNull('primary_at').first();
     if (!primary) {
-        await require_confirmation(req, {reason: 'email_change', next: config.pages.email_change_request, message: 'Confirm it is you before changing your email'});
+        await require_confirmation(req, {reason: 'email_change', next: config.pages.email_change_request, message: 'Confirm it is you before changing your email', email: String(email).trim(), request_key: email_normalized});
     }
     delete req.session.confirmation;
 

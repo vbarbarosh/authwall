@@ -357,6 +357,12 @@
   action waits ten minutes, where it waited as long as the session
   lived, and a mailed code confirms only in the browser that asked for
   it, where it confirmed any browser signed in to the account.
+- A confirmation to add or change an address, or to set a first
+  password, covers that address or that password. It covered any request
+  of its kind, so someone holding a copy of a session cookie waited for
+  the owner to confirm, then sent another address or password first. The
+  confirm page names the address that waits, as "Adding ann@example.com
+  needs the owner".
 
 ### Added
 

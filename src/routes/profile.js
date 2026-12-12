@@ -8,6 +8,7 @@ const auth_middleware = require('../helpers/middleware/auth_middleware');
 const bcrypt = require('bcrypt');
 const complete_password_change = require('../actions/complete_password_change');
 const config = require('../../config');
+const confirmation_digest = require('../helpers/confirmation_digest');
 const const_auth_event = require('../helpers/const/const_auth_event');
 const const_user_identity = require('../helpers/const/const_user_identity');
 const csrf_middleware = require('../helpers/middleware/csrf_middleware');
@@ -175,7 +176,7 @@ async function profile_post(req, res)
         }
         // A first password has no current one to prove the owner (AW-04).
         if (!has_password) {
-            await require_confirmation(req, {reason: 'first_password', next: config.pages.profile, message: 'Confirm it is you before setting a password'});
+            await require_confirmation(req, {reason: 'first_password', next: config.pages.profile, message: 'Confirm it is you before setting a password', request_key: confirmation_digest(password)});
         }
         update.password_hash = await bcrypt.hash(password, config.bcrypt_rounds);
     }

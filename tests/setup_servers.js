@@ -5,6 +5,7 @@ const assign_primary_email = require('../src/helpers/assign_primary_email');
 const axios = require('axios');
 const bcrypt = require('bcrypt');
 const config = require('../config');
+const confirmation_digest = require('../src/helpers/confirmation_digest');
 const const_email = require('../src/helpers/const/const_email');
 const const_user_identity = require('../src/helpers/const/const_user_identity');
 const cookie_signature = require('cookie-signature');
@@ -49,14 +50,18 @@ async function spin(ctx, _this, fn)
         _this.confirm = confirm;
         _this.confirmation_shown = confirmation_shown;
         _this.confirm_link = confirm_link;
+        _this.post_from_a_copy = post_from_a_copy;
         _this.approve_email_change = approve_email_change;
         _this.assert_password = assert_password;
         _this.http_get_json = (url) => _this.client.get_json(url);
         // The owner confirmed it is them a moment ago, every way, for the
         // action asked (routes/confirm.js): for a test whose subject is that
-        // action, not the gate before it.
-        _this.mark_confirmed = function (asked) {
-            return _this.client.add_to_session({confirmed_at: new Date().toJSON(), confirmed_for: asked, confirmed_with: ['password', 'code', 'provider']});
+        // action, not the gate before it. What the action's request carries
+        // is named as the test sends it: the address (email), the first
+        // password (password).
+        _this.mark_confirmed = function ({email = null, password = null, ...asked}) {
+            const request_key = email ? normalize_email(email) : (password ? confirmation_digest(password) : undefined);
+            return _this.client.add_to_session({confirmed_at: new Date().toJSON(), confirmed_for: {...asked, request_key}, confirmed_with: ['password', 'code', 'provider']});
         };
         _this.open_link = function (url) {
             return open_link(_this.client, url);
@@ -528,6 +533,20 @@ async function confirmation_shown()
 async function confirm_link(route)
 {
     return urlmod(route, {confirm: 1, ...await this.confirmation_shown()});
+}
+
+// One request from whoever holds a copy of this session's cookie: what it
+// sets in its own jar is not the owner's.
+async function post_from_a_copy(url, fields)
+{
+    const owner = this.client.cookies;
+    this.client.cookies = new Map(owner);
+    try {
+        return await this.http_post_json(url, fields);
+    }
+    finally {
+        this.client.cookies = owner;
+    }
 }
 
 // Opens the approval link that a change of the primary address mails to the

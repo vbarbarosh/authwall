@@ -128,7 +128,7 @@ describe('Confirmation off means off | stories', function () {
 
         it('an address she adds later is still confirmed, by its link alone: no page shows a code box', async function () {
             await this.sign_in({username: 'bea', password: 'pass123'});
-            await this.mark_confirmed({reason: 'email_add'});
+            await this.mark_confirmed({reason: 'email_add', email: 'bea@authwall.test'});
 
             await this.http_post_json('/auth/email/add', {email: 'bea@authwall.test'});
             await this.wait_for_emails(1);

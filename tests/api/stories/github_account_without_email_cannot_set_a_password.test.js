@@ -129,7 +129,7 @@ describe('GitHub account without email cannot set a password | stories', functio
         // Now password setup should succeed. There is no existing password, so
         // current_password is not required — and the new one must actually work
         // for sign-in afterwards.
-        await this.mark_confirmed({reason: 'first_password'});
+        await this.mark_confirmed({reason: 'first_password', password: 'newpassword'});
         await this.http_post_json('/auth/change-password', {
             _csrf: status.csrf_token,
             password: 'newpassword',

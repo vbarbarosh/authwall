@@ -75,7 +75,7 @@ async function email_add_post(req, res)
         assert_signed_in_recently(req);
     }
     else {
-        await require_confirmation(req, {reason: 'email_add', next: config.pages.profile, message: 'Confirm it is you before adding an email'});
+        await require_confirmation(req, {reason: 'email_add', next: config.pages.profile, message: 'Confirm it is you before adding an email', email: String(email).trim(), request_key: email_normalized});
     }
 
     const now = new Date();

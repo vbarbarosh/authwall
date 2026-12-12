@@ -218,7 +218,11 @@ action, and a proof counts for the one the page showed above it: when
 another tab, or someone else holding the session, has put another action in
 its place by then, nothing is confirmed and the page shows the action that
 waits now. An action waits ten minutes, and a mailed code confirms only in
-the browser that asked for it. Removing the account takes two
+the browser that asked for it. A confirmation to add or change an address,
+or to set a first password, covers that address or that password, and the
+page names the address above the proof. A confirmed request for a personal
+access token is not told from another one: whoever holds the session and
+sends it first gets the token. Removing the account takes two
 different ways when the account has two: its password, the code mailed to
 its primary address, and, without a password, a sign-in with a linked
 provider that is on. An unverified

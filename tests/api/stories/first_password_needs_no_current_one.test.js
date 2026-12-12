@@ -31,7 +31,7 @@ describe('First password needs no current one | stories', function () {
         });
 
         // No current_password: there is none to verify against.
-        await this.mark_confirmed({reason: 'first_password'});
+        await this.mark_confirmed({reason: 'first_password', password: 'newpassword'});
         await this.http_post_json('/auth/change-password', {
             password: 'newpassword',
             password_confirm: 'newpassword',
@@ -69,7 +69,7 @@ describe('First password needs no current one | stories', function () {
             actions: {can_change_password: false},
         });
 
-        await this.mark_confirmed({reason: 'first_password'});
+        await this.mark_confirmed({reason: 'first_password', password: 'beas-password'});
         await this.http_post_json('/auth/change-password', {
             password: 'beas-password',
             password_confirm: 'beas-password',
