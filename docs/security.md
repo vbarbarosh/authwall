@@ -278,13 +278,22 @@ up with it.
 An address still pending on one account never locks its owner out of another.
 A proof that someone reads the mailbox takes it from an account that has
 another way in: a magic link, or a provider that vouches for the address.
-Without a proof, a pending address nobody confirmed within the confirmation
-window, with no link still open, yields to whoever signs up with it, adds it
-or moves to it. The address leaves the first account in the step that gives it
-to the next one: a sign-up that is refused, an added address still waiting for
-its confirmation and a requested change take nothing. A confirmed address
-never moves, and each release is in the auth log against the account that
-lost it.
+Once nobody confirmed a pending address within the confirmation window, with
+no link still open, a proof takes it from any account. Where a confirmed
+email is required, it then yields without a proof too, to whoever signs up
+with it, adds it or moves to it. Where it is not required
+(`AUTHWALL_CONFIRM_EMAIL_REQUIRED=no`, or no confirmation is sent), nobody is
+asked to confirm and the window says nothing: the address stays with the
+account that signed up with it, a sign-up with it reads "Email already
+exists", an add or an email change "Email already registered", and only a
+proof moves it.
+
+The address leaves the first account in the step that gives it to the next
+one: a sign-up that is refused, an add told to sign in again and a requested
+change take nothing. An account the move leaves with no username, no provider
+and no address is removed in that step, its sessions, tokens and picture with
+it. A confirmed address never moves; each release is in the auth log, and so
+is each account removed, with its uid and the reason `no_identity_left`.
 
 ## Open-redirect protection
 

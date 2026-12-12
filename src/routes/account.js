@@ -15,6 +15,7 @@ const insert_auth_event = require('../helpers/insert_auth_event');
 const redirect = require('../helpers/redirect');
 const require_confirmation = require('../helpers/require_confirmation');
 const send_email_nothrow = require('../helpers/send_email_nothrow');
+const users_remove = require('../helpers/models/users_remove');
 
 const routes = [
     {req: 'POST /auth/account/remove', fn: [auth_middleware, csrf_middleware, account_remove_post]},
@@ -50,16 +51,7 @@ async function account_remove_post(req, res)
     const ip = req.session.ip ?? 'n/a';
 
     await db.transaction(async function () {
-        const user_id = user.id;
-        await db('confirm_codes').where({user_id}).del();
-        await db('email_change_tokens').where({user_id}).del();
-        await db('email_verify_tokens').where({user_id}).del();
-        await db('password_reset_tokens').where({user_id}).del();
-        await db('personal_access_tokens').where({user_id}).del();
-        await db('sessions').where({user_id}).del();
-        await db('user_identities').where({user_id}).del();
-        await db('auth_events').where({user_id}).update({user_id: null});
-        await db('users').where({id: user_id}).del();
+        await users_remove(user.id);
         await insert_auth_event({
             req,
             user: null,

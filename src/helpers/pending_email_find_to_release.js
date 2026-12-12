@@ -13,6 +13,9 @@ const has_other_way_in = require('./has_other_way_in');
 // account"), when that account has another way in; and to any claim once
 // nobody confirmed it within the confirmation window. An account with no
 // other way in keeps it until then: its own mailed link hands it over (AW-25).
+// Where confirming is not required nobody is asked to confirm, and the
+// window says nothing: there the address goes to a proof alone, never to a
+// plain claim, which took it from an account in use (AW-125).
 // The operator's seed takes it at once: the operator says whose it is.
 // A confirmed address never yields.
 async function pending_email_find_to_release(email_normalized, {user_id = null, proof = false, seed = false, now = new Date()} = {})
@@ -26,7 +29,9 @@ async function pending_email_find_to_release(email_normalized, {user_id = null, 
     }
 
     const stale = await is_stale(ident, now);
-    if (!seed && !stale && !(proof && await has_other_way_in({user_id: ident.user_id, email_normalized}))) {
+    const yields_to_any_claim = stale && config.confirm_email.required;
+    const yields_to_proof = proof && (stale || await has_other_way_in({user_id: ident.user_id, email_normalized}));
+    if (!seed && !yields_to_any_claim && !yields_to_proof) {
         return null;
     }
     return {ident, reason: release_reason_from_claim({seed, stale})};

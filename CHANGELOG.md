@@ -369,6 +369,18 @@
   for its confirmation and a requested email change had each taken it
   off the first account already: the address belonged to nobody, and an
   account with no other way in could not sign in again.
+- Where a confirmed email is not required, an address stays with the
+  account that signed up with it: a sign-up with it reads "Email already
+  exists", an added address or an email change to it "Email already
+  registered". It moves only to someone who proves the mailbox, by a
+  magic link or a provider that vouches for it. Fifteen minutes after a
+  sign-up anyone who signed up with the same address took it, and the
+  first account could not sign in again.
+- An account that a moved address leaves with no username, no provider
+  and no address is removed in the same step, its sessions, tokens and
+  picture with it; the auth log records `account_removed` with its uid
+  and the reason `no_identity_left`. It stayed as a row nobody could
+  sign in to, the browser left open on it still signed in.
 
 ### Added
 

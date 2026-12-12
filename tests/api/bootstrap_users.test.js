@@ -171,7 +171,10 @@ describe('bootstrap_users', function () {
         assert.strictEqual(address.user_id, admin.user_id);
         assert.ok(address.verified_at);
         assert.deepStrictEqual(await db('user_identities').where({user_id: pending.user_id}), []);
-        assert.partialDeepStrictEqual(await db('auth_events').where({user_id: pending.user_id, event_type: 'identity_removed'}).first(), {identity_value_normalized: 'admin@myapp.test', custom: JSON.stringify({reason: 'pending_email_seeded'})});
+        assert.partialDeepStrictEqual(await db('auth_events').where({event_type: 'identity_removed'}).first(), {identity_value_normalized: 'admin@myapp.test', custom: JSON.stringify({reason: 'pending_email_seeded'})});
+        // The stranger's account had nothing but the address: it went with it.
+        assert.deepStrictEqual((await db('users')).map(v => v.id), [admin.user_id]);
+        assert.partialDeepStrictEqual(JSON.parse((await db('auth_events').where({event_type: 'account_removed'}).first()).custom), {reason: 'no_identity_left'});
         assert.ok(this.written_logs.some(v => v.includes('👤 Created user username=[admin]')));
     });
 
@@ -184,7 +187,9 @@ describe('bootstrap_users', function () {
 
         const identities = await db('user_identities').orderBy(['type', 'value']);
         assert.deepStrictEqual(identities.map(v => `${v.type}:${v.value}:${v.user_id}:${Boolean(v.verified_at)}`), [`email:admin@myapp.test:${user_id}:true`, `email:ops@myapp.test:${user_id}:true`, `username:admin:${user_id}:true`]);
-        assert.ok(await db('auth_events').where({user_id: stranger.user_id, event_type: 'identity_removed'}).first());
+        assert.partialDeepStrictEqual(await db('auth_events').where({event_type: 'identity_removed'}).first(), {identity_value_normalized: 'ops@myapp.test'});
+        // The stranger's account had nothing but the address: it went with it.
+        assert.deepStrictEqual(await db('users').where({id: stranger.user_id}), []);
         assert.ok(this.written_logs.some(v => v.includes('➕ Added identities username=[admin]')));
     });
 

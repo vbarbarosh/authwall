@@ -18,10 +18,12 @@ Vera proves the mailbox and the address moves to Vera, at once:
 Mallory's account keeps GitHub and loses the address; the auth log records the
 release against it.
 
-With no proof, a pending address nobody confirmed within the confirmation
-window (15 minutes by default, and no link still open) stops blocking a
-sign-up, an added address or an email change. Within the window it still
-does. An account whose only way in is the pending address and its password
+With no proof, where a confirmed email is required, a pending address nobody
+confirmed within the confirmation window (15 minutes by default, and no link
+still open) stops blocking a sign-up, an added address or an email change.
+Within the window it still does. Where it is not required, nobody is asked to confirm, and an
+address moves to a proof alone
+([address_nobody_was_asked_to_confirm_stays.md](address_nobody_was_asked_to_confirm_stays.md)). An account whose only way in is the pending address and its password
 keeps it until then: its mailed link hands that account over instead (AW-25).
 A confirmed address never moves.
 

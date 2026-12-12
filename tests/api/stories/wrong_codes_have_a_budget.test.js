@@ -138,7 +138,8 @@ describe('Wrong codes have a budget per address and per IP | stories', function 
             await age_guesses(16);
             await this.http_post_json('/auth/sign-out');
             await this.http_post_json('/auth/sign-up', {email: 'nobody@corp.test', password: 'mallory-pass', password_confirm: 'mallory-pass'});
-            assert.strictEqual((await db('users')).length, 2);
+            // One account: the first, left with nothing to sign in with, went with its address.
+            assert.strictEqual((await db('users')).length, 1);
             assert.strictEqual(await guess_verify_code(this, last_code(this)), 'Too many attempts, please try again later');
         });
 

@@ -90,6 +90,7 @@ describe('Pending address yields to the person who reads the mailbox | stories',
     });
 
     it('lets a sign-up take an address nobody confirmed within the window, and not before', async function () {
+        config.confirm_email.required = true;
         const {mallory_id} = await mallory_adds_veras_address(this);
         await this.http_post_json('/auth/sign-up', sign_up);
         assert.strictEqual((await veras_address()).user_id, mallory_id);

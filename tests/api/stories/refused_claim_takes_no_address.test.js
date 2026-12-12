@@ -2,13 +2,15 @@ const assert = require('assert');
 const config = require('../../../config');
 const const_user_identity = require('../../../src/helpers/const/const_user_identity');
 const db = require('../../../db');
-const random_uid_user_identity = require('../../../src/helpers/random/random_uid_user_identity');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 // See refused_claim_takes_no_address.md.
 describe('A claim that is refused takes no address | stories', function () {
 
+    // Confirming is required here, as it is by default: only there does an
+    // address nobody confirmed within the window go to the next claim.
     beforeEach(function () {
+        config.confirm_email.required = true;
         config.flows.password.min_password_length = 4;
     });
 
@@ -37,14 +39,6 @@ describe('A claim that is refused takes no address | stories', function () {
         return ctx.http_get_json('/auth/status');
     }
 
-    // Bea has a GitHub way in and no address.
-    async function bea_signs_in(ctx) {
-        const {user_id} = await ctx.sign_in({username: 'bea', password: 'beas-pass'});
-        const now = new Date();
-        await db('user_identities').insert({uid: random_uid_user_identity(), user_id, type: const_user_identity.oauth_github, value: '777', value_normalized: '777', created_at: now, updated_at: now, verified_at: now});
-        return user_id;
-    }
-
     it('a sign-up with Ann\'s address and a username somebody has is refused, and her address stays hers', async function () {
         const ann_id = await ann_signs_up_and_waits(this);
         await this.sign_in({username: 'bob', password: 'bobs-pass'});
@@ -56,15 +50,17 @@ describe('A claim that is refused takes no address | stories', function () {
         assert.strictEqual((await ann_signs_in(this)).authenticated, true);
     });
 
-    it('Bea adds Ann\'s address: while Bea is asked to confirm it is her, the address stays Ann\'s; once she has, it moves', async function () {
+    it('Bea, signed in eleven minutes ago, adds Ann\'s address: told to sign in again, and the address stays Ann\'s; signed in again, it moves', async function () {
         const ann_id = await ann_signs_up_and_waits(this);
-        const bea_id = await bea_signs_in(this);
+        const {user_id: bea_id} = await this.sign_in({username: 'bea', password: 'beas-pass'});
+        await db('sessions').where({user_id: bea_id}).update({created_at: new Date(Date.now() - 11*60*1000)});
 
         await this.http_post_json('/auth/email/add', {email: 'ann@corp.test'});
-        assert.strictEqual((await this.http_get_json('/auth/status')).error, 'Confirm it is you before adding an email');
+        assert.strictEqual((await this.http_get_json('/auth/status')).error, 'Sign in again before adding an email');
         assert.strictEqual((await anns_address())?.user_id, ann_id);
 
-        await this.confirm({password: 'beas-pass'});
+        this.client.cookies.clear();
+        await this.http_post_json('/auth/sign-in', {username: 'bea', password: 'beas-pass'});
         await this.http_post_json('/auth/email/add', {email: 'ann@corp.test'});
         assert.strictEqual((await anns_address())?.user_id, bea_id);
     });
