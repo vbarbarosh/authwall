@@ -234,12 +234,20 @@ which holds it too, nor a script in a page of the app, which runs in the
 owner's browser. Removing the account takes two
 different ways when the account has two: its password, the code mailed to
 its primary address, and, without a password, a sign-in with a linked
-provider that is on. An unverified
+provider that is on. The rule is as strong as the weaker of the two: one way
+takes the other off the account, the password removes the address, and the
+removal then asks for the way that is left. The address that was removed is
+told by mail. An unverified
 address is removed without asking: it is no way in, and removing it is how a
 typo is fixed. A user held at the verify step adds the right address without
 asking within ten minutes of signing in, since the confirmation is shut to
 them; after that, they sign in again first, with the **Sign in again**
 button the page shows under that answer.
+
+A provider is not disconnected and an address is not removed when nothing
+that remains could sign the owner in under the flows that are on. A provider
+that is off, a username while the password flow is off, and a confirmed
+address with neither magic links nor the password flow on are no way in.
 
 ## Access control
 

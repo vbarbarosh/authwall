@@ -391,6 +391,11 @@
   no confirmation and is asked to confirm; so is a browser at another
   host of the cookie's domain, which has the key from then on. A held
   account's first address takes the browser that signed in.
+- A provider is not disconnected and an address is not removed when
+  nothing that remains could sign the owner in under the flows that are
+  on. An identity whose flow is off counted as a way in: with Google
+  the only flow, an account that disconnected Google kept its address
+  and could not sign in again.
 
 ### Added
 

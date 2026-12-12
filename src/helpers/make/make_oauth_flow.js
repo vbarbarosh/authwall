@@ -26,6 +26,7 @@ const csrf_middleware = require('../middleware/csrf_middleware');
 const db = require('../../../db');
 const format_date_pretty_24 = require('../format/format_date_pretty_24');
 const get_user_email_and_name = require('../models/get_user_email_and_name');
+const has_way_in = require('../has_way_in');
 const insert_auth_event = require('../insert_auth_event');
 const is_deadlock = require('../is_deadlock');
 const is_unique_violation = require('../is_unique_violation');
@@ -611,12 +612,13 @@ async function disconnect_post(oauth_provider, req, res)
 // Why disconnecting `ident` would leave the account no way in, or null.
 async function disconnect_refusal(oauth_provider, user, identities, ident)
 {
-    // What remains must still let the owner in. An unconfirmed address is a
-    // way in only with a password: a magic link or code for it is refused
-    // until it is confirmed, and no reset goes to it; counted as a way, it
-    // stranded an account with no password (M-02).
+    // What remains must still let the owner in, under the flows that are on
+    // (has_way_in). An unconfirmed address is a way in only with a password:
+    // a magic link or code for it is refused until it is confirmed, and no
+    // reset goes to it; counted as a way, it stranded an account with no
+    // password (M-02).
     const remaining = identities.filter(v => v.id !== ident.id);
-    if (!remaining.some(v => v.type !== const_user_identity.email || v.verified_at || user.password_hash)) {
+    if (!has_way_in(user, remaining)) {
         return {reason: 'last_identity', message: oauth_provider.error_last_auth_method};
     }
     // Under email access rules the account must keep a way to meet them, as

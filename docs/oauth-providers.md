@@ -40,7 +40,10 @@ A few behaviors are the same for every provider:
   the provider to report at least one verified email — otherwise sign-in fails
   with *"A verified email is required"*.
 - **Disconnect protection** — a provider cannot be disconnected if it is the
-  account's only remaining sign-in method.
+  account's only remaining sign-in method. What remains counts only while a
+  flow that is on accepts it: another provider that is on, a username or an
+  address with the account's password while the password flow takes it, a
+  confirmed address with magic links or the password flow on.
 
 ## Enabling a provider
 

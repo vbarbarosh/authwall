@@ -11,6 +11,7 @@ const csrf_middleware = require('../helpers/middleware/csrf_middleware');
 const db = require('../../db');
 const format_date_pretty_24 = require('../helpers/format/format_date_pretty_24');
 const has_email_access_rules = require('../helpers/has_email_access_rules');
+const has_way_in = require('../helpers/has_way_in');
 const insert_auth_event = require('../helpers/insert_auth_event');
 const redirect = require('../helpers/redirect');
 const require_confirmation = require('../helpers/require_confirmation');
@@ -39,7 +40,8 @@ async function email_remove_post(req, res)
         return redirect(req, res, config.pages.profile);
     }
 
-    await assert_removal_allowed(req, ident, await email_remove_refusal(identities, ident));
+    const user = await db('users').where({id: user_id}).first();
+    await assert_removal_allowed(req, ident, await email_remove_refusal(user, identities, ident));
     // A verified address is a way in and the way back (AW-77); an unverified
     // one authorizes nothing, and a user held at the verify step fixes a typo
     // by removing it.
@@ -51,8 +53,8 @@ async function email_remove_post(req, res)
     // and the way counted above may be going too: what remains is judged
     // again with the account's row locked, and deleted in that transaction.
     const refusal = await db.transaction(async function () {
-        await db('users').where({id: user_id}).forUpdate().first('id');
-        const out = await email_remove_refusal(await db('user_identities').where({user_id}), ident);
+        const user_now = await db('users').where({id: user_id}).forUpdate().first();
+        const out = await email_remove_refusal(user_now, await db('user_identities').where({user_id}), ident);
         if (out !== null) {
             return out;
         }
@@ -70,7 +72,6 @@ async function email_remove_post(req, res)
     // The removed address hears of it: it was a way back into the account
     // (AW-92, AW-77). An unverified one may not be the owner's.
     if (ident.verified_at) {
-        const user = await db('users').where({id: user_id}).first();
         await send_email_nothrow({
             name: const_email.email_removed,
             to: {name: user.display_name, email: ident.value},
@@ -87,10 +88,13 @@ async function email_remove_post(req, res)
 
 // Why removing the address `ident` would leave the account no way in, or
 // null.
-async function email_remove_refusal(identities, ident)
+async function email_remove_refusal(user, identities, ident)
 {
+    // What remains must still let the owner in, under the flows that are on:
+    // a provider that is off, or a username with the password flow off, is
+    // no way in (M-02).
     const remaining = identities.filter(v => v.id !== ident.id);
-    if (!remaining.length) {
+    if (!has_way_in(user, remaining)) {
         return {reason: 'last_identity', message: 'Cannot remove email: it is your only sign-in method'};
     }
     // The only verified address cannot be removed when the account would be
