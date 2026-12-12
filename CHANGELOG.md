@@ -851,6 +851,12 @@
   read `&#x26;&#x26;` and `&#x3C;`, and a search for `&&` or for
   `AUTHWALL_<PROVIDER>_CLIENT_ID` missed every code block. A search for
   `amp` no longer shows a `&` beside it as `&amp;`.
+- A mail with no address to go to is no longer reported as an error.
+  With a mail service on, a sign-up with no address (by a username, or
+  with a provider that gives none), a password change of such an
+  account, and a sign-in of an account whose only address is not
+  confirmed each left `User user_id=… has no associated email` in the
+  log and an event in Sentry.
 
 ### Dependencies
 
