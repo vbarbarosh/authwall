@@ -36,29 +36,72 @@
         respond 204
     }
 
-    # The protected app, gated by an auth subrequest to Authwall.
-    handle {
-        forward_auth authwall:3000 {
-            uri /auth/sidecar
-            copy_headers X-Auth-User
+    # No upgrade goes through this gate. Authwall decides here on the first
+    # request alone and is not in the connection's path: nothing would
+    # check a WebSocket's Origin, an open socket would outlive a sign-out,
+    # and after an upgrade of another kind, as h2c, the app would read
+    # whatever the client sends next, an X-Auth-User of its making too.
+    # Authwall's built-in proxy checks a socket and ends it
+    # (AUTHWALL_WEBSOCKETS): an app with sockets goes behind that one.
+    # Over HTTP/1.1 an upgrade asks with Upgrade, taken off below: the app
+    # answers a plain request. Over HTTP/2 and HTTP/3, where Caddy offers
+    # it, a socket asks with CONNECT.
+    @connect method CONNECT
+    handle @connect {
+        respond 403
+    }
 
-            # No session (401) → the sign-in page; valid session but email
-            # not yet confirmed (403, AUTHWALL_CONFIRM_EMAIL_REQUIRED) → the
-            # verify page. Authwall names the address in X-Auth-Redirect,
-            # with the page asked, its query too, encoded for a query.
-            @refused status 401 403
-            handle_response @refused {
-                redir * {rp.header.X-Auth-Redirect}
+    # The protected app, gated by an auth subrequest to Authwall. The steps
+    # run in the order written (route): what a client sends of its own goes
+    # before Authwall's answer brings the X-Auth-User that counts.
+    handle {
+        route {
+            # As Authwall's built-in proxy does: every X-Auth-* a client
+            # sends is dropped, and its Upgrade and Connection stay with
+            # its own connection. Caddy takes a header named in Connection
+            # off the request to the app, X-Auth-User too.
+            request_header -X-Auth-*
+            request_header -Upgrade
+            request_header -Connection
+
+            forward_auth authwall:3000 {
+                uri /auth/sidecar
+                copy_headers X-Auth-User
+
+                # No session (401) → the sign-in page; valid session but
+                # email not yet confirmed (403,
+                # AUTHWALL_CONFIRM_EMAIL_REQUIRED) → the verify page.
+                # Authwall names the address in X-Auth-Redirect, with the
+                # page asked, its query too, encoded for a query.
+                @refused status 401 403
+                handle_response @refused {
+                    redir * {rp.header.X-Auth-Redirect}
+                }
             }
-        }
-        # Authwall's token, a bearer token of its form (awp_…), stays with
-        # Authwall once it is checked; the app's own Authorization goes on.
-        @authwall_token header_regexp Authorization ^(?i:bearer)\s+awp_
-        request_header @authwall_token -Authorization
-        reverse_proxy {args[0]} {
-            # Authwall's session cookie stays with Authwall (AW-19).
-            header_up Cookie "(^|;\s*)authwall\.sid=[^;]*" ""
-            header_up Cookie "^;\s*" ""
+            # Authwall's token, a bearer token of its form (awp_…), stays
+            # with Authwall once it is checked; the app's own Authorization
+            # goes on.
+            @authwall_token header_regexp Authorization ^(?i:bearer)\s+awp_
+            request_header @authwall_token -Authorization
+            reverse_proxy {args[0]} {
+                # Authwall's session cookie stays with Authwall (AW-19).
+                header_up Cookie "(^|;\s*)authwall\.sid=[^;]*" ""
+                header_up Cookie "^;\s*" ""
+                # What an app reads to decide again the client's address,
+                # the host or the path: the names the built-in proxy drops.
+                # Caddy sets X-Forwarded-For, -Proto and -Host itself.
+                header_up -Forwarded
+                header_up -X-Real-IP
+                header_up -X-Original-URL
+                header_up -X-Rewrite-URL
+                header_up -X-Original-Host
+                header_up -X-Host
+                header_up -X-Client-IP
+                header_up -True-Client-IP
+                header_up -CF-Connecting-IP
+                header_up -X-Cluster-Client-IP
+                header_up -X-ProxyUser-IP
+            }
         }
     }
 }

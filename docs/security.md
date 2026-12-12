@@ -34,6 +34,16 @@ Authwall's core guarantee: the upstream app can trust the `X-Auth-User` header.
   clients can authenticate with an `Authorization: Bearer` personal access
   token. Authwall strips inbound `x-auth-*` headers, removes its own bearer
   token before forwarding, and sets `X-Auth-User` itself.
+- Behind a gateway that only asks Authwall (`/auth/sidecar`), Authwall is
+  not in the request's path: what its own proxy does to a request and to a
+  socket is the gateway's to do. Both sidecar recipes pass no upgrade on,
+  a WebSocket's or another: Authwall would decide on the first request
+  alone, nothing would check the page's `Origin`, an open socket would
+  outlive a sign-out, and after an upgrade to `h2c` the app would read
+  what no gateway looked at. Both drop, by their names, the headers the
+  proxy drops before the app. Caddy drops every other `X-Auth-…` header
+  a client sends as well; nginx cannot drop by a prefix, and behind it
+  the app takes the user from `X-Auth-User` alone.
 
 For this guarantee to hold, the app must be reachable **only** through Authwall.
 If the app is also exposed directly, a client can reach it without Authwall and

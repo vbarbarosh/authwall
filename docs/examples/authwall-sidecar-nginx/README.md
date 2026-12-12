@@ -74,6 +74,12 @@ A single `*.mydomain.test` server serves two things:
   `mydomain.test`, which shares the sign-in. Neither Authwall nor the app
   sees it; the app answers the request that follows with its own CORS
   headers.
+- **a WebSocket** does not go through: nginx asks no upgrade of the app,
+  which gets a plain request. Authwall decides on the handshake alone
+  and is not in the socket's path: nothing here would check the page's
+  `Origin`, and an open socket would outlive a sign-out. Authwall's
+  built-in proxy does both (`AUTHWALL_WEBSOCKETS`): an app with sockets
+  goes behind that one.
 
 `AUTHWALL_COOKIE_DOMAIN=mydomain.test` scopes the session cookie to every
 `*.mydomain.test` domain, so one sign-in covers all of them.
@@ -82,6 +88,13 @@ A single `*.mydomain.test` server serves two things:
 
 - `X-Auth-User` is set by nginx from the auth subrequest's response, which
   overrides any value a client tried to send. The app can trust it.
+- The headers an app reads to decide again the client's address, the host
+  or the path are emptied, by the names Authwall's built-in proxy drops:
+  `Forwarded`, `X-Original-URL`, `X-Client-IP` and the like; nginx sets
+  `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Host` and
+  `X-Forwarded-Proto` itself. nginx drops a header by its name, never by a
+  prefix: an `X-Auth-…` or `X-Forwarded-…` header of another name still
+  reaches the app, which takes the user from `X-Auth-User` alone.
 - The auth subrequest sends the request path in `X-Original-URI`, over any
   copy a client sent. A client's own `X-Forwarded-Uri` still passes through,
   so Authwall protects a request whose two headers name different paths.
@@ -99,4 +112,7 @@ A single `*.mydomain.test` server serves two things:
 - The `/auth/` path prefix is reserved for Authwall on every domain — if an app
   has its own routes under `/auth/`, route them more specifically.
 - For HTTPS, terminate TLS in front of nginx and set `AUTHWALL_PUBLIC_URL`
-  accordingly.
+  accordingly. Name the terminator in `nginx.conf` (`set_real_ip_from`,
+  with `real_ip_header X-Forwarded-For`): without it every client reaches
+  Authwall with the terminator's address, the one its limits by address
+  and its records then use.

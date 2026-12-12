@@ -423,6 +423,16 @@
 - `AUTHWALL_SEED_FILE` takes only the bcrypt hashes the sign-in can
   check, `$2a$` or `$2b$` with a cost of 04 to 31. A `$2y$` hash, or one
   of another cost, made an account no password signed in to.
+- The sidecar examples and the nginx recipe pass no upgrade on, and
+  drop before the app the headers Authwall's proxy drops by name.
+  Through the Caddy example a WebSocket opened for a page of any origin
+  and outlived a sign-out; after an upgrade to `h2c` the app read
+  requests no gateway had seen; and a client naming `X-Auth-User` in
+  `Connection` took it off its request. Both examples passed the app a
+  client's `Forwarded`, `X-Original-URL` and `X-Client-IP`. Caddy drops
+  a client's other `X-Auth-…` headers too; nginx cannot drop by a
+  prefix. The nginx example names the lines that keep each client's own
+  address behind a TLS terminator.
 
 ### Added
 

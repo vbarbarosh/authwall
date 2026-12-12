@@ -73,6 +73,14 @@ backend app:
   `mydomain.test`, which shares the sign-in. Neither Authwall nor the app
   sees it; the app answers the request that follows with its own CORS
   headers.
+- **a WebSocket**, or another upgrade, does not go through: Caddy takes
+  `Upgrade` off and the app gets a plain request; a `CONNECT`, the form a
+  socket takes over HTTP/2 and HTTP/3, gets **403**. Authwall decides on
+  the first request alone and is not in the connection's path: nothing
+  here would check the page's `Origin`, an open socket would outlive a
+  sign-out, and after an upgrade to `h2c` the app would read whatever the
+  client sends next. Authwall's built-in proxy checks a socket and ends
+  it (`AUTHWALL_WEBSOCKETS`): an app with sockets goes behind that one.
 
 `AUTHWALL_COOKIE_DOMAIN=mydomain.test` scopes the session cookie to every
 `*.mydomain.test` domain, so one sign-in covers all of them.
@@ -80,7 +88,15 @@ backend app:
 ## Security notes
 
 - `X-Auth-User` is taken from the auth subrequest's trusted response — the app
-  can rely on it.
+  can rely on it. Every other `X-Auth-…` header a client sends is dropped
+  before the app, and so is its `Connection`: a header a client names
+  there is taken off the request to the app by Caddy, `X-Auth-User` too.
+- The headers an app reads to decide again the client's address, the host
+  or the path are dropped too, by the names Authwall's built-in proxy
+  drops: `Forwarded`, `X-Real-IP`, `X-Original-URL`, `X-Client-IP` and the
+  like. Caddy sets `X-Forwarded-For`, `X-Forwarded-Proto` and
+  `X-Forwarded-Host` itself; an `X-Forwarded-…` header of another name
+  still reaches the app.
 - `forward_auth` sends the request path in `X-Forwarded-Uri`, over any copy a
   client sent. A client's own `X-Original-URI` still passes through, so
   Authwall protects a request whose two headers name different paths.

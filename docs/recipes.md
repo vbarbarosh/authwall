@@ -829,6 +829,22 @@ server {
         proxy_set_header X-Auth-User $auth_user;
         proxy_set_header Authorization $authorization_without_authwall;
         proxy_set_header Cookie $cookie_without_authwall;
+        # The client's address as nginx has it, and the host asked; what an
+        # app reads to decide them again, or the path, does not go on.
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Forwarded "";
+        proxy_set_header X-Original-URL "";
+        proxy_set_header X-Rewrite-URL "";
+        proxy_set_header X-Original-Host "";
+        proxy_set_header X-Host "";
+        proxy_set_header X-Client-IP "";
+        proxy_set_header True-Client-IP "";
+        proxy_set_header CF-Connecting-IP "";
+        proxy_set_header X-Cluster-Client-IP "";
+        proxy_set_header X-ProxyUser-IP "";
     }
 
     location = /_auth {
@@ -898,6 +914,16 @@ services:
 - the app never sees Authwall's cookie or Authwall's own token; its own
   `Authorization` reaches it; nginx sets `X-Auth-User` over any a client
   sends
+- nginx empties the headers Authwall's built-in proxy drops, by their
+  names, and sets the client's address and the host itself; it drops none
+  by a prefix: another `X-Auth-…` or `X-Forwarded-…` header a client sends
+  still reaches the app, which takes the user from `X-Auth-User` alone
+- no WebSocket goes through: nginx asks no upgrade of the app. Authwall
+  decides on the handshake alone and is not in the socket's path, so
+  nothing would check the page's `Origin` or end an open socket at
+  sign-out, as its own proxy does
+  ([WebSockets behind Authwall](#websockets-behind-authwall)): an app with
+  sockets goes behind that one
 - the app's answers go to the browser as the app wrote them: the app must
   never set a cookie named `authwall.sid`, which would replace the user's
   session
