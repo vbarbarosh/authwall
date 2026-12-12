@@ -396,6 +396,18 @@
   on. An identity whose flow is off counted as a way in: with Google
   the only flow, an account that disconnected Google kept its address
   and could not sign in again.
+- A password reset, a password change and a change or removal of the
+  address end every magic link to an address of the account and every
+  code mailed to confirm it is the owner, as they end reset, change and
+  verification links. A magic link mailed before a reset signed in
+  after it, and a code mailed to an address removed since still
+  confirmed for the browser that had asked.
+- A confirmation link hands nothing over once its address is confirmed:
+  it asks to sign in first. The first mail's link, opened elsewhere
+  after the address was confirmed with a newer mail's code, took the
+  account: its password and sessions were gone.
+- An email change spends its link only if nothing ended it since the
+  click: a link ended a moment before still changed the address.
 
 ### Added
 

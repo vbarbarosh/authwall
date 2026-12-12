@@ -13,6 +13,7 @@ const const_auth_event = require('../helpers/const/const_auth_event');
 const const_auth_event_status = require('../helpers/const/const_auth_event_status');
 const const_email = require('../helpers/const/const_email');
 const const_user_identity = require('../helpers/const/const_user_identity');
+const consume_one_time_token = require('../helpers/consume_one_time_token');
 const crypto_hash_sha256 = require('@vbarbarosh/node-helpers/src/crypto_hash_sha256');
 const csrf_middleware = require('../helpers/middleware/csrf_middleware');
 const date_add_minutes = require('@vbarbarosh/node-helpers/src/date_add_minutes');
@@ -301,7 +302,11 @@ async function email_change_commit_past_deadlock(email_change, ident, now)
 async function email_change_commit(email_change, ident, now)
 {
     await db.transaction(async function () {
-        await db('email_change_tokens').where({id: email_change.id}).update({used_at: now, updated_at: now});
+        // Spent only if nothing ended it since it was read: a recovery that
+        // landed in between ended the link, and the change with it (AW-71).
+        if (!await consume_one_time_token('email_change_tokens', email_change.id, now)) {
+            throw new Unauthorized('Invalid or expired email change link');
+        }
 
         await db('user_identities').where({id: ident.id}).del();
 

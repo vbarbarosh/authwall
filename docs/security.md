@@ -171,12 +171,13 @@ Password-reset links are stored as SHA-256 hashes, expire after ten minutes,
 and are scoped to the account, not to the address they were sent to. A
 completed reset settles the recovery in one transaction: the new password is
 written, every reset, email-change and verification link still out for the
-account is killed, every session is deleted, and every personal access token is
-revoked. Changing the password from the profile does the same, except that the
-session it was made from stays signed in. Changing the account's email or
-removing it kills outstanding reset, email-change and verification links too,
-so a link delivered to an address the account no longer has cannot finish a
-recovery, and a second change link cannot undo the first. Reset links, magic
+account is killed, with every magic link to an address of the account and
+every code mailed to confirm it is the owner, every session is deleted, and
+every personal access token is revoked. Changing the password from the profile
+does the same, except that the session it was made from stays signed in.
+Changing the account's email or removing it kills them too, so a link
+delivered to an address the account no longer has cannot finish a recovery,
+and a second change link cannot undo the first. Reset links, magic
 links, and verification links are consumed by a conditional update, so two
 requests carrying the same link at the same instant produce exactly one effect,
 and guess counters for one-time codes are incremented in the database against
@@ -290,7 +291,9 @@ else's address is shut out the moment its owner clicks. An account with
 another way in, a linked provider or a confirmed address, is not handed over:
 the link asks to sign in to that account first, and stays valid; beside it,
 *Not my account* takes the address off that account and lets the reader sign
-up with it.
+up with it. An address confirmed since the link was mailed, with the code of a
+newer mail say, is a way in itself: the older link hands nothing over and asks
+to sign in first.
 
 An address still pending on one account never locks its owner out of another.
 A proof that someone reads the mailbox takes it from an account that has

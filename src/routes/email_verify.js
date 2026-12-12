@@ -103,8 +103,12 @@ async function email_verify_open_get(req, res)
         .first();
     const email = ident?.value ?? null;
     const elsewhere = (req.session?.user_id !== record.user_id);
-    if (elsewhere && await has_other_way_in(record)) {
-        res.send({error: 'Sign in to confirm this address', email, sign_in: true, not_mine: true});
+    // An address confirmed since the link was mailed, by a newer mail's code
+    // say, is a way in itself: its account is not handed over, and "Not my
+    // account" cannot free it (AW-135).
+    const confirmed = Boolean(ident?.verified_at);
+    if (elsewhere && (confirmed || await has_other_way_in(record))) {
+        res.send({error: 'Sign in to confirm this address', email, sign_in: true, not_mine: !confirmed});
         return;
     }
     // Pressed here, the button hands the account over (AW-25); the page says
@@ -139,7 +143,13 @@ async function email_verify_open_post(req, res)
         res.redirect(config.pages.sign_up);
         return;
     }
-    if (elsewhere && await has_other_way_in(record)) {
+    // An address confirmed since the link was mailed is a way in itself: its
+    // account waits for the link in its own browser too (AW-135).
+    const confirmed = await db('user_identities')
+        .where({user_id, type: const_user_identity.email, value_normalized: record.email_normalized})
+        .whereNotNull('verified_at')
+        .first('id');
+    if (elsewhere && (confirmed || await has_other_way_in(record))) {
         // A way on, not an error, so it is not thrown: the person signs in,
         // this notice over the sign-in page, and comes back to this link
         // after. Thrown, the handler would send them away from the link, and
