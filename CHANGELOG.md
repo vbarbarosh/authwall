@@ -115,6 +115,9 @@
   the theme again from this release's `spa.html` (docs/themes.md). The
   page names its release in `<meta name="authwall-version">`; keep that
   line in the theme.
+- An app behind Authwall with a Sentry of its own no longer gets
+  Authwall's `Sentry-Trace` and `Baggage`: its trace starts at the app,
+  where it continued Authwall's.
 
 ### Security
 
@@ -326,6 +329,11 @@
   as on a database gone for a moment, into `200`, and nginx or Caddy let
   its request through to the app, with no `X-Auth-User`. The header now
   works for posts only.
+- With Sentry on, no request Authwall sends carries Sentry's
+  `Sentry-Trace` and `Baggage`. The app behind, every sign-in provider
+  and the mail service received both with each request, and read in
+  them Authwall's version, its Sentry environment and the public key of
+  its DSN.
 
 ### Added
 

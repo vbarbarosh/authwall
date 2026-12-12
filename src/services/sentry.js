@@ -46,6 +46,11 @@ function init_sentry(config)
         beforeSendSpan: sanitize_sentry_span,
         beforeBreadcrumb: sanitize_sentry_breadcrumb,
         transportOptions: {httpModule: sentry_http_module(config.sentry.dsn)},
+        // No request Authwall sends gets the SDK's `sentry-trace` and
+        // `baggage`: the app behind, a sign-in provider and the mail
+        // service would each read Authwall's version, its Sentry
+        // environment and the public key of its DSN.
+        tracePropagationTargets: [],
     };
 
     if (config.sentry.environment) {

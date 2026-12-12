@@ -314,6 +314,11 @@ calls. A query value that is itself a URL, such as the sign-in page's `return`
 naming a confirmation link, is redacted the same way. The request log applies
 the same redaction to `Referer`.
 
+Sentry is told, and nobody else: no request Authwall sends carries the
+SDK's `Sentry-Trace` or `Baggage`, which name Authwall's version, its
+Sentry environment and the public key of its DSN. The app behind, a
+sign-in provider and the mail service receive neither.
+
 ## Response headers
 
 Authwall sets these on its own pages and endpoints (everything under `/auth`);
