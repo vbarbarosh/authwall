@@ -17,6 +17,7 @@ const insert_auth_event = require('../helpers/insert_auth_event');
 const is_unique_violation = require('../helpers/is_unique_violation');
 const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
 const normalize_email = require('../helpers/normalize/normalize_email');
+const pending_email_find_to_release = require('../helpers/pending_email_find_to_release');
 const random_uid_user_identity = require('../helpers/random/random_uid_user_identity');
 const release_pending_email = require('../helpers/release_pending_email');
 const require_confirmation = require('../helpers/require_confirmation');
@@ -47,8 +48,7 @@ async function email_add_post(req, res)
 
     const user_id = req.session.user_id;
     await assert_no_email_yet(req, user_id);
-    await release_pending_email(req, email_normalized, {user_id});
-    await assert_email_unheld(req, email_normalized);
+    await assert_email_unheld(req, email_normalized, user_id);
 
     // Same cooldown as a resend: an add/remove loop must not mail the
     // address more often than a verification request would.
@@ -80,6 +80,11 @@ async function email_add_post(req, res)
 
     const now = new Date();
     const uid = random_uid_user_identity();
+    // Here and not before: an add that is asked to confirm, or told to wait,
+    // has taken nothing from the other account (AW-125). Not in the
+    // transaction below: one that reads before it writes cannot wait for
+    // SQLite's lock.
+    await release_pending_email(req, email_normalized, {user_id, now});
     try {
         await db.transaction(async function () {
             await db('user_identities').insert({
@@ -101,7 +106,7 @@ async function email_add_post(req, res)
             throw error;
         }
         await assert_no_email_yet(req, user_id);
-        await assert_email_unheld(req, email_normalized);
+        await assert_email_unheld(req, email_normalized, user_id);
         throw error;
     }
     const {token, code} = await create_email_verify_token(user_id, email_normalized, now);
@@ -132,10 +137,11 @@ async function assert_no_email_yet(req, user_id)
 }
 
 // An address another account holds, confirmed or still pending, is not added.
-async function assert_email_unheld(req, email_normalized)
+// A pending address that yields to this add is not held against it.
+async function assert_email_unheld(req, email_normalized, user_id)
 {
     const existing_ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).first();
-    if (existing_ident) {
+    if (existing_ident && !await pending_email_find_to_release(email_normalized, {user_id})) {
         await insert_auth_event({
             req,
             ident: existing_ident,

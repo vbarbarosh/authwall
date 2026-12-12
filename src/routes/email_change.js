@@ -22,6 +22,7 @@ const is_deadlock = require('../helpers/is_deadlock');
 const is_unique_violation = require('../helpers/is_unique_violation');
 const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
 const normalize_email = require('../helpers/normalize/normalize_email');
+const pending_email_find_to_release = require('../helpers/pending_email_find_to_release');
 const random_hex = require('@vbarbarosh/node-helpers/src/random_hex');
 const random_uid_user_identity = require('../helpers/random/random_uid_user_identity');
 const redirect = require('../helpers/redirect');
@@ -65,9 +66,11 @@ async function email_change_request_post(req, res)
     }
     await authorize_email(email_normalized);
 
-    await release_pending_email(req, email_normalized, {user_id: req.session.user_id});
+    // A pending address that yields to this change is not in its way, and
+    // stays where it is: the change takes it when its link is opened
+    // (email_change_confirm_open_post), a request alone takes nothing (AW-125).
     const ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).first();
-    if (ident) {
+    if (ident && !await pending_email_find_to_release(email_normalized, {user_id: req.session.user_id})) {
         await insert_auth_event({
             req,
             ident,

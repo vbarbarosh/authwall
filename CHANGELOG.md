@@ -363,6 +363,12 @@
   the owner to confirm, then sent another address or password first. The
   confirm page names the address that waits, as "Adding ann@example.com
   needs the owner".
+- An address nobody confirmed within the confirmation window leaves
+  its account only in the step that gives it to the next one. A sign-up
+  refused for a username somebody has, an added address still waiting
+  for its confirmation and a requested email change had each taken it
+  off the first account already: the address belonged to nobody, and an
+  account with no other way in could not sign in again.
 
 ### Added
 

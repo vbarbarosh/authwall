@@ -33,6 +33,7 @@ const is_unique_violation = require('../helpers/is_unique_violation');
 const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
 const normalize_email = require('../helpers/normalize/normalize_email');
 const normalize_username = require('../helpers/normalize/normalize_username');
+const pending_email_find_to_release = require('../helpers/pending_email_find_to_release');
 const plural = require('@vbarbarosh/node-helpers/src/plural');
 const random_base62 = require('../helpers/random/random_base62');
 const random_hex = require('@vbarbarosh/node-helpers/src/random_hex');
@@ -184,8 +185,10 @@ async function sign_up_post(req, res)
     }
 
     if (email_normalized) {
-        await release_pending_email(req, email_normalized);
-        if (await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).first()) {
+        // A pending address that yields to this sign-up is not in its way,
+        // and leaves its account only with the account made below (AW-125).
+        const email_ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).first();
+        if (email_ident && !await pending_email_find_to_release(email_normalized)) {
             throw new Conflict('Email already exists');
         }
         await authorize_email(email_normalized);
@@ -207,6 +210,11 @@ async function sign_up_post(req, res)
         let ident;
         await db.transaction(async function () {
             user = await users_create({password});
+            // After the transaction's first write: one that reads before
+            // it writes cannot wait for SQLite's lock.
+            if (email_normalized) {
+                await release_pending_email(req, email_normalized, {now});
+            }
             const insert = [];
             if (email_normalized) {
                 insert.push({

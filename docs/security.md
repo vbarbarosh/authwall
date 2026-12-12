@@ -280,8 +280,11 @@ A proof that someone reads the mailbox takes it from an account that has
 another way in: a magic link, or a provider that vouches for the address.
 Without a proof, a pending address nobody confirmed within the confirmation
 window, with no link still open, yields to whoever signs up with it, adds it
-or moves to it. A confirmed address never moves, and each release is in the
-auth log against the account that lost it.
+or moves to it. The address leaves the first account in the step that gives it
+to the next one: a sign-up that is refused, an added address still waiting for
+its confirmation and a requested change take nothing. A confirmed address
+never moves, and each release is in the auth log against the account that
+lost it.
 
 ## Open-redirect protection
 
