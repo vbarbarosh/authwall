@@ -707,6 +707,9 @@ Compact format — `username:password:emails`, with multiple users separated by 
 - `,` separates multiple emails within the third field.
 - `;` separates entries.
 - Either `username` or `emails` may be empty, but not both.
+- A password that holds `:` or `;` cannot be written this way: it goes in
+  the JSON format. An entry of more than three fields, or one with no `:`,
+  stops startup, named by its place in the seed and never quoted.
 
 ```sh
 AUTHWALL_SEED='admin:change-me:admin@myapp.test;ops:change-me:ops1@myapp.test,ops2@myapp.test'
@@ -744,7 +747,8 @@ other is CSV. Its fields:
 - `emails` — one or more addresses; in CSV, separated by spaces or commas
   (quote the cell for commas).
 - `display_name` — optional, shown in the profile.
-- `password_hash` — a bcrypt hash (`$2b$…`); empty for a user with no password.
+- `password_hash` — a bcrypt hash that starts with `$2b$` or `$2a$` and a
+  cost of `04` to `31`; empty for a user with no password.
 
 A CSV starts with a header row that names `username`, `emails` and
 `password_hash`, in any order, and may name `display_name`:
@@ -763,7 +767,9 @@ JSON, an array of objects with the same fields:
 
 Authwall does not start, and says why, when the CSV header misses a column,
 names one it does not know, or is not there; when a field is called
-`password`; or when a `password_hash` is not a bcrypt hash.
+`password`; or when a `password_hash` is not a bcrypt hash Authwall can
+check: one of another version, `$2y$` say, or of a cost out of range, would
+make an account no password signs in to.
 
 `bin/password-hash` makes a hash, with the configured cost; the image has it
 too:

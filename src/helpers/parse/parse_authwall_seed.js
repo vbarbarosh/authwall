@@ -27,14 +27,28 @@ function parse_authwall_seed(value)
     }
 
     // Compact format: username:password:email1,email2;username2:password2:email3
-    return str.split(';').filter(Boolean).map(function (v) {
-        const parts = v.split(':');
-        return {
-            username: parts[0],
-            password: parts[1],
-            email: (parts[2] ?? '').split(',').filter(Boolean),
-        };
-    });
+    return str.split(';').filter(Boolean).map(parse_seed_compact);
+}
+
+// One entry of the compact form, username:password or
+// username:password:emails. A ":" or a ";" inside a field moves the
+// fields: the password was cut at it, and its rest read as the addresses or
+// as a user of its own (AW-128). Such an entry is refused by its place and
+// never quoted: the seed holds passwords.
+function parse_seed_compact(entry, i)
+{
+    const parts = entry.split(':');
+    if (parts.length > 3) {
+        throw new Error(`AUTHWALL_SEED: entry ${i + 1} has more than three fields; a password with ":" or ";" in it goes in the JSON form`);
+    }
+    if (parts.length < 2) {
+        throw new Error(`AUTHWALL_SEED: entry ${i + 1} has no ":"; an entry is username:password:emails, and "," separates its addresses`);
+    }
+    return {
+        username: parts[0],
+        password: parts[1],
+        email: (parts[2] ?? '').split(',').filter(Boolean),
+    };
 }
 
 // The seed's JSON, or an error that names the place and never the text: an

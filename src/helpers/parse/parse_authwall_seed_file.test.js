@@ -82,4 +82,16 @@ describe('parse_authwall_seed_file', function () {
         assert.throws(() => parse_authwall_seed_file(file), /user 1: "password_hash" is not a bcrypt hash/);
     });
 
+    // AW-111: bcrypt.compare answers false to each of them, whatever the password.
+    it('refuses a bcrypt hash of a version or a cost the sign-in cannot check, without quoting it', function () {
+        for (const hash of [HASH.replace('$2b$', '$2y$'), HASH.replace('$12$', '$00$'), HASH.replace('$12$', '$03$'), HASH.replace('$12$', '$32$'), HASH.replace('$12$', '$99$')]) {
+            const file = write('users.json', JSON.stringify([{username: 'alice', password_hash: hash}]));
+            assert.throws(() => parse_authwall_seed_file(file), v => (v.message.includes('user 1: "password_hash" is not a bcrypt hash Authwall can check') && !v.message.includes(hash.slice(7))), hash.slice(0, 7));
+        }
+        for (const hash of [HASH, HASH.replace('$2b$', '$2a$'), HASH.replace('$12$', '$04$'), HASH.replace('$12$', '$31$')]) {
+            const file = write('users.json', JSON.stringify([{username: 'alice', password_hash: hash}]));
+            assert.strictEqual(parse_authwall_seed_file(file)[0].password_hash, hash);
+        }
+    });
+
 });

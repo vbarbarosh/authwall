@@ -3,7 +3,10 @@ const {parse} = require('csv-parse/sync');
 
 const FIELDS = ['username', 'emails', 'display_name', 'password_hash'];
 const CSV_COLUMNS_REQUIRED = ['username', 'emails', 'password_hash'];
-const BCRYPT_HASH = /^\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}$/;
+// The hashes bcrypt.compare can check: the versions 2a and 2b, the costs 04
+// to 31. Any other one would make an account no password signs in to
+// (AW-111).
+const BCRYPT_HASH = /^\$2[ab]\$(?:0[4-9]|[12]\d|3[01])\$[./A-Za-z0-9]{53}$/;
 
 // AUTHWALL_SEED_FILE: the seed users from a JSON array or a CSV whose header
 // row names its columns, told apart by the text. A password is only ever its
@@ -94,7 +97,7 @@ function parse_seed_file_record(path, record, row)
 
     const password_hash = record.password_hash || undefined;
     if (password_hash && !BCRYPT_HASH.test(password_hash)) {
-        throw new Error(`AUTHWALL_SEED_FILE ${path}, user ${row}: "password_hash" is not a bcrypt hash`);
+        throw new Error(`AUTHWALL_SEED_FILE ${path}, user ${row}: "password_hash" is not a bcrypt hash Authwall can check; one starts with $2a$ or $2b$ and a cost of 04 to 31 (bin/password-hash makes one)`);
     }
 
     const emails = Array.isArray(record.emails) ? record.emails : String(record.emails ?? '').split(/[\s,]+/);

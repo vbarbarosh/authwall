@@ -414,6 +414,15 @@
   and `AUTHWALL_SEED_FILE` were dropped the same way. A file whose line
   was replaced by a value is refused as well while the variable is set:
   put the line back, or unset the variable.
+- A compact `AUTHWALL_SEED` entry of more than three fields, or with
+  no `:`, stops the start, named by its place and never quoted. A
+  password with `:` in it was cut there: the user was created with its
+  first part as the password, and its rest was read as the addresses;
+  an address after a `;` became a user of its own. Such a password goes
+  in the JSON format.
+- `AUTHWALL_SEED_FILE` takes only the bcrypt hashes the sign-in can
+  check, `$2a$` or `$2b$` with a cost of 04 to 31. A `$2y$` hash, or one
+  of another cost, made an account no password signed in to.
 
 ### Added
 
