@@ -841,6 +841,16 @@
   `AUTHWALL_<PROVIDER>_CLIENT_ID` missed every code block. A search for
   `amp` no longer shows a `&` beside it as `&amp;`.
 
+### Dependencies
+
+- All dependencies at their latest on 2026-12-12 but one: `@sentry/node`
+  11.27, `axios` 1.22.0, `sharp` 0.35.6, `@vbarbarosh/node-helpers`
+  3.80.2, `@vbarbarosh/type-helpers` 0.4.1; `npm audit` of production
+  clean (`minimatch` 11.0.12, GHSA-3924-r96c-gp9w).
+- `mysql2` stops at 3.25.0: from 3.26.0 it refuses the password exchange
+  of MySQL 8 on a connection without TLS, and Authwall did not start on
+  the database of the shipped `docker-compose.yaml`.
+
 ## 1.17.0
 
 ### Breaking
