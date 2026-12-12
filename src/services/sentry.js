@@ -65,7 +65,7 @@ function init_sentry(config)
     if (config.sentry.environment) {
         options.environment = config.sentry.environment;
     }
-    if (config.sentry.traces_sample_rate != null) {
+    if (config.sentry.traces_sample_rate !== null) {
         options.tracesSampleRate = config.sentry.traces_sample_rate;
     }
 
@@ -74,7 +74,7 @@ function init_sentry(config)
     // emits it, and the SDK reads the request's headers as it is emitted,
     // ahead of every `request` listener and middleware: the headers are
     // cut here, or too late. The SDK finds the server on the same channel.
-    if (config.sentry.traces_sample_rate != null) {
+    if (config.sentry.traces_sample_rate !== null) {
         diagnostics_channel.subscribe('http.server.request.start', trace_headers_cut);
     }
     initialized = true;
