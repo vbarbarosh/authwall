@@ -633,6 +633,13 @@ away, and the request waits for a connection the copy already holds: pages
 load a little later, and nobody is signed out. Allow the database user 10
 connections for every copy, beside whatever else shares its limit.
 
+On a connection without TLS, MySQL 8 sends its public key for the
+account's password at the account's first sign-in after the server's
+start, and Authwall takes it as it comes: someone on the network path
+could swap that key and learn the password. Keep the database on a
+network only Authwall reaches, as the shipped `docker-compose.yaml`
+does.
+
 Authwall makes a new SQLite file readable by its owner only (`0600`), and
 leaves the mode of an existing one as it is. A file made by an earlier
 version is `0644` under the usual umask: run `chmod 600` on it.

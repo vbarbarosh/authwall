@@ -846,13 +846,16 @@
 
 ### Dependencies
 
-- All dependencies at their latest on 2026-12-12 but one: `@sentry/node`
-  11.27, `axios` 1.22.0, `sharp` 0.35.6, `@vbarbarosh/node-helpers`
-  3.80.2, `@vbarbarosh/type-helpers` 0.4.1; `npm audit` of production
-  clean (`minimatch` 11.0.12, GHSA-3924-r96c-gp9w).
-- `mysql2` stops at 3.25.0: from 3.26.0 it refuses the password exchange
-  of MySQL 8 on a connection without TLS, and Authwall did not start on
-  the database of the shipped `docker-compose.yaml`.
+- All dependencies at their latest on 2026-12-12: `@sentry/node` 11.27,
+  `axios` 1.22.0, `sharp` 0.35.6, `mysql2` 3.26.6,
+  `@vbarbarosh/node-helpers` 3.80.2, `@vbarbarosh/type-helpers` 0.4.1;
+  `npm audit` of production clean (`minimatch` 11.0.12,
+  GHSA-3924-r96c-gp9w).
+- From 3.26.0 `mysql2` takes MySQL 8's public key for the password from
+  a connection without TLS only when told to, and Authwall did not start
+  on the database of the shipped `docker-compose.yaml`. `knexfile.js`
+  tells it to, as every earlier `mysql2` did by itself: a deployment
+  without TLS to its database starts as before.
 
 ## 1.17.0
 

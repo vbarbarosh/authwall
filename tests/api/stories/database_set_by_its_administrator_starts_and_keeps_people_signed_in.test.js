@@ -26,7 +26,9 @@ describe('Database set by its administrator starts and keeps people signed in | 
             if (!DB.startsWith('mysql://')) {
                 this.skip();
             }
-            root = await mysql.createConnection(DB);
+            // The key allowed, as in knexfile.js: this connection may be the
+            // account's first after its password left the server's cache.
+            root = await mysql.createConnection({uri: DB, allowPublicKeyRetrieval: true});
             [[{mode_before, messages_before}]] = await root.query('SELECT @@GLOBAL.sql_mode AS mode_before, @@GLOBAL.lc_messages AS messages_before');
             await root.query('DROP DATABASE IF EXISTS aw_sql_mode');
             await root.query('CREATE DATABASE aw_sql_mode');
@@ -59,6 +61,15 @@ describe('Database set by its administrator starts and keeps people signed in | 
         });
 
         it('keeps a sign-up signed in with the server\'s own sql_mode', async function () {
+            const url = new URL(DB);
+            url.pathname = '/aw_sql_mode';
+            assert.strictEqual(await sign_up_then_status(url.href), true);
+        });
+
+        it('starts on a server that has no password in its cache, as after its restart, on a connection without TLS', async function () {
+            // Empties the cache MySQL 8 keeps of the passwords it has checked:
+            // the account's next sign-in is the whole exchange, public key and all.
+            await root.query('FLUSH PRIVILEGES');
             const url = new URL(DB);
             url.pathname = '/aw_sql_mode';
             assert.strictEqual(await sign_up_then_status(url.href), true);

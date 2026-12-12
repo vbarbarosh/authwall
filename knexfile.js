@@ -108,6 +108,14 @@ module.exports = {
             uri: process.env.AUTHWALL_DB,
             charset: 'utf8mb4',
             timezone: 'Z',
+            // MySQL 8 checks a password with caching_sha2_password: at an
+            // account's first sign-in after the server's start it sends its
+            // public key for the password, and mysql2 (3.26 on) takes a key
+            // that came without TLS only when told to. Every mysql2 before
+            // took it by itself; without this line a start on MySQL 8
+            // without TLS stops. Someone on the network path could swap the
+            // key and learn the password: TLS to the database closes that.
+            allowPublicKeyRetrieval: true,
         }),
         pool: {
             min: 2,

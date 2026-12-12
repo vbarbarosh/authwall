@@ -139,12 +139,15 @@ jobs:
         EXPECTED_MYSQL_VERSION: ${{ matrix.mysql-version }}
       run: |
         node - <<'NODE'
-        const mysql = require('mysql2/promise');
+        const knex = require('knex');
+        const knexfile = require('./knexfile');
 
         (async () => {
-          const connection = await mysql.createConnection(process.env.AUTHWALL_DB);
-          const [[row]] = await connection.query('SELECT VERSION() AS version');
-          await connection.end();
+          // With Authwall's own settings: the first sign-in to the fresh
+          // server is made the way Authwall makes it.
+          const db = knex(knexfile.mysql);
+          const [[row]] = await db.raw('SELECT VERSION() AS version');
+          await db.destroy();
 
           const expected = process.env.EXPECTED_MYSQL_VERSION + '.';
           if (!String(row.version).startsWith(expected)) {

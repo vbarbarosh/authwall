@@ -3,7 +3,8 @@
 Omar runs Authwall on the company's database server, set up by its
 administrator for every app on it: a MySQL server with
 `NO_BACKSLASH_ESCAPES` in its `sql_mode`, or with its messages in German
-(`lc_messages = de_DE`); a PostgreSQL database with
+(`lc_messages = de_DE`), or a MySQL 8 that restarted in the night, with
+no TLS between Authwall and it; a PostgreSQL database with
 `DateStyle = 'SQL, DMY'`, or with `standard_conforming_strings = off`.
 He starts four copies of Authwall at once on an empty database. Nina
 signs up.
@@ -32,3 +33,10 @@ it. It knew the case by the words "already exists", and a server that
 speaks German says "bereits vorhanden": the copy stopped. It now reads the
 error's code, the same in every language; SQLite, whose words are English
 only, keeps the words.
+
+MySQL 8 keeps the passwords it has checked in a cache, empty after a
+restart. An account's first sign-in then is the whole exchange: the
+server sends its public key and the client sends the password under it.
+From 3.26 mysql2 takes a key that came without TLS only when told to,
+and Authwall did not start. `knexfile.js` tells it to, as every earlier
+mysql2 did by itself.
