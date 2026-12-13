@@ -546,6 +546,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="si-error-msg"></span>
           </div>
+          <a id="si-not-mine" class="btn btn-outline" data-testid="signin-not-mine" style="display:none">Start a new account</a>
           <div class="divider" data-flow-divider="signin-oauth">or</div>
           <form id="si-form" method="post" class="form" action="/auth/sign-in" data-testid="signin-form" data-flow="password">
             <input type="hidden" id="si-csrf" name="_csrf" data-testid="signin-csrf">
@@ -788,11 +789,12 @@
             <input class="otp-input" type="tel" maxlength="1">
             <input class="otp-input" type="tel" maxlength="1">
           </div>
-          <div id="mc-error" class="alert alert-error" style="display:none">
+          <div id="mc-error" class="alert alert-error" style="display:none" data-testid="magic-confirm-error">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="mc-error-msg"></span>
           </div>
           <button id="mc-submit" class="btn btn-primary mt-16" data-testid="magic-confirm-submit">Verify code</button>
+          <button id="mc-not-mine" class="btn btn-outline mt-8" data-testid="magic-confirm-not-mine" style="display:none">Start a new account</button>
           <p class="text-center text-sm text-muted mt-8">
             Didn't get a code? <span class="text-link" onclick="showView('magic-req')">Resend</span>
           </p>
@@ -1344,7 +1346,7 @@ const PATH_FOR = Object.fromEntries(Object.entries(ROUTES).map(([p, v]) => [v, p
 // scanner's GET is spent on nothing (AW-78, AW-11). Kept out of ROUTES: the
 // view keeps the link's own address.
 const LINKS = {
-    '/auth/magic-link/confirm': {title: 'Sign in', before: 'Sign in to your account as ', after: '.', button: 'Sign in'},
+    '/auth/magic-link/confirm': {title: 'Sign in', before: 'Sign in to your account as ', after: '.', button: 'Sign in', ask: {sign_in: 'Sign in with password', not_mine: 'Start a new account'}},
     '/auth/email-verify/confirm': {title: 'Confirm your email', before: 'Confirm ', after: ' as the address of your account.', button: 'Confirm email', handover: {
         before: 'This account was signed up in another browser. Confirming ',
         after: ' here makes it yours: its password stops working, every browser signed in to it is signed out, and you set a new password next. If you signed up yourself, open this link in that browser instead.',
@@ -1580,7 +1582,7 @@ async function http_post_urlencoded(path, fields)
         render_confirm_email_status(status);
     }
     const final_url = res?.ok ? await landing_of(res) : null;
-    return {final_url, error};
+    return {final_url, error, ask_not_mine: status?.ask_not_mine ?? null};
 }
 
 async function http_post_multipart(path, form_data)
@@ -2286,16 +2288,26 @@ document.getElementById('ml-submit').addEventListener('click', async () => {
 });
 
 // ── Magic Link — Confirm (code) ──────────────────────────────────────────────
-document.getElementById('mc-submit').addEventListener('click', async () => {
+document.getElementById('mc-submit').addEventListener('click', () => submit_magic_code('mc-submit', {}));
+// The answer to the ask about an account that would be removed: the same
+// code once more, with "not my account".
+document.getElementById('mc-not-mine').addEventListener('click', () => submit_magic_code('mc-not-mine', {not_mine: '1'}));
+
+async function submit_magic_code(button_id, fields)
+{
   hide_error('mc-error');
+  document.getElementById('mc-not-mine').style.display = 'none';
   const code = [...document.querySelectorAll('[data-view="magic-confirm"] .otp-input')].map(i => i.value).join('');
   if (code.length < 6) return show_error('mc-error-msg', 'mc-error', 'Please enter all 6 digits of the code');
-  set_loading('mc-submit', true);
-  const { final_url, error } = await http_post_urlencoded('/auth/magic-link/confirm' + window.location.search, { email: _magic_email, code });
-  set_loading('mc-submit', false);
-  if (error) return show_error('mc-error-msg', 'mc-error', error);
+  set_loading(button_id, true);
+  const { final_url, error, ask_not_mine } = await http_post_urlencoded('/auth/magic-link/confirm' + window.location.search, { email: _magic_email, code, ...fields });
+  set_loading(button_id, false);
+  if (error) {
+    document.getElementById('mc-not-mine').style.display = ask_not_mine ? '' : 'none';
+    return show_error('mc-error-msg', 'mc-error', error);
+  }
   navigate_after(final_url);
-});
+}
 
 // ── Confirm it is you ────────────────────────────────────────────────────────
 // The ask the confirm view shows, by its uid: a proof is given for that one
@@ -2520,12 +2532,15 @@ async function refresh_link_view()
         show_error('lk-error-msg', 'lk-error', answer.error);
         if (answer.sign_in) {
             // Opened outside the account's browser: signing in is the way on,
-            // and the sign-in brings the person back here.
-            submit.textContent = 'Sign in to confirm';
-            submit.dataset.signIn = '1';
+            // and the sign-in brings the person back here. The magic link's
+            // ask about an account that would be removed has its own words,
+            // and its sign-in does not come back: the password is the way in.
+            submit.textContent = link.ask?.sign_in ?? 'Sign in to confirm';
+            submit.dataset.signIn = link.ask ? `/auth/sign-in${return_search()}` : document.getElementById('lk-sign-in').href;
             submit.disabled = false;
             // Or the account that added the address is someone else's: the
             // address is freed for whoever reads the mailbox (AW-82).
+            document.getElementById('lk-not-mine').textContent = link.ask?.not_mine ?? 'Not my account';
             document.getElementById('lk-not-mine').style.display = answer.not_mine ? '' : 'none';
         }
         return;
@@ -2548,7 +2563,7 @@ function render_link_text(link, email)
 
 document.getElementById('lk-submit').addEventListener('click', async function () {
     if (this.dataset.signIn) {
-        window.location.href = document.getElementById('lk-sign-in').href;
+        window.location.href = this.dataset.signIn;
         return;
     }
     hide_error('lk-error');
@@ -2568,7 +2583,7 @@ document.getElementById('lk-not-mine').addEventListener('click', async function 
     hide_error('lk-error');
     const token = new URLSearchParams(window.location.search).get('token') ?? '';
     set_loading('lk-not-mine', true);
-    const {final_url, error} = await http_post_urlencoded(`${window.location.pathname}/open`, {token, not_mine: '1'});
+    const {final_url, error} = await http_post_urlencoded(`${window.location.pathname}/open` + return_search(), {token, not_mine: '1'});
     if (error) {
         set_loading('lk-not-mine', false);
         show_error('lk-error-msg', 'lk-error', error);
@@ -3052,6 +3067,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (si_csrf) si_csrf.value = status.csrf_token || '';
   if (status.error && viewFromPath(window.location.pathname) === 'sign-in') {
     show_error('si-error-msg', 'si-error', status.error);
+    // A provider's sign-in ended at the ask about an account that would be
+    // removed: this link goes through the provider once more as "not mine".
+    if (status.ask_not_mine?.href) {
+      document.getElementById('si-not-mine').href = status.ask_not_mine.href;
+      document.getElementById('si-not-mine').style.display = '';
+    }
     const si_user = document.getElementById('si-user');
     if (!si_user.value) {
       si_user.value = session_storage()?.getItem(SIGN_IN_USERNAME) ?? '';

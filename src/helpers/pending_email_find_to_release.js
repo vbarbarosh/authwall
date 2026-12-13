@@ -5,8 +5,8 @@ const db = require('../../db');
 const has_other_way_in = require('./has_other_way_in');
 
 // The pending address of another account that lets go of it for this claim,
-// with the reason, or null: nothing is changed here, so a claim is judged
-// before anything is taken for it (AW-125).
+// with the reason and whether its account goes with it, or null: nothing is
+// changed here, so a claim is judged before anything is taken for it (AW-125).
 // A pending address proves nothing, and holding it locked its owner out
 // (AW-82, AW-06), so it yields: to a proof that the claimant reads the mailbox
 // (a magic link, a provider's verified address, the mailed link's "Not my
@@ -34,7 +34,10 @@ async function pending_email_find_to_release(email_normalized, {user_id = null, 
     if (!seed && !yields_to_any_claim && !yields_to_proof) {
         return null;
     }
-    return {ident, reason: release_reason_from_claim({seed, stale})};
+    // With no other username, provider or address the account goes with
+    // its address (release_pending_email.js).
+    const other_ident = await db('user_identities').where({user_id: ident.user_id}).whereNot({id: ident.id}).first('id');
+    return {ident, reason: release_reason_from_claim({seed, stale}), removes_account: !other_ident};
 }
 
 function release_reason_from_claim({seed, stale})

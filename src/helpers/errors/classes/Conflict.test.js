@@ -1,4 +1,5 @@
 const AccountHasNoEmail = require('./AccountHasNoEmail');
+const AccountWouldBeRemoved = require('./AccountWouldBeRemoved');
 const Conflict = require('./Conflict');
 const HttpError = require('./HttpError');
 const assert = require('assert');
@@ -17,6 +18,14 @@ describe('Conflict', function () {
         assert.ok(error instanceof Conflict);
         assert.strictEqual(error.status, 409);
         assert.strictEqual(error.message, 'This account has no email address yet: add one, and a confirmation is sent to it');
+    });
+
+    it('has an account that would be removed as a kind, with the choice the person reads, or the provider\'s wording of it', function () {
+        const error = new AccountWouldBeRemoved();
+        assert.ok(error instanceof Conflict);
+        assert.strictEqual(error.status, 409);
+        assert.strictEqual(error.message, 'An account already uses this address and never confirmed it. Yours? Sign in with its password and confirm the address. Not yours? Start a new account: that one is removed.');
+        assert.strictEqual(new AccountWouldBeRemoved('Its own words').message, 'Its own words');
     });
 
 });

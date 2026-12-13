@@ -71,6 +71,7 @@ The following `data-testid` values are the supported Playwright contract:
 - `signout-view`
 - `signout-submit`
 - `signin-error`
+- `signin-not-mine`
 - `magic-request-view`
 - `magic-request-email`
 - `magic-request-submit`
@@ -82,6 +83,8 @@ The following `data-testid` values are the supported Playwright contract:
 - `magic-notice-retry`
 - `magic-confirm-view`
 - `magic-confirm-submit`
+- `magic-confirm-error`
+- `magic-confirm-not-mine`
 - `email-verify-add-email`
 - `email-verify-add-submit`
 - `email-verify-sign-in-again`
@@ -106,6 +109,11 @@ The following `data-testid` values are the supported Playwright contract:
 - Fresh and repeated magic-link requests show the same "Check your email" notice;
   it says that asking again within a minute sends nothing new and that a code
   works only in the browser that asked. Sending a new email keeps the address.
+- A sign-in by link, by code or with a provider that would remove the account
+  holding the address unconfirmed asks first, in the view's error banner: the
+  link view offers Sign in with password and Start a new account, the code
+  view and the sign-in view Start a new account under the banner. Nothing is
+  removed before Start a new account.
 - The authenticated profile view exposes the connected identities section.
 - The authenticated sessions view exposes the current-device state.
 - The sign-out route is reachable after sign-in and can end the current session.

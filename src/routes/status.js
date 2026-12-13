@@ -54,6 +54,11 @@ async function status_get(req, res)
 
     let error = req.session.error ?? null;
     delete req.session.error;
+    // The ask a proof of the mailbox ended at, told once beside its
+    // sentence: the page then offers "Start a new account", through `href`
+    // for a provider (release_pending_email.js).
+    const ask_not_mine = req.session.ask_not_mine ?? null;
+    delete req.session.ask_not_mine;
 
     // A session the access rules came to refuse answers as signed out, with
     // the reason; it stays stored for when the rule is lifted (AW-80).
@@ -123,6 +128,7 @@ async function status_get(req, res)
     if (!user) {
         res.send({
             error,
+            ask_not_mine,
             authenticated: false,
             csrf_token: req.session.csrf_token,
             flows,
@@ -163,6 +169,7 @@ async function status_get(req, res)
 
     res.send({
         error,
+        ask_not_mine: bearer ? null : ask_not_mine,
         authenticated: true,
         flows,
         actions: {

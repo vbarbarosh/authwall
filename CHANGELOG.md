@@ -124,6 +124,13 @@
   `confirmation_uid`, the `uid` of the status answer's `confirmation`,
   with the password or the code, and add it to the "Sign in again"
   links, as the shipped page's `render_confirm` and `confirm_submit` do.
+- A theme's `spa.html` made from an earlier page shows the new ask
+  about an account that would be removed with no "Start a new account"
+  on the code page and on the sign-in page; on the page of the link its
+  buttons read "Sign in to confirm" and "Not my account". Nothing is
+  removed unasked there either. Copy the shipped page's `mc-not-mine`
+  and `si-not-mine` buttons, `submit_magic_code`, the `ask` words of the
+  magic link in `LINKS`, and the lines that read `ask_not_mine`.
 
 ### Security
 
@@ -524,6 +531,16 @@
 - The repository's `docker-compose.yaml` runs MySQL 8.4.13, the newest
   of the 8.4 line; it ran 8.4.8. The server brings a data folder made
   by 8.4.8 up to date at its first start.
+- A sign-in asks before it removes an account. Where an account holds
+  an address it never confirmed and has nothing else to sign in with, a
+  magic link, its code or a provider that vouches for the address took
+  the address, removed that account and started a new one, without a
+  word: someone who had signed up with a password where no confirmation
+  is asked lost the account and its user id. The page of the link, the
+  page of the code and the sign-in page after a provider now say so
+  first: the owner signs in with the password and keeps the account;
+  "Start a new account" removes it. `GET /auth/status` carries the ask
+  once as `ask_not_mine`.
 
 ### Fixed
 

@@ -20,9 +20,12 @@ moves, and Gil signs in with the username.
 Where nobody is asked to confirm, an address moves only to a proof of the
 mailbox
 ([address_nobody_was_asked_to_confirm_stays.md](address_nobody_was_asked_to_confirm_stays.md)).
-Sid typed Vera's address at sign-up: Vera's magic link takes it, and Sid's
-account, with nothing else to sign in with, is removed the same way, the
-picture Sid uploaded with it.
+Sid typed Vera's address at sign-up: Vera's magic link asks whose the
+account is
+([mailbox_proof_asks_before_it_removes_an_account.md](mailbox_proof_asks_before_it_removes_an_account.md)),
+and on her "Start a new account" takes the address; Sid's account, with
+nothing else to sign in with, is removed the same way, the picture Sid
+uploaded with it.
 
 ## Why
 

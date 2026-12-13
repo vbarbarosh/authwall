@@ -13,10 +13,11 @@ const ALLOWED = {
     // The handler itself
     'src/helpers/errors/error_handler.js': 5,
     // A link page asks whether the link would work now, before it draws its
-    // button; one sends a person to sign in first, a way on
+    // button; one sends a person to sign in first, a way on; the magic
+    // link's page is told as well that its button would remove an account
     'src/routes/email_change.js': 2,
     'src/routes/email_verify.js': 4,
-    'src/routes/magic_link.js': 1,
+    'src/routes/magic_link.js': 2,
     // The sidecar's decision, read by nginx or Caddy: a bodiless 401 or 403
     'src/routes/status.js': 5,
     // A person sent to confirm their address first, a way on

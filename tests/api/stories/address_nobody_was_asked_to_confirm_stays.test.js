@@ -67,11 +67,11 @@ describe('An address nobody was asked to confirm stays with its account | storie
         assert.strictEqual((await anns_address())?.user_id, ann_id);
     });
 
-    it('who proves the mailbox still gets the address: Vera\'s magic link moves hers off the account of Sid, who typed it', async function () {
+    it('who proves the mailbox still gets the address: Vera\'s magic link, and her "Start a new account", move hers off the account of Sid, who typed it', async function () {
         const sid_id = await ann_signs_up_and_time_passes(this);
 
         await this.http_post_json('/auth/magic-link/request', {email: 'ann@corp.test'});
-        await this.http_post_json('/auth/magic-link/confirm', {email: 'ann@corp.test', code: this.sent_emails[0].placeholders.code});
+        await this.http_post_json('/auth/magic-link/confirm', {email: 'ann@corp.test', code: this.sent_emails[0].placeholders.code, not_mine: '1'});
         const status = await this.http_get_json('/auth/status');
         assert.deepStrictEqual([status.error, status.authenticated], [null, true]);
         const moved = await anns_address();

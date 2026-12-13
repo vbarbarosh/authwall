@@ -17,7 +17,10 @@ The address stays Ann's, however long ago Ann signed up:
 Who proves the mailbox still gets the address
 ([pending_address_yields_to_its_owner.md](pending_address_yields_to_its_owner.md)).
 Sid typed Vera's address at sign-up: Vera's magic link, or a provider that
-vouches for the address, moves it to Vera. An email change does not: its
+vouches for the address, moves it to Vera, once she says the account is not
+hers
+([mailbox_proof_asks_before_it_removes_an_account.md](mailbox_proof_asks_before_it_removes_an_account.md)).
+An email change does not: its
 link gives the address to the account that asked for the change, not to
 whoever opened it, so one click by Ann on a change Mallory asked for would
 take Ann's address.

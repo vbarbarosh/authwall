@@ -18,6 +18,7 @@ describe('shape • status', function () {
         const actual = await this.http_get_json('/auth/status');
         const expected = {
             error: null,
+            ask_not_mine: null,
             authenticated: false,
             csrf_token: String, // '3X2rJ8H6ZsSyDc0vxCrpYDKe',
             flows: {
@@ -56,6 +57,7 @@ describe('shape • status', function () {
         const actual = await this.http_get_json('/auth/status');
         const expected = {
             error: null,
+            ask_not_mine: null,
             authenticated: true,
             flows: {
                 password: {

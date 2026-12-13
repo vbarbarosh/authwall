@@ -67,7 +67,7 @@ describe('A moved address leaves no account nobody can enter | stories', functio
         assert.deepStrictEqual([status.authenticated, (await db('sessions').where({user_id: gil.id})).length > 0], [true, true]);
     });
 
-    it('where nobody is asked to confirm, the account of Sid, who typed Vera\'s address, goes when Vera\'s magic link takes the address, his picture with it', async function () {
+    it('where nobody is asked to confirm, the account of Sid, who typed Vera\'s address, goes when Vera\'s magic link takes the address on her "Start a new account", his picture with it', async function () {
         config.confirm_email.required = false;
         const sid = await sign_up_and_wait(this, {email: 'vera@corp.test', password: 'sids-pass'});
         const sids_folder = fs_path_resolve(config.uploads_dir, sid.slug);
@@ -76,7 +76,7 @@ describe('A moved address leaves no account nobody can enter | stories', functio
         this.client.cookies.clear();
 
         await this.http_post_json('/auth/magic-link/request', {email: 'vera@corp.test'});
-        await this.http_post_json('/auth/magic-link/confirm', {email: 'vera@corp.test', code: this.sent_emails[0].placeholders.code});
+        await this.http_post_json('/auth/magic-link/confirm', {email: 'vera@corp.test', code: this.sent_emails[0].placeholders.code, not_mine: '1'});
         assert.strictEqual((await this.http_get_json('/auth/status')).authenticated, true);
 
         const users = await db('users');

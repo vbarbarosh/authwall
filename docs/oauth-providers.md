@@ -31,6 +31,10 @@ A few behaviors are the same for every provider:
   A first sign-in whose verified email another account already holds makes no
   account: the sign-in page asks the user to sign in to that account,
   then connect the provider from its profile.
+  Where that account never confirmed the email and has nothing else to sign
+  in with, the sign-in would remove it, so the sign-in page asks first: the
+  account's owner signs in with its password, and *Start a new account*
+  goes through the provider once more, removes it and makes a new one.
 - **Verified emails** — when a provider reports a verified email address,
   Authwall adds it as an email identity on the account (unless another account
   already owns it). Unverified emails are ignored.

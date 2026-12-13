@@ -1,3 +1,4 @@
+const AccountWouldBeRemoved = require('./errors/classes/AccountWouldBeRemoved');
 const config = require('../../config');
 const const_auth_event = require('./const/const_auth_event');
 const db = require('../../db');
@@ -13,11 +14,19 @@ const users_remove = require('./models/users_remove');
 // refused on the way there has taken nothing (AW-125). In a transaction it
 // comes after the first write: one that reads before it writes cannot wait
 // for SQLite's lock.
-async function release_pending_email(req, email_normalized, {user_id = null, proof = false, seed = false, now = new Date()} = {})
+// With keep_account, a release that would leave the account nothing to sign
+// in with is refused, and nothing is changed: a sign-in by link, by code or
+// with a provider asks first whose the account is, for it may be the
+// person's own, signed up where nobody had to confirm the address. Their
+// "not my account" calls again without it.
+async function release_pending_email(req, email_normalized, {user_id = null, proof = false, seed = false, keep_account = false, now = new Date()} = {})
 {
     const pending_email = await pending_email_find_to_release(email_normalized, {user_id, proof, seed, now});
     if (!pending_email) {
         return false;
+    }
+    if (keep_account && pending_email.removes_account) {
+        throw new AccountWouldBeRemoved();
     }
 
     const {ident, reason} = pending_email;

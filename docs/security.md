@@ -325,6 +325,14 @@ and no address is removed in that step, its sessions, tokens and picture with
 it. A confirmed address never moves; each release is in the auth log, and so
 is each account removed, with its uid and the reason `no_identity_left`.
 
+A sign-in asks before it removes an account: the account may be the person's
+own, signed up where nobody had to confirm the address. The page of a magic
+link, the page of its code, and the sign-in page after a provider say that an
+account already uses the address and never confirmed it. Its owner signs in
+with the password and keeps it; *Start a new account* removes it and starts a
+clean one. The choice is shown only past the proof, so it tells nothing to
+someone who does not read the mailbox.
+
 ## Open-redirect protection
 
 Sign-in and similar flows accept a `return` parameter so the user lands back
