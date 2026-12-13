@@ -31,6 +31,7 @@ async function replace_session(req, user)
     try {
         await promisify(v => req.session.save(v));
         await assert_password_unchanged(user);
+        await mark_entered(req, user);
     }
     catch (error) {
         await restart_session(req);
@@ -52,6 +53,21 @@ async function assert_password_unchanged(user)
     if (row?.password_hash !== user.password_hash) {
         throw new Conflict('The password changed meanwhile: sign in again');
     }
+}
+
+// An account let in with nothing left to confirm is in use from now on. The
+// time of the first such session is kept: a confirmed email required later
+// holds the account at the confirmation, and a sign-up with its address
+// finds an account in use, not one nobody finished signing up for
+// (pending_email_find_to_release.js). A session held at the confirmation
+// marks nothing.
+async function mark_entered(req, user)
+{
+    const held = config.confirm_email.required && !req.session.email_verified_at;
+    if (held || user.entered_at) {
+        return;
+    }
+    await db('users').where({id: user.id}).whereNull('entered_at').update({entered_at: new Date()});
 }
 
 module.exports = replace_session;

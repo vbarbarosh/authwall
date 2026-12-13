@@ -318,6 +318,14 @@ account that signed up with it, a sign-up with it reads "Email already
 exists", an add or an email change "Email already registered", and only a
 proof moves it.
 
+A confirmed email can become required later: by
+`AUTHWALL_CONFIRM_EMAIL_REQUIRED`, or by a mailer set up where there was
+none. An account that was let in before that is in use, and stays: it is
+held at the confirmation from its next request, its owner asks for the mail
+there and confirms, and a sign-up, an add or an email change with its address
+reads as above, "Email already exists" or "Email already registered". Only an
+account that never got past the confirmation goes with its address.
+
 The address leaves the first account in the step that gives it to the next
 one: a sign-up that is refused, an add told to sign in again and a requested
 change take nothing. An account the move leaves with no username, no provider

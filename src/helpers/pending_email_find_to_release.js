@@ -16,6 +16,10 @@ const has_other_way_in = require('./has_other_way_in');
 // Where confirming is not required nobody is asked to confirm, and the
 // window says nothing: there the address goes to a proof alone, never to a
 // plain claim, which took it from an account in use (AW-125).
+// An account that was let in while nothing asked it to confirm is in use,
+// not a sign-up nobody finished: once a confirmed email is required, it
+// would have gone with its address to the next sign-up. It never goes to a
+// plain claim; a proof still asks its owner first.
 // The operator's seed takes it at once: the operator says whose it is.
 // A confirmed address never yields.
 async function pending_email_find_to_release(email_normalized, {user_id = null, proof = false, seed = false, now = new Date()} = {})
@@ -29,15 +33,24 @@ async function pending_email_find_to_release(email_normalized, {user_id = null, 
     }
 
     const stale = await is_stale(ident, now);
-    const yields_to_any_claim = stale && config.confirm_email.required;
+    // With no other username, provider or address the account goes with
+    // its address (release_pending_email.js).
+    const other_ident = await db('user_identities').where({user_id: ident.user_id}).whereNot({id: ident.id}).first('id');
+    const removes_account = !other_ident;
+    const yields_to_any_claim = stale && config.confirm_email.required && !(removes_account && await was_let_in(ident.user_id));
     const yields_to_proof = proof && (stale || await has_other_way_in({user_id: ident.user_id, email_normalized}));
     if (!seed && !yields_to_any_claim && !yields_to_proof) {
         return null;
     }
-    // With no other username, provider or address the account goes with
-    // its address (release_pending_email.js).
-    const other_ident = await db('user_identities').where({user_id: ident.user_id}).whereNot({id: ident.id}).first('id');
-    return {ident, reason: release_reason_from_claim({seed, stale}), removes_account: !other_ident};
+    return {ident, reason: release_reason_from_claim({seed, stale}), removes_account};
+}
+
+// The account got past sign-in once with nothing left to confirm
+// (replace_session.js).
+async function was_let_in(user_id)
+{
+    const user = await db('users').where({id: user_id}).first('entered_at');
+    return Boolean(user?.entered_at);
 }
 
 function release_reason_from_claim({seed, stale})

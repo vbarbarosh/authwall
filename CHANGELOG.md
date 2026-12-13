@@ -587,6 +587,22 @@
   above its button, with "Change anyway". Where a confirmed address is
   required, that link, mailed for a change someone else asked for and
   pressed by the owner of the mailbox, removed her own account.
+- An account in use is no longer removed once a confirmed email
+  becomes required. Where nobody was asked to confirm, a person
+  signed up and was in at once. When the requirement was turned on
+  later, by `AUTHWALL_CONFIRM_EMAIL_REQUIRED` or by setting up a
+  mailer, anyone who signed up with that person's address took it,
+  and the account was removed with its user id: no mailbox and no
+  password of hers was needed. Authwall now keeps the time an
+  account was first let in, and a sign-up, an added address or an
+  email change never removes such an account: they read "Email
+  already exists" and "Email already registered", and its owner
+  confirms the address at the next sign-in. A sign-up nobody
+  finished, held at the confirmation from its first minute, goes to
+  the next sign-up as before, and who proves the mailbox is asked
+  first, as before. The time is a new column, `users.entered_at`,
+  added by a migration at the start; an account with a session that
+  reaches the app gets it then, another at its next sign-in.
 
 ### Fixed
 

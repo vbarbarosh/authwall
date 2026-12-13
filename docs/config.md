@@ -995,6 +995,8 @@ Any value outside the list above disables confirmation and logs a warning.
 > [!WARNING]
 > If `AUTHWALL_CONFIRM_EMAIL_REQUIRED` is disabled, or `AUTHWALL_CONFIRM_EMAIL` is off, while an allow list (`AUTHWALL_ALLOWED_EMAILS`, `AUTHWALL_ALLOWED_DOMAINS`) is set and the email sign-in flow or Facebook is enabled, Authwall refuses to start.
 
+Turning the requirement on later, by `AUTHWALL_CONFIRM_EMAIL_REQUIRED` or by setting up a mailer where there was none, holds every account with no confirmed address at the confirmation from its next request: its owner asks for the mail there and confirms. An account that was in use before keeps its address until then ([security](security.md#access-control)).
+
 A few related knobs are not exposed as environment variables and are tuned in `config/settings.yaml` under `confirm_email`: `expires_minutes` (default `15`), `code_length` (default `6`), `max_attempts` (default `5`), and `resend_cooldown_seconds` (default `60`; a mail that failed to send holds none). Across codes, an address gets 10 wrong codes per hour ([security](security.md#rate-limiting)).
 
 Example:
