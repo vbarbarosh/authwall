@@ -70,6 +70,57 @@ describe('sentry', function () {
         });
     });
 
+    // AW-100: a gateway repeats the address it saw in a header of its own,
+    // and an app has headers of its own for its keys; no list of names to
+    // drop knows them all.
+    it('keeps the headers the request log writes, and no other', function () {
+        const event = sanitize_sentry_event({
+            request: {
+                url: '/app/report',
+                headers: {
+                    'x-original-uri': '/app/report?token=cf0bbd31074e5df6',
+                    'x-forwarded-uri': '/app/report?token=cf0bbd31074e5df6',
+                    'X-Original-URL': '/app/report?token=cf0bbd31074e5df6',
+                    'x-api-key': 'cf0bbd31074e5df6',
+                    'x-forwarded-for': '203.0.113.7',
+                    'proxy-authorization': 'Basic cf0bbd31074e5df6',
+                    'User-Agent': 'mocha',
+                    'content-type': 'application/json',
+                    'content-length': '2',
+                    origin: 'https://authwall.test',
+                    host: 'authwall.test',
+                },
+            },
+        });
+
+        assert.deepStrictEqual(event.request.headers, {
+            'User-Agent': 'mocha',
+            'content-type': 'application/json',
+            'content-length': '2',
+            origin: 'https://authwall.test',
+            host: 'authwall.test',
+        });
+    });
+
+    it('keeps the same headers of a span, and no other', function () {
+        const span = sanitize_sentry_span({
+            name: 'GET /app/report',
+            attributes: {
+                'url.path': '/app/report',
+                'http.request.header.x-original-uri': ['/app/report?token=cf0bbd31074e5df6'],
+                'http.request.header.x-api-key': ['cf0bbd31074e5df6'],
+                'http.request.header.host': ['authwall.test'],
+                'http.response.status_code': 200,
+            },
+        });
+
+        assert.deepStrictEqual(span.attributes, {
+            'url.path': '/app/report',
+            'http.request.header.host': ['authwall.test'],
+            'http.response.status_code': 200,
+        });
+    });
+
     // The SDK records every incoming and outgoing HTTP call as a breadcrumb,
     // query string included — a provider token exchange made with GET has
     // the client secret and the authorization code in there.
@@ -101,7 +152,7 @@ describe('sentry', function () {
             },
         });
 
-        assert.strictEqual(breadcrumb.data['url.query'], 'client_secret=%5BFiltered%5D&code=%5BFiltered%5D&grant_type=authorization_code');
+        assert.strictEqual(breadcrumb.data['url.query'], 'client_secret=%5BFiltered%5D&code=%5BFiltered%5D&grant_type=%5BFiltered%5D');
     });
 
     // v11 streams spans instead of sending a transaction event, with the

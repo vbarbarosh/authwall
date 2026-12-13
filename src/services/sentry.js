@@ -5,6 +5,19 @@ const https = require('https');
 const pkg = require('../../package.json');
 const urlxxx = require('../helpers/urlxxx');
 
+// The request headers an error report keeps: the ones the request log
+// writes, without the three a gateway adds about the client, which Sentry is
+// never told. A list of names to drop missed the address a gateway saw,
+// token and all, and would miss the next header an app or a gateway invents
+// (AW-100).
+const REPORTED_HEADERS = new Set([
+    'user-agent',
+    'content-type',
+    'content-length',
+    'referer',
+    'origin',
+    'host',
+]);
 // Sentry answers in well under a second; a request still open after three
 // never will be (a firewall that drops packets, an ingest outage). The SDK
 // sets none, and its request stayed open for good: the one sent as the
@@ -186,11 +199,11 @@ function sanitize_sentry_event(event)
 
         if (event.request.headers) {
             for (const key of Object.keys(event.request.headers)) {
-                if (is_sensitive_header(key)) {
-                    delete event.request.headers[key];
-                }
-                else if (is_referer_header(key)) {
+                if (is_referer_header(key)) {
                     event.request.headers[key] = urlxxx(event.request.headers[key]);
+                }
+                else if (!REPORTED_HEADERS.has(key.toLowerCase())) {
+                    delete event.request.headers[key];
                 }
             }
         }
@@ -220,8 +233,15 @@ function sanitize_sentry_span(span)
         }
     }
     for (const key of Object.keys(attributes)) {
-        if (key.startsWith('http.request.header.') && is_referer_header(key.slice('http.request.header.'.length))) {
+        if (!key.startsWith('http.request.header.')) {
+            continue;
+        }
+        const header = key.slice('http.request.header.'.length);
+        if (is_referer_header(header)) {
             attributes[key] = Array.isArray(attributes[key]) ? attributes[key].map(urlxxx) : urlxxx(attributes[key]);
+        }
+        else if (!REPORTED_HEADERS.has(header.toLowerCase())) {
+            delete attributes[key];
         }
     }
     return span;
@@ -265,16 +285,6 @@ function queryxxx(query)
 function is_referer_header(key)
 {
     return ['referer', 'referrer'].includes(key.toLowerCase());
-}
-
-function is_sensitive_header(key)
-{
-    return [
-        'authorization',
-        'cookie',
-        'set-cookie',
-        'x-csrf-token',
-    ].includes(key.toLowerCase());
 }
 
 module.exports = {

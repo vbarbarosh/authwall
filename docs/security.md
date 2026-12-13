@@ -366,15 +366,17 @@ them over a time window.
 
 When [Sentry](config.md#sentry) is enabled, Authwall sends it every error its
 one error handler meets, a refusal too, and scrubs events before they are
-sent: `sendDefaultPii` is off, `Cookie` / `Authorization` / `Set-Cookie` /
-`X-CSRF-Token` headers and the request body are removed, and query
-parameters that look like secrets
-(`token`, `secret`, `password`, `code`, `state`) are replaced with `[Filtered]`
-wherever a URL can appear: the request URL, the `Referer` header, transaction
-events, and the HTTP breadcrumbs the SDK records for incoming and outgoing
-calls. A query value that is itself a URL, such as the sign-in page's `return`
+sent: `sendDefaultPii` is off, the request body is removed, and so is every
+request header but `User-Agent`, `Content-Type`, `Content-Length`, `Referer`,
+`Origin` and `Host`. The value of every query parameter but `return` and
+`error` is replaced with `[Filtered]` wherever a URL can appear: the request
+URL, the `Referer` header, transaction events, and the HTTP breadcrumbs the
+SDK records for incoming and outgoing calls. The app behind names its own
+parameters, and Authwall cannot know which of them holds a secret; the names
+stay readable. A `return` that is itself a URL, such as the sign-in page's
 naming a confirmation link, is redacted the same way. The request log applies
-the same redaction to `Referer`.
+the same redaction to its request line and to `Referer`. A secret written
+into a path, `/reset/<token>`, is not hidden.
 
 Sentry is told, and nobody else: no request Authwall sends carries the
 SDK's `Sentry-Trace` or `Baggage`, which name Authwall's version, its

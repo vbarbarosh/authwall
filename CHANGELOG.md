@@ -461,6 +461,23 @@
   and not to the host it names.
   A password in a database URL's query, and the whole of such a URL,
   went into the collected log: a credential in such a log is rotated.
+- The request log and Sentry keep the name of every query parameter
+  and no value but those of `return` and `error`. The app behind has
+  parameters of its own, and `api_key=…`, `signature=…` and `sid=…`
+  were written as sent: only a name holding `token`, `secret` or
+  `password`, and `code` and `state`, had its value hidden. A query
+  with no `=`, as the token of an unsubscribe link is written, is
+  hidden too, and so is a `return` nested more than four deep. An
+  event and a span sent to Sentry keep six request headers:
+  `User-Agent`, `Content-Type`, `Content-Length`, `Referer`, `Origin`
+  and `Host`, the ones the request log writes without the three a
+  gateway adds about the client.
+  `X-Original-URI`, where nginx repeats the address it saw, went to
+  Sentry with its query whole. `bin/log-summary --query` now groups
+  requests by the names of their parameters.
+  A key or a signature an app takes in its query went into the
+  collected log, and a signature to Sentry: such a credential is
+  rotated.
 
 ### Added
 
