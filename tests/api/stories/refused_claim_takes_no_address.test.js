@@ -65,7 +65,7 @@ describe('A claim that is refused takes no address | stories', function () {
         assert.strictEqual((await anns_address())?.user_id, bea_id);
     });
 
-    it('Bea asks to change her address to Ann\'s: the request moves nothing, the link mailed to the address moves it', async function () {
+    it('Bea asks to change her address to Ann\'s: the request moves nothing, the link mailed to the address asks, and her "Change anyway" moves it', async function () {
         const ann_id = await ann_signs_up_and_waits(this);
         const {user_id: bea_id} = await this.sign_in({username: 'bea', email: 'bea@corp.test', password: 'beas-pass'});
 
@@ -77,6 +77,9 @@ describe('A claim that is refused takes no address | stories', function () {
         assert.strictEqual((await anns_address())?.user_id, ann_id);
         const {token} = this.sent_emails.find(v => v.to === 'ann@corp.test').placeholders;
         await this.open_link(urlmod(config.pages.email_change_confirm, {token}));
+        assert.strictEqual((await anns_address())?.user_id, ann_id);
+
+        await this.http_post_json('/auth/email-change/confirm/open', {token, not_mine: '1'});
         assert.strictEqual((await anns_address())?.user_id, bea_id);
     });
 

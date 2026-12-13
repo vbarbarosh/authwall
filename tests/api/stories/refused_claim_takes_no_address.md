@@ -18,7 +18,8 @@ account, and in no step before it:
   in again: the address stays Ann's, and moves once Bea has signed in again
   and adds it;
 - Bea asks to change Bea's address to `ann@corp.test`: the request and its
-  approval move nothing, and the link mailed to the address moves it.
+  approval move nothing; the link mailed to the address asks before it
+  removes Ann's account, and Bea's "Change anyway" moves the address.
 
 ## Why
 

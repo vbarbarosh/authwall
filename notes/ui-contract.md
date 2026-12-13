@@ -89,6 +89,8 @@ The following `data-testid` values are the supported Playwright contract:
 - `email-verify-add-submit`
 - `email-verify-sign-in-again`
 - `profile-add-email-sign-in-again`
+- `profile-error`
+- `profile-not-mine`
 
 ## Primary Expectations
 
@@ -114,6 +116,10 @@ The following `data-testid` values are the supported Playwright contract:
   link view offers Sign in with password and Start a new account, the code
   view and the sign-in view Start a new account under the banner. Nothing is
   removed before Start a new account.
+- A provider connected from the profile, and the link of an email change,
+  ask the same: the profile shows Connect anyway under its error banner, the
+  link view of the change Change anyway under its disabled button. Nothing is
+  removed before either.
 - The authenticated profile view exposes the connected identities section.
 - The authenticated sessions view exposes the current-device state.
 - The sign-out route is reachable after sign-in and can end the current session.

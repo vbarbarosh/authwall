@@ -861,10 +861,11 @@
       </div>
       <div class="card-body">
         <div class="form">
-          <div id="p-profile-error" class="alert alert-error" style="display:none">
+          <div id="p-profile-error" class="alert alert-error" style="display:none" data-testid="profile-error">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="p-profile-error-msg"></span>
           </div>
+          <a id="p-not-mine" class="btn btn-outline" data-testid="profile-not-mine" style="display:none">Connect anyway</a>
 
           <!-- Avatar + name block -->
           <div class="avatar-upload">
@@ -1353,7 +1354,7 @@ const LINKS = {
         button: 'Confirm and set a password',
     }},
     '/auth/email-change/approve': {title: 'Approve the move', before: 'Move your account to ', after: '. We then send a confirmation link there. Approve only if you asked for it.', button: 'Approve the move'},
-    '/auth/email-change/confirm': {title: 'Confirm your new address', before: 'Make ', after: ' the address of your account. The address it replaces no longer signs in.', button: 'Confirm new address'},
+    '/auth/email-change/confirm': {title: 'Confirm your new address', before: 'Make ', after: ' the address of your account. The address it replaces no longer signs in.', button: 'Confirm new address', ask: {not_mine: 'Change anyway'}},
 };
 
 const DEMO_MODE = new URLSearchParams(window.location.search).get('demo') === '1' || ['localhost', '127.0.0.1'].includes(window.location.hostname);
@@ -1863,6 +1864,12 @@ function render_user_data(s) {
       show_error('p-profile-error-msg', 'p-profile-error', s.error);
     } else {
       hide_error('p-profile-error');
+    }
+    // A connect ended at the ask about an account that would be removed:
+    // this link goes through the provider once more as "not mine".
+    document.getElementById('p-not-mine').style.display = s.ask_not_mine?.href ? '' : 'none';
+    if (s.ask_not_mine?.href) {
+      document.getElementById('p-not-mine').href = s.ask_not_mine.href;
     }
   }
 
@@ -2542,6 +2549,12 @@ async function refresh_link_view()
             // address is freed for whoever reads the mailbox (AW-82).
             document.getElementById('lk-not-mine').textContent = link.ask?.not_mine ?? 'Not my account';
             document.getElementById('lk-not-mine').style.display = answer.not_mine ? '' : 'none';
+        }
+        else if (answer.not_mine) {
+            // An email change onto an address an account holds unconfirmed:
+            // the button above stays off, and this one changes anyway.
+            document.getElementById('lk-not-mine').textContent = link.ask.not_mine;
+            document.getElementById('lk-not-mine').style.display = '';
         }
         return;
     }

@@ -6,11 +6,14 @@ const {test, expect} = require('@playwright/test');
 const DAY = 24*60*60*1000;
 const ASK = 'An account already uses this address and never confirmed it. Yours? Sign in with its password and confirm the address. Not yours? Start a new account: that one is removed.';
 const ASK_GOOGLE = 'An account already uses this address and never confirmed it. Yours? Sign in with its password, then connect Google from your profile. Not yours? Start a new account: that one is removed.';
+const ASK_CONNECT = 'An account already uses this address and never confirmed it. Yours? Sign in to it with its password. Not yours? Connect anyway: that one is removed.';
+const ASK_CHANGE = 'An account already uses this address and never confirmed it. Yours? Sign in to it with its password. Not yours? Change anyway: that one is removed.';
 
 // A sign-in by link, by code or with a provider that would remove the
-// account holding the address unconfirmed asks whose it is first (the
-// story mailbox_proof_asks_before_it_removes_an_account). The e2e mailer
-// delivers nothing, so each test plants a token or a code it knows.
+// account holding the address unconfirmed asks whose it is first, and so
+// do a provider connected from the profile and the link of an email change
+// (the story mailbox_proof_asks_before_it_removes_an_account). The e2e
+// mailer delivers nothing, so each test plants a token or a code it knows.
 test.describe('a proof of the mailbox asks before it removes an account', function () {
 
     // Someone signs up with an address and a password, confirms nothing,
@@ -32,6 +35,24 @@ test.describe('a proof of the mailbox asks before it removes an account', functi
         const token_hash = crypto.createHash('sha256').update(token).digest('base64url');
         const now = new Date();
         await db('magic_links').insert({email, email_normalized: email, token_hash, created_at: now, updated_at: now, expires_at: new Date(Date.now() + 10*60*1000)});
+        return token;
+    }
+
+    // Someone else, signed in with an address and a password of their own.
+    async function sign_up(page, db) {
+        const email = `bea${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}@authwall.test`;
+        const status = await (await page.request.get('/auth/status')).json();
+        await page.request.post('/auth/sign-up', {form: {email, password: 'pass1234', password_confirm: 'pass1234', _csrf: status.csrf_token}});
+        const {user_id} = await db('user_identities').where({type: 'email', value_normalized: email}).first();
+        return {email, user_id};
+    }
+
+    // An email change to `email`, approved, its confirmation link mailed.
+    async function insert_email_change(db, user_id, email) {
+        const token = crypto.randomBytes(16).toString('hex');
+        const token_hash = crypto.createHash('sha256').update(token).digest('base64url');
+        const now = new Date();
+        await db('email_change_tokens').insert({user_id, email, email_normalized: email, token_hash, approved_at: now, created_at: now, updated_at: now, expires_at: new Date(Date.now() + 10*60*1000)});
         return token;
     }
 
@@ -144,6 +165,60 @@ test.describe('a proof of the mailbox asks before it removes an account', functi
         await page.goto('/auth/sign-in');
         await expect(page.getByTestId('signin-error')).toHaveText('Invalid credentials');
         await expect(page.getByTestId('signin-not-mine')).toBeHidden();
+    });
+
+    for (const width of [1280, 320]) {
+        test(`the page of an email change's link asks first, and "Change anyway" removes the account and moves the address, ${width} px wide`, async function ({page}) {
+            await page.setViewportSize({width, height: 800});
+            await using db = open_e2e_db();
+            const ann = await sign_up_weeks_ago(page, db);
+            const bea = await sign_up(page, db);
+            const token = await insert_email_change(db, bea.user_id, ann.email);
+
+            await page.goto(`/auth/email-change/confirm?token=${token}`);
+            await expect(page.getByTestId('link-error')).toHaveText(ASK_CHANGE);
+            await expect(page.getByTestId('link-submit')).toHaveText('Confirm new address');
+            await expect(page.getByTestId('link-submit')).toBeDisabled();
+            await expect(page.getByTestId('link-not-mine')).toHaveText('Change anyway');
+            await expect_stacked(page, ['link-text', 'link-error', 'link-submit', 'link-not-mine']);
+            expect(await db('users').where({id: ann.user_id}).first()).toBeTruthy();
+
+            await page.getByTestId('link-not-mine').click();
+            await page.waitForURL(v => !v.pathname.startsWith('/auth/email-change/confirm'));
+            expect(await db('users').where({id: ann.user_id}).first()).toBeUndefined();
+            const moved = await db('user_identities').where({type: 'email', value_normalized: ann.email}).first();
+            expect(moved.user_id).toBe(bea.user_id);
+            expect(moved.verified_at).not.toBeNull();
+        });
+    }
+
+    for (const width of [1280, 320]) {
+        test(`the profile after a provider's connect shows the choice, its link through the provider once more, ${width} px wide`, async function ({page}) {
+            await page.setViewportSize({width, height: 900});
+            await using db = open_e2e_db();
+            await sign_up(page, db);
+            const status = await (await page.request.get('/auth/status')).json();
+            const asked = {...status, error: ASK_CONNECT, ask_not_mine: {href: '/auth/google?not_mine=0123456789abcdefghijklmn&connect=1'}};
+            await page.route('/auth/status', v => v.fulfill({contentType: 'application/json', body: JSON.stringify(asked)}));
+
+            await page.goto('/auth/profile');
+            await expect(page.getByTestId('profile-error')).toHaveText(ASK_CONNECT);
+            await expect(page.getByTestId('profile-not-mine')).toHaveText('Connect anyway');
+            await expect(page.getByTestId('profile-not-mine')).toHaveAttribute('href', '/auth/google?not_mine=0123456789abcdefghijklmn&connect=1');
+            await expect_stacked(page, ['profile-error', 'profile-not-mine', 'profile-connections']);
+        });
+    }
+
+    test('a refusal of another kind shows no "Connect anyway" on the profile', async function ({page}) {
+        await using db = open_e2e_db();
+        await sign_up(page, db);
+        const status = await (await page.request.get('/auth/status')).json();
+        const refused = {...status, error: 'This Google account is already linked to another user', ask_not_mine: null};
+        await page.route('/auth/status', v => v.fulfill({contentType: 'application/json', body: JSON.stringify(refused)}));
+
+        await page.goto('/auth/profile');
+        await expect(page.getByTestId('profile-error')).toHaveText('This Google account is already linked to another user');
+        await expect(page.getByTestId('profile-not-mine')).toBeHidden();
     });
 
 });

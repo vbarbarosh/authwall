@@ -29,6 +29,28 @@ The ask is the same where a confirmed address is required. An account
 with another way in, a username or a provider, is asked nothing: the
 address leaves it, and it stays.
 
+Bea, signed in to an account of her own, connects a Google account that
+vouches for `ann@corp.test`. Her profile asks: "… Yours? Sign in to it
+with its password. Not yours? Connect anyway: that one is removed." Its
+"Connect anyway" goes through the provider once more; Bea then confirms
+it is her, as for any provider account under another address, and the
+answer she gave waits for that. A connect start that carries no uid of
+the ask, or a made one, removes nothing and is asked again. Ann
+herself, signed in with her password, connects Google and is asked
+nothing: her address is confirmed.
+
+Bea moves her account to `ann@corp.test`, where a confirmed address is
+required. The page of the link mailed there asks the same above its
+button, with "Change anyway" under it; a request made past the page is
+asked as well, and the link stays unspent. "Change anyway" removes the
+account and moves the address.
+
+The link works in whatever browser opens it. Mallory asks to move her
+account to Ann's address, and the link comes to Ann's mailbox: Ann
+presses its button, is asked the same, and her account stays. That one
+click of Ann's removed her account and gave Mallory the address,
+confirmed.
+
 ## Why
 
 An address nobody confirmed proves nothing, so a proof of the mailbox

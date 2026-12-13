@@ -332,6 +332,9 @@ account already uses the address and never confirmed it. Its owner signs in
 with the password and keeps it; *Start a new account* removes it and starts a
 clean one. The choice is shown only past the proof, so it tells nothing to
 someone who does not read the mailbox.
+A provider connected from the profile and the link of an email change are
+proofs of the mailbox too, and ask the same: *Connect anyway* and *Change
+anyway* remove that account, and nothing else does.
 
 ## Open-redirect protection
 

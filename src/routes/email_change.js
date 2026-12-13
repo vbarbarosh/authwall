@@ -1,4 +1,5 @@
 const AccountHasNoEmail = require('../helpers/errors/classes/AccountHasNoEmail');
+const AccountWouldBeRemoved = require('../helpers/errors/classes/AccountWouldBeRemoved');
 const BadRequest = require('../helpers/errors/classes/BadRequest');
 const Conflict = require('../helpers/errors/classes/Conflict');
 const TooManyRequests = require('../helpers/errors/classes/TooManyRequests');
@@ -33,6 +34,7 @@ const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
 const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
+const ERROR_CHANGE_WOULD_REMOVE_ACCOUNT = 'An account already uses this address and never confirmed it. Yours? Sign in to it with its password. Not yours? Change anyway: that one is removed.';
 const SECOND = 1000;
 const MINUTE = 60*SECOND;
 
@@ -213,7 +215,13 @@ async function email_change_approve_open_post(req, res)
 // this changes nothing (UIM-14).
 async function email_change_confirm_open_get(req, res)
 {
-    const {error, email_change} = await find_email_change_to_confirm(req.query.token, new Date());
+    const now = new Date();
+    const {error, email_change} = await find_email_change_to_confirm(req.query.token, now);
+    // The page asks whose the account is before a button can remove it.
+    if (email_change && await is_account_removed_by_change(email_change, now)) {
+        res.send({error: ERROR_CHANGE_WOULD_REMOVE_ACCOUNT, email: email_change.email, not_mine: true});
+        return;
+    }
     res.send({error, email: email_change?.email ?? null});
 }
 
@@ -240,8 +248,14 @@ async function email_change_confirm_open_post(req, res)
     // below failed on it, "An error occurred". An unproven claim yields to
     // this link's proof of the mailbox as it yields to every other proof
     // (release_pending_email, AW-25); one that does not, and a confirmed
-    // address, are told in words, the link left unspent.
-    await release_pending_email(req, email_change.email_normalized, {user_id: email_change.user_id, proof: true, now});
+    // address, are told in words, the link left unspent. A claim whose
+    // account would go with it is asked about first, and goes on the
+    // person's "not my account" alone.
+    const not_mine = Boolean(req.body.not_mine);
+    if (!not_mine && await is_account_removed_by_change(email_change, now)) {
+        throw new AccountWouldBeRemoved(ERROR_CHANGE_WOULD_REMOVE_ACCOUNT);
+    }
+    await release_pending_email(req, email_change.email_normalized, {user_id: email_change.user_id, proof: true, keep_account: !not_mine, now});
     await assert_email_change_unheld(email_change);
 
     try {
@@ -265,6 +279,16 @@ async function email_change_confirm_open_post(req, res)
     // neither holds the transaction open while it is delivered nor undoes the
     // change when it fails, and the browser is told of a change made (M-06).
     await complete_email_change_confirm(req, res, email_change.user_id, ident.value, email_change.email);
+}
+
+// Whether confirming this change would remove an account: the one that
+// holds the new address unconfirmed and has nothing else to sign in with.
+// It may be the person's own. Asked only of who holds the link, mailed to
+// that address.
+async function is_account_removed_by_change(email_change, now)
+{
+    const pending_email = await pending_email_find_to_release(email_change.email_normalized, {user_id: email_change.user_id, proof: true, now});
+    return Boolean(pending_email?.removes_account);
 }
 
 // Another account's address, confirmed or still pending, is not taken.

@@ -47,6 +47,7 @@ const spend_confirmation = require('../spend_confirmation');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 const users_create = require('../models/users_create');
 
+const ERROR_CONNECT_WOULD_REMOVE_ACCOUNT = 'An account already uses this address and never confirmed it. Yours? Sign in to it with its password. Not yours? Connect anyway: that one is removed.';
 const SECOND = 1000;
 
 function make_oauth_flow(oauth_provider)
@@ -86,8 +87,9 @@ async function authorize_get(oauth_provider, req, res)
     // "Start a new account" on the ask about an account that would be
     // removed: its link alone carries the ask's uid, and the return then
     // counts as "not my account". Any other start forgets the ask, so a
-    // link made elsewhere answers nothing.
-    if (req.session.oauth_not_mine && (req.query.not_mine !== req.session.oauth_not_mine.uid)) {
+    // link made elsewhere answers nothing. A confirmation takes no answer
+    // and leaves it to the connect that waits for it.
+    if (req.session.oauth_not_mine && (intent !== const_oauth_intent.confirm) && (req.query.not_mine !== req.session.oauth_not_mine.uid)) {
         delete req.session.oauth_not_mine;
     }
     await save_session(req);
@@ -136,6 +138,9 @@ async function callback_get(oauth_provider, req, res)
 
     const oauth_intent = oauth_intent_from_state(state);
     if (oauth_intent === const_oauth_intent.confirm) {
+        if (oauth_not_mine) {
+            req.session.oauth_not_mine = oauth_not_mine;
+        }
         await confirm_with_provider(oauth_provider, req, res, ident, oauth_confirmation_uid ?? null);
         return;
     }
@@ -166,13 +171,25 @@ async function callback_get(oauth_provider, req, res)
             return;
         }
 
+        // The profile asks as the sign-in page does, before the owner is
+        // asked to confirm: "Connect anyway" comes through the provider
+        // once more with the uid of the ask.
+        const not_mine_emails = oauth_not_mine?.emails ?? [];
+        await ask_before_an_account_is_removed(oauth_provider, req, verified_emails, not_mine_emails, {
+            user_id: req.session.user_id,
+            params: {connect: 1},
+            message: ERROR_CONNECT_WOULD_REMOVE_ACCOUNT,
+        });
+
         // The primary address vouches for the owner. A provider account under
         // any other address waits until the owner confirms it is them for this
         // connect of this account (AW-24, AW-81): another account at the same
         // provider, signed in to by the time the flow comes back, asks again
         // (AW-108).
+        // The answer "not mine" outlives the confirmation: its uid goes with
+        // the way back, and no second ask follows.
         const asked = {
-            next: urlmod(oauth_provider.route_authorize, {connect: 1}),
+            next: urlmod(oauth_provider.route_authorize, oauth_not_mine ? {connect: 1, not_mine: oauth_not_mine.uid} : {connect: 1}),
             reason: 'provider_connect',
             provider: oauth_provider.user_identity_type,
             subject: sub,
@@ -180,6 +197,9 @@ async function callback_get(oauth_provider, req, res)
         };
         if (!await returns_primary_email(req.session.user_id, oauth_provider, verified_emails) && !await spend_confirmation(req, asked)) {
             req.session.confirmation = confirmation_from_asked(asked);
+            if (oauth_not_mine) {
+                req.session.oauth_not_mine = oauth_not_mine;
+            }
             await save_session(req);
             await insert_auth_event({
                 req,
@@ -247,7 +267,8 @@ async function callback_get(oauth_provider, req, res)
         // Also add every address the provider verified, its primary first
         // (docs/oauth-providers.md), unless another account holds it
         for (const verified_email of verified_emails) {
-            await release_pending_email(req, verified_email.email_normalized, {user_id: req.session.user_id, proof: true});
+            const not_mine = not_mine_emails.includes(verified_email.email_normalized);
+            await release_pending_email(req, verified_email.email_normalized, {user_id: req.session.user_id, proof: true, keep_account: !not_mine});
             await db('user_identities').insert({
                 uid: random_uid_user_identity(),
                 user_id: req.session.user_id,
@@ -310,7 +331,10 @@ async function callback_get(oauth_provider, req, res)
         await assert_emails_held_by_no_account(oauth_provider, verified_emails);
         assert_sign_up_enabled();
         const not_mine_emails = oauth_not_mine?.emails ?? [];
-        await ask_before_an_account_is_removed(oauth_provider, req, verified_emails, not_mine_emails, oauth_return_url);
+        await ask_before_an_account_is_removed(oauth_provider, req, verified_emails, not_mine_emails, {
+            params: oauth_return_url ? {return: oauth_return_url} : {},
+            message: oauth_provider.error_account_would_be_removed,
+        });
         // The provider's word proves its addresses; its pending one claims only (AW-82).
         for (const verified_email of verified_emails) {
             const not_mine = not_mine_emails.includes(verified_email.email_normalized);
@@ -486,16 +510,18 @@ async function assert_emails_held_by_no_account(oauth_provider, verified_emails)
 // An address the provider vouches for, held unconfirmed by an account with
 // nothing else to sign in with: that account would go with it. It may be
 // the person's own, signed up where nobody had to confirm the address, so
-// the sign-in page asks whose it is first. Its "Start a new account" goes
-// through the provider once more with the uid of this ask, and the return
-// removes the account for the addresses asked about, no other. Asked only
-// about an address the provider vouches for, so it tells nothing to someone
-// who does not read that mailbox.
-async function ask_before_an_account_is_removed(oauth_provider, req, verified_emails, not_mine_emails, return_url)
+// the page asks whose it is first: the sign-in page at a sign-in, the
+// profile at a connect (user_id: the account that connects, whose own
+// pending address is no other account's). Its "Start a new account" or
+// "Connect anyway" goes through the provider once more, with the uid of
+// this ask beside params, and the return removes the account for the
+// addresses asked about, no other. Asked only about an address the provider
+// vouches for, so it tells nothing to someone who does not read that mailbox.
+async function ask_before_an_account_is_removed(oauth_provider, req, verified_emails, not_mine_emails, {user_id = null, params, message})
 {
     const emails = [];
     for (const verified_email of verified_emails) {
-        const pending_email = await pending_email_find_to_release(verified_email.email_normalized, {proof: true});
+        const pending_email = await pending_email_find_to_release(verified_email.email_normalized, {user_id, proof: true});
         if (pending_email?.removes_account && !not_mine_emails.includes(verified_email.email_normalized)) {
             emails.push(verified_email.email_normalized);
         }
@@ -506,8 +532,8 @@ async function ask_before_an_account_is_removed(oauth_provider, req, verified_em
 
     const uid = random_base62();
     req.session.oauth_not_mine = {uid, emails: [...not_mine_emails, ...emails]};
-    req.session.ask_not_mine = {href: urlmod(oauth_provider.route_authorize, return_url ? {not_mine: uid, return: return_url} : {not_mine: uid})};
-    throw new AccountWouldBeRemoved(oauth_provider.error_account_would_be_removed);
+    req.session.ask_not_mine = {href: urlmod(oauth_provider.route_authorize, {not_mine: uid, ...params})};
+    throw new AccountWouldBeRemoved(message);
 }
 
 // The link that confirms a new account's pending address, mailed with the

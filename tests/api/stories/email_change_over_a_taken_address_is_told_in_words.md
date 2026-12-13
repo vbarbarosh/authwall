@@ -10,10 +10,13 @@ signed up with it, or a provider vouched for it, or he confirmed it.
 Over a confirmed address Ann is told "An account already uses this
 address", nothing changes, and her link stays usable. An unconfirmed
 claim yields to Ann's link as it yields to every other proof of the
-mailbox (AW-25): when Bob's account has another way in, or his claim is
-past its 15-minute confirmation window, it goes, and the move completes.
-A fresh claim of an account with no other way in stays for its 15
-minutes: Ann is asked to try again later.
+mailbox (AW-25): when Bob's account has another way in, the address
+leaves it and the move completes. When his claim is past its 15-minute
+confirmation window and his account has no other way in, the move would
+remove the account, so Ann is asked first, as every proof of a mailbox
+asks: "Change anyway" completes the move. A fresh claim of an account
+with no other way in stays for its 15 minutes: Ann is asked to try again
+later.
 
 ## Why
 

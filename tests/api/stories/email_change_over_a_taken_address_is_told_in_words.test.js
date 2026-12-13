@@ -30,11 +30,15 @@ describe('Email change over a taken address is told in words | stories', functio
         assert.deepStrictEqual(await ann_addresses(this), ['new@authwall.test']);
     });
 
-    it('moves the address over a pending claim past its confirmation window', async function () {
+    it('asks over a pending claim past its confirmation window, and moves the address on "Change anyway"', async function () {
         const link = await ann_asks_for_new(this);
         const {user_id} = await this.add_user({email: 'new@authwall.test', password: 'pass456', verified: false});
         await db('user_identities').where({user_id}).update({created_at: new Date(Date.now() - 60*60*1000)});
         await this.open_link(link);
+        assert.strictEqual((await this.http_get_json('/auth/status')).error, 'An account already uses this address and never confirmed it. Yours? Sign in to it with its password. Not yours? Change anyway: that one is removed.');
+        assert.deepStrictEqual(await ann_addresses(this), ['old@authwall.test']);
+
+        await this.http_post_json('/auth/email-change/confirm/open', {token: new URL(link).searchParams.get('token'), not_mine: '1'});
         assert.deepStrictEqual(await ann_addresses(this), ['new@authwall.test']);
     });
 

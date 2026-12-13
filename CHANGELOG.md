@@ -131,6 +131,10 @@
   removed unasked there either. Copy the shipped page's `mc-not-mine`
   and `si-not-mine` buttons, `submit_magic_code`, the `ask` words of the
   magic link in `LINKS`, and the lines that read `ask_not_mine`.
+  The same ask after a connect and on the link of an email change shows
+  there with no "Connect anyway" and no "Change anyway": copy the
+  `p-not-mine` button, the `ask` word of the email change in `LINKS`,
+  and the `not_mine` lines of `refresh_link_view`.
 
 ### Security
 
@@ -558,6 +562,14 @@
   first: the owner signs in with the password and keeps the account;
   "Start a new account" removes it. `GET /auth/status` carries the ask
   once as `ask_not_mine`.
+- The same ask stands at the two other proofs of a mailbox. A provider
+  connected from the profile, and an email change confirmed by its
+  link, took such an address and removed the account that held it. The
+  profile now says so first, with "Connect anyway" under it, before the
+  owner is asked to confirm; the page of the change's link says so
+  above its button, with "Change anyway". Where a confirmed address is
+  required, that link, mailed for a change someone else asked for and
+  pressed by the owner of the mailbox, removed her own account.
 
 ### Fixed
 
