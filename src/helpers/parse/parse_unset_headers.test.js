@@ -17,10 +17,14 @@ describe('parse_unset_headers', function () {
         ]);
     });
 
-    it('rejects invalid header names', function () {
+    it('rejects invalid header names by the number of the entry, never its text', function () {
         assert.throws(
             () => parse_unset_headers('Bad Header'),
-            /Header name must be a valid HTTP token/
+            /^Error: AUTHWALL_UNSET_HEADERS entry 1 must be a header name of letters, digits and -, with no value: Header-Name$/
+        );
+        assert.throws(
+            () => parse_unset_headers('X-Team;X-Api-Key=s3cret'),
+            /^Error: AUTHWALL_UNSET_HEADERS entry 2 must be a header name of letters, digits and -, with no value: Header-Name$/
         );
     });
 

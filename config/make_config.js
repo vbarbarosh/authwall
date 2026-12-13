@@ -408,17 +408,19 @@ function assert_strict_cookie_without_providers(config, flows_off)
 // Authwall, without end, behind a health check that said OK; in a container
 // localhost is Authwall itself. Plainly its own address stops the start: the
 // port it listens on at a host of this machine, or the public URL's origin.
-// Another name for it is caught at the first request (508).
+// Another name for it is caught at the first request (508). The refusal
+// shows the URL's origin alone: a password or a key written in the URL
+// stays out of the log.
 function assert_upstream_not_authwall(config)
 {
     const upstream = new URL(config.upstream.url);
     const upstream_port = upstream.port || ((upstream.protocol === 'https:') ? '443' : '80');
     const own_hosts = ['localhost', '127.0.0.1', '[::1]', '0.0.0.0', '[::]', config.listen, `[${config.listen}]`];
     if ((upstream_port === String(config.port)) && own_hosts.includes(upstream.hostname)) {
-        throw new Error(`AUTHWALL_UPSTREAM_URL ${config.upstream.url} is Authwall's own address, where it listens: give the app's address; in a container localhost is Authwall itself (docs/config.md)`);
+        throw new Error(`AUTHWALL_UPSTREAM_URL ${upstream.origin} is Authwall's own address, where it listens: give the app's address; in a container localhost is Authwall itself (docs/config.md)`);
     }
     if (upstream.origin === new URL(config.public_url).origin) {
-        throw new Error(`AUTHWALL_UPSTREAM_URL ${config.upstream.url} is AUTHWALL_PUBLIC_URL's origin, Authwall itself: give the app's address (docs/config.md)`);
+        throw new Error(`AUTHWALL_UPSTREAM_URL ${upstream.origin} is AUTHWALL_PUBLIC_URL's origin, Authwall itself: give the app's address (docs/config.md)`);
     }
 }
 
@@ -824,14 +826,26 @@ function get_knexvars(env)
     }
 
     if (db.startsWith('mysql://')) {
+        assert_database_url_parses(db);
         return knexfile.mysql;
     }
 
     if (db.startsWith('postgres://') || db.startsWith('postgresql://')) {
+        assert_database_url_parses(db);
         return knexfile.postgres;
     }
 
     throw new Error('AUTHWALL_DB must use sqlite://, mysql://, postgres://, or postgresql://');
+}
+
+// A database URL the driver cannot read stops the start here, named by its
+// variable and never by its text: the driver's own error quoted the URL
+// whole, its password with it, after thirty tries to connect.
+function assert_database_url_parses(db)
+{
+    if (!URL.canParse(db)) {
+        throw new Error('AUTHWALL_DB is not a URL a database driver can read: check its host and its port, and write a #, ? or / of the password as %23, %3F or %2F, as in mysql://user:password@host:3306/database');
+    }
 }
 
 function parse_access_emails(value, env_name)

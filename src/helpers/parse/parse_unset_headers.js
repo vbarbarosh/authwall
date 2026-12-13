@@ -14,9 +14,17 @@ function parse_unset_headers(value)
         .map(parse_unset_header);
 }
 
+// An entry may hold a value by mistake, written Name=value as the set list
+// takes it: an error names the entry by its number and the form expected,
+// never its text. Node's own check quotes it, and names no setting.
 function parse_unset_header(value, index)
 {
-    http.validateHeaderName(value);
+    try {
+        http.validateHeaderName(value);
+    }
+    catch {
+        throw new Error(`AUTHWALL_UNSET_HEADERS entry ${index + 1} must be a header name of letters, digits and -, with no value: Header-Name`);
+    }
     if (is_connection_header(value)) {
         throw new Error(`AUTHWALL_UNSET_HEADERS entry ${index + 1} names a header that frames the request or carries its connection (Content-Length, Transfer-Encoding, Connection, Keep-Alive, Upgrade, TE, Trailer, Proxy-Connection, Sec-WebSocket-*): Authwall sends those itself (docs/config.md)`);
     }

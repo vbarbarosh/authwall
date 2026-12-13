@@ -440,6 +440,23 @@
   a client's other `X-Auth-…` headers too; nginx cannot drop by a
   prefix. The nginx example names the lines that keep each client's own
   address behind a TLS terminator.
+- A start refused for `AUTHWALL_UPSTREAM_URL` at Authwall's own address
+  names the URL by its origin alone, and a wrong
+  `AUTHWALL_UNSET_HEADERS` entry is refused by its number, `entry 2
+  must be a header name of letters, digits and -, with no value`. The
+  refusals printed the URL whole, its password and query with it, and
+  the entry as typed, a value written there by mistake included. The
+  start's summary, `bin/migrate` and `bin/migrate-rollback` show `***`
+  for a password, for a user name that stands alone, as a token is
+  written, and for a query and a fragment. A MySQL or PostgreSQL URL
+  that does not parse, one with a mistyped port or a `#` in its
+  password, stops the start and both scripts: `AUTHWALL_DB is not a URL
+  a database driver can read`, with what to check. The start tried it
+  thirty times, and `bin/migrate` printed it whole. With PostgreSQL
+  such a URL sent Authwall to `127.0.0.1:5432`, the driver's default,
+  and not to the host it names.
+  A password in a database URL's query, and the whole of such a URL,
+  went into the collected log: a credential in such a log is rotated.
 
 ### Added
 

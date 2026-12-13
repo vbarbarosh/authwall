@@ -1,12 +1,12 @@
 const format_database = require('../format/format_database');
-const redact_url_password = require('../redact_url_password');
+const redact_url = require('../redact_url');
 
 function render_config_summary(config)
 {
     return flat([
         '⚙️ Config summary',
         `🌐 Server: ${config.public_url} → ${config.listen}:${config.port} (${config.logger} logger)`,
-        `🧭 Upstream: ${config.upstream.mode} → ${redact_url_password(config.upstream.url)}${format_headers(config)}`,
+        `🧭 Upstream: ${config.upstream.mode} → ${redact_url(config.upstream.url)}${format_headers(config)}`,
         `🗄️ Database: ${format_database(config.knexvars)}`,
         `🍪 Cookie: domain=${config.cookie.domain ?? ''} path=${config.cookie.path} same_site=${config.cookie.same_site} secure=${config.cookie.secure} max_age_days=${config.cookie.max_age_days}`,
         `🧯 Sentry: ${format_sentry(config.sentry)}`,

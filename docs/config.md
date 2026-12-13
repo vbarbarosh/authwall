@@ -636,6 +636,8 @@ Leave this unset for the default local SQLite database.
 Set `sqlite://` with a file path to keep SQLite but use a different file (a
 side deployment, or a database the test suite can own). Set `mysql://` or
 `postgres://` when Authwall should use MySQL or PostgreSQL instead.
+A `#`, `?` or `/` in the password is written as `%23`, `%3F` or `%2F`: a
+URL the driver cannot read stops the start, named by its variable alone.
 
 On MySQL and PostgreSQL each running copy of Authwall opens up to 10
 connections under load. A database that allows fewer turns the next one
