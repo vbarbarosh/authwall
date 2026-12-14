@@ -185,7 +185,7 @@ async function email_verify_open_post(req, res)
                 token_hash: crypto_hash_sha256(reset_token).toString('base64url'),
                 created_at: now,
                 updated_at: now,
-                expires_at: date_add_minutes(now, 10),
+                expires_at: date_add_minutes(new Date(now), 10),
             });
         }
     });

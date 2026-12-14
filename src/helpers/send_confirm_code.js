@@ -43,7 +43,7 @@ async function send_confirm_code(req)
         code_hash,
         created_at: now,
         updated_at: now,
-        expires_at: date_add_minutes(now, CODE_MINUTES),
+        expires_at: date_add_minutes(new Date(now), CODE_MINUTES),
     });
     // The code is typed in this browser only (routes/confirm.js, AW-88).
     const {id} = await db('confirm_codes').where({user_id, code_hash}).first('id');

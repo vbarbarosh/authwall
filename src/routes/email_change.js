@@ -135,7 +135,7 @@ async function email_change_request_post(req, res)
         approved_at: primary ? null : now,
         created_at: now,
         updated_at: now,
-        expires_at: date_add_minutes(now, 30),
+        expires_at: date_add_minutes(new Date(now), 30),
     });
 
     await insert_auth_event({
@@ -194,7 +194,7 @@ async function email_change_approve_open_post(req, res)
         .update({
             approved_at: now,
             token_hash: crypto_hash_sha256(confirm_token).toString('base64url'),
-            expires_at: date_add_minutes(now, 30),
+            expires_at: date_add_minutes(new Date(now), 30),
             updated_at: now,
         });
     if (approved !== 1) {

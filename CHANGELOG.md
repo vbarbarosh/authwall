@@ -622,6 +622,14 @@
 
 ### Fixed
 
+- "Resend code" a minute after a confirmation code sends a new one, and
+  an email change asked again for the same address a minute later goes
+  out. Each waited for the whole life of the first and a minute more,
+  "Code already sent, please wait" for 11 minutes and "Email change
+  already requested, please wait" for 31: the time a code or a link was
+  made was written as its end. An email change's approval kept its end
+  as its time too, and so did the reset link a verification hands over
+  with an address. Each now keeps the time it was made.
 - A page under the cookie domain sends JSON to an app on another of its
   domains, with the person's cookies. Authwall answers the browser's
   question before it, a CORS preflight, itself: yes to a page that shares
