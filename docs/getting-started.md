@@ -176,9 +176,10 @@ volumes:
 session secret from. Keep this directory across restarts, or existing sessions
 will be invalidated. See [Secret management](overview.md#secret-management).
 
-The image runs as user 1000, and it must be able to write this folder. On
-Linux, Docker makes a missing folder as root, so make it and give it away
-before the first start:
+The image runs as user 1000, and it must be able to write this folder: it
+writes nothing else, the program in the image is root's. On Linux, Docker
+makes a missing folder as root, so make it and give it away before the
+first start:
 
 ```sh
 mkdir -p data/authwall && sudo chown 1000:1000 data/authwall

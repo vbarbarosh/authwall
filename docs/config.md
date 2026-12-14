@@ -636,6 +636,11 @@ Leave this unset for the default local SQLite database.
 Set `sqlite://` with a file path to keep SQLite but use a different file (a
 side deployment, or a database the test suite can own). Set `mysql://` or
 `postgres://` when Authwall should use MySQL or PostgreSQL instead.
+A SQLite path with no leading slash is read from the folder Authwall runs
+in, `/app` in the Docker image. There its user writes `data/` alone: name a
+file under it, as `sqlite://data/side.sqlite3`, or one in a folder mounted
+for it. A file Authwall cannot make stops the start, on a line that names
+`AUTHWALL_DB` and the file.
 A `#`, `?` or `/` in the password is written as `%23`, `%3F` or `%2F`: a
 URL the driver cannot read stops the start, named by its variable alone.
 

@@ -56,6 +56,28 @@ describe('Unwritable database stops the start | stories', function () {
         });
     }
 
+    // No file yet: the start makes it. Its folder is read-only, or is not
+    // there, as a path outside the data folder is in the Docker image.
+    for (const {title, folder, mode} of [
+        {title: 'a read-only directory', folder: '.', mode: 0o500},
+        {title: 'a directory that is not there', folder: 'missing', mode: null},
+    ]) {
+        it(`stops the start, naming the SQLite file it cannot make: ${title}`, async function () {
+            await using dir = await make_temp_dir();
+            const file = path.join(dir.path, folder, 'db.sqlite3');
+            if (NOBODY) {
+                await fs.chown(dir.path, NOBODY.uid, NOBODY.gid);
+            }
+            if (mode !== null) {
+                await fs.chmod(dir.path, mode);
+            }
+            await using app = await make_app_copy(NOBODY);
+            const run = await run_authwall(`sqlite://${file}`, NOBODY, app.path);
+            assert.ok(!run.healthy && run.code !== 0, run.output.slice(-600));
+            assert.ok(run.output.includes(`AUTHWALL_DB: the SQLite file ${file} cannot be made (check that its folder is there, and the folder's owner and mode)`), run.output.slice(-600));
+        });
+    }
+
     it('starts on a SQLite file it can write, and leaves nothing of the check', async function () {
         await using dir = await make_temp_dir();
         const file = path.join(dir.path, 'db.sqlite3');

@@ -445,6 +445,10 @@ default trusts exactly one hop, so an extra proxy left unaccounted for makes the
 - [ ] Clients reach Authwall's port only through that proxy; an instance
       they reach directly sets `AUTHWALL_TRUST_PROXY=none`.
 - [ ] `AUTHWALL_SECRET` is managed deliberately, or `data/` is persisted.
+- [ ] The container's root file system is read-only (`--read-only`, or
+      `read_only: true` in a Compose file), with `/app/data` mounted
+      writable. The image's program is root's, and its user writes that
+      folder alone.
 - [ ] Rate limiting is left enabled (or handled by an upstream proxy).
 - [ ] Registration is restricted with the access rules if sign-up is not meant
       to be open.

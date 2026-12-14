@@ -19,15 +19,17 @@ name=authwall-self-check-$$
 
 function finish
 {
-    docker rm -f "$name" "$name-blank-listen" > /dev/null 2>&1 || true
+    docker rm -f -v "$name" "$name-blank-listen" "$name-read-only" > /dev/null 2>&1 || true
 }
 trap finish EXIT
 
+# fail <what failed> [container]: the log shown is the container's, the
+# first one started by default.
 function fail
 {
     echo "✗ $1" >&2
     echo "--- the container's log ---" >&2
-    docker logs "$name" 2>&1 | tail -n 30 >&2 || true
+    docker logs "${2:-$name}" 2>&1 | tail -n 30 >&2 || true
     exit 1
 }
 
@@ -67,6 +69,48 @@ if docker exec "$name" sh -c 'command -v npm || command -v npx || test -e /usr/l
     fail "[no npm] npm is in the image"
 fi
 echo "[no npm] none in the image"
+
+# The program is root's, and the service's user writes data/ alone: a
+# process taken over rewrites no code it runs (AW-53).
+theirs=`docker exec "$name" sh -c 'find /app -path /app/data -prune -o ! -type l \( -user node -o -group node -o -perm -002 \) -print | head -n 5'` || fail "[program files] the files were not listed"
+[[ -z $theirs ]] || fail "[program files] the service's user can write: `echo $theirs`"
+docker exec "$name" test -w /app/data || fail "[program files] the service's user cannot write /app/data"
+echo "[program files] root's; the service's user writes /app/data alone"
+
+# A read-only root, as `docker run --read-only` gives, with a volume on
+# /app/data: Authwall starts and answers, and SQLite makes its temporary
+# files in data/, the one folder its user writes (AW-53). Podman mounts a
+# tmpfs on /tmp under --read-only unless told not to, Docker none: the probe
+# runs as Docker does.
+read_only=(--read-only)
+run_help=`docker run --help 2>&1`
+if [[ $run_help == *--read-only-tmpfs* ]]; then
+    read_only+=(--read-only-tmpfs=false)
+fi
+docker run -d --name "$name-read-only" "${read_only[@]}" -v /app/data -p 127.0.0.1::3000 "$image" > /dev/null
+read_only_port=`docker port "$name-read-only" 3000 | head -n 1 | sed 's/.*://'`
+for i in `seq 60`; do
+    if curl -fsS "http://127.0.0.1:$read_only_port/auth/health" > /dev/null 2>&1; then
+        break
+    fi
+    if [ "`docker inspect -f '{{.State.Running}}' "$name-read-only"`" != true ]; then
+        fail "[read-only root] the server exited" "$name-read-only"
+    fi
+    sleep 1
+done
+curl -fsS "http://127.0.0.1:$read_only_port/auth/health" > /dev/null 2>&1 || fail "[read-only root] /auth/health did not answer in 60 seconds" "$name-read-only"
+page=`curl -fsS "http://127.0.0.1:$read_only_port/auth/sign-in"` || fail "[read-only root] /auth/sign-in did not answer" "$name-read-only"
+[[ $page == *'<html'* ]] || fail "[read-only root] /auth/sign-in serves no page" "$name-read-only"
+# 1.5 MB with a page cache of one page: the VACUUM writes a temporary file.
+sqlite_spill='
+const db = require("better-sqlite3")("data/self-check.sqlite3");
+db.pragma("cache_size = 1");
+db.exec("CREATE TABLE t (v); WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n LIMIT 3000) INSERT INTO t SELECT randomblob(500) FROM n; VACUUM");
+db.close();
+require("fs").rmSync("data/self-check.sqlite3");
+'
+docker exec "$name-read-only" node -e "$sqlite_spill" || fail "[read-only root] SQLite found no folder for its temporary files" "$name-read-only"
+echo "[read-only root] /auth/health and /auth/sign-in answer; SQLite's temporary files go to /app/data"
 
 # A blank LISTEN, as an env file's "LISTEN=" passes, binds the image's
 # 0.0.0.0 still: the container answers on its published port.

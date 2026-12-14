@@ -19,7 +19,11 @@ a chooser.
 
 Authwall is published as `vbarbarosh/authwall` on Docker Hub. The image:
 
-- runs as the non-root `node` user;
+- runs as the non-root `node` user (1000), which writes `/app/data` alone:
+  the program in the image is root's, so a process taken over cannot
+  rewrite the code it runs;
+- can run with a read-only root file system (`docker run --read-only`, or
+  `read_only: true` in a Compose file), `/app/data` on a writable volume;
 - uses `dumb-init` as PID 1 for correct signal handling;
 - runs `node` and nothing else: it carries no `npm` or `npx`, so a script
   that ran `npm` inside the container runs `node` instead;
@@ -146,7 +150,8 @@ to add or strip headers on proxied requests.
 
 The Docker image defaults to [`AUTHWALL_LOGGER=stdout`](config.md#authwall_logger),
 which is correct for containers — a log collector or `docker logs` picks it up.
-Use `daily` only when writing to a persistent log directory on disk.
+Use `daily` only when `/app/data` is on a persistent volume: the image
+writes its files to `/app/data/logs`.
 Every line a request writes carries its id, the one a person reads in
 "An error occurred [req_…]": [finding a request](errors.md#finding-a-request).
 

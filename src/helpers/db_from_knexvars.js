@@ -1,6 +1,10 @@
 const fs = require('fs');
 const knex = require('knex');
 
+// What a folder answers when no file can be made in it: it is another
+// user's, it is not there, or it is read-only.
+const FOLDER_REFUSAL_CODES = ['EACCES', 'ENOENT', 'EPERM', 'EROFS'];
+
 // A knex instance for these settings. A SQLite file that does not exist yet
 // is made here first, readable by its owner only: SQLite would make it with
 // the process umask, 0644 under the usual 022, and every user of the machine
@@ -26,15 +30,23 @@ function db_from_knexvars(knexvars)
     }
 }
 
+// A file that cannot be made stops the start on a line that names the
+// setting, as a file that cannot be written does
+// (assert/assert_database_writable.js). In the Docker image Authwall's user
+// writes the data folder alone, so a path beside it is such a file.
 function sqlite_file_create(filename)
 {
     try {
         fs.closeSync(fs.openSync(filename, 'wx', 0o600));
     }
     catch (error) {
-        if (error.code !== 'EEXIST') {
-            throw error;
+        if (error.code === 'EEXIST') {
+            return;
         }
+        if (FOLDER_REFUSAL_CODES.includes(error.code)) {
+            throw new Error(`AUTHWALL_DB: the SQLite file ${filename} cannot be made (check that its folder is there, and the folder's owner and mode)`, {cause: error});
+        }
+        throw error;
     }
 }
 

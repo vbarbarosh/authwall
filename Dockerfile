@@ -25,7 +25,6 @@ RUN apk add --no-cache dumb-init
 RUN apk upgrade --no-cache \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
-USER node
 WORKDIR /app
 
 # node -e "require('https').get('https://example.com', v => console.log('OK', v.statusCode)).on('error', e => console.error(e))"
@@ -35,20 +34,35 @@ ENV LISTEN=0.0.0.0 \
     NODE_ENV=production \
     NODE_OPTIONS=--use-openssl-ca
 
-COPY --chown=node:node package.json package-lock.json ./
-COPY --chown=node:node --from=deps /app/node_modules ./node_modules
+COPY package.json package-lock.json ./
+COPY --from=deps /app/node_modules ./node_modules
 
 # Copy only files required at runtime. Keep this list explicit: using
 # `COPY . .` can accidentally persist credentials or repository history in an
 # image layer when a local file is not covered by .dockerignore.
-COPY --chown=node:node config ./config
-COPY --chown=node:node db ./db
-COPY --chown=node:node design/emails ./design/emails
-COPY --chown=node:node design/public_html ./design/public_html
-COPY --chown=node:node src ./src
-COPY --chown=node:node knexfile.js ./
-COPY --chown=node:node bin/password-hash ./bin/password-hash
-COPY --chown=node:node bin/activity-summary ./bin/activity-summary
+COPY config ./config
+COPY db ./db
+COPY design/emails ./design/emails
+COPY design/public_html ./design/public_html
+COPY src ./src
+COPY knexfile.js ./
+COPY bin/password-hash ./bin/password-hash
+COPY bin/activity-summary ./bin/activity-summary
+
+# The program above is root's. The service's user reads it and writes data/
+# alone, so a process taken over rewrites no code it runs (AW-53). It reads
+# it whatever the checkout allowed: one made under umask 077 holds files
+# closed to every user but their owner.
+RUN chmod -R go+rX,go-w bin config db design knexfile.js package.json package-lock.json src \
+    && mkdir data \
+    && chown node:node data
+USER node
+
+# SQLite makes its temporary files, for a sort larger than its cache or a
+# VACUUM, in data/ too: on a read-only root (`docker run --read-only`) it
+# found no folder to write them in, and failed with SQLITE_IOERR_GETTEMPPATH.
+# It removes each one as it opens it, so none is left there.
+ENV SQLITE_TMPDIR=/app/data
 
 ARG AUTHWALL_CREATED
 ARG AUTHWALL_REVISION

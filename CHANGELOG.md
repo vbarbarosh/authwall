@@ -154,6 +154,22 @@
 - The image no longer carries the base image's `npm`, which Authwall never
   started and whose own packages held every high finding of an image scan,
   and its Alpine packages are brought to their fixed versions.
+- The program files of the image belong to root, and its user (`node`,
+  1000) writes `/app/data` alone. They were the user's own: a process
+  taken over could rewrite the code it runs, the settings file and
+  every installed package. A container runs with a read-only root file
+  system too (`--read-only`), `/app/data` on a writable volume, where
+  SQLite now makes its temporary files. `bin/self-check` fails on an
+  image whose user can write anything else under `/app`, and starts
+  one with a read-only root. A SQLite file Authwall cannot make, in a
+  folder that is read-only, another user's or not there, stops the
+  start on a line that names `AUTHWALL_DB` and the file, where Node's
+  own error named no setting. In the image that is a file outside
+  `/app/data`, as `AUTHWALL_DB=sqlite://side.sqlite3` names one in
+  `/app`: such a file stayed in the container and went with it. Name
+  one under `data/`, or in a folder mounted for it. A derived image
+  whose `RUN` changes a file under `/app` runs it as `USER root`, and
+  ends with `USER node`.
 - A Facebook sign-in keeps its address apart, in
   `user_identities.provider_unconfirmed_emails`: `provider_emails` holds
   only what a provider confirmed. Facebook never says it confirmed an

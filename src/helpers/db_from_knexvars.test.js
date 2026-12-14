@@ -28,6 +28,14 @@ describe('db_from_knexvars', function () {
         assert.strictEqual((await fs.stat(file)).mode & 0o777, 0o600);
     });
 
+    it('names the setting when the folder of a new SQLite file is not there', async function () {
+        await using dir = await make_temp_dir();
+        const file = path.join(dir.path, 'missing', 'db.sqlite3');
+        assert.throws(() => db_from_knexvars({...knexfile.sqlite, connection: {filename: file}}), {
+            message: `AUTHWALL_DB: the SQLite file ${file} cannot be made (check that its folder is there, and the folder's owner and mode)`,
+        });
+    });
+
     it('keeps the mode and the data of an existing file', async function () {
         await using dir = await make_temp_dir();
         const file = path.join(dir.path, 'db.sqlite3');
