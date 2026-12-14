@@ -77,6 +77,13 @@
     "shiki": "^4.5.0",
     "ws": "^8.22.0"
   },
+  "allowScripts": {
+    "bcrypt": false,
+    "better-sqlite3": false,
+    "cpu-features": false,
+    "fsevents": false,
+    "ssh2": false
+  },
   "__mocha__": "The following is just for PhpStorm",
   "mocha": {
     "require": [

@@ -1072,6 +1072,16 @@
   on the database of the shipped `docker-compose.yaml`. `knexfile.js`
   tells it to, as every earlier `mysql2` did by itself: a deployment
   without TLS to its database starts as before.
+- No install script of a dependency runs: `allowScripts` in
+  `package.json` denies all five. npm 11 ran them with a warning at
+  every install, npm 12 blocks them with one. Authwall needs none:
+  `bcrypt` and `better-sqlite3` load the binaries they ship for Linux,
+  macOS and Windows on x64 and arm64, `ssh2` and `cpu-features` come
+  with `@vbarbarosh/node-helpers` and are never loaded, and `fsevents`,
+  `nodemon`'s on macOS, ships its own binary. The image's build stage
+  and the CI tests install no compiler any more. A dependency whose
+  install script has no decision in `allowScripts` stops the image
+  build, where it ran with a warning.
 
 ## 1.17.0
 

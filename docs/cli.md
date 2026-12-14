@@ -6,6 +6,15 @@ operating Authwall. They fall into four groups.
 Most tools assume a source checkout with dependencies installed (`npm install`)
 and are run from the repository root, e.g. `bin/activity-summary day`.
 
+The install runs no install script of a dependency, as `allowScripts`
+in `package.json` says, and needs no compiler: `bcrypt` and
+`better-sqlite3` load the binaries they ship for Linux, macOS and
+Windows on x64 and arm64. On another platform, set those two to `true`
+there and have Python, `make` and a C++ compiler: npm then builds them.
+A new dependency with an install script needs its own decision there,
+`npm install-scripts deny <package>` or `approve`: until then the image
+build stops at it.
+
 ## Running and development
 
 | Command     | What it does                                                                    |

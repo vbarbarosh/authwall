@@ -1,16 +1,16 @@
 # Stage 1: install production dependencies.
 #
-# better-sqlite3 ships prebuilt binaries, but `npm ci` still runs
-# `node-gyp rebuild` for it (npm reads the lockfile entry, which lacks the
-# package's gypfile:false), so a compiler is needed here. It stays out of the
-# runtime image below.
+# No dependency's install script runs: package.json's allowScripts denies
+# each one, so this stage needs no compiler. bcrypt and better-sqlite3
+# load the binaries they ship for Alpine on x64 and arm64, and Authwall
+# never loads ssh2 and cpu-features, which @vbarbarosh/node-helpers brings.
+# A dependency whose install script has no decision there yet stops the
+# build (--strict-allow-scripts), where npm 11 would run it with a warning.
 FROM node:26-alpine AS deps
-
-RUN apk add --no-cache python3 make g++
 
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev --strict-allow-scripts && npm cache clean --force
 
 # Stage 2: runtime image.
 FROM node:26-alpine

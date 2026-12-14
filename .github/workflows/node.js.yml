@@ -73,11 +73,6 @@ jobs:
       with:
         node-version: 26
         cache: npm
-    # better-sqlite3 ships prebuilt binaries, but `npm ci` still runs
-    # `node-gyp rebuild` for it (npm reads the lockfile entry, which lacks
-    # the package's gypfile:false). The Playwright image has no compiler.
-    - name: Install build tools
-      run: apt-get update && apt-get install -y --no-install-recommends make g++
     - run: npm install -g npm@latest
     - name: Install dependencies
       run: npm ci
@@ -125,11 +120,6 @@ jobs:
       with:
         node-version: 26
         cache: npm
-    # better-sqlite3 ships prebuilt binaries, but `npm ci` still runs
-    # `node-gyp rebuild` for it (npm reads the lockfile entry, which lacks
-    # the package's gypfile:false). The Playwright image has no compiler.
-    - name: Install build tools
-      run: apt-get update && apt-get install -y --no-install-recommends make g++
     - run: npm install -g npm@latest
     - name: Install dependencies
       run: npm ci
@@ -201,11 +191,6 @@ jobs:
       with:
         node-version: 26
         cache: npm
-    # better-sqlite3 ships prebuilt binaries, but `npm ci` still runs
-    # `node-gyp rebuild` for it (npm reads the lockfile entry, which lacks
-    # the package's gypfile:false). The Playwright image has no compiler.
-    - name: Install build tools
-      run: apt-get update && apt-get install -y --no-install-recommends make g++
     - run: npm install -g npm@latest
     - name: Install dependencies
       run: npm ci
