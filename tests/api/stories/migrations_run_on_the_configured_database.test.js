@@ -14,7 +14,7 @@ describe('Migrations run on the configured database | stories', function () {
 
     this.timeout(30000);
 
-    it('bin/migrate and bin/migrate-rollback work on the SQLite file AUTHWALL_DB names (M-11)', async function () {
+    it('bin/migrate and bin/migrate-rollback --yes work on the SQLite file AUTHWALL_DB names (M-11)', async function () {
         await using dir = await make_temp_dir();
         const file = path.join(dir.path, 'app.sqlite3');
         const files = await fs.readdir(path.join(ROOT, 'db/migrations')).then(v => v.filter(vv => vv.endsWith('.js')).sort());
@@ -24,7 +24,7 @@ describe('Migrations run on the configured database | stories', function () {
         assert.ok(migrated.output.startsWith(`🗄️ SQLite 3 ${file}\nBatch 1: ${files.length} applied\n`), migrated.output);
         assert.deepStrictEqual(await read_applied(file), files);
 
-        const rolled_back = await run_bin('migrate-rollback', {AUTHWALL_DB: `sqlite://${file}`});
+        const rolled_back = await run_bin('migrate-rollback', {AUTHWALL_DB: `sqlite://${file}`}, ['--yes']);
         assert.strictEqual(rolled_back.code, 0, rolled_back.output);
         assert.ok(rolled_back.output.startsWith(`🗄️ SQLite 3 ${file}\nBatch 1: ${files.length} rolled back\n`), rolled_back.output);
         assert.deepStrictEqual(await read_applied(file), []);
@@ -54,12 +54,12 @@ async function read_applied(file)
 
 // A script of bin/ with none of this run's AUTHWALL_ settings: only those of
 // the case, and a secret, which it would otherwise write to data/secret.key.
-function run_bin(name, env)
+function run_bin(name, env, args = [])
 {
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     return new Promise(function (resolve) {
         const chunks = [];
-        const child = child_process.spawn(path.join(ROOT, 'bin', name), [], {cwd: ROOT, env: {...clean_env, AUTHWALL_SECRET: 'a'.repeat(32), ...env}});
+        const child = child_process.spawn(path.join(ROOT, 'bin', name), args, {cwd: ROOT, env: {...clean_env, AUTHWALL_SECRET: 'a'.repeat(32), ...env}});
         child.stdout.on('data', v => chunks.push(v));
         child.stderr.on('data', v => chunks.push(v));
         child.on('close', function (code, signal) {

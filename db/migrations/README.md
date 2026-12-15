@@ -21,8 +21,8 @@ MySQL commits each statement at once, so a run stopped between two
 statements of a migration, or after its last one but before knex records
 it, leaves the migration half applied and still pending, and knex's lock
 set: the first statement committed the lock too. The next run, the start,
-`bin/migrate` or `bin/migrate-rollback`, holds the lock by name of the
-migrations and finds knex's lock set: the first pending migration is the
+`bin/migrate` or `bin/migrate-rollback --yes`, holds the lock by name of
+the migrations and finds knex's lock set: the first pending migration is the
 one the stopped run was in (`src/helpers/migrations_lock_left_release.js`).
 While knex's lock is still set, it asks that migration's `is_made_in_part`
 whether a part of it is there, runs its `down` if so, and only then

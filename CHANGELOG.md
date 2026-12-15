@@ -100,6 +100,12 @@
   sign-up came from: add `email-verify-req` and `email-verify-sent` to its
   `RETURN_VIEWS`, and post the verify request, the code and the verify
   page's add with `return_search()`, as the shipped page does.
+- `bin/migrate-rollback` alone now names the migrations of the latest
+  batch, rolls nothing back and exits 1: add `--yes` to roll them back,
+  `bin/migrate-rollback --yes`, or `npm run migrate:rollback -- --yes`. It
+  rolled back at once, on the server's own database, and on one
+  `bin/migrate` made the latest batch is every migration: every table went
+  with its rows.
 - `AUTHWALL_UPSTREAM_URL` at Authwall's own address, where it listens or
   `AUTHWALL_PUBLIC_URL`'s origin, now stops the start, naming it: inside a
   container `localhost` is Authwall itself, so give the app's address.

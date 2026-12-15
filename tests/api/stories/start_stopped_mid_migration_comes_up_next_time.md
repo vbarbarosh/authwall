@@ -38,7 +38,8 @@ Authwall table yet. The start stops, saying the table already
 exists, as it always did, and her table is left as it was.
 
 Ann's other cluster runs Percona XtraDB Cluster. On an empty database
-there the start comes up, and `bin/migrate-rollback` and `bin/migrate` run.
+there the start comes up, and `bin/migrate-rollback --yes` and `bin/migrate`
+run.
 A start stopped midway there is left as before.
 
 ## Why

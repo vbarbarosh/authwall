@@ -25,27 +25,35 @@ build stops at it.
 
 ## Database migrations
 
-| Command                   | What it does                               |
-|---------------------------|--------------------------------------------|
-| `bin/migrate`             | Apply all pending migrations.              |
-| `bin/migrate-make <name>` | Create a new migration file.               |
-| `bin/migrate-rollback`    | Roll back the most recent migration batch. |
+| Command                      | What it does                                                         |
+|------------------------------|----------------------------------------------------------------------|
+| `bin/migrate`                | Apply all pending migrations.                                        |
+| `bin/migrate-make <name>`    | Create a new migration file.                                         |
+| `bin/migrate-rollback`       | Name the migrations of the most recent batch; roll nothing back.     |
+| `bin/migrate-rollback --yes` | Roll back the most recent migration batch.                           |
 
 They work on the database [`AUTHWALL_DB`](config.md#authwall_db) names, the
 one the server migrates when it starts, and print which one first.
 `bin/migrate` applies the pending migrations in one batch, and
-`bin/migrate-rollback` rolls the latest batch back. The server applies each
-migration as a batch of its own, so on a database it migrated, a rollback
-undoes the latest migration.
+`bin/migrate-rollback --yes` rolls the latest batch back. The server applies
+each migration as a batch of its own, so on a database it migrated, a
+rollback undoes the latest migration; on one `bin/migrate` made, the latest
+batch is every migration, and a rollback drops every table with its rows.
+So `bin/migrate-rollback` alone names the migrations that would go, the
+last applied first, rolls nothing back and exits 1. Through npm it is
+`npm run migrate:rollback -- --yes`.
 
-On MySQL both take the migrations' lock by name, as a starting server does
+On MySQL `bin/migrate` and `bin/migrate-rollback --yes` take the migrations'
+lock by name, as a starting server does
 ([Deployment](deployment.md#database)): while another run holds it, they stop
 at once, saying so, and a server starting meanwhile waits for them. After a
 run stopped in the middle of the migrations, both first take back what that
 run made of the migration it stopped in, as the next start would, and say so;
-then `bin/migrate` applies the pending migrations, and `bin/migrate-rollback`
-rolls the latest batch back. On a Galera cluster they take no lock by name
-and take nothing back, and neither does a starting server.
+then `bin/migrate` applies the pending migrations, and
+`bin/migrate-rollback --yes` rolls the latest batch back. On a Galera cluster
+they take no lock by name and take nothing back, and neither does a starting
+server. `bin/migrate-rollback` alone only reads: it takes no lock and takes
+nothing back.
 
 > [!NOTE]
 > When the server starts, it applies pending migrations automatically (see

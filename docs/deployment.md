@@ -132,8 +132,8 @@ with the name of one of Authwall's stops the start, as before, and stays:
 a table that holds rows always, anything else but in the last case below.
 
 On MySQL, each start holds a lock by name while it applies the migrations,
-and so do `bin/migrate` and `bin/migrate-rollback`, which take back what a
-stopped start made the same way. MySQL ends the lock by name with the
+and so do `bin/migrate` and `bin/migrate-rollback --yes`, which take back
+what a stopped start made the same way. MySQL ends the lock by name with the
 connection that holds it. A start that finds it held waits, and the scripts
 stop at once. Some cases still need a look:
 

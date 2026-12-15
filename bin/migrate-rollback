@@ -10,11 +10,15 @@ cli(main);
 
 // Rolls back the latest batch of the database AUTHWALL_DB names, as
 // bin/migrate applies them (M-11). The server applies each migration as a
-// batch of its own, so there it is the latest migration.
+// batch of its own, so there it is the latest migration. Without --yes it
+// names the migrations that would go, changes nothing and exits 1: the
+// database is the server's own, and on one bin/migrate made in one batch
+// the latest batch is every migration, every table dropped with its rows.
 async function main()
 {
-    if (process.argv.length > 2) {
-        console.error('Usage: bin/migrate-rollback');
+    const yes = (process.argv[2] === '--yes');
+    if (process.argv.length > (yes ? 3 : 2)) {
+        console.error('Usage: bin/migrate-rollback [--yes]');
         process.exit(1);
     }
 
@@ -22,6 +26,21 @@ async function main()
     await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
 
     console.log(`🗄️ ${format_database(config.knexvars)}`);
+    if (!yes) {
+        const [last_batch, last_files] = await migrations_last_batch_read(db);
+        if (!last_files.length) {
+            console.log('Nothing to roll back');
+            return;
+        }
+        console.log(`Batch ${last_batch}: ${last_files.length} would be rolled back, each table they made dropped with its rows:`);
+        for (const file of last_files) {
+            console.log(`  ${file}`);
+        }
+        console.log('Nothing was rolled back: run bin/migrate-rollback --yes to roll them back');
+        process.exitCode = 1;
+        return;
+    }
+
     // In the turn of the migrations, as the start and bin/migrate take it:
     // no starting copy takes knex's lock this run holds for a stopped one's.
     // A lock a run stopped in the middle of the migrations left is released
@@ -35,4 +54,20 @@ async function main()
     for (const file of files) {
         console.log(`  ${file}`);
     }
+}
+
+// The latest batch, as db.migrate.rollback() takes it: its number, and its
+// migrations, the last applied first. Read alone: a database never
+// migrated has no table of them, and none is made.
+async function migrations_last_batch_read(db)
+{
+    const table = db.client.config.migrations.tableName;
+    if (!await db.schema.hasTable(table)) {
+        return [0, []];
+    }
+    const rows = await db(table)
+        .where('batch', v => v.max('batch').from(table))
+        .orderBy('id', 'desc')
+        .select('name', 'batch');
+    return [rows[0]?.batch ?? 0, rows.map(v => v.name)];
 }

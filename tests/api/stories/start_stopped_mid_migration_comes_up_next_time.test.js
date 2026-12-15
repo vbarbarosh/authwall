@@ -245,7 +245,7 @@ describe('Start stopped mid-migration comes up next time | stories', function ()
     // start and both scripts run the migrations as they are. The start
     // applies each migration in a batch of its own, so the rollback takes
     // back the newest one alone.
-    it('on a Galera node, a start comes up, and bin/migrate-rollback and bin/migrate run', async function () {
+    it('on a Galera node, a start comes up, and bin/migrate-rollback --yes and bin/migrate run', async function () {
         if (!await is_galera_node()) {
             this.skip();
         }
@@ -256,7 +256,7 @@ describe('Start stopped mid-migration comes up next time | stories', function ()
         assert.ok(run.healthy, run.output.slice(-600));
         assert.strictEqual(await migrations_count(database.url), files.length);
 
-        const rollback = await run_authwall(['bin/migrate-rollback'], database.url);
+        const rollback = await run_authwall(['bin/migrate-rollback', '--yes'], database.url);
         assert.strictEqual(rollback.code, 0, rollback.output.slice(-600));
         assert.strictEqual(await migrations_count(database.url), files.length - 1);
 
