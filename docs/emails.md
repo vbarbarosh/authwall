@@ -14,7 +14,10 @@ silently drops every message — fine for local development, but it means
 confirmation and password-reset emails never arrive, so it is not safe for
 production.
 
-Authwall only sends to **verified** email addresses.
+Security notices go only to a **verified** address. A message that confirms
+an address goes to it before it is verified, and greets no one by name: the
+account's display name goes only to an address the account confirmed, as an
+unconfirmed one may be a stranger's.
 
 ## Template files
 
@@ -41,7 +44,8 @@ Sign in:
 - The first line must be `Subject: ...`.
 - A blank line separates the subject from the body.
 - `{{placeholder}}` markers are replaced at send time (see the reference below).
-- If `display_name` is empty, the renderer tidies `Hi ,` down to `Hi,`.
+- If `display_name` is empty, the renderer tidies `Hi ,` down to `Hi,`. It is
+  empty at an address the account has not confirmed.
 
 > [!WARNING]
 > Rendering fails if a template references a placeholder that Authwall does not
@@ -100,7 +104,7 @@ relevant to its message.
 
 | Placeholder           | Meaning                                        |
 |-----------------------|------------------------------------------------|
-| `{{display_name}}`    | The recipient's display name                   |
+| `{{display_name}}`    | The display name, at a verified address only   |
 | `{{link}}`            | A magic-link sign-in URL                       |
 | `{{code}}`            | A one-time code the user types into a page     |
 | `{{confirm_link}}`    | An email-confirmation URL                      |
@@ -112,7 +116,7 @@ relevant to its message.
 | `{{expires_minutes}}` | Minutes until the link or code expires         |
 | `{{date}}`            | The time in UTC, as `Nov 28, 2026 · 05:53 UTC` |
 | `{{ip}}`              | The client IP address                          |
-| `{{ua}}`              | The client browser / user-agent                |
+| `{{ua}}`              | The browser, as the sessions page names it     |
 | `{{label}}`           | A personal access token's label                |
 | `{{tokens_link}}`     | The personal access tokens page URL            |
 

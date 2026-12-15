@@ -17,6 +17,19 @@ const tests = [
 
     // angle brackets
     [{name: 'John <Danger>', email: 'foo@bar.com'}, '"John <Danger>" <foo@bar.com>'],
+    [{name: 'Ann <3', email: 'ann@corp.test'}, '"Ann <3" <ann@corp.test>'],
+
+    // a backslash, escaped as a quote is: one name, one mailbox (AW-09)
+    [{name: 'a\\" <mallory@evil.test>, \\"b', email: 'ann@corp.test'}, '"a\\\\\\" <mallory@evil.test>, \\\\\\"b" <ann@corp.test>'],
+
+    // any character that means something in an address is quoted
+    [{name: 'mallory@evil.test', email: 'ann@corp.test'}, '"mallory@evil.test" <ann@corp.test>'],
+    [{name: 'Ann; Bob: (team)', email: 'ann@corp.test'}, '"Ann; Bob: (team)" <ann@corp.test>'],
+
+    // no control character, which no quoted name may hold
+    [{name: 'Ann\r\nBcc: x@evil.test', email: 'ann@corp.test'}, '"AnnBcc: x@evil.test" <ann@corp.test>'],
+    [{name: '\r\n', email: 'ann@corp.test'}, 'ann@corp.test'],
+    [{name: ' \t ', email: 'ann@corp.test'}, 'ann@corp.test'],
 
     // array support
     [

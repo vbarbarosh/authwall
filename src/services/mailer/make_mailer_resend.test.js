@@ -31,7 +31,8 @@ describe('make_mailer_resend', function () {
         using mailer = make_mailer_resend();
 
         const out = await mailer.send({
-            to: 'Jane Doe <jane@example.com>',
+            to: 'jane@example.com',
+            to_name: 'Jane Doe',
             subject: 'Subject',
             text: 'Hello',
         });

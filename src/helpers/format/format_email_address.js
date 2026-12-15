@@ -1,3 +1,5 @@
+const normalize_text = require('../normalize/normalize_text');
+
 function format_email_address(input)
 {
     if (!input) {
@@ -17,28 +19,30 @@ function format_email_address(input)
             throw new Error('Missing email');
         }
 
-        if (!input.name) {
+        const name = input.name ? format_email_name(input.name) : '';
+        if (!name) {
             return input.email;
         }
 
-        const name = format_email_name(input.name);
         return `${name} <${input.email}>`;
     }
 
     throw new Error('Invalid email input');
 }
 
+// A name as RFC 5322 reads it whole: as it is with none of the characters
+// that mean something in an address, quoted otherwise, a backslash and a
+// quote escaped inside the quotes. No control character, which no quoted
+// name may hold, and none at all when only spaces are left. A backslash
+// left as it was closed the quotes early, and the rest of the name read
+// as a mailbox of its own (AW-09).
 function format_email_name(name)
 {
-    // escape quotes
-    let safe = String(name).replace(/"/g, '\\"');
-
-    // quote if contains special chars
-    if (/[",<>]/.test(safe)) {
-        safe = `"${safe}"`;
+    const text = normalize_text(String(name)).trim();
+    if (!/[()<>[\]:;@\\,."]/.test(text)) {
+        return text;
     }
-
-    return safe;
+    return `"${text.replace(/[\\"]/g, '\\$&')}"`;
 }
 
 module.exports = format_email_address;

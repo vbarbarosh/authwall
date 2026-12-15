@@ -278,7 +278,7 @@ async function email_change_confirm_open_post(req, res)
     // After the commit, as a password change: the notice to the old address
     // neither holds the transaction open while it is delivered nor undoes the
     // change when it fails, and the browser is told of a change made (M-06).
-    await complete_email_change_confirm(req, res, email_change.user_id, ident.value, email_change.email);
+    await complete_email_change_confirm(req, res, email_change.user_id, ident, email_change.email);
 }
 
 // Whether confirming this change would remove an account: the one that

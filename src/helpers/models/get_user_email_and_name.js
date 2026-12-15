@@ -5,6 +5,9 @@ const db = require('../../../db');
 // addresses come first; with verified_only, an account whose only address is
 // unverified gets null — security notifications must not reach an address
 // nobody has proven control of, since anyone can register any address.
+// The account's name comes with a verified address only: at another one it
+// is a stranger's words from Authwall's address, a greeting written to read
+// as a message of its own.
 async function get_user_email_and_name(user_id, {verified_only = false} = {})
 {
     const ident = await db('user_identities')
@@ -16,6 +19,9 @@ async function get_user_email_and_name(user_id, {verified_only = false} = {})
         return null;
     }
 
+    if (!ident.verified_at) {
+        return {name: null, email: ident.value};
+    }
     const user = await db('users').where({id: user_id}).first();
     return {name: user.display_name, email: ident.value};
 }

@@ -57,7 +57,7 @@ describe('Facebook\'s address is pending until Authwall confirms it | stories', 
 
         await this.wait_for_emails(1);
         assert.strictEqual(this.sent_emails[0].name, const_email.welcome_and_confirm_email);
-        assert.strictEqual(this.sent_emails[0].to, 'Test User <ann@corp.test>');
+        assert.deepStrictEqual({to: this.sent_emails[0].to, to_name: this.sent_emails[0].to_name}, {to: 'ann@corp.test', to_name: null});
 
         await open_mailed_link(this);
         assert.ok((await address_of('ann@corp.test')).verified_at);
@@ -92,7 +92,7 @@ describe('Facebook\'s address is pending until Authwall confirms it | stories', 
         assert.strictEqual(await sidecar_status(this), 403);
 
         await this.wait_for_emails(1);
-        assert.deepStrictEqual(this.sent_emails.map(v => v.to), ['Test User <boss@corp.test>']);
+        assert.deepStrictEqual(this.sent_emails.map(v => [v.to, v.to_name]), [['boss@corp.test', null]]);
         assert.strictEqual((await address_of('boss@corp.test')).verified_at, null);
     });
 

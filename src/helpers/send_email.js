@@ -1,6 +1,5 @@
 const als = require('./als');
 const config = require('../../config');
-const format_email_address = require('./format/format_email_address');
 const get_user_email_and_name = require('./models/get_user_email_and_name');
 const is_file_outside_folder = require('./is_file_outside_folder');
 const parse_email_file = require('./parse_email_file');
@@ -30,8 +29,12 @@ async function send_email(params)
         throw new Error(`The email template ${file} is a link that leads out of its folder: copy the file into the folder (docs/emails.md)`);
     }
     const {subject, body} = await parse_email_file(file, placeholders);
+    // The address and the reader's name go to the mailer apart: each service
+    // takes them its own way, and a string built of both, read back by SES,
+    // took a name with a "<" for the address (AW-09).
     const request = {
-        to: format_email_address(email_and_name),
+        to: email_and_name.email,
+        to_name: email_and_name.name || null,
         subject,
         text: body,
         name,

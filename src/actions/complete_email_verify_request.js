@@ -18,12 +18,14 @@ async function complete_email_verify_request(req, res, user_id, ident, token, co
 {
     const user = await db('users').where('id', user_id).first();
 
-    // A link that failed to leave does not hold Resend.
+    // A link that failed to leave does not hold Resend. No name: the address
+    // is not confirmed and may be a stranger's, and the name is the account's
+    // own words, mailed from Authwall's address.
     await send_email_or_remove_row({
         name: confirm_email_mode_to_email[config.confirm_email.mode],
-        to: {name: user.display_name, email: ident.value},
+        to: {email: ident.value},
         placeholders: {
-            display_name: user.display_name,
+            display_name: '',
             link: config.public_url + urlmod(config.pages.email_verify_confirm, {token}),
             code,
             expires_minutes: config.confirm_email.expires_minutes,

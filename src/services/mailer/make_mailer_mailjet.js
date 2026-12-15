@@ -5,9 +5,9 @@ const ignore = require('@vbarbarosh/node-helpers/src/ignore');
 function make_mailer_mailjet()
 {
     return {
-        send: async function ({to, subject, text}) {
+        send: async function ({to, to_name, subject, text}) {
             const from = parse_mailjet_email_address(config.mailer.mailjet.from);
-            const recipient = parse_mailjet_email_address(to);
+            const recipient = to_name ? {Email: to, Name: to_name} : {Email: to};
             const params = {
                 auth: {
                     username: config.mailer.mailjet.key,

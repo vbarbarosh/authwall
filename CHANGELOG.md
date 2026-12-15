@@ -120,6 +120,8 @@
   WebSocket's upgrade failing is an `[error_handler]` line.
 - `{{date}}` in a mail is in UTC and ends with `UTC`: a custom template
   that wrote a zone after it names the zone twice.
+- A custom template's `{{ua}}` is now the browser as the sessions page
+  names it, `Chrome on Windows`, where it was the browser's own words.
 - A request's log lines start with its id, `[req_…]`, where they started
   with a group id of their own; the `[req_uid]` line that paired the two
   is gone. A search by the old group id finds a request's lines by its
@@ -541,6 +543,24 @@
   account: its password and sessions were gone.
 - An email change spends its link only if nothing ended it since the
   click: a link ended a moment before still changed the address.
+- The mail services get the recipient's address and name apart. Amazon
+  SES was handed what followed the first `<` of "name <address>": for a
+  name such as `Ann <3`, `3" <ann@corp.test` as the address. A name with
+  a backslash went to Resend unescaped, so the quotes closed early and
+  the rest of the name read as a mailbox of its own, named first. A name
+  holding any of `()<>[]:;@\,."` is now quoted, its backslashes and
+  quotes escaped, and stripped of control characters.
+- The account's display name goes only to an address the account
+  confirmed. A confirmation, an email change request, a notice of a change
+  away from an unconfirmed address and a Facebook welcome to an address
+  nobody confirmed open "Hi," with no name beside the address, as a magic
+  link already did: the name is whoever made the account's words, and
+  greeted a stranger's mailbox from Authwall's address. A notice of a
+  sign-in, a password change or an email change names the browser as the
+  sessions page does, "Chrome on Windows", where it carried the browser's
+  own words: a browser that named itself in a sentence saying the sign-in
+  was Authwall's own check had that sentence mailed to the account's
+  owner.
 - A variable that `config/settings.yaml` does not read stops the start.
   With a settings file kept from an older version, `AUTHWALL_SIGN_UP=0`
   changed nothing and registration stayed open; `AUTHWALL_COOKIE_NAME`

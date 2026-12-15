@@ -6,12 +6,15 @@ const ignore = require('@vbarbarosh/node-helpers/src/ignore');
 function make_mailer_ses({now = () => new Date()} = {})
 {
     return {
+        // The address alone, as SES has always been handed it: never a
+        // string read back for it, which took a name with a "<" for the
+        // address (AW-09).
         send: async function ({to, subject, text}) {
             const endpoint = `https://email.${config.mailer.ses.region}.amazonaws.com/v2/email/outbound-emails`;
             const body = JSON.stringify({
                 FromEmailAddress: config.mailer.ses.from,
                 Destination: {
-                    ToAddresses: parse_ses_recipients(to),
+                    ToAddresses: [to],
                 },
                 Content: {
                     Simple: {
@@ -46,57 +49,6 @@ function make_mailer_ses({now = () => new Date()} = {})
         },
         [Symbol.dispose]: ignore,
     };
-}
-
-function parse_ses_recipients(input)
-{
-    return split_email_addresses(input).map(extract_email_address);
-}
-
-function split_email_addresses(input)
-{
-    if (typeof input !== 'string' || !input.trim()) {
-        throw new Error('Missing email input');
-    }
-
-    const out = [];
-    let quote = false;
-    let angle = 0;
-    let start = 0;
-
-    for (let i = 0; i < input.length; ++i) {
-        const char = input[i];
-        if (char === '"' && input[i - 1] !== '\\') {
-            quote = !quote;
-        }
-        else if (!quote && char === '<') {
-            angle++;
-        }
-        else if (!quote && char === '>') {
-            angle = Math.max(0, angle - 1);
-        }
-        else if (!quote && !angle && char === ',') {
-            const part = input.slice(start, i).trim();
-            if (part) {
-                out.push(part);
-            }
-            start = i + 1;
-        }
-    }
-
-    const tail = input.slice(start).trim();
-    if (tail) {
-        out.push(tail);
-    }
-
-    return out;
-}
-
-function extract_email_address(input)
-{
-    const value = input.trim();
-    const match = value.match(/<(.*)>$/);
-    return match ? match[1].trim() : value;
 }
 
 function sign_ses_request({method, url, body, region, key, secret, session_token, now})

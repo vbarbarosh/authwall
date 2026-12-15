@@ -3,6 +3,7 @@ const const_auth_event = require('../helpers/const/const_auth_event');
 const const_email = require('../helpers/const/const_email');
 const db = require('../../db');
 const format_date_pretty_24 = require('../helpers/format/format_date_pretty_24');
+const format_mail_user_agent = require('../helpers/format/format_mail_user_agent');
 const insert_auth_event = require('../helpers/insert_auth_event');
 const redirect = require('../helpers/redirect');
 const replace_session = require('../helpers/session/replace_session');
@@ -36,7 +37,7 @@ async function complete_password_change(req, res, user_id, auth_event_custom)
             display_name: user.display_name,
             date: format_date_pretty_24(),
             ip: req.session.ip ?? 'n/a',
-            ua: req.session.ua ?? 'n/a',
+            ua: format_mail_user_agent(req.session.ua),
             reset_link: config.public_url + urlmod(config.pages.password_reset_request),
         },
     });

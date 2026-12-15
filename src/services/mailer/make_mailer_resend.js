@@ -1,4 +1,5 @@
 const config = require('../../../config');
+const format_email_address = require('../../helpers/format/format_email_address');
 const http_post_json = require('../../http/http_post_json');
 const ignore = require('@vbarbarosh/node-helpers/src/ignore');
 const pkg = require('../../../package.json');
@@ -7,10 +8,10 @@ const pkg = require('../../../package.json');
 function make_mailer_resend()
 {
     return {
-        send: async function ({to, subject, text}) {
+        send: async function ({to, to_name, subject, text}) {
             const data = {
                 from: config.mailer.resend.from,
-                to,
+                to: format_email_address({name: to_name, email: to}),
                 subject,
                 text,
             };
