@@ -1,0 +1,33 @@
+# The workflows take each action by its commit, and the Dockerfile its base
+# image by its digest: a tag moved to other code runs nothing unseen. Once a
+# month Dependabot proposes the newer ones, one pull request for the actions
+# and one for the image, each read before it is merged. Its titles take the
+# scopes of the project's commits. npm's version, in the run steps of
+# node.js.yml, is raised by hand.
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: [ "*" ]
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    # The image keeps the Node major that CI tests: a new one is a change of
+    # its own, made in CI, the image and the docs together.
+    ignore:
+      - dependency-name: node
+        update-types: [ "version-update:semver-major" ]
+    groups:
+      base-image:
+        patterns: [ "*" ]
+    commit-message:
+      prefix: image

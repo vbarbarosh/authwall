@@ -1,3 +1,9 @@
+# Both stages start from node:26-alpine by the digest of its multi-platform
+# index: a tag moved to another image changes no build. Node's fixes come
+# with the newer digest Dependabot proposes once a month; the Alpine
+# packages of the runtime stage come to their fixed versions at every build
+# (apk upgrade, below).
+
 # Stage 1: install production dependencies.
 #
 # No dependency's install script runs: package.json's allowScripts denies
@@ -6,14 +12,14 @@
 # never loads ssh2 and cpu-features, which @vbarbarosh/node-helpers brings.
 # A dependency whose install script has no decision there yet stops the
 # build (--strict-allow-scripts), where npm 11 would run it with a warning.
-FROM node:26-alpine AS deps
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS deps
 
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --strict-allow-scripts && npm cache clean --force
 
 # Stage 2: runtime image.
-FROM node:26-alpine
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 
 # https://github.com/Yelp/dumb-init
 # ADD --chmod=755 https://github.com/Yelp/dumb-init/releases/download/v1.2.5/dumb-init_1.2.5_x86_64 /usr/bin/dumb-init

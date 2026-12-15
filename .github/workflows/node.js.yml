@@ -24,13 +24,15 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     # Node 26, the major of the Dockerfile's node:26-alpine and of engines.
-    - uses: actions/setup-node@v7
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 26
-    # The newest npm, the same on every run: an npm difference shows on a push.
-    - run: npm install -g npm@latest
+    # npm 12.2.3, the same in every job and on every run. A newer one comes
+    # by a change to the five steps that install it: Dependabot reads no run
+    # step.
+    - run: npm install -g npm@12.2.3
     # Production dependencies only. The remaining dev-tree advisories are
     # transitive under mocha with no forward fix available — `npm audit fix
     # --force` downgrades it — and nothing in devDependencies ships in the
@@ -41,19 +43,19 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
-    - uses: actions/setup-node@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 26
         cache: npm
-    - run: npm install -g npm@latest
+    - run: npm install -g npm@12.2.3
     - run: npm ci
     - name: Build the docs
       run: bin/build-docs
     # The docs of a release go to GitHub Pages from this artifact
     # (release.yml); a push uploads them too, so a broken upload shows here.
     - name: Upload the docs for GitHub Pages
-      uses: actions/upload-pages-artifact@v5
+      uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
       with:
         path: build/docs
 
@@ -66,7 +68,7 @@ jobs:
     outputs:
       image: ${{ steps.save.outputs.image }}
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     # The image is built and started (bin/build ends with bin/self-check),
     # not pushed: an image that breaks shows here, not at the release.
     - name: Build the image
@@ -97,14 +99,14 @@ jobs:
     # it, the colon an artifact name cannot hold made a dash:
     # trivy-report-sha256-….
     - name: Keep the Trivy report
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ${{ steps.save.outputs.report }}
         path: ${{ runner.temp }}/trivy-report.json
         if-no-files-found: error
         retention-days: 90
     - name: Keep the image for the release
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: image
         path: ${{ runner.temp }}/image.tar
@@ -129,12 +131,12 @@ jobs:
         ports:
           - 8080:8080
     steps:
-    - uses: actions/checkout@v7
-    - uses: actions/setup-node@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 26
         cache: npm
-    - run: npm install -g npm@latest
+    - run: npm install -g npm@12.2.3
     - name: Install dependencies
       run: npm ci
     - name: Run all tests
@@ -142,7 +144,7 @@ jobs:
         # Inside a container job, service containers are reached by label, not localhost.
         AUTHWALL_UPSTREAM_URL: http://echo:8080
       run: bin/test
-    - uses: actions/upload-artifact@v7
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: ${{ !cancelled() }}
       with:
         name: playwright-report-sqlite
@@ -176,12 +178,12 @@ jobs:
           --health-timeout=5s
           --health-retries=3
     steps:
-    - uses: actions/checkout@v7
-    - uses: actions/setup-node@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 26
         cache: npm
-    - run: npm install -g npm@latest
+    - run: npm install -g npm@12.2.3
     - name: Install dependencies
       run: npm ci
     - name: Verify MySQL version
@@ -215,7 +217,7 @@ jobs:
         AUTHWALL_DB: mysql://root:root@mysql:3306/authwall
         AUTHWALL_UPSTREAM_URL: http://echo:8080
       run: bin/test
-    - uses: actions/upload-artifact@v7
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: ${{ !cancelled() }}
       with:
         name: playwright-report-mysql-${{ matrix.mysql-version }}
@@ -247,12 +249,12 @@ jobs:
           --health-timeout=5s
           --health-retries=3
     steps:
-    - uses: actions/checkout@v7
-    - uses: actions/setup-node@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 26
         cache: npm
-    - run: npm install -g npm@latest
+    - run: npm install -g npm@12.2.3
     - name: Install dependencies
       run: npm ci
     - name: Run all tests
@@ -260,7 +262,7 @@ jobs:
         AUTHWALL_DB: postgres://authwall:authwall@postgres:5432/authwall
         AUTHWALL_UPSTREAM_URL: http://echo:8080
       run: bin/test
-    - uses: actions/upload-artifact@v7
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: ${{ !cancelled() }}
       with:
         name: playwright-report-postgres

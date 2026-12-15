@@ -636,6 +636,13 @@
   and built the docs first. `bin/deploy <image>` builds nothing, and
   refuses an image whose version and revision are not the tag's. The
   scan still reports and stops nothing.
+- The workflows take every action by its commit, the image its base,
+  `node:26-alpine`, by its digest, and CI npm 12.2.3: a tag moved to
+  other code no longer runs unseen with the job's token, in the release
+  job beside the Docker Hub token. They took tags, and `npm@latest`.
+  Once a month Dependabot proposes newer actions and a newer base of
+  Node 26, one pull request for each; npm and Node's major are raised by
+  hand.
 
 ### Added
 

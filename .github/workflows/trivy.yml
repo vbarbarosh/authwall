@@ -16,7 +16,7 @@ jobs:
     name: Image Scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The image as it ships, its Alpine packages and its production
       # node_modules, not the checkout with its dev tree (M-12). bin/build
@@ -44,6 +44,6 @@ jobs:
       - name: Upload Trivy scan results
         # always(): still upload the report even if the scan step errored.
         if: always()
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy-results.sarif
