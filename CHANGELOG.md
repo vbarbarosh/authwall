@@ -1232,6 +1232,14 @@
 - A profile photo from a phone is saved standing, as the preview showed it:
   it is turned by its EXIF Orientation before the crop. A photo tagged 6 or
   8 was saved lying on its side, one tagged 3 upside down.
+- A profile save refused once its photo was read keeps the photo it had,
+  refused for a wrong or missing current password, a first password not
+  confirmed, no confirmed address or a password changed meanwhile. The
+  new photo replaced the old one at its address, with no
+  `avatar_updated` event, and a photo removed in such a save lost its
+  file while the profile kept its address. A refused save leaves nothing
+  in `data/uploads`, where a file that is no image left an empty folder,
+  and a photo removed takes its folder along.
 - Active sessions lists only the sessions that still sign someone in. An
   ended one, its expiry passed or its days from the sign-in run out, stayed
   in the list with a Revoke button until the prune deleted its row, a day

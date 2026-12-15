@@ -15,10 +15,10 @@ const const_user_identity = require('../helpers/const/const_user_identity');
 const csrf_middleware = require('../helpers/middleware/csrf_middleware');
 const db = require('../../db');
 const fs_mkdirp = require('@vbarbarosh/node-helpers/src/fs_mkdirp');
-const fs_path_dirname = require('@vbarbarosh/node-helpers/src/fs_path_dirname');
 const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
 const fs_rm = require('@vbarbarosh/node-helpers/src/fs_rm');
-const fs_rmf = require('@vbarbarosh/node-helpers/src/fs_rmf');
+const fs_rmrf = require('@vbarbarosh/node-helpers/src/fs_rmrf');
+const fs_write = require('@vbarbarosh/node-helpers/src/fs_write');
 const insert_auth_event = require('../helpers/insert_auth_event');
 const multer = require('multer');
 const plural = require('@vbarbarosh/node-helpers/src/plural');
@@ -136,11 +136,12 @@ async function profile_post(req, res)
         throw new UserNotFound();
     }
 
+    // The photo is decoded now and kept in memory: its file is written with
+    // the rest of the save, once every check has passed (AW-39).
+    let avatar_webp = null;
     if (req.file) {
-        const avatar_path = fs_path_resolve(config.uploads_dir, user.slug, 'avatar.webp');
-        await fs_mkdirp(fs_path_dirname(avatar_path));
         try {
-            await sharp(req.file.path).autoOrient().resize(256, 256, {fit: 'cover'}).webp({quality: 90}).toFile(avatar_path);
+            avatar_webp = await sharp(req.file.path).autoOrient().resize(256, 256, {fit: 'cover'}).webp({quality: 90}).toBuffer();
         }
         catch (error) {
             // The multer fileFilter only sees the content type the client
@@ -183,11 +184,9 @@ async function profile_post(req, res)
         update.password_hash = await bcrypt.hash(password, config.bcrypt_rounds);
     }
 
-    // Remove photo, once the checks above passed: a refused save removes
-    // nothing (AW-39). The initials come back, and the stored photo is no
-    // longer served. A photo already gone, or a provider's picture, has no file.
+    // Remove photo: the initials come back, and the stored photo is no longer
+    // served. Its file goes with the rest of the save, below.
     if (!req.file && req.body.remove_avatar === '1') {
-        await fs_rmf(fs_path_resolve(config.uploads_dir, user.slug, 'avatar.webp'));
         update.avatar_url = null;
     }
 
@@ -205,6 +204,19 @@ async function profile_post(req, res)
             await revoke_pending_tokens(user.id);
             await db('sessions').where({user_id: user.id}).whereNot({uid: req.sessionID}).del();
             await db('personal_access_tokens').where({user_id: user.id}).whereNull('revoked_at').update({revoked_at: now, updated_at: now});
+        }
+        // The photo's file changes last, once every row of the save is
+        // written: a save refused on the way leaves the photo as it was and
+        // makes no folder, and a file that cannot be written undoes the rows
+        // (AW-39). A photo removed takes its folder along; a provider's
+        // picture has none.
+        const avatar_dir = fs_path_resolve(config.uploads_dir, user.slug);
+        if (avatar_webp) {
+            await fs_mkdirp(avatar_dir);
+            await fs_write(fs_path_resolve(avatar_dir, 'avatar.webp'), avatar_webp);
+        }
+        else if (update.avatar_url === null) {
+            await fs_rmrf(avatar_dir);
         }
         return true;
     });
