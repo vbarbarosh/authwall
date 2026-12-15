@@ -66,16 +66,18 @@ describe('parse_authwall_seed', function () {
     // AW-114: bcrypt reads 72 bytes of a password, and the rest did not count.
     it('refuses a password of more than 72 bytes by its place, without quoting it, in every form', function () {
         const long = 'PASSWORD-'.repeat(9);
-        const seeds = [
-            `ops:pass-1;admin:${long}:admin@myapp.test`,
-            JSON.stringify([{username: 'ops', password: 'pass-1'}, {username: 'admin', password: long}]),
-            [{username: 'ops', password: 'pass-1'}, {username: 'admin', password: long}],
+        const cases = [
+            [`ops:pass-1;admin:${long}:admin@myapp.test`, 'AUTHWALL_SEED: entry 2'],
+            [JSON.stringify([{username: 'ops', password: 'pass-1'}, {username: 'admin', password: long}]), 'AUTHWALL_SEED: entry 2'],
+            // A list written in config/settings.yaml is named by its own
+            // place: AUTHWALL_SEED reaches the parser as a string.
+            [[{username: 'ops', password: 'pass-1'}, {username: 'admin', password: long}], 'config/settings.yaml seed_users: user 2'],
         ];
-        for (const seed of seeds) {
+        for (const [seed, place] of cases) {
             assert.throws(function () {
                 parse_authwall_seed(seed);
             }, function (e) {
-                assert.strictEqual(e.message, 'AUTHWALL_SEED: entry 2 has a password of more than 72 bytes, of which bcrypt reads 72: what comes after would not count; use a shorter one');
+                assert.strictEqual(e.message, `${place} has a password of more than 72 bytes, of which bcrypt reads 72: what comes after would not count; use a shorter one`);
                 assert.ok(!String(e.stack).includes('PASSWORD'), e.stack);
                 return true;
             });
