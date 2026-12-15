@@ -85,6 +85,10 @@ In `auto` mode both are enabled when no OAuth provider is configured;
 Password length and hashing are governed by
 [`AUTHWALL_PASSWORD_MIN` and `AUTHWALL_BCRYPT_ROUNDS`](config.md#passwords).
 Password reset requires a mailer regardless of which identifier is used.
+A reset is mailed to an address at most once a minute: asked again within
+it, nothing new is sent and the link already sent still works. The notice
+is the same either way, and the same as for an address nobody holds. A
+request whose email failed to send holds no wait.
 
 ```sh
 # Username + password only — the zero-config default

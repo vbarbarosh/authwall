@@ -28,6 +28,7 @@ const date_add_minutes = require('@vbarbarosh/node-helpers/src/date_add_minutes'
 const db = require('../../db');
 const has_email_access_rules = require('../helpers/has_email_access_rules');
 const insert_auth_event = require('../helpers/insert_auth_event');
+const is_password_reset_mail_recent = require('../helpers/is_password_reset_mail_recent');
 const is_sign_up_mail_recent = require('../helpers/is_sign_up_mail_recent');
 const is_unique_violation = require('../helpers/is_unique_violation');
 const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
@@ -279,9 +280,10 @@ async function password_reset_request_post(req, res)
 
     // Only a verified address can receive a reset link: anyone can register
     // anyone's e-mail unverified, and a reset delivered there would let the
-    // real owner "recover" an account a stranger controls.
+    // real owner "recover" an account a stranger controls. Asked again
+    // within its minute, it is mailed nothing: the link sent still works.
     const ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).first();
-    if (ident && ident.verified_at) {
+    if (ident && ident.verified_at && !await is_password_reset_mail_recent(email_normalized)) {
         const token = random_hex();
 
         const now = new Date();
@@ -309,7 +311,7 @@ async function password_reset_request_post(req, res)
         },
         event_type: const_auth_event.password_reset_requested,
         event_status: const_auth_event_status.noop,
-        custom: {reason: ident ? 'email_not_verified' : 'email_not_found'},
+        custom: {reason: password_reset_noop_reason(ident)},
     });
 
     redirect(req, res, config.pages.password_reset_notice);
@@ -438,6 +440,18 @@ async function change_password_post(req, res)
     }
 
     await complete_password_change(req, res, user.id, {method: 'profile'});
+}
+
+// Why a reset asked for was mailed nowhere: for the audit log, never the page.
+function password_reset_noop_reason(ident)
+{
+    if (!ident) {
+        return 'email_not_found';
+    }
+    if (!ident.verified_at) {
+        return 'email_not_verified';
+    }
+    return 'reset_email_already_sent';
 }
 
 async function insert_auth_event_sign_in_failure({req, ident, custom, user = null})

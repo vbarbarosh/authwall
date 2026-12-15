@@ -28,6 +28,8 @@ describe('Completed reset settles the recovery | stories', function () {
     it('kills the sibling link when one of two links completes the reset', async function () {
         await this.add_user({username: 'mocha', email: 'mocha@authwall.test', password: 'pass123'});
         const first = await request_reset_token(this, 'mocha@authwall.test');
+        // The second asked a minute later: within it, the first is all that is mailed.
+        await db('auth_events').update({created_at: new Date(Date.now() - 61*1000)});
         const second = await request_reset_token(this, 'mocha@authwall.test');
 
         assert.strictEqual(await confirm_reset(this, second, 'pass456'), null);

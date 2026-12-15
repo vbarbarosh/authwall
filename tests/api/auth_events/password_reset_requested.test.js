@@ -35,4 +35,14 @@ describe('auth_events • password_reset_requested', function () {
         assert.partialDeepStrictEqual(JSON.parse(events[0].custom), {reason: 'email_not_found'});
     });
 
+    it('should be recorded as noop when a reset was mailed to the address within the minute', async function () {
+        await this.add_user({email: 'mocha@authwall.test', password: 'pass123'});
+        await this.http_post_json('/auth/password-reset/request', {email: 'mocha@authwall.test'});
+        await this.http_post_json('/auth/password-reset/request', {email: 'mocha@authwall.test'});
+
+        const events = await db('auth_events').where({event_type: const_auth_event.password_reset_requested}).orderBy('id');
+        assert.deepStrictEqual(events.map(v => v.event_status), ['success', 'noop']);
+        assert.partialDeepStrictEqual(JSON.parse(events[1].custom), {reason: 'reset_email_already_sent'});
+    });
+
 });
