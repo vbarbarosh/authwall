@@ -41,13 +41,17 @@ A few behaviors are the same for every provider:
   to confirm: *Connect anyway* goes through the provider once more and
   removes that account.
 - **Verified emails** — when a provider reports a verified email address,
-  Authwall adds it as an email identity on the account (unless another account
-  already owns it). Unverified emails are ignored.
+  Authwall adds it as an email identity on the account (unless the access
+  rules leave it out, or another account already owns it). Unverified emails
+  are ignored.
 - **Access rules** — [`AUTHWALL_ALLOWED_EMAILS` / `AUTHWALL_ALLOWED_DOMAINS` /
   the deny lists](config.md#access-rules) are enforced against those verified
-  emails. If any access rule is configured, OAuth sign-in additionally requires
-  the provider to report at least one verified email — otherwise sign-in fails
-  with *"A verified email is required"*.
+  emails. One a deny list names refuses the sign-in. One outside the allow
+  lists is left out: the account never holds it, and it finds no other
+  account; the sign-in goes on with the ones that pass, and is refused when
+  none does. If any access rule is configured, OAuth sign-in additionally
+  requires the provider to report at least one verified email — otherwise
+  sign-in fails with *"A verified email is required"*.
 - **Disconnect protection** — a provider cannot be disconnected if it is the
   account's only remaining sign-in method. What remains counts only while a
   flow that is on accepts it: another provider that is on, a username or an

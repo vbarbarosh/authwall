@@ -106,11 +106,42 @@ describe('Allow list refuses a provider without a verified email | stories', fun
         });
     });
 
-    it('rejects github login when any verified email fails authorize_email', async function () {
+    it('allows github login by the verified email the allow-list admits, leaving out the one outside it', async function () {
         await sign_in_via_github(this.client, {
             emails: [
                 {email: 'person@authwall.test', primary: true, verified: true, visibility: 'public'},
                 {email: 'person@blocked.test', primary: false, verified: true, visibility: null},
+            ],
+        });
+
+        const status = await this.http_get_json('/auth/status');
+        assert.partialDeepStrictEqual(status, {
+            authenticated: true,
+            error: null,
+        });
+        assert.deepStrictEqual(status.providers.filter(v => v.type === 'email').map(v => v.value), ['person@authwall.test']);
+    });
+
+    it('rejects github login when any verified email is denied', async function () {
+        config.access.denied_domains = ['blocked.test'];
+        await sign_in_via_github(this.client, {
+            emails: [
+                {email: 'person@authwall.test', primary: true, verified: true, visibility: 'public'},
+                {email: 'person@blocked.test', primary: false, verified: true, visibility: null},
+            ],
+        });
+
+        assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {
+            authenticated: false,
+            error: 'Email domain is not allowed',
+        });
+    });
+
+    it('rejects github login when no verified email passes the allow-list', async function () {
+        await sign_in_via_github(this.client, {
+            emails: [
+                {email: 'person@blocked.test', primary: true, verified: true, visibility: 'public'},
+                {email: 'person@other.test', primary: false, verified: true, visibility: null},
             ],
         });
 

@@ -736,6 +736,17 @@
 
 ### Changed
 
+- Under an allow list, a provider sign-in comes in by the addresses the
+  rules admit and leaves the others out. With
+  `AUTHWALL_ALLOWED_DOMAINS=corp.test`, a GitHub account that lists
+  `mia@corp.test` and `mia@home.test`, both verified, signs in to an
+  account that holds `mia@corp.test` alone; it was refused with "Email
+  domain is not allowed" until `mia@home.test` was removed at GitHub. An
+  address left out is not stored, shown or mailed, and finds no account.
+  A deny rule on any of the addresses still refuses the sign-in, and it
+  still needs one address the provider verified and the rules admit. The
+  sessions and tokens of an account that keeps no address of its own are
+  judged by its provider's addresses the same way.
 - A first provider sign-in makes no second account
   when another account holds the verified address:
   the sign-in page asks to sign in to that account,

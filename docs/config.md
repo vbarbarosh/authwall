@@ -899,12 +899,22 @@ include a username; use an enabled email or OAuth sign-up flow instead. An
 existing account is admitted, at a new sign-in by any method and with the
 sessions and tokens it already holds alike, only when every verified email passes
 these rules and it has a way to meet them: a verified email; a linked account at
-an enabled OAuth provider whose emails pass, the ones it gave at its last
-sign-in, confirmed or not, kept for every session and token; or, while
+an enabled OAuth provider whose emails admit it as its sign-in does (below),
+the ones it gave at its last sign-in, confirmed or not, kept for every session
+and token; or, while
 `AUTHWALL_CONFIRM_EMAIL_REQUIRED` holds it at confirmation, a pending email the
 rules admit. A username alone is none of these, and with
 confirmation off a pending email is not either. With no email access rules,
 username sign-up and sign-in work as usual.
+
+An OAuth sign-in is judged by every address the provider gives, and GitHub
+gives several: one a deny list names refuses it, and one outside the allow
+lists is left out. The account comes in by the addresses that pass, and
+needs one of them; it never holds the others, nothing is mailed to them,
+and they never find or join another account. With
+`AUTHWALL_ALLOWED_DOMAINS=corp.test`, a GitHub account that lists
+`mia@corp.test` and `mia@home.test`, both verified, signs in to an account
+that holds `mia@corp.test` alone.
 
 Every sign-in, by any method, also checks every verified address the account
 already holds, not only the one presented: an account that holds a denied

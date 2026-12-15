@@ -29,13 +29,13 @@ async function authorize_email(email_normalized)
         return;
     }
 
-    // allowlist default deny
+    // allowlist default deny, past every deny rule: unlisted, not denied
     if (has_allowed_domains) {
-        throw new EmailNotAuthorized('Email domain is not allowed');
+        throw new EmailNotAuthorized('Email domain is not allowed', {outside_allow_list: true});
     }
 
     if (has_allowed_emails) {
-        throw new EmailNotAuthorized('Email is not allowed');
+        throw new EmailNotAuthorized('Email is not allowed', {outside_allow_list: true});
     }
 }
 

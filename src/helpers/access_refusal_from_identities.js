@@ -1,5 +1,6 @@
 const config = require('../../config');
 const const_user_identity = require('./const/const_user_identity');
+const email_access_from_provider_emails = require('./email_access_from_provider_emails');
 const email_access_rules_refusal = require('./email_access_rules_refusal');
 const has_email_access_rules = require('./has_email_access_rules');
 const provider_emails_from_identity = require('./provider_emails_from_identity');
@@ -23,10 +24,11 @@ const PROVIDER_FLOWS = new Map([
 // Every verified address must pass (AW-28). And the account must have a way
 // to meet the rules, as a sign-in would: a verified address; an account at an
 // enabled provider whose addresses, the ones it gave at its last sign-in,
-// confirmed or not, pass (AW-120, AW-170): a session or a token is no
-// sign-in, and the stored addresses may go; or a pending address the rules
-// admit, where confirmation is required and holds the account at it until it
-// is confirmed. A username alone has none (notes/decisions.md).
+// confirmed or not, admit it as they would at that sign-in, one passing and
+// none denied (AW-120, AW-170): a session or a token is no sign-in, and the
+// stored addresses may go; or a pending address the rules admit, where
+// confirmation is required and holds the account at it until it is
+// confirmed. A username alone has none (notes/decisions.md).
 async function access_refusal_from_identities(identities)
 {
     if (!has_email_access_rules()) {
@@ -49,7 +51,7 @@ async function access_refusal_from_identities(identities)
         if (!provider_emails.length) {
             continue;
         }
-        const refusal = await email_access_rules_refusal(provider_emails);
+        const {refusal} = await email_access_from_provider_emails(provider_emails);
         if (!refusal) {
             return null;
         }

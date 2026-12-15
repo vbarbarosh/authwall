@@ -97,6 +97,17 @@ describe('authorize_email', function () {
         );
     });
 
+    it('marks a refusal outside the allow lists as that, and a denial as none', async function () {
+        config.access.allowed_emails = ['jonny@gmail.com'];
+        config.access.allowed_domains = ['authwall.test'];
+        config.access.denied_emails = ['denied@authwall.test'];
+        config.access.denied_domains = ['blocked.test'];
+        const cases = [['bobby@gmail.com', true], ['person@example.com', true], ['denied@authwall.test', false], ['person@blocked.test', false]];
+        for (const [email, outside_allow_list] of cases) {
+            await assert.rejects(() => authorize_email(email), v => v.outside_allow_list === outside_allow_list, email);
+        }
+    });
+
     it('allows explicitly allowed email even when its domain is not in allowed domains', async function () {
         config.access.allowed_emails = ['jonny@gmail.com'];
         config.access.allowed_domains = ['authwall.test'];

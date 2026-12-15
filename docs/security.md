@@ -311,8 +311,9 @@ create an account. To run Authwall as a gate for a known set of users,
 configure the [access rules](config.md#access-rules): `AUTHWALL_ALLOWED_EMAILS`,
 `AUTHWALL_ALLOWED_DOMAINS`, and the matching deny lists. When any allow list is
 set, the default flips to deny. The rules are enforced on every sign-in flow,
-including OAuth (checked against the provider's verified emails), and against
-every verified address the account already holds.
+including OAuth (checked against the provider's verified emails: a denied one
+refuses the sign-in, and one outside the allow lists is left out of the
+account), and against every verified address the account already holds.
 
 They hold what is already signed in too. The rules are read at startup; once
 Authwall restarts with a rule that refuses an account, its browser sessions are
