@@ -33,6 +33,11 @@ A WebSocket refused, or failing before the upstream answers, gets its
 status line alone, such as `HTTP/1.1 401 Unauthorized`, and the
 connection is closed.
 
+An error outside Authwall's pages, such as a database gone while a page
+of the app or a script's token is checked, is answered where it was
+made: `500 An error occurred [req_…]`, never a redirect to the sign-in
+page.
+
 The [sidecar](examples/authwall-sidecar-nginx/README.md)'s `401` and
 `403` are no errors: they are its decision, read by nginx `auth_request`
 or Caddy `forward_auth`, and carry no body; `X-Auth-Redirect` names where

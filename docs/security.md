@@ -392,6 +392,13 @@ that hostname is a landing, so one taken over by someone else is one too: keep
 the subdomains under the public host your own. The sign-in page's
 `Content-Security-Policy` lets its form through to them, and nowhere else.
 
+A request that fails is sent back only to a page of Authwall's own: a post
+of the sign-in page or the profile goes back to that page, by the path the
+request names, so `POST //evil.test/auth/sign-in` is no way to another
+site. Any request outside `/auth`, a script's or a page of the app's, is
+answered `500` with its id where it was made, with no session made or
+changed for it.
+
 ## Audit log
 
 Authentication events — sign-in, sign-out, sign-up, password changes, password

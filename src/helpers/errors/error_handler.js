@@ -11,8 +11,8 @@ const is_landing_asked = require('../is_landing_asked');
 const personal_access_token_from_authorization = require('../personal_access_token_from_authorization');
 const report_error = require('./report_error');
 const save_session = require('../session/save_session');
+const target_origin_form = require('../target_origin_form');
 const target_path = require('../target_path');
-const urlparts = require('@vbarbarosh/node-helpers/src/urlparts');
 const urlxxx = require('../urlxxx');
 const {report_to_sentry} = require('../../services/sentry');
 
@@ -66,43 +66,54 @@ async function error_handler(error, req, res, next)
         // before its session) is the answer itself: its status, and its
         // sentence as text. The session is not read, for the refusal may be
         // that it cannot be (a cookie sent twice).
-        if ((error instanceof HttpError) && !is_page_request(req)) {
+        if (!is_page_request(req)) {
             // An answer already started or cut takes no status: the
             // connection is closed (AW-76).
             if (res.headersSent || res.destroyed) {
                 res.destroy();
                 return;
             }
-            res.status(error.status).type('text').send(error.message);
+            if (error instanceof HttpError) {
+                res.status(error.status).type('text').send(error.message);
+            }
+            else {
+                // Nor is any other error such a request meets, outside /auth
+                // say: it is answered where it was made, never sent to a page
+                // of Authwall's with a session made for it (AW-144).
+                send_server_error(req, res);
+            }
             return;
         }
 
-        if (req.session) {
-            if (error instanceof UserFriendlyError) {
-                req.session.error = error.message;
-            }
-            else {
-                req.session.error = `An error occurred [${req.uid}]`;
-            }
-            // MySQL 8.0 accessed over http://172.17.0.1:30600 required this
-            await save_session(req);
+        if (error instanceof UserFriendlyError) {
+            req.session.error = error.message;
         }
+        else {
+            req.session.error = `An error occurred [${req.uid}]`;
+        }
+        // MySQL 8.0 accessed over http://172.17.0.1:30600 required this
+        await save_session(req);
 
-        const path = urlparts(req.url).path;
-        const target = req.session?.user_id ? config.pages.profile : config.pages.sign_in;
+        // The path exactly as the request names it, under /auth: the path
+        // the raw target reads as, once parsed, could be another site's
+        // (//evil.test/auth/sign-in reads as /auth/sign-in on evil.test).
+        const path = target_path(req.originalUrl);
+        const target = req.session.user_id ? config.pages.profile : config.pages.sign_in;
 
-        if (req.url === req.originalUrl && path !== config.pages.sign_in && path !== target) {
+        if ((path !== config.pages.sign_in) && (path !== target)) {
             // Keep authenticated users inside the signed-in flow after route errors,
             // e.g. a failed OAuth connect attempt that started from /auth/profile.
             res.redirect(target);
         }
-        else if (req.method === 'GET' && req.url === req.originalUrl) {
+        else if (req.method === 'GET') {
             // The page a failing GET would be sent to is this one: a redirect
             // would loop, so the error is answered here.
             send_server_error(req, res);
         }
         else {
-            res.redirect(req.url);
+            // A post goes back to the page it came from, the query kept
+            // (?return=…): one of the two pages above.
+            res.redirect(target_origin_form(req.originalUrl));
         }
     }
     catch (error) {

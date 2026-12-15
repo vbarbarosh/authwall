@@ -380,6 +380,13 @@
 - A failing query's error, in the log and in Sentry, no longer carries the
   values bound to it: a session id, a CSRF token, an IP, an email. It names
   the query, with placeholders, and the database's reason.
+- A request that fails is sent back only to a page of Authwall's own:
+  `POST //evil.test/auth/sign-in`, failing, was sent to
+  `//evil.test/auth/sign-in`, another site, for the handler read the
+  path from the raw target, where `//evil.test` is a host. Any request
+  outside `/auth` that fails, a script's token or a page of the app, is
+  answered `500` with its id where it was made: it was sent to the
+  sign-in page with a session made for it, a cookie and a row.
 - An error page shows no stack, whatever `NODE_ENV` is: a 500 in plain
   text, "An error occurred" with the request's uid, the stack in the log.
   With no `NODE_ENV`, as a checkout runs, a fault on the sign-in page, or

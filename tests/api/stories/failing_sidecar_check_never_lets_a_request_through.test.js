@@ -30,13 +30,13 @@ describe('Failing sidecar check never lets a request through | stories', functio
         });
     }
 
-    it('answers Mallory\'s header with a redirect to sign-in, never a 2xx', async function () {
+    it('answers Mallory\'s header with a 500, never a 2xx', async function () {
         await this.http_get_json('/auth/status');
         using _ = fail_session_reads();
 
         for (const headers of [{'X-Authwall-Landing': 'ask'}, {}]) {
             const response = await sidecar_check(this, headers);
-            assert.strictEqual(response.status, 302, JSON.stringify(headers));
+            assert.strictEqual(response.status, 500, JSON.stringify(headers));
             assert.strictEqual(response.headers['x-auth-user'], undefined);
         }
     });

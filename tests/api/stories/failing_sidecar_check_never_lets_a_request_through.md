@@ -8,8 +8,10 @@ sign-in page sends with its posts.
 
 ## Expected
 
-The failing check answers Mallory as it answers anyone: a redirect to
-sign-in, never a `2xx`, so nginx does not let the request through.
+The failing check answers Mallory as it answers anyone: `500` with the
+request's id, never a `2xx`, so nginx does not let the request through.
+The check, not the browser, asked: a failure is answered where it was
+made, not with a redirect to a sign-in page nobody asked for.
 A healthy check with the header admits Ann with her `X-Auth-User`, as
 without it. The sign-in page's posts still get their landing as
 `{next}`.
