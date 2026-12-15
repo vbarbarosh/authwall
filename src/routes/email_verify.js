@@ -276,6 +276,11 @@ async function email_verify_confirm_post(req, res)
 
 async function find_email_verify_to_open(token, now)
 {
+    // Code mode mails no link: one a template prints anyway, or one read
+    // anywhere else, confirms nothing, as the magic link's (AW-93).
+    if (config.confirm_email.mode === 'code') {
+        return {error: 'Email verification link is disabled', record: null};
+    }
     if ((typeof token !== 'string') || !token) {
         return {error: 'Missing token', record: null};
     }

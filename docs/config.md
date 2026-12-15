@@ -989,7 +989,7 @@ How each `AUTHWALL_CONFIRM_EMAIL` value behaves:
 - `auto` — enabled when a mailer is configured, otherwise disabled. The default channel is `link_and_code`.
 - `off` / `disabled` — email confirmation is disabled: a sign-up, by email or with Facebook, gets a plain welcome with no link and no code, and is never held for confirmation. An address added later from the profile is still confirmed, by its link alone.
 - `link` — confirmation emails contain only a clickable link.
-- `code` — confirmation emails contain only a one-time code that the user types into the confirmation page.
+- `code` — confirmation emails contain only a one-time code that the user types into the confirmation page. The link is refused.
 - `link_and_code` — confirmation emails contain both.
 
 Any value outside the list above disables confirmation and logs a warning.

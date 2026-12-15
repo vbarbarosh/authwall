@@ -167,6 +167,12 @@
 - Every answer of `/auth/sidecar` says `Cache-Control: no-store`, so a
   cache in front of it never keeps a decision, with the user it names, for
   another request. It said nothing, where `/auth/status` said `no-store`.
+- With `AUTHWALL_CONFIRM_EMAIL=code` the confirmation link is refused,
+  "Email verification link is disabled", and the code from the same mail
+  still confirms. The link confirmed the address in any mode, though code
+  mode mails none: a mail template that prints `{{link}}` anyway, or a
+  link read anywhere else, confirmed it all the same. The magic link
+  refuses its link in code mode already.
 - The image no longer carries the base image's `npm`, which Authwall never
   started and whose own packages held every high finding of an image scan,
   and its Alpine packages are brought to their fixed versions.
