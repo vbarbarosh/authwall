@@ -147,6 +147,8 @@ describe('magic-link request enumeration', function () {
 
         await this.http_post_json('/auth/magic-link/request', {email: 'verified@example.com'});
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {authenticated: false, error: null});
+        // The mail fails after the answer
+        await this.wait_for_log(/\[error_handler\] ⚠️ .*mail unavailable/);
         assert.match(this.written_logs.join('\n'), /\[error_handler\] ⚠️ .*mail unavailable/);
         assert.strictEqual(this.sent_emails.length, 0);
     });

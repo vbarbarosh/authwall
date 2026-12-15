@@ -1,10 +1,12 @@
 const assert = require('assert');
 const config = require('../../../config');
+const const_email = require('../../../src/helpers/const/const_email');
 const const_user_identity = require('../../../src/helpers/const/const_user_identity');
 const date_trunc_ms = require('../../../src/helpers/date/date_trunc_ms');
 const db = require('../../../db');
 const normalize_email = require('../../../src/helpers/normalize/normalize_email');
 const random_uid_user_identity = require('../../../src/helpers/random/random_uid_user_identity');
+const wait_for_email = require('../../wait_for_email');
 
 describe('session', function () {
 
@@ -211,7 +213,9 @@ describe('session', function () {
 
         // confirm reset using token from email
         await this.http_post_json('/auth/password-reset/confirm', {
-            token: this.sent_emails.at(-1).placeholders.token,
+            // By its name: the notice of a sign-in, sent after its answer,
+            // may come after it
+            token: (await wait_for_email(this.sent_emails, const_email.password_reset)).placeholders.token,
             password: 'pass456',
             password_confirm: 'pass456',
         });

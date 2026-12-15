@@ -1,7 +1,9 @@
 const assert = require('assert');
 const axios = require('axios');
 const config = require('../../../config');
+const const_email = require('../../../src/helpers/const/const_email');
 const db = require('../../../db');
+const wait_for_email = require('../../wait_for_email');
 
 const MINUTE = 60*1000;
 const NAME_TOO_LONG = 'Display name must be at most 100 characters';
@@ -61,7 +63,9 @@ describe('A form says what came of its own post | stories', function () {
         await db('auth_events').update({created_at: then});
         this.client.cookies.clear();
         await this.http_post_json('/auth/magic-link/request', {email: 'ann@corp.test'});
-        const {code} = this.sent_emails.at(-1).placeholders;
+        // By its name: the sign-up's welcome, sent after its answer, may
+        // come after it
+        const {code} = (await wait_for_email(this.sent_emails, const_email.magic_link)).placeholders;
 
         const asked = await post_as_the_page(this, '/auth/magic-link/confirm', {email: 'ann@corp.test', code});
         assert.deepStrictEqual([asked.status, asked.data], [409, {error: ASK, ask_not_mine: {href: null}}]);

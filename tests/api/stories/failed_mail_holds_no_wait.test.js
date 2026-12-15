@@ -60,6 +60,9 @@ describe('Failed mail holds no wait | stories', function () {
         mail_fail_once();
         await this.http_post_json('/auth/magic-link/request', {email: 'mocha@authwall.test'});
         assert.strictEqual(await read_error(this), null);
+        // Asked again once its mail has failed, after the answer: until then
+        // its link stands, and holds the minute
+        await this.wait_for_log(/\[error_handler\] ⚠️ .*status code 500/);
         await this.http_post_json('/auth/magic-link/request', {email: 'mocha@authwall.test'});
         await this.wait_for_emails(1);
         assert.deepStrictEqual(this.sent_emails.map(v => v.name), [const_email.magic_link_without_code]);
@@ -72,6 +75,8 @@ describe('Failed mail holds no wait | stories', function () {
         await this.http_post_json('/auth/sign-up', {email: 'mocha@authwall.test', password: 'pass1234', password_confirm: 'pass1234'});
         const status = await this.http_get_json('/auth/status');
         assert.strictEqual(status.authenticated, true);
+        // The welcome fails after the answer
+        await this.wait_for_log(/\[error_handler\] ⚠️ .*status code 500/);
         assert.match(this.written_logs.join('\n'), /\[error_handler\] ⚠️ .*status code 500/);
         await this.http_post_json('/auth/email-verify/request');
         assert.strictEqual(await read_error(this), null);

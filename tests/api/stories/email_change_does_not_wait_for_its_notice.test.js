@@ -69,6 +69,8 @@ describe('Email change does not wait for its notice | stories', function () {
         await this.http_post_json('/auth/email-change/confirm/open', {token});
 
         assert.deepStrictEqual(await read_addresses(this), ['new@authwall.test']);
+        // The notice fails after the answer
+        await this.wait_for_log(/\[error_handler\] ⚠️ .*mail unavailable/);
         assert.match(this.written_logs.join('\n'), /\[error_handler\] ⚠️ .*mail unavailable/);
     });
 

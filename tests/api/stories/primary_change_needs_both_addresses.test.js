@@ -3,6 +3,7 @@ const config = require('../../../config');
 const const_email = require('../../../src/helpers/const/const_email');
 const db = require('../../../db');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
+const wait_for_email = require('../../wait_for_email');
 
 // See primary_change_needs_both_addresses.md.
 describe('Changing the primary address needs both addresses | stories', function () {
@@ -32,6 +33,8 @@ describe('Changing the primary address needs both addresses | stories', function
 
         await this.open_link(urlmod(config.pages.email_change_confirm, {token}));
         assert.deepStrictEqual(await primary(), ['mocha@new.test']);
+        // The old address hears of it after the page has answered
+        await wait_for_email(this.sent_emails, const_email.email_changed);
         assert.ok(this.sent_emails.some(v => (v.name === const_email.email_changed) && (v.to === 'mocha@authwall.test')));
     });
 
