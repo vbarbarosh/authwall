@@ -29,10 +29,11 @@
       --danger-h:    #b91c1c;
       --success:     #16a34a;
       --warning:     #d97706;
+      --warning-text:#92400e;
       --text:        #101627;
       --text-2:      #354054;
       --text-muted:  #687184;
-      --text-subtle: #9aa1ae;
+      --text-subtle: #646c7c;
       --radius:      16px;
       --radius-sm:   10px;
       --radius-xs:   6px;
@@ -151,14 +152,27 @@
     .label-link { font-size: 12px; color: var(--primary); text-decoration: none; font-weight: 550; cursor: pointer; }
     .label-link:hover { text-decoration: underline; }
 
-    input[type=text], input[type=email], input[type=password], input[type=tel] {
+    input[type=text],
+    input[type=email],
+    input[type=password],
+    input[type=tel],
+    select {
       height: 40px; border: 1px solid var(--border); border-radius: var(--radius-sm);
       padding: 0 13px; font: inherit; font-size: 14px; color: var(--text);
-      background: var(--surface); outline: none; width: 100%;
+      background: var(--surface); width: 100%;
       transition: border-color var(--transition), box-shadow var(--transition);
     }
     input:hover { border-color: var(--border-2); }
-    input:focus { border-color: var(--border-focus); box-shadow: var(--ring); }
+
+    /* A field with the focus: its border turns indigo, 5:1 against the grey
+       it was. The outline is clear, and forced colours, which drop the
+       shadow, draw it in the system's colour. */
+    input:focus,
+    select:focus {
+      border-color: var(--border-focus); box-shadow: var(--ring);
+      outline: 2px solid transparent;
+    }
+
     input::placeholder { color: var(--text-subtle); }
 
     .help-text { font-size: 12px; color: var(--text-muted); }
@@ -172,7 +186,16 @@
       text-decoration: none; white-space: nowrap;
     }
     .btn:active:not(:disabled) { transform: translateY(1px); }
-    .btn:focus-visible { outline: none; box-shadow: var(--ring); }
+
+    /* A link or button with the keyboard's focus: a ring of the primary
+       colour, 5.4:1 or more against the card, the grey rows and the page.
+       The demo bar is dark, and keeps the browser's own ring. */
+    .viewport a:focus-visible,
+    .viewport button:focus-visible,
+    .app-footer a:focus-visible {
+      outline: 2px solid var(--primary); outline-offset: 2px;
+    }
+
     .btn:disabled { opacity: .55; cursor: not-allowed; }
 
     .btn-primary { background: var(--primary); color: var(--primary-t); width: 100%; box-shadow: 0 1px 2px rgba(16,22,40,.18); }
@@ -233,6 +256,12 @@
       border: 1px solid transparent; border-left-width: 3px;
     }
     .alert svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+
+    /* An address or a word longer than the row breaks inside the alert. */
+    .alert > span {
+      min-width: 0; overflow-wrap: anywhere;
+    }
+
     .alert-info    { background: #eff4ff; color: #1d4ed8; border-color: #c7dafe; border-left-color: #3b82f6; }
     .alert-success { background: #f0fdf4; color: #15803d; border-color: #b7f0c6; border-left-color: #22c55e; }
     .alert-warn    { background: #fffaeb; color: #92400e; border-color: #fce4a6; border-left-color: #f59e0b; }
@@ -542,7 +571,7 @@
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.36 2a13.7 13.7 0 0 0-.64 1.32 18.4 18.4 0 0 0-5.44 0A13.7 13.7 0 0 0 8.64 2a19.7 19.7 0 0 0-4.97 2.38C.53 9.08-.32 13.66.1 18.18A19.9 19.9 0 0 0 6.2 21.2c.49-.66.92-1.36 1.3-2.1-.71-.27-1.39-.6-2.03-.98.17-.12.33-.25.49-.38a14.2 14.2 0 0 0 12.08 0c.16.13.32.26.49.38-.64.38-1.32.71-2.03.98.38.74.81 1.44 1.3 2.1a19.9 19.9 0 0 0 6.1-3.02c.5-5.24-.84-9.78-3.58-13.81ZM8.02 15.4c-1.18 0-2.15-1.08-2.15-2.4s.95-2.4 2.15-2.4c1.2 0 2.17 1.08 2.15 2.4 0 1.32-.95 2.4-2.15 2.4Zm7.96 0c-1.18 0-2.15-1.08-2.15-2.4s.95-2.4 2.15-2.4c1.2 0 2.17 1.08 2.15 2.4 0 1.32-.95 2.4-2.15 2.4Z"/></svg>
             Continue with Discord
           </a>
-          <div id="si-error" class="alert alert-error" style="display:none" data-testid="signin-error">
+          <div id="si-error" class="alert alert-error" role="alert" style="display:none" data-testid="signin-error">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="si-error-msg"></span>
           </div>
@@ -557,7 +586,7 @@
             <div class="field">
               <div class="label-row">
                 <label for="si-pass">Password</label>
-                <span class="label-link" onclick="showView('pw-reset-req')" data-password-reset>Forgot password?</span>
+                <a class="label-link" href="/auth/password-reset" onclick="showView('pw-reset-req'); return false;" data-password-reset>Forgot password?</a>
               </div>
               <input type="password" id="si-pass" name="password" placeholder="••••••••" autocomplete="current-password" required data-testid="signin-password">
             </div>
@@ -610,7 +639,7 @@
             Sign up with Discord
           </a>
           <div class="divider" data-flow-divider="signup-oauth">or</div>
-          <div data-flow="password" style="display:contents">
+          <form id="su-form" data-flow="password" style="display:contents" method="post" action="/auth/sign-up" novalidate>
           <div class="field" id="su-email-field" data-testid="signup-email-field">
             <label for="su-email">Email address</label>
             <input type="email" id="su-email" placeholder="you@example.com" autocomplete="email">
@@ -628,12 +657,12 @@
             <label for="su-pass2">Confirm password</label>
             <input type="password" id="su-pass2" placeholder="Repeat password" autocomplete="new-password">
           </div>
-          <div id="su-error" class="alert alert-error" style="display:none">
+          <div id="su-error" class="alert alert-error" role="alert" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="su-error-msg"></span>
           </div>
-          <button id="su-submit" class="btn btn-primary mt-4">Create account</button>
-          </div><!-- /data-flow="password" -->
+          <button id="su-submit" type="submit" class="btn btn-primary mt-4">Create account</button>
+          </form><!-- /data-flow="password" -->
         </div>
       </div>
       <div class="card-footer">Already have an account? <a href="/auth/sign-in" onclick="showView('sign-in'); return false;">Sign in</a></div>
@@ -649,19 +678,19 @@
         <p class="page-sub mt-4">Enter the email linked to your account and we'll send you a reset link.</p>
       </div>
       <div class="card-body">
-        <div class="form">
+        <form id="pr-form" class="form" method="post" action="/auth/password-reset/request" novalidate>
           <div class="field">
             <label for="pr-email">Email address</label>
             <input type="email" id="pr-email" placeholder="you@example.com" autocomplete="email">
           </div>
-          <div id="pr-error" class="alert alert-error" style="display:none">
+          <div id="pr-error" class="alert alert-error" role="alert" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="pr-error-msg"></span>
           </div>
-          <button id="pr-submit" class="btn btn-primary mt-4">Send reset link</button>
-        </div>
+          <button id="pr-submit" type="submit" class="btn btn-primary mt-4">Send reset link</button>
+        </form>
       </div>
-      <div class="card-footer"><span class="text-link" onclick="showView('sign-in')">← Back to sign in</span></div>
+      <div class="card-footer"><a class="text-link" href="/auth/sign-in" onclick="showView('sign-in'); return false;">← Back to sign in</a></div>
     </div>
   </div>
 
@@ -679,10 +708,10 @@
         <p class="page-sub mt-8">We've sent a password reset link to <strong id="pr-sent-email">your email</strong>. The link expires in <strong>10 minutes</strong>.</p>
         <div class="alert alert-info mt-20" style="text-align:left">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          <span>Didn't get an email? Check your spam folder or <span class="text-link" onclick="showView('pw-reset-req')">try again</span>.</span>
+          <span>Didn't get an email? Check your spam folder or <a class="text-link" href="/auth/password-reset" onclick="showView('pw-reset-req'); return false;">try again</a>.</span>
         </div>
       </div>
-      <div class="card-footer"><span class="text-link" onclick="showView('sign-in')">← Back to sign in</span></div>
+      <div class="card-footer"><a class="text-link" href="/auth/sign-in" onclick="showView('sign-in'); return false;">← Back to sign in</a></div>
     </div>
   </div>
 
@@ -695,7 +724,7 @@
         <p class="page-sub mt-4">Choose a new password for your account.</p>
       </div>
       <div class="card-body">
-        <div class="form">
+        <form id="rc-form" class="form" method="post" action="/auth/password-reset/confirm" novalidate>
           <div class="field">
             <label for="rc-pass">New password</label>
             <input type="password" id="rc-pass" placeholder="Choose a strong password" autocomplete="new-password">
@@ -709,14 +738,14 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             <span>All active sessions will be signed out after reset.</span>
           </div>
-          <div id="rc-error" class="alert alert-error" style="display:none">
+          <div id="rc-error" class="alert alert-error" role="alert" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="rc-error-msg"></span>
           </div>
-          <button id="rc-submit" class="btn btn-primary mt-4">Update password</button>
-        </div>
+          <button id="rc-submit" type="submit" class="btn btn-primary mt-4">Update password</button>
+        </form>
       </div>
-      <div class="card-footer"><span class="text-link" onclick="showView('sign-in')">← Back to sign in</span></div>
+      <div class="card-footer"><a class="text-link" href="/auth/sign-in" onclick="showView('sign-in'); return false;">← Back to sign in</a></div>
     </div>
   </div>
 
@@ -729,22 +758,22 @@
         <p class="page-sub mt-4">Sign in with a one-time email. No password needed.</p>
       </div>
       <div class="card-body">
-        <div class="form">
+        <form id="ml-form" class="form" method="post" action="/auth/magic-link/request" novalidate>
           <div class="field">
             <label for="ml-email">Email address</label>
             <input type="email" id="ml-email" placeholder="you@example.com" autocomplete="email" data-testid="magic-request-email">
           </div>
-          <div id="ml-error" class="alert alert-error" style="display:none">
+          <div id="ml-error" class="alert alert-error" role="alert" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="ml-error-msg"></span>
           </div>
-          <button id="ml-submit" class="btn btn-primary mt-4" data-testid="magic-request-submit">
+          <button id="ml-submit" type="submit" class="btn btn-primary mt-4" data-testid="magic-request-submit">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             Send sign-in email
           </button>
-        </div>
+        </form>
       </div>
-      <div class="card-footer"><span class="text-link" onclick="showView('sign-in')">← Back to sign in</span></div>
+      <div class="card-footer"><a class="text-link" href="/auth/sign-in" onclick="showView('sign-in'); return false;">← Back to sign in</a></div>
     </div>
   </div>
 
@@ -767,7 +796,7 @@
           <button class="btn btn-ghost" onclick="showView('magic-req')" data-testid="magic-notice-retry">Send a new email</button>
         </div>
       </div>
-      <div class="card-footer"><span class="text-link" onclick="showView('sign-in')">← Back to sign in</span></div>
+      <div class="card-footer"><a class="text-link" href="/auth/sign-in" onclick="showView('sign-in'); return false;">← Back to sign in</a></div>
     </div>
   </div>
 
@@ -776,31 +805,31 @@
     <div class="card">
       <div class="card-header">
         <a class="brand" href="/auth"><div class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><span class="brand-name">authwall</span></a>
-        <h1 class="page-title">Enter your code</h1>
+        <h1 class="page-title" id="mc-title">Enter your code</h1>
         <p class="page-sub mt-4">Enter the code from the email to <strong id="mc-email-display">your email</strong>. It works only in the browser that asked.</p>
       </div>
       <div class="card-body">
-        <div class="form">
-          <div class="otp-group mt-8">
-            <input class="otp-input" type="tel" maxlength="1">
-            <input class="otp-input" type="tel" maxlength="1">
-            <input class="otp-input" type="tel" maxlength="1">
-            <input class="otp-input" type="tel" maxlength="1">
-            <input class="otp-input" type="tel" maxlength="1">
-            <input class="otp-input" type="tel" maxlength="1">
+        <form id="mc-form" class="form" method="post" action="/auth/magic-link/confirm" novalidate>
+          <div class="otp-group mt-8" id="mc-code" role="group" aria-labelledby="mc-title">
+            <input class="otp-input" type="tel" maxlength="1" aria-label="Digit 1 of 6">
+            <input class="otp-input" type="tel" maxlength="1" aria-label="Digit 2 of 6">
+            <input class="otp-input" type="tel" maxlength="1" aria-label="Digit 3 of 6">
+            <input class="otp-input" type="tel" maxlength="1" aria-label="Digit 4 of 6">
+            <input class="otp-input" type="tel" maxlength="1" aria-label="Digit 5 of 6">
+            <input class="otp-input" type="tel" maxlength="1" aria-label="Digit 6 of 6">
           </div>
-          <div id="mc-error" class="alert alert-error" style="display:none" data-testid="magic-confirm-error">
+          <div id="mc-error" class="alert alert-error" role="alert" style="display:none" data-testid="magic-confirm-error">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="mc-error-msg"></span>
           </div>
-          <button id="mc-submit" class="btn btn-primary mt-16" data-testid="magic-confirm-submit">Verify code</button>
-          <button id="mc-not-mine" class="btn btn-outline mt-8" data-testid="magic-confirm-not-mine" style="display:none">Start a new account</button>
+          <button id="mc-submit" type="submit" class="btn btn-primary mt-16" data-testid="magic-confirm-submit">Verify code</button>
+          <button id="mc-not-mine" type="button" class="btn btn-outline mt-8" data-testid="magic-confirm-not-mine" style="display:none">Start a new account</button>
           <p class="text-center text-sm text-muted mt-8">
-            Didn't get a code? <span class="text-link" onclick="showView('magic-req')">Resend</span>
+            Didn't get a code? <a class="text-link" href="/auth/magic-link" onclick="showView('magic-req'); return false;">Resend</a>
           </p>
-        </div>
+        </form>
       </div>
-      <div class="card-footer"><span class="text-link" onclick="showView('sign-in')">← Back to sign in</span></div>
+      <div class="card-footer"><a class="text-link" href="/auth/sign-in" onclick="showView('sign-in'); return false;">← Back to sign in</a></div>
     </div>
   </div>
 
@@ -814,32 +843,32 @@
       </div>
       <div class="card-body">
         <div class="form">
-          <div id="cf-error" class="alert alert-error" style="display:none">
+          <div id="cf-error" class="alert alert-error" role="alert" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="cf-error-msg"></span>
           </div>
-          <div id="cf-code-block" style="display:none">
-            <p class="text-center text-sm text-muted">Enter the code we sent to <strong id="cf-primary"></strong>.</p>
-            <div class="otp-group mt-8" id="cf-code" data-testid="confirm-code">
-              <input class="otp-input" type="tel" maxlength="1">
-              <input class="otp-input" type="tel" maxlength="1">
-              <input class="otp-input" type="tel" maxlength="1">
-              <input class="otp-input" type="tel" maxlength="1">
-              <input class="otp-input" type="tel" maxlength="1">
-              <input class="otp-input" type="tel" maxlength="1">
+          <form id="cf-code-block" method="post" action="/auth/confirm" novalidate style="display:none">
+            <p class="text-center text-sm text-muted" id="cf-code-text">Enter the code we sent to <strong id="cf-primary"></strong>.</p>
+            <div class="otp-group mt-8" id="cf-code" role="group" aria-labelledby="cf-code-text" data-testid="confirm-code">
+              <input class="otp-input" type="tel" maxlength="1" aria-label="Digit 1 of 6">
+              <input class="otp-input" type="tel" maxlength="1" aria-label="Digit 2 of 6">
+              <input class="otp-input" type="tel" maxlength="1" aria-label="Digit 3 of 6">
+              <input class="otp-input" type="tel" maxlength="1" aria-label="Digit 4 of 6">
+              <input class="otp-input" type="tel" maxlength="1" aria-label="Digit 5 of 6">
+              <input class="otp-input" type="tel" maxlength="1" aria-label="Digit 6 of 6">
             </div>
-            <button id="cf-code-submit" class="btn btn-primary mt-16" data-testid="confirm-code-submit">Confirm with code</button>
+            <button id="cf-code-submit" type="submit" class="btn btn-primary mt-16" data-testid="confirm-code-submit">Confirm with code</button>
             <p class="text-center text-sm text-muted mt-8">
               Didn't get a code? <button type="button" class="text-link" id="cf-send" data-testid="confirm-send">Send a new code</button>
             </p>
-          </div>
-          <div id="cf-password-block" style="display:none">
+          </form>
+          <form id="cf-password-block" method="post" action="/auth/confirm" novalidate style="display:none">
             <div class="field">
               <label for="cf-password">Or enter your password</label>
               <input type="password" id="cf-password" placeholder="••••••••" autocomplete="current-password" data-testid="confirm-password">
             </div>
-            <button id="cf-password-submit" class="btn btn-outline mt-8" data-testid="confirm-password-submit">Confirm with password</button>
-          </div>
+            <button id="cf-password-submit" type="submit" class="btn btn-outline mt-8" data-testid="confirm-password-submit">Confirm with password</button>
+          </form>
           <div id="cf-providers-block" style="display:none">
             <p class="text-center text-sm text-muted">Or sign in again with an account you have linked:</p>
             <div id="cf-providers"></div>
@@ -847,7 +876,7 @@
           <p id="cf-none" class="text-center text-sm text-muted" style="display:none">Your account has nothing to confirm with here: no password, no code to a primary address, no linked account that signs in here.</p>
         </div>
       </div>
-      <div class="card-footer"><span class="text-link" onclick="showView('profile')">← Back to profile</span></div>
+      <div class="card-footer"><a class="text-link" href="/auth/profile" onclick="showView('profile'); return false;">← Back to profile</a></div>
     </div>
   </div>
 
@@ -861,7 +890,7 @@
       </div>
       <div class="card-body">
         <div class="form">
-          <div id="p-profile-error" class="alert alert-error" style="display:none" data-testid="profile-error">
+          <div id="p-profile-error" class="alert alert-error" role="alert" style="display:none" data-testid="profile-error">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="p-profile-error-msg"></span>
           </div>
@@ -876,28 +905,28 @@
                 <div class="avatar-uid" id="p-uid"></div>
               </div>
               <div class="avatar-actions">
-                <label class="btn btn-outline btn-sm" style="cursor:pointer">
-                  Upload photo
-                  <input type="file" id="p-avatar-file" accept="image/*" style="display:none">
-                </label>
+                <button type="button" class="btn btn-outline btn-sm" id="p-avatar-pick" data-testid="profile-avatar-pick">Upload photo</button>
+                <input type="file" id="p-avatar-file" accept="image/*" style="display:none">
                 <button type="button" class="btn btn-ghost btn-sm" id="p-avatar-remove" data-testid="profile-avatar-remove" style="display:none">Remove photo</button>
               </div>
             </div>
           </div>
 
+          <form id="p-name-form" method="post" action="/auth/profile" novalidate style="display:contents">
           <div class="field">
             <label for="p-name">Display name</label>
             <input type="text" id="p-name" placeholder="Your name">
           </div>
-          <div id="p-save-error" class="alert alert-error" style="display:none">
+          <div id="p-save-error" class="alert alert-error" role="alert" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="p-save-error-msg"></span>
           </div>
-          <div id="p-save-ok" class="alert alert-success" style="display:none">
+          <div id="p-save-ok" class="alert alert-success" role="status" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             <span>Profile saved.</span>
           </div>
-          <button id="p-save" class="btn btn-primary">Save changes</button>
+          <button id="p-save" type="submit" class="btn btn-primary">Save changes</button>
+          </form>
 
           <hr>
 
@@ -905,25 +934,25 @@
           <div id="p-connections" data-testid="profile-connections">
             <div class="text-sm text-muted" style="padding:8px 0">Loading…</div>
           </div>
-          <div id="p-add-email" style="display:none">
+          <form id="p-add-email" method="post" action="/auth/email/add" novalidate style="display:none">
             <div class="field mt-16">
               <label for="p-add-email-input">Email address</label>
               <input type="email" id="p-add-email-input" placeholder="you@example.com" autocomplete="email">
             </div>
-            <div id="p-add-email-error" class="alert alert-error" style="display:none">
+            <div id="p-add-email-error" class="alert alert-error" role="alert" style="display:none">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
               <span id="p-add-email-error-msg"></span>
             </div>
-            <button id="p-add-email-sign-in-again" class="btn btn-outline mt-4" data-testid="profile-add-email-sign-in-again" style="display:none">Sign in again</button>
-            <button id="p-add-email-submit" class="btn btn-outline mt-4">Add email</button>
-          </div>
+            <button id="p-add-email-sign-in-again" type="button" class="btn btn-outline mt-4" data-testid="profile-add-email-sign-in-again" style="display:none">Sign in again</button>
+            <button id="p-add-email-submit" type="submit" class="btn btn-outline mt-4">Add email</button>
+          </form>
 
           <div data-flow="password" style="display:contents">
           <hr>
 
           <div class="section-title" id="p-chpw-title" data-testid="profile-password-title">Change password</div>
           <p id="p-chpw-needs" class="text-sm text-muted" style="display:none" data-testid="profile-password-needs">A password needs a confirmed email address first.</p>
-          <div id="p-chpw-form" style="display:contents">
+          <form id="p-chpw-form" method="post" action="/auth/change-password" novalidate style="display:contents">
           <div class="field" id="p-curpass-field">
             <label for="p-curpass">Current password</label>
             <input type="password" id="p-curpass" placeholder="••••••••" data-testid="profile-current-password">
@@ -936,16 +965,16 @@
             <label for="p-newpass2">Confirm new password</label>
             <input type="password" id="p-newpass2" placeholder="Repeat password" data-testid="profile-new-password-confirm">
           </div>
-          <div id="p-chpw-error" class="alert alert-error" style="display:none">
+          <div id="p-chpw-error" class="alert alert-error" role="alert" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="p-chpw-error-msg"></span>
           </div>
-          <div id="p-chpw-ok" class="alert alert-success" style="display:none">
+          <div id="p-chpw-ok" class="alert alert-success" role="status" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             <span id="p-chpw-ok-msg" data-testid="profile-password-ok">Password updated.</span>
           </div>
-          <button id="p-chpw" class="btn btn-outline" data-testid="profile-password-submit">Update password</button>
-          </div><!-- /p-chpw-form -->
+          <button id="p-chpw" type="submit" class="btn btn-outline" data-testid="profile-password-submit">Update password</button>
+          </form><!-- /p-chpw-form -->
           </div><!-- /data-flow="password" -->
 
           <hr>
@@ -964,21 +993,23 @@
 
           <hr>
           <div class="section-title">Danger zone</div>
+          <form id="p-remove-form" method="post" action="/auth/account/remove" novalidate style="display:contents">
           <div class="field">
             <label for="p-remove-confirm">Delete account</label>
             <input type="text" id="p-remove-confirm" placeholder="Type DELETE" autocomplete="off" data-testid="profile-remove-confirm">
           </div>
-          <div id="p-remove-error" class="alert alert-error" style="display:none">
+          <div id="p-remove-error" class="alert alert-error" role="alert" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="p-remove-error-msg"></span>
           </div>
-          <button id="p-remove" class="btn btn-danger" data-testid="profile-remove-account">Delete account</button>
+          <button id="p-remove" type="submit" class="btn btn-danger" data-testid="profile-remove-account">Delete account</button>
+          </form>
         </div>
       </div>
       <div class="card-footer">
-        <span class="text-link" onclick="showView('sign-out')">Sign out</span>
+        <a class="text-link" href="/auth/sign-out" onclick="showView('sign-out'); return false;">Sign out</a>
         &nbsp;·&nbsp;
-        <span class="text-link" onclick="showView('sessions')">Sessions</span>
+        <a class="text-link" href="/auth/sessions" onclick="showView('sessions'); return false;">Sessions</a>
       </div>
     </div>
   </div>
@@ -998,7 +1029,7 @@
         <div class="section-title mt-20">Other sessions</div>
         <div id="sessions-others"><div class="text-sm text-muted" style="padding:8px 0">None</div></div>
 
-        <div id="sess-error" class="alert alert-error mt-16" style="display:none">
+        <div id="sess-error" class="alert alert-error mt-16" role="alert" style="display:none">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           <span id="sess-error-msg"></span>
         </div>
@@ -1010,9 +1041,9 @@
         <button id="sess-revoke-all" class="btn btn-danger mt-16">Revoke all other sessions</button>
       </div>
       <div class="card-footer">
-        <span class="text-link" onclick="showView('profile')">← Back to profile</span>
+        <a class="text-link" href="/auth/profile" onclick="showView('profile'); return false;">← Back to profile</a>
         &nbsp;·&nbsp;
-        <span class="text-link" onclick="showView('sign-out')">Sign out</span>
+        <a class="text-link" href="/auth/sign-out" onclick="showView('sign-out'); return false;">Sign out</a>
       </div>
     </div>
   </div>
@@ -1035,7 +1066,7 @@
           <div id="pat-created" class="alert alert-success" style="display:none;flex-direction:column;align-items:stretch;gap:10px">
             <div style="display:flex;align-items:center;gap:8px">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-              <span><strong>Token created.</strong> Copy it now — it will not be shown again.</span>
+              <span role="status"><strong>Token created.</strong> Copy it now — it will not be shown again.</span>
             </div>
             <div style="position:relative">
               <code id="pat-token" style="display:block;font-family:var(--mono);font-size:12px;white-space:nowrap;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 40px 8px 8px;color:var(--text)"></code>
@@ -1053,7 +1084,7 @@
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              <span id="pat-copy-feedback" class="text-sm" style="display:none"></span>
+              <span id="pat-copy-feedback" class="text-sm" role="status"></span>
               <span style="flex:1"></span>
               <button id="pat-dismiss" type="button" class="btn btn-ghost btn-sm">Dismiss</button>
             </div>
@@ -1069,6 +1100,7 @@
             <div id="pat-inactive"></div>
           </div>
 
+          <form id="pat-form" method="post" action="/auth/personal-access-tokens" novalidate style="display:contents">
           <div class="section-title">Create token</div>
           <div class="field">
             <label for="pat-label">Label</label>
@@ -1077,24 +1109,25 @@
           </div>
           <div class="field">
             <label for="pat-expires">Expiration</label>
-            <select id="pat-expires" style="height:40px;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 12px;font:inherit;font-size:14px;color:var(--text);background:var(--surface);outline:none;width:100%">
+            <select id="pat-expires">
               <option value="30">30 days</option>
               <option value="90" selected>90 days</option>
               <option value="365">1 year</option>
               <option value="">Never</option>
             </select>
           </div>
-          <div id="pat-error" class="alert alert-error" style="display:none">
+          <div id="pat-error" class="alert alert-error" role="alert" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="pat-error-msg"></span>
           </div>
-          <button id="pat-create" class="btn btn-outline">Create token</button>
+          <button id="pat-create" type="submit" class="btn btn-outline">Create token</button>
+          </form>
         </div>
       </div>
       <div class="card-footer">
-        <span class="text-link" onclick="showView('profile')">← Back to profile</span>
+        <a class="text-link" href="/auth/profile" onclick="showView('profile'); return false;">← Back to profile</a>
         &nbsp;·&nbsp;
-        <span class="text-link" onclick="showView('sign-out')">Sign out</span>
+        <a class="text-link" href="/auth/sign-out" onclick="showView('sign-out'); return false;">Sign out</a>
       </div>
     </div>
   </div>
@@ -1111,7 +1144,7 @@
         </div>
         <h1 class="page-title">Sign out?</h1>
         <p class="page-sub mt-8">You're signed in as <strong id="so-user-display">—</strong>. This will end your current session.</p>
-        <div id="so-error" class="alert alert-error mt-20" style="display:none" data-testid="signout-error">
+        <div id="so-error" class="alert alert-error mt-20" role="alert" style="display:none" data-testid="signout-error">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           <span id="so-error-msg"></span>
         </div>
@@ -1138,27 +1171,27 @@
         <p class="page-sub mt-4" data-ev-state="add" style="display:none">This account has no email address yet. Add one, and we'll send a link to confirm it.</p>
       </div>
       <div class="card-body">
-        <div class="form">
+        <form id="ev-form" class="form" method="post" action="/auth/email/add" novalidate>
           <div class="field" data-ev-state="add" style="display:none">
             <label for="ev-add-email">Email address</label>
             <input type="email" id="ev-add-email" data-testid="email-verify-add-email" placeholder="you@example.com" autocomplete="email">
           </div>
-          <div id="ev-error" class="alert alert-error" style="display:none">
+          <div id="ev-error" class="alert alert-error" role="alert" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="ev-error-msg"></span>
           </div>
-          <button id="ev-sign-in-again" class="btn btn-outline mt-4" data-testid="email-verify-sign-in-again" style="display:none">Sign in again</button>
-          <button id="ev-submit" class="btn btn-primary mt-4" data-ev-state="send">
+          <button id="ev-sign-in-again" type="button" class="btn btn-outline mt-4" data-testid="email-verify-sign-in-again" style="display:none">Sign in again</button>
+          <button id="ev-submit" type="button" class="btn btn-primary mt-4" data-ev-state="send">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             Send verification email
           </button>
-          <button id="ev-add-submit" class="btn btn-primary mt-4" data-ev-state="add" data-testid="email-verify-add-submit" style="display:none">
+          <button id="ev-add-submit" type="submit" class="btn btn-primary mt-4" data-ev-state="add" data-testid="email-verify-add-submit" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             Add and send the link
           </button>
-        </div>
+        </form>
       </div>
-      <div class="card-footer"><span class="text-link" onclick="showView('profile')">← Back to profile</span></div>
+      <div class="card-footer"><a class="text-link" href="/auth/profile" onclick="showView('profile'); return false;">← Back to profile</a></div>
     </div>
   </div>
 
@@ -1174,22 +1207,22 @@
         </div>
         <h1 class="page-title">Check your email</h1>
         <p class="page-sub mt-8" id="ev-expires-copy">We've sent verification instructions to your email address. They expire shortly.</p>
-        <div class="form mt-20" data-confirm-email-mode="code">
-          <label>Verification code</label>
-          <div id="ev-code-otp" class="otp-group mt-8"></div>
+        <form id="ev-code-form" class="form mt-20" data-confirm-email-mode="code" method="post" action="/auth/email-verify/confirm" novalidate>
+          <label for="ev-code" id="ev-code-label">Verification code</label>
+          <div id="ev-code-otp" class="otp-group mt-8" role="group" aria-labelledby="ev-code-label"></div>
           <input id="ev-code" type="tel" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter code" style="display:none">
-          <div id="ev-code-error" class="alert alert-error" style="display:none">
+          <div id="ev-code-error" class="alert alert-error" role="alert" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="ev-code-error-msg"></span>
           </div>
-          <button id="ev-code-submit" class="btn btn-primary mt-12">Verify code</button>
-        </div>
+          <button id="ev-code-submit" type="submit" class="btn btn-primary mt-12">Verify code</button>
+        </form>
         <div class="alert alert-info mt-20" style="text-align:left">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           <span id="ev-resend-copy">Didn't get an email? Check your spam folder. Or request another email in <strong id="ev-resend-countdown">soon</strong>.</span>
         </div>
       </div>
-      <div class="card-footer"><span class="text-link" onclick="showView('profile')">← Back to profile</span></div>
+      <div class="card-footer"><a class="text-link" href="/auth/profile" onclick="showView('profile'); return false;">← Back to profile</a></div>
     </div>
   </div>
 
@@ -1219,8 +1252,8 @@
         <p class="page-sub mt-4" id="ecr-how" data-testid="email-change-how">Your current address approves the change first; then we send a confirmation link to the new one.</p>
       </div>
       <div class="card-body">
-        <div class="form">
-          <div id="ecr-error" class="alert alert-error" style="display:none">
+        <form id="ecr-form" class="form" method="post" action="/auth/email-change/request" novalidate>
+          <div id="ecr-error" class="alert alert-error" role="alert" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="ecr-error-msg"></span>
           </div>
@@ -1228,10 +1261,10 @@
             <label for="ecr-email">New email address</label>
             <input type="email" id="ecr-email" placeholder="you@example.com" autocomplete="email" data-testid="email-change-email">
           </div>
-          <button id="ecr-submit" class="btn btn-primary mt-4" data-testid="email-change-submit">Request change</button>
-        </div>
+          <button id="ecr-submit" type="submit" class="btn btn-primary mt-4" data-testid="email-change-submit">Request change</button>
+        </form>
       </div>
-      <div class="card-footer"><span class="text-link" onclick="showView('profile')">← Back to profile</span></div>
+      <div class="card-footer"><a class="text-link" href="/auth/profile" onclick="showView('profile'); return false;">← Back to profile</a></div>
     </div>
   </div>
 
@@ -1248,7 +1281,7 @@
         <h1 class="page-title">Approve at your current address</h1>
         <p class="page-sub mt-8">We've sent a link to your current address. Open it there to approve the change; we then send a confirmation link to the new address. The link expires in <strong>30 minutes</strong>.</p>
       </div>
-      <div class="card-footer"><span class="text-link" onclick="showView('profile')">← Back to profile</span></div>
+      <div class="card-footer"><a class="text-link" href="/auth/profile" onclick="showView('profile'); return false;">← Back to profile</a></div>
     </div>
   </div>
 
@@ -1265,7 +1298,7 @@
         <h1 class="page-title">Check your email</h1>
         <p class="page-sub mt-8">We've sent a confirmation link to the new address. Open it to finish the change. The link expires in <strong>30 minutes</strong>.</p>
       </div>
-      <div class="card-footer"><span class="text-link" onclick="showView('profile')">← Back to profile</span></div>
+      <div class="card-footer"><a class="text-link" href="/auth/profile" onclick="showView('profile'); return false;">← Back to profile</a></div>
     </div>
   </div>
 
@@ -1296,7 +1329,7 @@
       </div>
       <div class="card-body">
         <div class="form">
-          <div id="lk-error" class="alert alert-error" style="display:none" data-testid="link-error">
+          <div id="lk-error" class="alert alert-error" role="alert" style="display:none" data-testid="link-error">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <span id="lk-error-msg"></span>
           </div>
@@ -1512,8 +1545,14 @@ function render_confirm_email_status(status) {
 function render_resend_copy(resend_text) {
   const el = document.getElementById('ev-resend-copy');
   if (!el) return;
+  // Drawn again only when its words change: the countdown beside it runs
+  // every second, and a button drawn anew loses the keyboard's focus.
+  if (el.dataset.resendText === resend_text) {
+    return;
+  }
+  el.dataset.resendText = resend_text;
   el.innerHTML = resend_text === 'now'
-    ? "Didn't get an email? Check your spam folder. Or <span class=\"text-link\" data-action=\"email-verify-resend\">request another email</span>."
+    ? `Didn't get an email? Check your spam folder. Or <button type="button" class="text-link" data-action="email-verify-resend">request another email</button>.`
     : `Didn't get an email? Check your spam folder. Or request another email in <strong id="ev-resend-countdown">${resend_text}</strong>.`;
 }
 
@@ -1668,6 +1707,34 @@ function navigate_after(final_url) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // UI HELPERS
 // ═══════════════════════════════════════════════════════════════════════════════
+
+// The fields an error is about, by the error's id. Each tells a screen
+// reader it is in error, and reads the error's words as its description,
+// until the error is hidden. The page's own checks name the fields they
+// found wrong; a refusal from Authwall, whose words may be about anything
+// (a limit, a link gone), names none.
+const _fields_in_error_by_id = new Map();
+
+function fields_in_error_mark(err_id, msg_id, selector)
+{
+  fields_in_error_clear(err_id);
+  const fields = selector ? [...document.querySelectorAll(selector)] : [];
+  for (const field of fields) {
+    field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-describedby', msg_id);
+  }
+  _fields_in_error_by_id.set(err_id, fields);
+}
+
+function fields_in_error_clear(err_id)
+{
+  for (const field of _fields_in_error_by_id.get(err_id) ?? []) {
+    field.removeAttribute('aria-invalid');
+    field.removeAttribute('aria-describedby');
+  }
+  _fields_in_error_by_id.delete(err_id);
+}
+
 function set_loading(btn_id, loading) {
   const btn = document.getElementById(btn_id);
   if (!btn) return;
@@ -1681,14 +1748,17 @@ function set_loading(btn_id, loading) {
   }
 }
 
-function show_error(msg_id, err_id, msg) {
+function show_error(msg_id, err_id, msg, fields = '')
+{
   const el = document.getElementById(err_id);
   const msg_el = document.getElementById(msg_id);
   if (msg_el) msg_el.textContent = msg;
   if (el) el.style.display = 'flex';
+  fields_in_error_mark(err_id, msg_id, fields);
 }
 
 function hide_error(err_id) {
+  fields_in_error_clear(err_id);
   const el = document.getElementById(err_id);
   if (el) el.style.display = 'none';
 }
@@ -2114,7 +2184,7 @@ function render_user_data(s) {
         }
       }
       const expires_html = expires_warn
-        ? `<span style="color:var(--warning);font-weight:600">${escape_html(expires_text)}</span>`
+        ? `<span style="color:var(--warning-text);font-weight:600">${escape_html(expires_text)}</span>`
         : escape_html(expires_text);
 
       const action = is_exp ? '' : `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex-shrink:0" data-revoke-pat="${escape_html(token.uid)}">Revoke</button>`;
@@ -2266,11 +2336,21 @@ document.getElementById('su-submit').addEventListener('click', async () => {
   const password = document.getElementById('su-pass').value;
   const password_confirm = document.getElementById('su-pass2').value;
 
-  if (mode === 'email' && !email)              return show_error('su-error-msg', 'su-error', 'Please enter your email address');
-  if (mode === 'username' && !username)         return show_error('su-error-msg', 'su-error', 'Please enter a username');
-  if (mode === 'email-username' && !email && !username) return show_error('su-error-msg', 'su-error', 'Please enter an email or username');
-  if (!password)                                return show_error('su-error-msg', 'su-error', 'Please enter a password');
-  if (password !== password_confirm)            return show_error('su-error-msg', 'su-error', 'Passwords do not match');
+  if ((mode === 'email') && !email) {
+    return show_error('su-error-msg', 'su-error', 'Please enter your email address', '#su-email');
+  }
+  if ((mode === 'username') && !username) {
+    return show_error('su-error-msg', 'su-error', 'Please enter a username', '#su-user');
+  }
+  if ((mode === 'email-username') && !email && !username) {
+    return show_error('su-error-msg', 'su-error', 'Please enter an email or username', '#su-email, #su-user');
+  }
+  if (!password) {
+    return show_error('su-error-msg', 'su-error', 'Please enter a password', '#su-pass');
+  }
+  if (password !== password_confirm) {
+    return show_error('su-error-msg', 'su-error', 'Passwords do not match', '#su-pass2');
+  }
 
   const payload = { password, password_confirm };
   if (mode === 'email' || mode === 'email-username') payload.email = email;
@@ -2295,7 +2375,9 @@ document.getElementById('su-pass').addEventListener('input', function () {
 document.getElementById('pr-submit').addEventListener('click', async () => {
   hide_error('pr-error');
   const email = document.getElementById('pr-email').value.trim();
-  if (!email) return show_error('pr-error-msg', 'pr-error', 'Please enter your email address');
+  if (!email) {
+    return show_error('pr-error-msg', 'pr-error', 'Please enter your email address', '#pr-email');
+  }
   set_loading('pr-submit', true);
   const { final_url, error } = await http_post_urlencoded('/auth/password-reset/request', { email });
   set_loading('pr-submit', false);
@@ -2313,8 +2395,12 @@ document.getElementById('rc-submit').addEventListener('click', async () => {
   const password = document.getElementById('rc-pass').value;
   const password_confirm = document.getElementById('rc-pass2').value;
   if (!token) return show_error('rc-error-msg', 'rc-error', 'Missing reset token: please use the link from your email');
-  if (!password) return show_error('rc-error-msg', 'rc-error', 'Please enter a new password');
-  if (password !== password_confirm) return show_error('rc-error-msg', 'rc-error', 'Passwords do not match');
+  if (!password) {
+    return show_error('rc-error-msg', 'rc-error', 'Please enter a new password', '#rc-pass');
+  }
+  if (password !== password_confirm) {
+    return show_error('rc-error-msg', 'rc-error', 'Passwords do not match', '#rc-pass2');
+  }
   set_loading('rc-submit', true);
   const { final_url, error } = await http_post_urlencoded('/auth/password-reset/confirm', { token, password, password_confirm });
   set_loading('rc-submit', false);
@@ -2335,7 +2421,9 @@ let _magic_email = '';
 document.getElementById('ml-submit').addEventListener('click', async () => {
   hide_error('ml-error');
   const email = document.getElementById('ml-email').value.trim();
-  if (!email) return show_error('ml-error-msg', 'ml-error', 'Please enter your email address');
+  if (!email) {
+    return show_error('ml-error-msg', 'ml-error', 'Please enter your email address', '#ml-email');
+  }
   set_loading('ml-submit', true);
   const { final_url, error } = await http_post_urlencoded('/auth/magic-link/request' + return_search(), { email });
   set_loading('ml-submit', false);
@@ -2359,7 +2447,9 @@ async function submit_magic_code(button_id, fields)
   hide_error('mc-error');
   document.getElementById('mc-not-mine').style.display = 'none';
   const code = [...document.querySelectorAll('[data-view="magic-confirm"] .otp-input')].map(i => i.value).join('');
-  if (code.length < 6) return show_error('mc-error-msg', 'mc-error', 'Please enter all 6 digits of the code');
+  if (code.length < 6) {
+    return show_error('mc-error-msg', 'mc-error', 'Please enter all 6 digits of the code', '#mc-code .otp-input');
+  }
   set_loading(button_id, true);
   const { final_url, error, ask_not_mine } = await http_post_urlencoded('/auth/magic-link/confirm' + window.location.search, { email: _magic_email, code, ...fields });
   set_loading(button_id, false);
@@ -2519,7 +2609,9 @@ async function confirm_submit(fields, button_id) {
 
 document.getElementById('cf-code-submit').addEventListener('click', () => {
   const code = [...document.querySelectorAll('#cf-code .otp-input')].map(i => i.value).join('');
-  if (code.length < 6) return show_error('cf-error-msg', 'cf-error', 'Please enter all 6 digits of the code');
+  if (code.length < 6) {
+    return show_error('cf-error-msg', 'cf-error', 'Please enter all 6 digits of the code', '#cf-code .otp-input');
+  }
   confirm_submit({ code }, 'cf-code-submit');
 });
 
@@ -2546,7 +2638,9 @@ function render_email_change(s) {
 document.getElementById('ecr-submit').addEventListener('click', async () => {
   hide_error('ecr-error');
   const email = document.getElementById('ecr-email').value.trim();
-  if (!email) return show_error('ecr-error-msg', 'ecr-error', 'Please enter the new email address');
+  if (!email) {
+    return show_error('ecr-error-msg', 'ecr-error', 'Please enter the new email address', '#ecr-email');
+  }
   set_loading('ecr-submit', true);
   const { final_url, error } = await http_post_urlencoded('/auth/email-change/request', { email });
   set_loading('ecr-submit', false);
@@ -2717,6 +2811,11 @@ document.getElementById('p-avatar-file').addEventListener('change', function () 
   reader.readAsDataURL(this.files[0]);
 });
 
+// The file field is hidden: its button opens it, by the keyboard too.
+document.getElementById('p-avatar-pick').addEventListener('click', function () {
+  document.getElementById('p-avatar-file').click();
+});
+
 // Remove photo: the stored photo goes at once and the initials come back; a
 // photo chosen and not saved yet goes with it.
 document.getElementById('p-avatar-remove').addEventListener('click', async function () {
@@ -2742,8 +2841,13 @@ document.getElementById('p-chpw').addEventListener('click', async () => {
   const current_password = document.getElementById('p-curpass').value;
   const password = document.getElementById('p-newpass').value;
   const password_confirm = document.getElementById('p-newpass2').value;
-  if ((has_password && !current_password) || !password) return show_error('p-chpw-error-msg', 'p-chpw-error', 'Please fill in all fields');
-  if (password !== password_confirm) return show_error('p-chpw-error-msg', 'p-chpw-error', 'New passwords do not match');
+  if ((has_password && !current_password) || !password) {
+    const empty_fields = [(has_password && !current_password) ? '#p-curpass' : '', password ? '' : '#p-newpass'];
+    return show_error('p-chpw-error-msg', 'p-chpw-error', 'Please fill in all fields', empty_fields.filter(Boolean).join(', '));
+  }
+  if (password !== password_confirm) {
+    return show_error('p-chpw-error-msg', 'p-chpw-error', 'New passwords do not match', '#p-newpass2');
+  }
   set_loading('p-chpw', true);
   const fields = has_password ? { current_password, password, password_confirm } : { password, password_confirm };
   const { error } = await http_post_urlencoded('/auth/change-password', fields);
@@ -2793,7 +2897,7 @@ document.getElementById('p-add-email-submit').addEventListener('click', async fu
     render_sign_in_again('p-add-email-sign-in-again', null);
     const email = document.getElementById('p-add-email-input').value.trim();
     if (!email) {
-        show_error('p-add-email-error-msg', 'p-add-email-error', 'Please enter your email address');
+        show_error('p-add-email-error-msg', 'p-add-email-error', 'Please enter your email address', '#p-add-email-input');
         return;
     }
     set_loading('p-add-email-submit', true);
@@ -2818,7 +2922,9 @@ document.getElementById('p-add-email-sign-in-again').addEventListener('click', a
 document.getElementById('p-remove').addEventListener('click', async () => {
   hide_error('p-remove-error');
   const confirmation = document.getElementById('p-remove-confirm').value;
-  if (confirmation !== 'DELETE') return show_error('p-remove-error-msg', 'p-remove-error', 'Type DELETE to remove account');
+  if (confirmation !== 'DELETE') {
+    return show_error('p-remove-error-msg', 'p-remove-error', 'Type DELETE to remove account', '#p-remove-confirm');
+  }
   set_loading('p-remove', true);
   const { final_url, error } = await http_post_urlencoded('/auth/account/remove', { confirmation });
   set_loading('p-remove', false);
@@ -2848,7 +2954,9 @@ function pat_dismiss_created() {
   if (token_value) token_value.textContent = '';
   if (curl_value) curl_value.textContent = '';
   if (token_box) token_box.style.display = 'none';
-  if (feedback) feedback.style.display = 'none';
+  if (feedback) {
+    feedback.textContent = '';
+  }
 }
 
 function pat_show_copy_feedback(message, is_error) {
@@ -2856,7 +2964,6 @@ function pat_show_copy_feedback(message, is_error) {
   if (!feedback) return;
   feedback.textContent = message;
   feedback.style.color = is_error ? 'var(--danger)' : 'var(--text-muted)';
-  feedback.style.display = '';
 }
 
 async function pat_copy_text(text, ok_message, fail_message) {
@@ -2873,7 +2980,9 @@ document.getElementById('pat-create').addEventListener('click', async () => {
   hide_error('pat-error');
   const label = document.getElementById('pat-label').value.trim();
   const expires_days = document.getElementById('pat-expires').value;
-  if (!label) return show_error('pat-error-msg', 'pat-error', 'Please enter a token label');
+  if (!label) {
+    return show_error('pat-error-msg', 'pat-error', 'Please enter a token label', '#pat-label');
+  }
 
   set_loading('pat-create', true);
   const { data, error } = await http_post_json('/auth/personal-access-tokens', { label, expires_days });
@@ -2888,7 +2997,9 @@ document.getElementById('pat-create').addEventListener('click', async () => {
   const token_value = document.getElementById('pat-token');
   const curl_value = document.getElementById('pat-curl');
   const feedback = document.getElementById('pat-copy-feedback');
-  if (feedback) feedback.style.display = 'none';
+  if (feedback) {
+    feedback.textContent = '';
+  }
   if (token_value) token_value.textContent = token;
   if (curl_value) curl_value.textContent = `curl -H 'Authorization: Bearer ${token}' ${window.location.origin}/auth/status`;
   if (token_box) {
@@ -2957,7 +3068,7 @@ document.getElementById('ev-add-submit').addEventListener('click', async functio
     render_sign_in_again('ev-sign-in-again', null);
     const email = document.getElementById('ev-add-email').value.trim();
     if (!email) {
-        show_error('ev-error-msg', 'ev-error', 'Please enter your email address');
+        show_error('ev-error-msg', 'ev-error', 'Please enter your email address', '#ev-add-email');
         return;
     }
     set_loading('ev-add-submit', true);
@@ -3009,7 +3120,9 @@ document.getElementById('ev-code-submit').addEventListener('click', async () => 
   hide_error('ev-code-error');
   const code = read_email_code();
   const expected = _status?.flows?.confirm_email?.code_length || 6;
-  if (code.length < expected) return show_error('ev-code-error-msg', 'ev-code-error', `Please enter all ${expected} digits of the code`);
+  if (code.length < expected) {
+    return show_error('ev-code-error-msg', 'ev-code-error', `Please enter all ${expected} digits of the code`, '#ev-code-otp .otp-input, #ev-code');
+  }
   set_loading('ev-code-submit', true);
   const { final_url, error } = await http_post_urlencoded('/auth/email-verify/confirm' + return_search(), { code });
   set_loading('ev-code-submit', false);
@@ -3036,7 +3149,11 @@ function setup_email_code_input(length) {
   if (otp.dataset.length === String(length)) return;
 
   otp.dataset.length = String(length);
-  otp.innerHTML = Array.from({length}, () => '<input class="otp-input" type="tel" maxlength="1">').join('');
+  const boxes = [];
+  for (let i = 1; i <= length; i++) {
+    boxes.push(`<input class="otp-input" type="tel" maxlength="1" aria-label="Digit ${i} of ${length}">`);
+  }
+  otp.innerHTML = boxes.join('');
   bind_otp_group(otp);
 }
 
@@ -3070,6 +3187,13 @@ function session_storage()
 document.getElementById('si-form').addEventListener('submit', function () {
     session_storage()?.setItem(SIGN_IN_USERNAME, document.getElementById('si-user').value);
 });
+
+// Every other form posts from its button's handler: Enter in a field clicks
+// that button, and the browser's own post, made only by a page without its
+// script, is stopped here.
+for (const form of document.querySelectorAll('form:not(#si-form)')) {
+    form.addEventListener('submit', v => v.preventDefault());
+}
 
 // ── Sign Out ─────────────────────────────────────────────────────────────────
 document.getElementById('so-submit').addEventListener('click', async () => {

@@ -696,6 +696,24 @@
   other, and the app never sees it. The question went to sign-in, and the
   browser gave up: "Failed to fetch". Behind nginx or Caddy as a sidecar
   the gateway answers it, as the sidecar examples now do.
+- Every action of the sign-in pages is reached by Tab and done by Enter.
+  "Forgot password?", "Sign out", "Sessions", every "Back", "try again",
+  "Resend", "request another email" and "Upload photo" were passed over
+  by Tab, so the keyboard could neither sign out nor ask for a reset; and
+  Enter in a field sent the sign-in alone. It sends each form now, once
+  while its post is on its way. A form a browser sends without the
+  page's script posts, and nothing typed goes into the address.
+- The keyboard's focus shows on every button and link: a ring of the
+  primary colour, 5.4 to 1 or more against the card, its grey rows and
+  the page. It was a pale halo, 1.32 to 1, that no eye could follow; in
+  forced colours the fields, the buttons, the links and the
+  documentation's search field showed no focus at all.
+- A screen reader is told each error as it shows, and which field it is
+  about; each code box is "Digit 1 of 6", in a group named by the words
+  above it, and "Upload photo" is a button. The light grey text reads 5.3
+  to 1 on white, where it read 2.6, and a token's "expires in 3 days" 6.6
+  to 1, where it read 3.0. A long address in an error wraps inside it;
+  it ran out of the card.
 - An error met where the work goes on with no answer to give (a mail that
   does not leave, the hourly removal of old records, the check of an open
   WebSocket's session, an upload's temporary file not removed) reaches

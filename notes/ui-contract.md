@@ -136,6 +136,18 @@ The following `data-testid` values are the supported Playwright contract:
   that save is kept: "This photo is too large: up to 5 MB" over the limit,
   "Invalid image" for one that cannot be read, "Invalid file type" for a file
   that is no image.
+- Tab reaches every control of a view, and Enter works each one: nothing but
+  a link with its address or a button acts on a click. The keyboard signs out
+  from the footer of the profile, sessions and tokens views.
+- Enter in a field sends its form, as its main button would, and nothing more
+  while that post is on its way. Every form posts to its route, so a browser
+  that sends one without the script puts nothing typed in an address.
+- Every link and button shows the keyboard's focus as a 2 px ring of the
+  primary colour, a field as its indigo border; forced colours draw both.
+- Every error banner is an alert; a field the page's own check finds wrong is
+  marked invalid and described by the banner until it goes. A save's notice
+  and a token copied are a status. Each code box is named "Digit 1 of 6", in
+  a group named by the words above it.
 
 ## Test Organization
 

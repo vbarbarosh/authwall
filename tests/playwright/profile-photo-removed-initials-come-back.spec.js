@@ -37,7 +37,7 @@ test.describe('profile photo removed, initials come back', function () {
     test('320px, a long name: both buttons in the card, apart', async function ({page}) {
         await page.setViewportSize({width: 320, height: 900});
         await sign_up_with_photo(page, 'Annabelle-Marguerite Leopoldina von Habsburg-Lothringen');
-        const upload = await page.locator('.avatar-actions label').boundingBox();
+        const upload = await page.getByRole('button', {name: 'Upload photo'}).boundingBox();
         const remove = await page.getByRole('button', {name: 'Remove photo'}).boundingBox();
         const card = await page.locator('.avatar-upload').boundingBox();
         expect(remove.y).toBeGreaterThanOrEqual(upload.y + upload.height);

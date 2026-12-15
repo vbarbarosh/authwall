@@ -495,9 +495,11 @@ table {
     border-color: var(--accent);
 }
 
+/* The outline is clear: forced colours, which keep the border one colour,
+   draw it in the system's colour. */
 .search-input:focus {
     border-color: var(--accent);
-    outline: none;
+    outline: 2px solid transparent;
     background: var(--bg);
 }
 
