@@ -345,6 +345,11 @@
   provider. Under email access rules, such an account signs in with its
   provider once after this upgrade before its sessions and tokens work
   again.
+- No image carries `GET /auth/dev` any more, a handler that answered
+  every user, session, identity, reset token and magic link with no
+  sign-in asked: it was kept off by a commented-out line alone, one
+  edit from answering anyone. A route table of `src/routes/` that the
+  app does not mount now fails the tests.
 - Adding an address asks "confirm it is you" first, as removing one does:
   the password, or a fresh sign-in with a linked provider. A signed-in
   session alone added one to an account with no confirmed address (a
