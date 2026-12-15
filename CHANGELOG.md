@@ -1291,6 +1291,11 @@
   terminator in front, `$browser_scheme`, and tells Authwall the host
   with the port the browser wrote. A config copied from them takes the
   new lines.
+- With `AUTHWALL_COOKIE_DOMAIN`, a page of an app under it opens a
+  WebSocket of its own host, as `notes.myapp.test`'s page one of
+  `notes.myapp.test`; only a page of `AUTHWALL_PUBLIC_URL` could, so the
+  apps beside it had none. A page of one app is still refused a socket
+  of another.
 - Access rules whose deny lists take away every allowed entry, as
   `corp.test` both allowed and denied, stop the start, naming the entries.
   The start came up healthy, and everyone was told "Email domain is not

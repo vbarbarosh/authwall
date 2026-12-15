@@ -71,7 +71,10 @@ preserved the `Host` and nginx routed on it.
 - With `AUTHWALL_WEBSOCKETS=true` a WebSocket goes through to the app:
   Authwall checks the session, or the token, and nginx carries the upgrade
   on. A browser's socket is taken from a page of `AUTHWALL_PUBLIC_URL`'s
-  origin; a client with a personal access token reaches any of the domains.
+  origin, or from a page of the domain it is asked of, as `notes`'s page
+  for a socket of `notes`; a page of one domain is refused a socket of
+  another. A client with a personal access token reaches any of the
+  domains.
   nginx closes a socket silent for a minute (`proxy_read_timeout`): an app
   that keeps one open sends a ping more often.
 

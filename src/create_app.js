@@ -37,6 +37,7 @@ const httpxy = require('httpxy');
 const is_file_outside_folder = require('./helpers/is_file_outside_folder');
 const is_optional_auth_path = require('./helpers/is_optional_auth_path');
 const is_origin_form = require('./helpers/is_origin_form');
+const is_origin_of_host_under_cookie_domain = require('./helpers/is_origin_of_host_under_cookie_domain');
 const is_origin_sharing_sign_in = require('./helpers/is_origin_sharing_sign_in');
 const is_public_path = require('./helpers/is_public_path');
 const landing_middleware = require('./helpers/middleware/landing_middleware');
@@ -720,7 +721,9 @@ function make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lea
                 throw new WebSocketNotFound();
             }
 
-            const auth = await authenticate_ws_upgrade(req, ip, bearer_miss_limiter);
+            // The host the socket is asked of, as the app is told it.
+            const host = trusted_forwarded_value(req, 'x-forwarded-host', trust_proxy) ?? req.headers.host;
+            const auth = await authenticate_ws_upgrade(req, ip, host, bearer_miss_limiter);
             if (!auth.user_uid) {
                 als.logger.write(`[ws_upgrade_reject] reason=${auth.reason} ${auth.details} url=${JSON.stringify(urlxxx(req.url))} ip=${ip}`);
                 throw new Unauthorized();
@@ -743,7 +746,7 @@ function make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lea
             const forwarded = {
                 ip,
                 proto: trusted_forwarded_value(req, 'x-forwarded-proto', trust_proxy) ?? (req.socket.encrypted ? 'https' : 'http'),
-                host: trusted_forwarded_value(req, 'x-forwarded-host', trust_proxy) ?? req.headers.host,
+                host,
             };
             upstream_upgrade_connection_headers_set(req.headers);
             upstream_headers_set(req.headers, forwarded, auth.user_uid);
@@ -1195,11 +1198,11 @@ function trusted_forwarded_value(req, name, trust_proxy)
 // access tokens or with a signed same-origin browser session cookie. Any
 // other Authorization, the app's own bearer token or another scheme, is the
 // app's: the session decides, as on HTTP.
-async function authenticate_ws_upgrade(req, ip, bearer_miss_limiter)
+async function authenticate_ws_upgrade(req, ip, host, bearer_miss_limiter)
 {
     const token = personal_access_token_from_authorization(req.headers.authorization);
     if (!token) {
-        return authenticate_ws_session(req);
+        return authenticate_ws_session(req, host);
     }
 
     if (!config.personal_access_tokens.enabled) {
@@ -1235,14 +1238,14 @@ async function authenticate_ws_upgrade(req, ip, bearer_miss_limiter)
     };
 }
 
-async function authenticate_ws_session(req)
+async function authenticate_ws_session(req, host)
 {
     const cookie = ws_session_cookie(req.headers.cookie);
     if (!cookie.uid) {
         return ws_auth_reject(cookie.reason, req);
     }
 
-    const origin_rejection = ws_origin_rejection(req);
+    const origin_rejection = ws_origin_rejection(req, host);
     if (origin_rejection) {
         return ws_auth_reject(origin_rejection.reason, req, origin_rejection.details);
     }
@@ -1392,7 +1395,9 @@ function ws_session_cookie(cookie_header)
     return {uid, reason: null};
 }
 
-function ws_origin_rejection(req)
+// A browser's socket is taken from a page of the public URL, or from a page
+// of an app under the cookie domain asking for its own socket (AW-57).
+function ws_origin_rejection(req, host)
 {
     const origin = req.headers.origin;
     if (!origin) {
@@ -1408,10 +1413,10 @@ function ws_origin_rejection(req)
     }
 
     const expected_origin = new URL(config.public_url).origin;
-    if (parsed_origin !== expected_origin) {
+    if ((parsed_origin !== expected_origin) && !is_origin_of_host_under_cookie_domain(origin, host)) {
         return {
             reason: 'origin_mismatch',
-            details: `origin_expected=${JSON.stringify(expected_origin)} origin_actual=${JSON.stringify(parsed_origin)}`,
+            details: `origin_expected=${JSON.stringify(expected_origin)} origin_actual=${JSON.stringify(parsed_origin)} host=${JSON.stringify(host ?? null)}`,
         };
     }
 

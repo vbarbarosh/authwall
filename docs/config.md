@@ -346,7 +346,12 @@ opens carries `X-Auth-User`, on a public path too.
 Browser clients authenticate with the signed `authwall.sid` session cookie that
 Authwall sets after sign-in. Because browsers automatically attach cookies to
 WebSocket handshakes, Authwall also requires the `Origin` header to match
-the origin of `AUTHWALL_PUBLIC_URL`.
+the origin of `AUTHWALL_PUBLIC_URL`. With
+[`AUTHWALL_COOKIE_DOMAIN`](#authwall_cookie_domain) set, a page of a host under
+it opens a socket of its own host too: `https://notes.myapp.test` to
+`wss://notes.myapp.test`, its port included. A page of one app is refused a
+socket of another, `https://wiki.myapp.test` to `wss://notes.myapp.test`: an
+open socket reads all the app sends on it.
 
 ```js
 new WebSocket('wss://app.example.com/realtime');

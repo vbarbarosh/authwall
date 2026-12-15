@@ -301,7 +301,9 @@ docker run -d --name authwall -p 127.0.0.1:3000:3000 \
 
 Browser clients authenticate with the signed session cookie from sign-in. The
 browser attaches the cookie automatically, and Authwall checks that the
-WebSocket `Origin` matches the configured public URL:
+WebSocket `Origin` matches the configured public URL, or, under
+[`AUTHWALL_COOKIE_DOMAIN`](config.md#authwall_cookie_domain), the host the
+socket is asked of:
 
 ```js
 const ws = new WebSocket('wss://myapp.test/realtime');
