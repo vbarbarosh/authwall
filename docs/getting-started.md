@@ -79,7 +79,7 @@ The `authwall` service is configured entirely through environment variables:
 environment:
   AUTHWALL_PUBLIC_URL: http://localhost:3000
   AUTHWALL_UPSTREAM_URL: http://echo-server:8080
-  AUTHWALL_DB: mysql://authwall:authwall@mysql/authwall
+  AUTHWALL_DB: mysql://authwall:${DB_PASSWORD:?put DB_PASSWORD=<a password> in .env, as docs/getting-started.md says}@mysql/authwall
   AUTHWALL_TRUST_PROXY: ${AUTHWALL_TRUST_PROXY:-none}
 ```
 
@@ -90,7 +90,7 @@ environment:
 - `AUTHWALL_DB` — the database connection. When it is unset, Authwall falls
   back to a local SQLite database (as in the Quick start above); the Compose
   file sets it to MySQL instead, with a commented-out PostgreSQL alternative if
-  you prefer it.
+  you prefer it. Its password is `DB_PASSWORD`, which step 2 puts in `.env`.
 - `AUTHWALL_TRUST_PROXY` — `none`: no proxy stands in front, so a client's own
   `X-Forwarded-For` is never taken as its address. With a TLS terminator in
   front, set `AUTHWALL_TRUST_PROXY=hops/1` in `.env`.
@@ -99,17 +99,26 @@ See the [configuration reference](config.md) for every available variable.
 
 ### 2. Create the `.env` file
 
-The `authwall` service declares `env_file: .env`, so Compose expects that file
-to exist. For this first run it can be empty:
+The `authwall` service declares `env_file: .env`, and the stack's database
+password comes from it, `DB_PASSWORD`. Make one of its own:
 
 ```sh
-touch .env
+test -e .env || echo "DB_PASSWORD=$(openssl rand -hex 16)" > .env
 ```
+
+An `.env` already there is kept as it is: MySQL takes the password for the
+`authwall` user at its first start, and keeps it. Without the line,
+`docker compose` stops and says what to put in `.env`. MySQL's `root` gets
+a random password, printed once in its first log; Authwall never uses it.
+
+A stack made from an older `docker-compose.yaml` or recipe holds `authwall`
+as that password: put `DB_PASSWORD=authwall` in its `.env` to keep it, as
+the [changelog](../CHANGELOG.md) says under Upgrading.
 
 Later, secrets and OAuth credentials go here — for example:
 
 ```sh
-# .env
+# .env, below DB_PASSWORD
 AUTHWALL_RESEND_KEY=re_xxx
 AUTHWALL_RESEND_FROM=Authwall <noreply@myapp.test>
 AUTHWALL_GOOGLE_CLIENT_ID=xxx.apps.googleusercontent.com

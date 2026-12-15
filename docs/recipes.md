@@ -452,7 +452,7 @@ services:
     environment:
       AUTHWALL_PUBLIC_URL: http://localhost:3000
       AUTHWALL_UPSTREAM_URL: http://app:8080
-      AUTHWALL_DB: postgres://authwall:authwall@postgres/authwall
+      AUTHWALL_DB: postgres://authwall:${DB_PASSWORD:?put DB_PASSWORD=<a password> in .env, as docs/getting-started.md says}@postgres/authwall
       AUTHWALL_TRUST_PROXY: none
     ports:
       - 3000:3000
@@ -471,7 +471,7 @@ services:
     environment:
       POSTGRES_DB: authwall
       POSTGRES_USER: authwall
-      POSTGRES_PASSWORD: authwall
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - ./data/postgres:/var/lib/postgresql/data
     networks:
@@ -491,8 +491,12 @@ networks:
   `secret.key`, so keep it too — losing the secret signs everyone out
 - Postgres sits on a network of its own, `db`, which only Authwall joins:
   the app behind Authwall cannot reach the database or try its password
+- its password is `DB_PASSWORD`, from `.env` beside the file: make one before
+  the first start, `test -e .env || echo "DB_PASSWORD=$(openssl rand -hex 16)" > .env`,
+  which keeps an `.env` already there; without the line `docker compose`
+  stops and says so
 - for MySQL instead, swap the image and the URL scheme:
-  `AUTHWALL_DB: mysql://authwall:authwall@mysql/authwall`
+  `AUTHWALL_DB: mysql://authwall:${DB_PASSWORD}@mysql/authwall`
   (the [getting-started walkthrough](getting-started.md) is a full MySQL stack)
 
 ### Two copies, one database
@@ -517,7 +521,7 @@ x-authwall: &authwall
   environment:
     AUTHWALL_PUBLIC_URL: http://localhost:3000
     AUTHWALL_UPSTREAM_URL: http://app:8080
-    AUTHWALL_DB: postgres://authwall:authwall@postgres/authwall
+    AUTHWALL_DB: postgres://authwall:${DB_PASSWORD:?put DB_PASSWORD=<a password> in .env, as docs/getting-started.md says}@postgres/authwall
   volumes:
     - ./data/authwall:/app/data
   networks:
@@ -549,7 +553,7 @@ services:
     environment:
       POSTGRES_DB: authwall
       POSTGRES_USER: authwall
-      POSTGRES_PASSWORD: authwall
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - ./data/postgres:/var/lib/postgresql/data
     networks:
@@ -567,6 +571,8 @@ networks:
 
 - sessions, tokens and sign-in links live in Postgres: signed in on one copy
   is signed in on both, and signing out on one ends the session on both
+- the database's password is `DB_PASSWORD`, from `.env`, as in
+  [Back it with PostgreSQL](#back-it-with-postgresql)
 - both copies share `./data/authwall`, so they sign cookies with the same
   `secret.key` and serve the same profile pictures; on two machines, set the
   same [`AUTHWALL_SECRET`](config.md#authwall_secret) on both and share
@@ -595,7 +601,7 @@ services:
     environment:
       AUTHWALL_PUBLIC_URL: http://localhost:3000
       AUTHWALL_UPSTREAM_URL: http://app:8080
-      AUTHWALL_DB: postgres://authwall:authwall@postgres/authwall
+      AUTHWALL_DB: postgres://authwall:${DB_PASSWORD:?put DB_PASSWORD=<a password> in .env, as docs/getting-started.md says}@postgres/authwall
       AUTHWALL_SEED: 'admin:change-me:admin@myapp.test'
       AUTHWALL_PERSONAL_ACCESS_TOKENS: "true"
       AUTHWALL_WEBSOCKETS: "true"
@@ -617,7 +623,7 @@ services:
     environment:
       POSTGRES_DB: authwall
       POSTGRES_USER: authwall
-      POSTGRES_PASSWORD: authwall
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - ./data/postgres:/var/lib/postgresql/data
     networks:
@@ -644,6 +650,8 @@ networks:
   `https://` origin and the session cookie becomes `Secure` automatically
   (see [Deployment](deployment.md)); with that HTTPS proxy in front, drop
   `AUTHWALL_TRUST_PROXY` for the default `hops/1`, and publish only the proxy
+- the database's password is `DB_PASSWORD`, from `.env`, as in
+  [Back it with PostgreSQL](#back-it-with-postgresql)
 
 To stop the stack and wipe users, sessions, and the secret:
 

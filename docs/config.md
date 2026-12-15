@@ -706,8 +706,8 @@ Examples:
 
 ```sh
 AUTHWALL_DB=sqlite:///var/lib/authwall/db.sqlite3
-AUTHWALL_DB=mysql://authwall:authwall@mysql/authwall
-AUTHWALL_DB=postgres://authwall:authwall@postgres/authwall
+AUTHWALL_DB=mysql://authwall:<password>@mysql/authwall
+AUTHWALL_DB=postgres://authwall:<password>@postgres/authwall
 ```
 
 ## AUTHWALL_SEED

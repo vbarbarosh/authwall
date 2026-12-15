@@ -13,6 +13,22 @@
 - A stack copied from the repository's `docker-compose.yaml` or from a
   recipe with Postgres: give its database the `db` network the new ones
   have, which only Authwall joins, so the app cannot reach it.
+- A stack made from the repository's `docker-compose.yaml` or from a
+  recipe with Postgres now stops at every `docker compose` command:
+  "required variable DB_PASSWORD is missing a value". Its database
+  password comes from `DB_PASSWORD` in `.env`: put `DB_PASSWORD=authwall`
+  there to keep the stack as it was. To change the passwords, put a new
+  `DB_PASSWORD` there instead, run your database's lines, then
+  `docker compose up -d`:
+
+  ```sh
+  # MySQL: Authwall's user takes DB_PASSWORD; root a random one, kept nowhere
+  docker compose exec mysql mysql -uroot -proot -e "ALTER USER 'authwall'@'%' IDENTIFIED BY '$(grep '^DB_PASSWORD=' .env | cut -d= -f2-)'"
+  docker compose exec mysql mysql -uroot -proot -e "ALTER USER 'root'@'%' IDENTIFIED BY '$(openssl rand -hex 16)', 'root'@'localhost' IDENTIFIED BY '$(openssl rand -hex 16)'"
+  # PostgreSQL: Authwall's user is its only one
+  docker compose exec postgres psql -U authwall -c "ALTER USER authwall PASSWORD '$(grep '^DB_PASSWORD=' .env | cut -d= -f2-)'"
+  ```
+
 - A SQLite database made by an earlier version keeps its mode, `0644`
   under the usual umask, readable by every user of the machine: run
   `chmod 600` on it once (`data/db.sqlite3`, or the file `AUTHWALL_DB`
@@ -227,6 +243,12 @@
   the database on a network of its own, which only Authwall joins. The app
   behind Authwall shared its network, and could reach the database with
   the password every copy of the file holds.
+- The repository's `docker-compose.yaml` and the recipes with Postgres
+  give each stack a database password of its own, `DB_PASSWORD` from
+  `.env`, and MySQL's root a random one. Every copy of the file held
+  `authwall` for Authwall's user and `root` for root, who could sign in
+  from any host: a service added to the database's network, or its port
+  published, let in whoever had read the file.
 - A wrong `AUTHWALL_SET_HEADERS` entry stops the start with its number and
   the form expected, `entry 2 must contain "=": Header-Name=value`, and
   prints no part of it. The error quoted the whole entry, the upstream's

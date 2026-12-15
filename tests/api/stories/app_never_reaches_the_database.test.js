@@ -26,6 +26,28 @@ describe('App never reaches the database | stories', function () {
         assert.strictEqual(checked.length, 4, checked.join('\n'));
     });
 
+    it('takes the database password from .env, and gives MySQL root a random one, in every stack (AW-171)', function () {
+        const databases_checked = [];
+        const authwalls_checked = [];
+        for (const [file, stack] of stacks_read()) {
+            for (const [name, service] of Object.entries(stack.services)) {
+                const env = service.environment ?? {};
+                if (/^(mysql|postgres)\b/.test(service.image)) {
+                    assert.strictEqual(env.MYSQL_PASSWORD ?? env.POSTGRES_PASSWORD, '${DB_PASSWORD}', `${file}: ${name}`);
+                    assert.strictEqual(env.MYSQL_ROOT_PASSWORD, undefined, `${file}: ${name}`);
+                    assert.strictEqual(env.MYSQL_RANDOM_ROOT_PASSWORD, service.image.startsWith('mysql') ? 'yes' : undefined, `${file}: ${name}`);
+                    databases_checked.push(`${file}: ${name}`);
+                }
+                if (env.AUTHWALL_DB) {
+                    assert.match(env.AUTHWALL_DB, /^(mysql|postgres):\/\/authwall:\$\{DB_PASSWORD:\?[^}]+\}@/, `${file}: ${name}`);
+                    authwalls_checked.push(`${file}: ${name}`);
+                }
+            }
+        }
+        assert.strictEqual(databases_checked.length, 4, databases_checked.join('\n'));
+        assert.strictEqual(authwalls_checked.length, 5, authwalls_checked.join('\n'));
+    });
+
 });
 
 // The repository's docker-compose.yaml and every stack of the recipes.

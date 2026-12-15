@@ -8,8 +8,8 @@ services:
     environment:
       AUTHWALL_PUBLIC_URL: http://localhost:3000
       AUTHWALL_UPSTREAM_URL: http://echo-server:8080
-      AUTHWALL_DB: mysql://authwall:authwall@mysql/authwall
-      # AUTHWALL_DB: postgres://authwall:authwall@postgres/authwall
+      AUTHWALL_DB: mysql://authwall:${DB_PASSWORD:?put DB_PASSWORD=<a password> in .env, as docs/getting-started.md says}@mysql/authwall
+      # AUTHWALL_DB: postgres://authwall:${DB_PASSWORD:?put DB_PASSWORD=<a password> in .env, as docs/getting-started.md says}@postgres/authwall
       # No proxy in front, so a client's X-Forwarded-For is not trusted; a
       # TLS terminator in front says AUTHWALL_TRUST_PROXY=hops/1 in .env.
       AUTHWALL_TRUST_PROXY: ${AUTHWALL_TRUST_PROXY:-none}
@@ -32,8 +32,8 @@ services:
     environment:
       MYSQL_DATABASE: authwall
       MYSQL_USER: authwall
-      MYSQL_PASSWORD: authwall
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
     volumes:
       - ./data/mysql:/var/lib/mysql
     networks:
@@ -45,7 +45,7 @@ services:
 #    environment:
 #      POSTGRES_DB: authwall
 #      POSTGRES_USER: authwall
-#      POSTGRES_PASSWORD: authwall
+#      POSTGRES_PASSWORD: ${DB_PASSWORD}
 #    volumes:
 #      - ./data/postgres:/var/lib/postgresql/data
 #    networks:
