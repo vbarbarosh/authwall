@@ -35,3 +35,13 @@ exports.down = async function (knex) {
         table.dropColumn('provider_unconfirmed_emails');
     });
 };
+
+/**
+ * Whether a run of up stopped in the middle left a part of it, on MySQL:
+ * its first column (db/migrations/README.md).
+ * @param { import("knex").Knex } knex
+ * @returns { Promise<boolean> }
+ */
+exports.is_made_in_part = async function (knex) {
+    return await knex.schema.hasColumn('user_identities', 'provider_unconfirmed_emails');
+};

@@ -21,9 +21,29 @@ exports.up = async function (knex) {
  * @returns { Promise<void> }
  */
 exports.down = async function (knex) {
+    // MySQL drops two columns in a statement each: a run of this down
+    // stopped between them left approve_token_hash alone.
+    const is_approved_at_left = await knex.schema.hasColumn('email_change_tokens', 'approved_at');
     await knex.schema.alterTable('email_change_tokens', function (table) {
-        table.dropUnique(['approve_token_hash']);
-        table.dropColumn('approved_at');
+        // MySQL drops the unique key with its column; a run stopped
+        // between the two statements of up, on MySQL, left the columns
+        // without it.
+        if (knex.client.config.custom.name !== 'mysql') {
+            table.dropUnique(['approve_token_hash']);
+        }
+        if (is_approved_at_left) {
+            table.dropColumn('approved_at');
+        }
         table.dropColumn('approve_token_hash');
     });
+};
+
+/**
+ * Whether a run of up stopped in the middle left a part of it, on MySQL:
+ * its first column (db/migrations/README.md).
+ * @param { import("knex").Knex } knex
+ * @returns { Promise<boolean> }
+ */
+exports.is_made_in_part = async function (knex) {
+    return await knex.schema.hasColumn('email_change_tokens', 'approve_token_hash');
 };

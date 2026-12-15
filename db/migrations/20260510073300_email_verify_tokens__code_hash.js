@@ -14,8 +14,23 @@ exports.up = async function (knex) {
  * @returns { Promise<void> }
  */
 exports.down = async function (knex) {
+    // MySQL drops the two columns in a statement each: a run of this down
+    // stopped between them left code_hash alone.
+    const is_attempts_left = await knex.schema.hasColumn('email_verify_tokens', 'attempts');
     await knex.schema.table('email_verify_tokens', function (table) {
-        table.dropColumn('attempts');
+        if (is_attempts_left) {
+            table.dropColumn('attempts');
+        }
         table.dropColumn('code_hash');
     });
+};
+
+/**
+ * Whether a run of up stopped in the middle left a part of it, on MySQL:
+ * its first column (db/migrations/README.md).
+ * @param { import("knex").Knex } knex
+ * @returns { Promise<boolean> }
+ */
+exports.is_made_in_part = async function (knex) {
+    return await knex.schema.hasColumn('email_verify_tokens', 'code_hash');
 };

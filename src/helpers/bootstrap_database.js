@@ -5,6 +5,7 @@ const assert_database_utf8 = require('./assert/assert_database_utf8');
 const assert_database_writable = require('./assert/assert_database_writable');
 const db = require('../../db');
 const is_migrations_race = require('./is_migrations_race');
+const migrations_run_in_turn = require('./migrations_run_in_turn');
 
 async function bootstrap_database()
 {
@@ -60,9 +61,11 @@ async function bootstrap_database()
 
 // Two copies started together on one database (docs/recipes.md, "Two
 // copies, one database"): each migration takes knex's lock, so the second
-// finds it held, or both make knex's own tables at the same moment. That
-// copy waits and tries again. A lock held past the wait is one a start
-// stopped mid-migration left (AW-130): the start stops, naming it.
+// finds it held, or both make knex's own tables at the same moment; on
+// MySQL the second finds the lock by name of migrations_run_in_turn held.
+// That copy waits and tries again. A lock held past the wait is one a copy
+// still applying migrations holds, or, on a node of a Galera cluster, one a
+// start stopped in the middle of them left: the start stops, naming it.
 async function migrations_apply()
 {
     const max_attempts = 60;
@@ -70,10 +73,7 @@ async function migrations_apply()
 
     for (let attempt = 1; attempt <= max_attempts; ++attempt) {
         try {
-            for (const migration of await db.migrate.list().then(v => v[1])) {
-                als.logger.write(`⚙️  Applying migration ${migration.file}...`);
-                await db.migrate.up();
-            }
+            await migrations_run_in_turn(db, v => als.logger.write(`[migrations_lock_released] ⚠️ ${v}`), migrations_pending_apply);
             return;
         }
         catch (error) {
@@ -81,7 +81,7 @@ async function migrations_apply()
                 throw error;
             }
             if (attempt === max_attempts) {
-                throw new Error(format_migrations_lock_held(max_attempts*delay_ms/1000), {cause: error});
+                throw new Error(format_migrations_lock_held(max_attempts*delay_ms/1000, error), {cause: error});
             }
             if ((error.name === 'MigrationLocked') && await migrations_lock_rows_cut_to_one()) {
                 continue;
@@ -110,10 +110,28 @@ async function migrations_lock_rows_cut_to_one()
     return count > 0;
 }
 
-// The image has no bin/migrate: the statement runs in any client of the
-// database.
-function format_migrations_lock_held(seconds)
+// Each pending migration, in a batch of its own, within the turn of the
+// migrations.
+async function migrations_pending_apply()
 {
+    for (const migration of await db.migrate.list().then(v => v[1])) {
+        als.logger.write(`⚙️  Applying migration ${migration.file}...`);
+        await db.migrate.up();
+    }
+}
+
+// The lock by name is held by a live connection: a copy applying
+// migrations, or one of a copy whose host went down, which MySQL keeps
+// until it finds it gone. knex's lock still set is a copy's at work, or,
+// on a node of a Galera cluster, where nothing takes it back
+// (migrations_run_in_turn.js), one a start stopped in the middle of the
+// migrations left. The image has no bin/migrate: the statements run in any
+// client of the database.
+function format_migrations_lock_held(seconds, error)
+{
+    if (error.name === 'MigrationsLockByNameHeld') {
+        return `The migrations lock is still held after ${seconds} s: another copy is applying migrations, so start this one again once that one is up; with no other copy running, MySQL still keeps the connection of one that went down: SELECT IS_USED_LOCK('${error.lock_name}') gives its id, and KILL with that id ends it`;
+    }
     return `The migrations lock is still held after ${seconds} s: another copy is applying migrations, or one stopped in the middle of them; once no other copy is starting, release it with UPDATE knex_migrations_lock SET is_locked = 0`;
 }
 

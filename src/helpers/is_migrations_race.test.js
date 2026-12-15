@@ -14,6 +14,10 @@ describe('is_migrations_race', function () {
         assert.strictEqual(is_migrations_race(Object.assign(new Error('Migration table is already locked'), {name: 'MigrationLocked'})), true);
     });
 
+    it('takes the lock by name of the migrations held, on MySQL, for a race', function () {
+        assert.strictEqual(is_migrations_race(Object.assign(new Error('The lock by name authwall_migrations:authwall is held'), {name: 'MigrationsLockByNameHeld'})), true);
+    });
+
     it('takes knex\'s table made by another copy for a race, in the words of each engine', function () {
         const errors = [
             knex_error(SQLITE_TABLE, 'table `knex_migrations` already exists', {code: 'SQLITE_ERROR'}),

@@ -52,14 +52,18 @@ exports.up = async function (knex) {
  */
 exports.down = async function (knex) {
     if (knex.client.config.custom.name === 'mysql') {
-        await knex.raw(`
-            ALTER TABLE
-                user_identities
-            DROP INDEX
-                user_identities_primary_user_id_unique,
-            DROP COLUMN
-                primary_user_id
-        `);
+        // A run stopped before the last statement of up, on MySQL, left
+        // primary_at without primary_user_id and its key.
+        if (await knex.schema.hasColumn('user_identities', 'primary_user_id')) {
+            await knex.raw(`
+                ALTER TABLE
+                    user_identities
+                DROP INDEX
+                    user_identities_primary_user_id_unique,
+                DROP COLUMN
+                    primary_user_id
+            `);
+        }
     }
     else {
         await knex.raw(`
@@ -70,4 +74,14 @@ exports.down = async function (knex) {
     await knex.schema.alterTable('user_identities', function (table) {
         table.dropColumn('primary_at');
     });
+};
+
+/**
+ * Whether a run of up stopped in the middle left a part of it, on MySQL:
+ * its first column (db/migrations/README.md).
+ * @param { import("knex").Knex } knex
+ * @returns { Promise<boolean> }
+ */
+exports.is_made_in_part = async function (knex) {
+    return await knex.schema.hasColumn('user_identities', 'primary_at');
 };

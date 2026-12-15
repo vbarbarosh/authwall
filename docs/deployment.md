@@ -118,8 +118,49 @@ Pending migrations are applied automatically when Authwall starts — there is n
 separate migration step to run for a deployed instance. On boot Authwall waits
 for the database to accept connections before serving traffic.
 A copy started while another applies them waits for it, up to a minute.
-A migrations lock still held then, as a start stopped midway leaves it,
-stops the start, naming the statement that releases it.
+A migrations lock still held then, by a copy still at work, stops the
+start, saying what holds it and what to do.
+A start stopped in the middle of the migrations, killed by a probe or its
+host gone, leaves nothing to do by hand: the next start applies the
+migration it stopped in again, whole. On MySQL, which commits each step of
+a migration at once, the next start first takes back what that migration
+made, then releases the stopped start's lock, and writes
+`[migrations_lock_released]` naming the migration it took back, if any.
+Until the release the lock stays set, so a start stopped again meanwhile
+leaves the same work to the next one. A table or a column of another app
+with the name of one of Authwall's stops the start, as before, and stays:
+a table that holds rows always, anything else but in the last case below.
+
+On MySQL, each start holds a lock by name while it applies the migrations,
+and so do `bin/migrate` and `bin/migrate-rollback`, which take back what a
+stopped start made the same way. MySQL ends the lock by name with the
+connection that holds it. A start that finds it held waits, and the scripts
+stop at once. Some cases still need a look:
+
+- A long `ALTER TABLE` of a killed start goes on running on the server.
+  The next start may stop on what it finds half done, with the lock still
+  set; the one after takes the migration back.
+- A copy whose host went down holds the lock by name until MySQL finds its
+  connection gone. A start that waited a minute stops, saying how to find
+  that connection (`IS_USED_LOCK`) and end it (`KILL`).
+- A copy of an earlier version takes no lock by name. Rolling out this
+  version beside an earlier one that still has migrations of its own to
+  apply is not covered: let one version apply them first.
+- A start killed after a migration was recorded but before its lock was
+  released leaves that migration whole: the next start looks at the next
+  pending one, which it never began, and finds nothing of it, unless
+  another app has an empty table of the name that one makes, or a column
+  of a name it adds. That table or column would be taken for a part of it
+  and dropped.
+- On a Galera cluster, such as Percona XtraDB Cluster or MariaDB Galera
+  Cluster, Authwall takes no lock by name: Percona's default strict mode
+  refuses one, and on any Galera node it is that node's alone. A start
+  stopped midway there is left as before this version: the next start
+  stops on the lock after a minute, naming the statement that releases it,
+  and once it is released, on what the stopped start had made. A MySQL
+  group in which every server takes writes (multi-primary group
+  replication) is not detected: its lock by name is one server's too, so
+  copies that write through different servers are not covered.
 
 ## Cookies
 
@@ -175,6 +216,34 @@ balancer liveness/readiness probes at it.
 GET /auth/health  →  200 OK
 ```
 
+A starting copy answers once the migrations are applied, and its port is
+closed until then. An upgrade whose migration takes a while on a large
+database keeps it closed as long, and a liveness probe that gives up in the
+meantime kills the start. The next start goes on from the migration it
+stopped in, but one that takes longer than the probe waits never ends. On
+Kubernetes, give the start its time with a `startupProbe`: the liveness and
+readiness probes wait until it succeeds.
+
+```yaml
+startupProbe:
+  httpGet:
+    path: /auth/health
+    port: 3000
+  periodSeconds: 5
+  failureThreshold: 120    # up to 10 minutes to start
+livenessProbe:
+  httpGet:
+    path: /auth/health
+    port: 3000
+readinessProbe:
+  httpGet:
+    path: /auth/health
+    port: 3000
+```
+
+Elsewhere, give the first check a delay or enough tries for the longest
+migration you expect.
+
 ## Restricting access
 
 By default registration is open — anyone can sign up. To run Authwall as a
@@ -196,5 +265,6 @@ leave it on unless an upstream proxy already throttles requests.
 - [ ] Confirm `AUTHWALL_COOKIE_SECURE` is `true` (automatic under HTTPS).
 - [ ] Configure a real mailer if any email-based flow is enabled.
 - [ ] Restrict registration with the access rules if sign-up should not be open.
-- [ ] Wire `/auth/health` into your liveness/readiness probes.
+- [ ] Wire `/auth/health` into your liveness/readiness probes, with a
+      startup probe that leaves time for the migrations.
 - [ ] Set `AUTHWALL_SENTRY_DSN` if you want error reporting.

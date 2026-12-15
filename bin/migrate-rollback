@@ -4,6 +4,7 @@ const cli = require('@vbarbarosh/node-helpers/src/cli');
 const config = require('../config');
 const db_from_knexvars = require('../src/helpers/db_from_knexvars');
 const format_database = require('../src/helpers/format/format_database');
+const migrations_run_in_turn = require('../src/helpers/migrations_run_in_turn');
 
 cli(main);
 
@@ -21,7 +22,11 @@ async function main()
     await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
 
     console.log(`🗄️ ${format_database(config.knexvars)}`);
-    const [batch, files] = await db.migrate.rollback();
+    // In the turn of the migrations, as the start and bin/migrate take it:
+    // no starting copy takes knex's lock this run holds for a stopped one's.
+    // A lock a run stopped in the middle of the migrations left is released
+    // first, what that run made taken back; then the latest batch goes.
+    const [batch, files] = await migrations_run_in_turn(db, console.log, () => db.migrate.rollback());
     if (!files.length) {
         console.log('Nothing to roll back');
         return;

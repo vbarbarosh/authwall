@@ -67,7 +67,38 @@ describe('Second copy waits for the migrations | stories', function () {
         assert.ok(run.output.includes('The migrations lock is still held after 60 s: another copy is applying migrations, or one stopped in the middle of them; once no other copy is starting, release it with UPDATE knex_migrations_lock SET is_locked = 0'), run.output.slice(-600));
     });
 
+    // On MySQL the start waits for the lock by name a copy at work holds:
+    // here a connection of the test holds it. A node of a Galera cluster
+    // takes none (migrations_run_in_turn.js).
+    it('on MySQL, a lock by name held past the wait stops the start, saying to start again', async function () {
+        if (!await is_plain_mysql()) {
+            this.skip();
+        }
+        await using database = await make_empty_database();
+        const db = db_from_knexvars({...config.knexvars, connection: database.url});
+        const connection = await db.client.acquireRawConnection();
+        await using _ = {[Symbol.asyncDispose]: () => db.client.destroyRawConnection(connection).then(() => db.destroy())};
+        await db.first(db.raw('GET_LOCK(?, 0) AS taken', [`authwall_migrations:${EMPTY_DATABASE}`])).connection(connection);
+        const run = await run_authwall(['-e', START_WITHOUT_DELAYS], database.url);
+        assert.ok(!run.healthy && (run.code !== 0), run.output.slice(-600));
+        assert.ok(run.output.includes(`⏳ Another copy is applying migrations (attempt 59/60) - The lock by name authwall_migrations:${EMPTY_DATABASE} is held`), run.output.slice(-600));
+        assert.ok(run.output.includes(`The migrations lock is still held after 60 s: another copy is applying migrations, so start this one again once that one is up; with no other copy running, MySQL still keeps the connection of one that went down: SELECT IS_USED_LOCK('authwall_migrations:${EMPTY_DATABASE}') gives its id, and KILL with that id ends it`), run.output.slice(-600));
+    });
+
 });
+
+// MySQL, and not a node of a Galera cluster, such as Percona XtraDB
+// Cluster or MariaDB Galera Cluster: there a start takes no lock by name.
+async function is_plain_mysql()
+{
+    if (config.knexvars.custom.name !== 'mysql') {
+        return false;
+    }
+    const db = db_from_knexvars(config.knexvars);
+    await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
+    const [rows] = await db.raw('SHOW VARIABLES LIKE \'wsrep_on\'');
+    return (rows[0]?.Value !== 'ON');
+}
 
 // knex's two tables, no migration applied yet, the lock held as another
 // copy holds it while it applies them.

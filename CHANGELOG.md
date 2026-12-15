@@ -4,6 +4,10 @@
 
 ### Upgrading
 
+- On Kubernetes, give Authwall a `startupProbe` at `/auth/health` (the
+  deployment guide's Health checks): a liveness probe alone kills a start
+  whose migrations take longer than it waits, and the next start meets
+  the same migration.
 - The image carries no `npm` or `npx`: a script that ran them inside the
   container runs `node` or the scripts of `bin/` instead.
 - A stack copied from the repository's `docker-compose.yaml` or from a
@@ -637,6 +641,24 @@
 
 ### Fixed
 
+- On MySQL, the start after one stopped in the middle of the migrations,
+  killed by a probe or its host gone, comes up: it takes back what the
+  migration it stopped in made, releases the lock the stopped start left,
+  writing `[migrations_lock_released]` with the migration's name, and
+  applies it again, whole. It waited a minute and stopped on the lock;
+  with the lock released by hand, it stopped on what the stopped start
+  had made already, such as "Duplicate column name". MySQL commits each
+  step of a migration at once, the lock with the first. Each start,
+  `bin/migrate` and `bin/migrate-rollback` now hold a lock by name while
+  they work on the migrations, which MySQL ends with their connection:
+  copies started together still take turns, a start waits for a script at
+  work, and the lock a start finds set while it holds its own is a stopped
+  start's. The scripts take back what a stopped start made too. On a
+  Galera cluster, where a lock by name is one node's and Percona XtraDB
+  Cluster refuses it, none of this runs, and a start stopped midway is
+  left as before. A table or a column of another app with one of
+  Authwall's names stops the start and stays, as before, but in one case
+  the deployment guide names.
 - "Resend code" a minute after a confirmation code sends a new one, and
   an email change asked again for the same address a minute later goes
   out. Each waited for the whole life of the first and a minute more,

@@ -38,6 +38,15 @@ one the server migrates when it starts, and print which one first.
 migration as a batch of its own, so on a database it migrated, a rollback
 undoes the latest migration.
 
+On MySQL both take the migrations' lock by name, as a starting server does
+([Deployment](deployment.md#database)): while another run holds it, they stop
+at once, saying so, and a server starting meanwhile waits for them. After a
+run stopped in the middle of the migrations, both first take back what that
+run made of the migration it stopped in, as the next start would, and say so;
+then `bin/migrate` applies the pending migrations, and `bin/migrate-rollback`
+rolls the latest batch back. On a Galera cluster they take no lock by name
+and take nothing back, and neither does a starting server.
+
 > [!NOTE]
 > When the server starts, it applies pending migrations automatically (see
 > [Getting started](getting-started.md)). You do not normally need `bin/migrate`
