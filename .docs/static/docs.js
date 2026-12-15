@@ -125,6 +125,9 @@
                     startOnLoad: false,
                     securityLevel: 'loose',
                     theme: root.dataset.theme === 'dark' ? 'dark' : 'default',
+                    // The dark theme's grey behind a link's words leaves them
+                    // at 4.4 to 1; this one at 5.
+                    themeVariables: (root.dataset.theme === 'dark') ? {edgeLabelBackground: '#505050'} : {},
                 });
 
                 for (const node of nodes) {

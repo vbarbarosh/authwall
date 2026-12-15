@@ -12,6 +12,11 @@ const pkg = require('../package.json');
 const repo_root = path.resolve(__dirname, '..');
 const config_file = path.join(repo_root, '.docs', 'config.yaml');
 const github_url = normalize_github_url(pkg.homepage || pkg.repository?.url || '');
+// The theme of code for each theme of the site: every colour of each reads
+// at 4.5 to 1 or more on the block's grey. github-light's orange, red, green and
+// grey comments, and github-dark's comments, did not.
+const CODE_THEME_BY_SITE_THEME = {light: 'github-light-high-contrast', dark: 'github-dark-default'};
+
 // The rulebook's sun and crescent (img/theme-sun.svg, img/theme-moon.svg),
 // copied as they are into .docs/static and inlined, so they take currentColor.
 const theme_icons = {
@@ -82,7 +87,7 @@ function resolve_repo_path(value)
 async function create_highlighter()
 {
     return shiki.createHighlighter({
-        themes: ['github-light', 'github-dark'],
+        themes: Object.values(CODE_THEME_BY_SITE_THEME),
         langs: ['bash', 'docker', 'http', 'javascript', 'js', 'nginx', 'sh', 'shell', 'sql', 'yaml'],
     });
 }
@@ -527,13 +532,7 @@ function use_syntax_highlight(md, highlighter)
         if (lang === 'mermaid') {
             return render_mermaid_block(token.content);
         }
-        const html = highlighter.codeToHtml(token.content.replace(/[\r\n]+$/, ''), {
-            lang,
-            themes: {
-                light: 'github-light',
-                dark: 'github-dark',
-            },
-        });
+        const html = highlighter.codeToHtml(token.content.replace(/[\r\n]+$/, ''), {lang, themes: CODE_THEME_BY_SITE_THEME});
         // The fence's own word names the language in the block's corner
         // (docs.js draws it): caddyfile stays caddyfile, though shiki reads
         // it as plain text.

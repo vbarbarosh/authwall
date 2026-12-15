@@ -1416,6 +1416,12 @@
   site's folder, not the changelog's, and led nowhere. `bin/build-docs`
   stops on a link of the built site that leads nowhere, to a page, an
   anchor or from a diagram, and lists them by page.
+- Every text of the documentation reads at 4.5 to 1 or more in both
+  themes, and the sidebar's chevrons at 3 to 1: the faintest grey (a code
+  block's language, a list's numbers, the › of a search result), a chosen
+  result's grey, the colours and comments of code, and a diagram's label
+  in the dark theme. The faintest grey read 2.3 to 1 on a chosen result,
+  and the orange of code 3.2.
 - A mail with no address to go to is no longer reported as an error.
   With a mail service on, a sign-up with no address (by a username, or
   with a provider that gives none), a password change of such an
