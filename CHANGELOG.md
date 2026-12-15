@@ -1167,6 +1167,13 @@
   its form token is handed out. Every request under `/auth` started one,
   and a visitor not signed in spent a row, and its id, on each check of
   each file of a page.
+- A request that only reads, as a health probe or `/auth/status`, no
+  longer checks the open WebSockets: a request that may end a credential
+  does, a `POST`. Each read under `/auth` ran a check of every open
+  socket, so a load balancer polling `/auth/health` kept the database
+  asking about all of them. A provider's return still checks them, as
+  it is done: the one read that ends a session, the one its sign-in
+  replaces, or an account, a pending one whose address it takes.
 - Sign-in and sign-up go on however many sessions rows were ever written:
   `sessions.id` is a `bigint` on MySQL and PostgreSQL. Its integer ran
   out at 2,147,483,647 on PostgreSQL and 4,294,967,295 on MySQL, and then

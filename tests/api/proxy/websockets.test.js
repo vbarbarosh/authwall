@@ -1,11 +1,13 @@
 const WebSocket = require('ws');
 const assert = require('assert');
+const axios = require('axios');
 const config = require('../../../config');
 const create_app = require('../../../src/create_app');
 const db = require('../../../db');
 const http = require('http');
 const net = require('net');
 const nock = require('nock').default;
+const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
 describe('websocket proxy', function () {
 
@@ -407,6 +409,157 @@ describe('websocket proxy', function () {
             finally {
                 await end_ws(ws);
             }
+        });
+
+        // The lease's own round is a minute away: a socket closes, or is
+        // asked about, by a request alone (AW-98).
+        describe('with the lease a minute away', function () {
+
+            beforeEach(function () {
+                config.websockets.recheck_seconds = 60;
+            });
+
+            it('closes a session\'s WebSocket as soon as it signs out', async function () {
+                await this.sign_in({username: 'mocha', password: 'pass1234'});
+                const ws = await open_ws(session_headers(this.client));
+                try {
+                    await this.http_post_json('/auth/sign-out');
+                    assert.strictEqual(await closes_within(ws, 2000), true);
+                }
+                finally {
+                    await end_ws(ws);
+                }
+            });
+
+            it('asks about the open sockets after a request that may end a credential, never after a read', async function () {
+                const {token} = await sign_in_with_token(this);
+                const personal_access_token_uid = (await db('personal_access_tokens').orderBy('id', 'desc').first('uid')).uid;
+                const ws = await open_ws({Authorization: `Bearer ${token}`});
+                const lease_queries = [];
+                db.client.on('query', listener);
+                try {
+                    // Reads by nobody signed in: a health probe, the status a
+                    // page asks for, a page, a file not there.
+                    for (const path of ['/auth/health', '/auth/status', '/auth/sign-in', '/auth/nothing-here']) {
+                        await axios.get(path, {baseURL: config.public_url, validateStatus: () => true});
+                    }
+                    await this.http_post_json('/auth/personal-access-tokens/revoke', {uid: personal_access_token_uid});
+                    assert.strictEqual(await closes_within(ws, 2000), true);
+                    assert.strictEqual(lease_queries.length, 1, lease_queries.join('\n'));
+                }
+                finally {
+                    db.client.removeListener('query', listener);
+                    await end_ws(ws);
+                }
+
+                // The lease's question about tokens: their uids, in a list.
+                function listener(query) {
+                    if (/personal_access_tokens/.test(query.sql) && / in \(/i.test(query.sql)) {
+                        lease_queries.push(query.sql);
+                    }
+                }
+            });
+
+            // A provider's return is a read by its method, and it ends a
+            // session or an account all the same.
+            describe('after a provider\'s return', function () {
+
+                beforeEach(function () {
+                    config.confirm_email.required = false;
+                    config.flows.github.enabled = true;
+                    config.flows.github.client_id = 'mocha_github_client_id';
+                    config.flows.github.redirect_url = 'mocha_github_redirect_url';
+                    config.flows.google.enabled = true;
+                    config.flows.google.client_id = 'mocha_google_client_id';
+                    config.flows.google.redirect_url = 'mocha_google_redirect_url';
+                });
+
+                it('closes the WebSocket of the session a sign-in with a provider replaces', async function () {
+                    await this.sign_in({username: 'mocha', password: 'pass1234'});
+                    const mocha = (await this.http_get_json('/auth/status')).user_uid;
+                    const ws = await open_ws(session_headers(this.client));
+                    try {
+                        await github_sign_in(this);
+                        const status = await this.http_get_json('/auth/status');
+                        assert.partialDeepStrictEqual(status, {authenticated: true, error: null});
+                        assert.notStrictEqual(status.user_uid, mocha);
+                        assert.strictEqual(await closes_within(ws, 2000), true);
+                    }
+                    finally {
+                        await end_ws(ws);
+                    }
+                });
+
+                it('closes the WebSocket of a pending account a sign-in with a provider removes', async function () {
+                    const ws = await open_ws_of_pending_account(this);
+                    try {
+                        await google_return(this, '/auth/google');
+                        const asked = await this.http_get_json('/auth/status');
+                        assert.strictEqual(await closes_within(ws, 500), false);
+                        await google_return(this, asked.ask_not_mine.href);
+                        assert.deepStrictEqual(await db('users').where({uid: ws.user_uid}), []);
+                        assert.strictEqual(await closes_within(ws, 2000), true);
+                    }
+                    finally {
+                        await end_ws(ws);
+                    }
+                });
+
+                it('closes the WebSocket of a pending account a connect of a provider removes', async function () {
+                    const ws = await open_ws_of_pending_account(this);
+                    try {
+                        await this.sign_in({username: 'bea', email: 'bea@corp.test', password: 'beas-pass'});
+                        await google_return(this, '/auth/google?connect=1');
+                        const asked = await this.http_get_json('/auth/status');
+                        await google_return(this, asked.ask_not_mine.href);
+                        const {confirmation} = await this.http_get_json('/auth/status');
+                        await this.confirm({password: 'beas-pass'});
+                        assert.strictEqual(await closes_within(ws, 500), false);
+                        await google_return(this, confirmation.next);
+                        assert.deepStrictEqual(await db('users').where({uid: ws.user_uid}), []);
+                        assert.strictEqual(await closes_within(ws, 2000), true);
+                    }
+                    finally {
+                        await end_ws(ws);
+                    }
+                });
+
+                // Ann signed up with ann@corp.test weeks ago and never
+                // confirmed it, nor was asked to: her socket, open, and a
+                // fresh browser for the person who comes next.
+                async function open_ws_of_pending_account(test_context) {
+                    await test_context.http_post_json('/auth/sign-up', {email: 'ann@corp.test', password: 'anns-pass', password_confirm: 'anns-pass'});
+                    const user_uid = (await test_context.http_get_json('/auth/status')).user_uid;
+                    const ws = await open_ws(session_headers(test_context.client));
+                    const then = new Date(Date.now() - 30*24*60*60*1000);
+                    await db('user_identities').update({created_at: then});
+                    await db('email_verify_tokens').update({created_at: then, expires_at: new Date(then.getTime() + 15*60*1000)});
+                    await db('auth_events').update({created_at: then});
+                    test_context.client.cookies.clear();
+                    return {...ws, user_uid};
+                }
+
+                // A new account at GitHub, which lists no address.
+                async function github_sign_in(test_context) {
+                    nock('https://github.com').post('/login/oauth/access_token').reply(200, {access_token: 'fake-token', token_type: 'bearer', scope: 'user:email'});
+                    nock('https://api.github.com').get('/user').reply(200, {id: 583231, name: 'GitHub User', avatar_url: null});
+                    nock('https://api.github.com').get('/user/emails').reply(200, []);
+                    await test_context.client.get_json_no_redirects('/auth/github');
+                    const {oauth_state} = await test_context.client.get_session();
+                    await test_context.http_get_json(urlmod('/auth/github/callback', {code: 'fake_code', state: oauth_state}));
+                }
+
+                // Through Google, which vouches for ann@corp.test; `route` starts it.
+                async function google_return(test_context, route) {
+                    nock('https://oauth2.googleapis.com').post('/token').reply(200, {access_token: 'fake-token'});
+                    nock('https://www.googleapis.com').get('/oauth2/v3/userinfo').reply(200, {sub: 'ann-google', name: 'Ann', picture: null, email: 'ann@corp.test', email_verified: true});
+                    await test_context.client.get_json_no_redirects(route);
+                    const {oauth_state} = await test_context.client.get_session();
+                    await test_context.http_get_json(urlmod('/auth/google/callback', {code: 'fake_code', state: oauth_state}));
+                }
+
+            });
+
         });
 
     });

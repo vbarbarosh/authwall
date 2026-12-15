@@ -362,6 +362,9 @@ revoking the session or the token, a password change or reset, and removing
 the account close it as soon as that request is done. A credential removed any
 other way, by another Authwall instance or in the database, closes it within
 `websockets.recheck_seconds` of `config/settings.yaml`, 30 seconds by default.
+A request that only reads, as a health probe or `/auth/status`, asks
+nothing about the open sockets; a provider's return, which may replace a
+session or take an address from a pending account, does.
 
 Example:
 

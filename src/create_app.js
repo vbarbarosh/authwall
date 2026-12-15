@@ -134,6 +134,9 @@ const LOOP_HEADER = 'x-authwall-loop';
 const LOOP_TOKEN = random_base62();
 const SPA_FILE = `${PAGES_DIR}/spa.html`;
 
+// The methods that only read (RFC 9110, 9.2.1).
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
+
 async function create_app()
 {
     // A theme mounted without its page, or with one the user Authwall runs as
@@ -175,11 +178,18 @@ async function create_app()
     app.disable('x-powered-by');
 
     // Open WebSockets end with their credential (M-04). Every revocation is
-    // an /auth request, so each one ends with a check; the lease catches the rest.
+    // a POST to /auth, so each request that may change something ends with
+    // a check, and so does a provider's return, the one read that ends a
+    // session or an account (make_oauth_flow.js); the lease catches the
+    // rest. Any other read changes nothing: a health probe or a page asking
+    // who is signed in ran a check of every open socket (AW-98).
     const ws_lease = config.websockets.enabled ? make_ws_lease(config.websockets.recheck_seconds*1000) : null;
+    app.locals.ws_lease = ws_lease;
     if (ws_lease) {
         app.use('/auth', function (req, res, next) {
-            res.on('finish', ws_lease.check);
+            if (!SAFE_METHODS.has(req.method)) {
+                res.on('finish', ws_lease.check);
+            }
             next();
         });
     }

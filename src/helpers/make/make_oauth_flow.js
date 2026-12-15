@@ -46,6 +46,7 @@ const send_email_nothrow = require('../send_email_nothrow');
 const spend_confirmation = require('../spend_confirmation');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 const users_create = require('../models/users_create');
+const ws_lease_check_when_done = require('../ws_lease_check_when_done');
 
 const ERROR_CONNECT_WOULD_REMOVE_ACCOUNT = 'An account already uses this address and never confirmed it. Yours? Sign in to it with its password. Not yours? Connect anyway: that one is removed.';
 const SECOND = 1000;
@@ -265,7 +266,10 @@ async function callback_get(oauth_provider, req, res)
         });
 
         // Also add every address the provider verified, its primary first
-        // (docs/oauth-providers.md), unless another account holds it
+        // (docs/oauth-providers.md), unless another account holds it. One
+        // taken from a pending account may remove the account, and its
+        // sockets close as this is done.
+        ws_lease_check_when_done(res);
         for (const verified_email of verified_emails) {
             const not_mine = not_mine_emails.includes(verified_email.email_normalized);
             await release_pending_email(req, verified_email.email_normalized, {user_id: req.session.user_id, proof: true, keep_account: !not_mine});
@@ -317,7 +321,9 @@ async function callback_get(oauth_provider, req, res)
 
     let user_id;
 
-    // Login flow
+    // Login flow. It ends the session it replaces, and an address it takes
+    // may remove a pending account: their sockets close as it is done.
+    ws_lease_check_when_done(res);
     if (ident) {
         user_id = ident.user_id;
         // Before complete_sign_in judges the account by it.
