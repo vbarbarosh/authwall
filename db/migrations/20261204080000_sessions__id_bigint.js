@@ -10,11 +10,26 @@
 exports.up = async function (knex) {
     switch (knex.client.config.custom.name) {
     case 'mysql':
-        await knex.raw('alter table sessions modify id bigint unsigned not null auto_increment');
+        await knex.raw(`
+            ALTER TABLE
+                sessions
+            MODIFY
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT
+        `);
         break;
     case 'postgres':
-        await knex.raw('alter table sessions alter column id type bigint');
-        await knex.raw('alter sequence sessions_id_seq as bigint');
+        await knex.raw(`
+            ALTER TABLE
+                sessions
+            ALTER COLUMN
+                id TYPE BIGINT
+        `);
+        await knex.raw(`
+            ALTER SEQUENCE
+                sessions_id_seq
+            AS
+                BIGINT
+        `);
         break;
     }
 };
@@ -26,11 +41,26 @@ exports.up = async function (knex) {
 exports.down = async function (knex) {
     switch (knex.client.config.custom.name) {
     case 'mysql':
-        await knex.raw('alter table sessions modify id int unsigned not null auto_increment');
+        await knex.raw(`
+            ALTER TABLE
+                sessions
+            MODIFY
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT
+        `);
         break;
     case 'postgres':
-        await knex.raw('alter sequence sessions_id_seq as integer');
-        await knex.raw('alter table sessions alter column id type integer');
+        await knex.raw(`
+            ALTER SEQUENCE
+                sessions_id_seq
+            AS
+                INTEGER
+        `);
+        await knex.raw(`
+            ALTER TABLE
+                sessions
+            ALTER COLUMN
+                id TYPE INTEGER
+        `);
         break;
     }
 };
