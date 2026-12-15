@@ -272,8 +272,9 @@ every verified address the account already holds.
 
 They hold what is already signed in too. The rules are read at startup; once
 Authwall restarts with a rule that refuses an account, its browser sessions are
-sent to sign in, its personal access tokens get 403, its WebSockets are
-refused, and its account pages allow only signing out. Nothing is deleted:
+sent to the sign-in page, which says why, its personal access tokens get
+403, its WebSockets are refused, and its account pages allow only signing
+out. Nothing is deleted:
 when the rule is removed and Authwall restarts, the same sessions and tokens
 work again. An account that keeps no address of its own, signed in with a
 provider, is judged by the addresses that provider gave at its last sign-in,

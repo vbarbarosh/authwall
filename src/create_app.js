@@ -386,7 +386,11 @@ async function create_app()
             // A sign-in link opened by someone signed in already, an app's
             // "Sign in" on a page left open or a bookmark: they go where the
             // link returns to, as after a sign-in; with none, to the profile.
-            if (signed_in_redirect_spa_pages.has(path) && req.session?.user_id) {
+            // Only a session the access rules admit is signed in, as
+            // /auth/status answers: a refused one gets the page, which says
+            // why, where the page it came from sent it back here without end
+            // (AW-176).
+            if (signed_in_redirect_spa_pages.has(path) && req.session?.user_id && !await account_access_refusal(req.session.user_id)) {
                 als.logger.write(`[auth_go_to_profile] GET ${path}`);
                 return redirect(req, res, config.pages.profile);
             }

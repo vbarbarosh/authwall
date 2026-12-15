@@ -726,6 +726,11 @@
 - An error on a page that would send the person back to that same page,
   their profile when signed in, is answered there, never a redirect
   without end.
+- A session the access rules came to refuse opens the sign-in page, which
+  says why, as "Email is not allowed", and signs in with another account
+  there. The sign-in page sent it on to the app's page, which sent it back
+  to sign in, until the browser gave up with "too many redirects", behind
+  a gateway with the sidecar too.
 - A mail's time, `{{date}}`, is in UTC and says so: "Nov 28, 2026 ·
   05:53 UTC". It was the server's own hour with no zone, so a reader in
   another zone read a new sign-in or a password change at the wrong hour.
