@@ -1,3 +1,5 @@
+const is_landing_asked = require('../is_landing_asked');
+
 // The SPA posts with fetch and asks for its landing (X-Authwall-Landing: ask):
 // a fetch that followed the redirect loaded the landing before the page opened
 // it, twice in all, and never reached a subdomain return, which the page's
@@ -8,7 +10,7 @@
 // that failed into a 200, which the gateway takes as let through.
 function landing_middleware(req, res, next)
 {
-    if ((req.method === 'POST') && (req.get('x-authwall-landing') === 'ask')) {
+    if (is_landing_asked(req)) {
         res.redirect = function (...args) {
             res.json({next: args.at(-1)});
         };

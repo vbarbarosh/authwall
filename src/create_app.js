@@ -41,6 +41,7 @@ const is_origin_sharing_sign_in = require('./helpers/is_origin_sharing_sign_in')
 const is_public_path = require('./helpers/is_public_path');
 const landing_middleware = require('./helpers/middleware/landing_middleware');
 const log_value_from_string = require('./helpers/log_value_from_string');
+const make_body_parser = require('./helpers/middleware/make_body_parser');
 const make_failure_counter = require('./helpers/middleware/make_failure_counter');
 const make_oauth_flow = require('./helpers/make/make_oauth_flow');
 const oauth_provider_discord = require('./oauth_providers/oauth_provider_discord');
@@ -245,8 +246,6 @@ async function create_app()
         pages_static(req, res, next);
     });
 
-    app.use('/auth', express.json());
-    app.use('/auth', express.urlencoded({extended: false}));
     app.use('/auth', landing_middleware);
 
     // always send secure cookies when told so
@@ -292,7 +291,10 @@ async function create_app()
         }
         next();
     });
-    // After the session, so the refusal's words reach the page.
+    // After the session, so the refusal's words reach the page: a body too
+    // large to read, or a field that is not text.
+    app.use('/auth', make_body_parser(express.json()));
+    app.use('/auth', make_body_parser(express.urlencoded({extended: false})));
     app.use('/auth', text_fields_middleware);
     app.use(sentry_request_context);
 

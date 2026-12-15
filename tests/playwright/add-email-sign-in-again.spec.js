@@ -36,24 +36,19 @@ test.describe('Sign in again under a refused add', function () {
         return username;
     }
 
-    // The next add gets `answer` from the server, as a held account's would.
+    // The status of each refusal the server answers an add with.
+    const REFUSAL_STATUS = {
+        'Sign in again before adding an email': 401,
+        'Email already registered': 409,
+    };
+
+    // The next add gets `answer` from the server, as a held account's would:
+    // the refusal, as the answer to the add itself.
     async function email_add_stub(page, answer) {
-        let answered = false;
         await page.unroute('/auth/email/add**');
-        await page.unroute('/auth/status');
         // The verify form's add carries the page's return.
         await page.route('/auth/email/add**', async function (route) {
-            answered = true;
-            await route.fulfill({status: 200, contentType: 'application/json', json: {}});
-        });
-        await page.route('/auth/status', async function (route) {
-            const response = await route.fetch();
-            const json = await response.json();
-            if (answered) {
-                answered = false;
-                json.error = answer;
-            }
-            await route.fulfill({response, json});
+            await route.fulfill({status: REFUSAL_STATUS[answer], json: {error: answer, ask_not_mine: null}});
         });
     }
 
@@ -101,7 +96,6 @@ test.describe('Sign in again under a refused add', function () {
             const username = await form_open(page, form);
             await email_add_stub(page, 'Sign in again before adding an email');
             await form_add(page, form);
-            await page.unroute('/auth/status');
 
             await page.getByTestId(form.sign_in_again).click();
             await page.waitForURL(v => v.pathname === '/auth/sign-in');

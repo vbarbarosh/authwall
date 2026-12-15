@@ -7,6 +7,7 @@ const const_auth_event = require('../const/const_auth_event');
 const const_auth_event_status = require('../const/const_auth_event_status');
 const http = require('http');
 const insert_auth_event = require('../insert_auth_event');
+const is_landing_asked = require('../is_landing_asked');
 const personal_access_token_from_authorization = require('../personal_access_token_from_authorization');
 const report_error = require('./report_error');
 const save_session = require('../session/save_session');
@@ -36,6 +37,28 @@ async function error_handler(error, req, res, next)
                 res.write(`HTTP/1.1 ${status} ${http.STATUS_CODES[status]}\r\nConnection: close\r\n\r\n`);
             }
             res.destroy();
+            return;
+        }
+
+        // A post of Authwall's page asks to be told what came of it, and is
+        // told its refusal itself: its status, {error}, and the ask about an
+        // account that would be removed beside it. Kept in the session for
+        // /auth/status, it went to whichever tab read it first, and the tab
+        // that posted said "Profile saved." for a change refused (M-14).
+        if (is_landing_asked(req)) {
+            if (res.headersSent || res.destroyed) {
+                res.destroy();
+                return;
+            }
+            let ask_not_mine = null;
+            if (req.session) {
+                ask_not_mine = req.session.ask_not_mine ?? null;
+                delete req.session.ask_not_mine;
+                await save_session(req);
+            }
+            const status = (error instanceof HttpError) ? error.status : 500;
+            const message = (error instanceof UserFriendlyError) ? error.message : `An error occurred [${req.uid}]`;
+            res.status(status).json({error: message, ask_not_mine});
             return;
         }
 

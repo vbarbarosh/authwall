@@ -12,8 +12,8 @@ form posts itself and gets the redirect, which the page's `form-action` lets
 through to `*.corp.test`. A return to another site lands on `/`, as before,
 and so does one a browser would read as another site, such as a path with a
 tab in it, which it drops (AW-113). A
-post that fails answers `{next}` to the page it came from, and the SPA shows
-the error there.
+post that fails is answered with its refusal, `{error}`, and the SPA shows
+it under the form that sent it.
 
 ## Why
 

@@ -1465,6 +1465,10 @@ let _csrf = null;
 let _status = null;
 let _confirm_email_timer = null;
 
+// How long a form's success banner stands, and the timer of each one shown.
+const OK_SHOWN_MS = 3000;
+const _ok_timer_by_id = new Map();
+
 async function api_status() {
   const r = await fetch('/auth/status');
   _status = await r.json();
@@ -1535,23 +1539,28 @@ function plural(n, singular, plural, zero) {
 // never reached a return on a subdomain (AW-32).
 const ASK_LANDING = { 'X-Authwall-Landing': 'ask' };
 
-// One post of this page, and what came of it (M-14). Authwall answers each
-// with 2xx and keeps its own error for /auth/status. No answer at all, or
-// another status (a proxy's 413, 502 or 504), is not Authwall's word: the post
-// is an error, never shown as done. It never throws, so no button stays on
-// "Please wait…".
+// One post of this page, and what came of it, as the post's own answer says
+// (M-14): Authwall answers each in JSON, {next} or the route's data, or its
+// refusal, {error}, with the refusal's status. /auth/status is read after it
+// to bring the page up to date, never for the outcome: another tab could read
+// a refusal kept there first. No answer, or one that is not Authwall's (a
+// redirect, a portal's page, a proxy's 502), is an error, never shown as done
+// (AW-59). `answer` is {} when Authwall said nothing. It never throws, so no
+// button stays on "Please wait…".
 async function post_and_status(path, make_request)
 {
-    let res;
+    let response;
     try {
         if (!_csrf) {
             await api_status();
         }
-        res = await fetch(path, {method: 'POST', redirect: 'follow', ...make_request(_csrf)});
+        response = await fetch(path, {method: 'POST', redirect: 'manual', ...make_request(_csrf)});
     }
     catch {
-        return {res: null, status: null, error: 'Authwall could not be reached: check the connection and try again'};
+        return {answer: {}, status: null, error: 'Authwall could not be reached: check the connection and try again'};
     }
+    const answer = await answer_from_response(response);
+
     let status = null;
     try {
         status = await api_status();
@@ -1559,18 +1568,44 @@ async function post_and_status(path, make_request)
     catch {
         // What the post's own answer says still holds.
     }
-    if (!res.ok) {
-        return {res, status, error: status?.error || `The request did not go through (HTTP ${res.status}), try again`};
+    if (!answer && (response.status >= 400)) {
+        return {answer: {}, status, error: `The request did not go through (HTTP ${response.status}), try again`};
+    }
+    if (!answer) {
+        return {answer: {}, status, error: 'The request did not go through, try again'};
+    }
+    if (!response.ok) {
+        return {answer, status, error: answer.error};
     }
     if (!status) {
-        return {res, status, error: 'The answer was lost on its way: reload the page to see where things stand'};
+        return {answer, status, error: 'The answer was lost on its way: reload the page to see where things stand'};
     }
-    return {res, status, error: status.error};
+    return {answer, status, error: null};
+}
+
+// A post's answer, when it is Authwall's: JSON, and a refusal names itself in
+// `error`. Null for anything else: Authwall answers this page's posts
+// itself, never with a redirect (landing_middleware.js), so a redirect, a
+// page or a gateway's JSON came from something between.
+async function answer_from_response(response)
+{
+    const content_type = response.headers.get('content-type') ?? '';
+    if ((response.type === 'opaqueredirect') || !content_type.startsWith('application/json')) {
+        return null;
+    }
+    const answer = await response.json().catch(() => null);
+    if ((answer === null) || (typeof answer !== 'object')) {
+        return null;
+    }
+    if (!response.ok && (typeof answer.error !== 'string')) {
+        return null;
+    }
+    return answer;
 }
 
 async function http_post_urlencoded(path, fields)
 {
-    const {res, status, error} = await post_and_status(path, function (csrf) {
+    const {answer, status, error} = await post_and_status(path, function (csrf) {
         return {
             headers: {'Content-Type': 'application/x-www-form-urlencoded', ...ASK_LANDING},
             body: new URLSearchParams({...fields, _csrf: csrf}),
@@ -1582,23 +1617,32 @@ async function http_post_urlencoded(path, fields)
     if (status) {
         render_confirm_email_status(status);
     }
-    const final_url = res?.ok ? await landing_of(res) : null;
-    return {final_url, error, ask_not_mine: status?.ask_not_mine ?? null};
+    return {...landing_of(answer, error), ask_not_mine: answer.ask_not_mine ?? null};
 }
 
 async function http_post_multipart(path, form_data)
 {
-    const {res, error} = await post_and_status(path, function (csrf) {
+    const {answer, error} = await post_and_status(path, function (csrf) {
         form_data.set('_csrf', csrf);
         return {headers: ASK_LANDING, body: form_data};
     });
-    const final_url = res?.ok ? await landing_of(res) : null;
-    return {final_url, error};
+    return landing_of(answer, error);
+}
+
+// Where a form's post lands. Authwall answers one that went through with
+// where the page goes next, {next}: an answer without it is not Authwall's
+// either, and the page goes nowhere.
+function landing_of(answer, error)
+{
+    if (error || (typeof answer.next === 'string')) {
+        return {final_url: answer.next ?? null, error};
+    }
+    return {final_url: null, error: 'The request did not go through, try again'};
 }
 
 async function http_post_json(path, fields)
 {
-    const {res, status, error} = await post_and_status(path, function (csrf) {
+    const {answer, status, error} = await post_and_status(path, function (csrf) {
         return {
             headers: {'Content-Type': 'application/json', ...ASK_LANDING},
             body: JSON.stringify({...fields, _csrf: csrf}),
@@ -1607,20 +1651,7 @@ async function http_post_json(path, fields)
     if (status?.flows) {
         apply_flows(status.flows, status.actions);
     }
-    const is_json = (res?.headers.get('content-type') || '').includes('application/json');
-    const data = (res?.ok && is_json) ? await res.json().catch(() => null) : null;
-    return {data, error};
-}
-
-// Where a post landed: the {next} the server answers when asked, else the
-// address the response came from.
-async function landing_of(res) {
-  const content_type = res.headers.get('content-type') || '';
-  if (!content_type.includes('application/json')) {
-    return res.url;
-  }
-  const data = await res.json().catch(() => null);
-  return data?.next ?? res.url;
+    return {data: error ? null : answer, error};
 }
 
 // After a successful POST, go where it landed: a view of this page, or any
@@ -1662,9 +1693,29 @@ function hide_error(err_id) {
   if (el) el.style.display = 'none';
 }
 
-function show_ok(ok_id) {
+// A form's success banner stands three seconds, its error gone: one outcome
+// at a time. Its timer is kept, so a newer banner, or the form's next post,
+// ends it: an older timer hid a newer banner early (AW-193).
+function show_ok(ok_id, err_id)
+{
+  hide_ok(ok_id);
+  hide_error(err_id);
   const el = document.getElementById(ok_id);
-  if (el) { el.style.display = 'flex'; setTimeout(() => { el.style.display = 'none'; }, 3000); }
+  if (!el) {
+    return;
+  }
+  el.style.display = 'flex';
+  _ok_timer_by_id.set(ok_id, setTimeout(() => hide_ok(ok_id), OK_SHOWN_MS));
+}
+
+function hide_ok(ok_id)
+{
+  clearTimeout(_ok_timer_by_id.get(ok_id));
+  _ok_timer_by_id.delete(ok_id);
+  const el = document.getElementById(ok_id);
+  if (el) {
+    el.style.display = 'none';
+  }
 }
 
 function password_strength(pw) {
@@ -1855,6 +1906,20 @@ function render_password_form(s)
     }
 }
 
+// The photo stored, or the initials of the name when there is none; Remove
+// photo while there is a photo to remove.
+function refresh_avatar(status)
+{
+  const avatar = document.getElementById('p-avatar');
+  if (avatar && status.avatar_url) {
+    avatar.innerHTML = `<img src="${escape_html(status.avatar_url)}" alt="">`;
+  }
+  else if (avatar) {
+    avatar.innerHTML = `<span>${escape_html(initials(status.display_name ?? '', '?'))}</span>`;
+  }
+  document.getElementById('p-avatar-remove').style.display = status.avatar_url ? '' : 'none';
+}
+
 function render_user_data(s) {
   refresh_email_verify_request(s);
   render_confirm(s);
@@ -1873,19 +1938,8 @@ function render_user_data(s) {
     }
   }
 
-  // Avatar
-  const av = document.getElementById('p-avatar');
-  const av_init = document.getElementById('p-avatar-initials');
   const display = s.display_name || '';
-  if (av) {
-    if (s.avatar_url) {
-      av.innerHTML = `<img src="${escape_html(s.avatar_url)}" alt="">`;
-    } else {
-      av.innerHTML = `<span>${escape_html(initials(display, '?'))}</span>`;
-    }
-  }
-  // Remove photo, while there is a photo to remove.
-  document.getElementById('p-avatar-remove').style.display = s.avatar_url ? '' : 'none';
+  refresh_avatar(s);
   if (document.getElementById('p-display-name'))
     document.getElementById('p-display-name').textContent = display || '(no name)';
   const uid_el = document.getElementById('p-uid');
@@ -2615,6 +2669,7 @@ document.addEventListener('DOMContentLoaded', function () {
 // ── Profile — Save display name / avatar ─────────────────────────────────────
 document.getElementById('p-save').addEventListener('click', async () => {
   hide_error('p-save-error');
+  hide_ok('p-save-ok');
   const display_name = document.getElementById('p-name').value;
   const file_input = document.getElementById('p-avatar-file');
   set_loading('p-save', true);
@@ -2629,11 +2684,27 @@ document.getElementById('p-save').addEventListener('click', async () => {
   }
   set_loading('p-save', false);
   const { error } = result;
-  if (error) return show_error('p-save-error-msg', 'p-save-error', error);
-  show_ok('p-save-ok');
+  if (error) {
+    refuse_profile_save(error);
+    return;
+  }
+  show_ok('p-save-ok', 'p-save-error');
   // refresh displayed name
   if (_status) render_user_data(_status);
 });
+
+// A save of the profile refused, or not known to be done: its error alone,
+// and a photo it carried no longer chosen nor shown, so the next save does
+// not send it again (AW-59). The name typed stays, to be corrected.
+function refuse_profile_save(error)
+{
+  hide_ok('p-save-ok');
+  show_error('p-save-error-msg', 'p-save-error', error);
+  document.getElementById('p-avatar-file').value = '';
+  if (_status) {
+    refresh_avatar(_status);
+  }
+}
 
 // Avatar preview
 document.getElementById('p-avatar-file').addEventListener('change', function () {
@@ -2650,11 +2721,12 @@ document.getElementById('p-avatar-file').addEventListener('change', function () 
 // photo chosen and not saved yet goes with it.
 document.getElementById('p-avatar-remove').addEventListener('click', async function () {
     hide_error('p-save-error');
+    hide_ok('p-save-ok');
     set_loading('p-avatar-remove', true);
     const {error} = await http_post_urlencoded('/auth/profile', {remove_avatar: '1'});
     set_loading('p-avatar-remove', false);
     if (error) {
-        show_error('p-save-error-msg', 'p-save-error', error);
+        refuse_profile_save(error);
         return;
     }
     document.getElementById('p-avatar-file').value = '';
@@ -2664,6 +2736,7 @@ document.getElementById('p-avatar-remove').addEventListener('click', async funct
 // ── Profile — Change password ────────────────────────────────────────────────
 document.getElementById('p-chpw').addEventListener('click', async () => {
   hide_error('p-chpw-error');
+  hide_ok('p-chpw-ok');
   // A first password has no current one to give (M-13).
   const has_password = Boolean(_status?.has_password);
   const current_password = document.getElementById('p-curpass').value;
@@ -2680,7 +2753,7 @@ document.getElementById('p-chpw').addEventListener('click', async () => {
   }
   if (error) return show_error('p-chpw-error-msg', 'p-chpw-error', error);
   document.getElementById('p-chpw-ok-msg').textContent = has_password ? 'Password updated.' : 'Password set.';
-  show_ok('p-chpw-ok');
+  show_ok('p-chpw-ok', 'p-chpw-error');
   document.getElementById('p-curpass').value = '';
   document.getElementById('p-newpass').value = '';
   document.getElementById('p-newpass2').value = '';

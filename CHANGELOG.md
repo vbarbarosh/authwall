@@ -128,6 +128,14 @@
   `confirmation_uid`, the `uid` of the status answer's `confirmation`,
   with the password or the code, and add it to the "Sign in again"
   links, as the shipped page's `render_confirm` and `confirm_submit` do.
+- A theme's `spa.html` made from an earlier page reads every refused post
+  as "The request did not go through (HTTP 400), try again", with the
+  refusal's status, and asks nothing about an account that would be
+  removed: a post of the page is now answered with its refusal,
+  `{"error": …, "ask_not_mine": …}` and its status, where it was
+  answered `{"next": …}` and the refusal was kept for `/auth/status`.
+  Copy the shipped page's `post_and_status`, `answer_from_response` and
+  the three `http_post_…` helpers.
 - A theme's `spa.html` made from an earlier page shows the new ask
   about an account that would be removed with no "Start a new account"
   on the code page and on the sign-in page; on the page of the link its
@@ -667,6 +675,20 @@
   made was written as its end. An email change's approval kept its end
   as its time too, and so did the reset link a verification hands over
   with an address. Each now keeps the time it was made.
+- A form says what came of its own post. A refusal was kept for
+  `/auth/status` and went to the first tab that read it: with the
+  profile open in two tabs, the one that saved said "Profile saved." for
+  a name refused, and the other showed the refusal. A post of the page
+  is now answered with its refusal itself, and nothing is kept. A page
+  in Authwall's place, as a hotel's Wi-Fi portal or a proxy answers, a
+  redirect or a gateway's error read as a save too; each now reads "The
+  request did not go through, try again". A photo refused is no longer
+  chosen, so the next save does not send it again. "Profile saved." and
+  "Password updated." go when the next save starts, never stand beside
+  a refusal, and each stands its own three seconds: an earlier one's
+  timer hid a newer one early. A name of 150,000 letters pasted reads
+  "The form is too large to send: shorten what you typed", where the
+  page said "Profile saved." and nothing was saved.
 - A page under the cookie domain sends JSON to an app on another of its
   domains, with the person's cookies. Authwall answers the browser's
   question before it, a CORS preflight, itself: yes to a page that shares

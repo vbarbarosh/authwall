@@ -103,6 +103,10 @@ The following `data-testid` values are the supported Playwright contract:
   cache or after a sign-out in another tab, resolves to the sign-in view too,
   with a return to it; the demo bar still shows every view.
 - Failed sign-in keeps the user on the sign-in view and exposes an error banner.
+- A form shows the outcome of its own post, from that post's answer: another
+  tab says nothing, and an answer that is not Authwall's is no success. One
+  banner at a time: a success banner goes when the form posts again, stands
+  three seconds, and never beside an error.
 - Successful sign-in with `?return=` lands on that protected route.
 - A sign-up whose address must be confirmed, with `?return=`, lands on the
   verify sent view, which keeps the return; the right code lands on that route.

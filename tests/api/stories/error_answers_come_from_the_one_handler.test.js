@@ -11,7 +11,7 @@ const WRITES_AN_ERROR = /res\.status\(([45]\d\d|error\.status)\)|res\.sendStatus
 // comment that says why above it
 const ALLOWED = {
     // The handler itself
-    'src/helpers/errors/error_handler.js': 5,
+    'src/helpers/errors/error_handler.js': 6,
     // A link page asks whether the link would work now, before it draws its
     // button; one sends a person to sign in first, a way on; the magic
     // link's page and the email change's are told as well that their

@@ -52,6 +52,7 @@ describe('Failing sidecar check never lets a request through | stories', functio
     });
 
     it('still answers the sign-in page\'s post with its landing', async function () {
+        await this.add_user({username: 'ann', password: 'pass1234'});
         const {csrf_token} = await this.http_get_json('/auth/status');
 
         const response = await axios.post('/auth/sign-in', {username: 'ann', password: 'pass1234', _csrf: csrf_token}, {

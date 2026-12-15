@@ -10,11 +10,21 @@ such as "Invalid username or password". An error Authwall did not
 expect reads "An error occurred [req_…]": the id names the request in
 the log.
 
+A form of the page sends its post with `X-Authwall-Landing: ask`, and the
+post is answered in JSON: where the page goes next, `{"next": …}`, or
+its refusal, `{"error": …}` with the refusal's status. The form that
+sent it says it, and no other tab reads it. An answer of anything else,
+such as a Wi-Fi portal's page, a redirect or a gateway's `502`, reads
+"The request did not go through, try again", never as done. A form the
+browser posts itself, with no script, is redirected, and the page it
+lands on says the error.
+
 A request no page shows gets its status and the sentence as plain text:
 
 | The request | The answer |
 |---|---|
 | a script's token, with personal access tokens off | `401 Personal access tokens are disabled` |
+| a body too large to read | `413 The form is too large to send: shorten what you typed` |
 | a page of the upstream, which does not answer | `502 Upstream service unavailable` |
 | a page of the upstream, which is Authwall itself | `508 Loop Detected: AUTHWALL_UPSTREAM_URL points at Authwall itself` |
 | any, when nothing better can be sent | `500 An error occurred [req_…]` |

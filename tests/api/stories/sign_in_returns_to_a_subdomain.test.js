@@ -53,12 +53,11 @@ describe('Sign-in sends you back to a subdomain, and the landing loads once | st
         assert.deepStrictEqual([form.status, form.headers.location], [302, '/']);
     });
 
-    it('answers a failed post with the page it came from, the error in the session', async function () {
+    it('answers a failed post with its refusal, none left in the session', async function () {
         this.client_base_url = config.public_url;
         const asked = await post_as_the_spa(this, '/auth/sign-up', {username: 'ann', password: 'anns-pass-123', password_confirm: 'another-pass'});
-        assert.strictEqual(asked.status, 200);
-        assert.deepStrictEqual(asked.data, {next: config.pages.sign_in});
-        assert.ok((await this.http_get_json('/auth/status')).error);
+        assert.deepStrictEqual([asked.status, asked.data], [400, {error: 'Passwords do not match', ask_not_mine: null}]);
+        assert.strictEqual((await this.http_get_json('/auth/status')).error, null);
     });
 
     it('lets the sign-in form through to the public host\'s subdomains', async function () {
