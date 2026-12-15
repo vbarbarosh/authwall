@@ -773,6 +773,15 @@
   and built the docs first. `bin/deploy <image>` builds nothing, and
   refuses an image whose version and revision are not the tag's. The
   scan still reports and stops nothing.
+- A release pushes its commit and its own tag together, or neither, and
+  no other tag; only the newest `v*` tag of `master` releases, one
+  release at a time. `bin/release` pushed every tag of the clone: a tag
+  left by a release whose push failed, or one made on another branch,
+  went out with the next release and started a release of its own
+  commit, and the run that finished last kept `latest` and the major
+  tag, for an older version or one `master` never had. A push that
+  fails takes its release commit and its tag back, and the release
+  commit's title is `release: v…`.
 - The workflows take every action by its commit, the image its base,
   `node:26-alpine`, by its digest, and CI npm 12.2.3: a tag moved to
   other code no longer runs unseen with the job's token, in the release

@@ -1,7 +1,8 @@
 # Releases authwall when bin/release pushes a v* tag. The tag must match
-# package.json's version; the jobs of node.js.yml run again on the tagged
-# commit, and build the image once: started, scanned with Trivy, and kept
-# as the run's artifact "image", beside its report, named by the image's id.
+# package.json's version, be on master and be the newest v* tag there; the
+# jobs of node.js.yml run again on the tagged commit, and build the image
+# once: started, scanned with Trivy, and kept as the run's artifact
+# "image", beside its report, named by the image's id.
 # Only then the release job pushes that same image to Docker Hub, and the
 # docs of this release go to GitHub Pages. Any red step stops the run
 # before Docker Hub. A red deploy-docs comes after it: the image is out, the
@@ -25,12 +26,24 @@ permissions:
   contents: read
 
 jobs:
+  # A v* tag releases a commit of master, and only the newest v* tag of
+  # master does: one on another branch, or an older one pushed late, as a
+  # tag left by a release whose push failed, would push an image master
+  # never had, or take latest and the major tag back to its version
+  # (AW-146).
   version:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        # Every branch and every tag, to compare the tag with them.
+        fetch-depth: 0
     - name: Check the tag matches package.json's version
       run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+    - name: Check the tagged commit is on master
+      run: git merge-base --is-ancestor HEAD origin/master
+    - name: Check no v* tag on master is newer
+      run: test "$(git tag --merged origin/master --list 'v*' --sort=-version:refname | head -n 1)" = "$GITHUB_REF_NAME"
 
   checks:
     needs: version
@@ -43,6 +56,11 @@ jobs:
   release:
     needs: [ version, checks ]
     runs-on: ubuntu-latest
+    # One release pushes at a time: two at once each moved latest and the
+    # major tag, and the last to finish kept them.
+    concurrency:
+      group: release
+      cancel-in-progress: false
     env:
       IMAGE: ${{ needs.checks.outputs.image }}
     steps:

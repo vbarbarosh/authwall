@@ -103,14 +103,17 @@ bin/password-hash < password.txt
 
 `master` is the one branch, and a release is made from it only. `bin/release`
 refuses on another branch, on uncommitted changes, or when `master` is behind
-`origin/master`; it runs no tests and builds and pushes no image. The `v*` tag
-it pushes starts `.github/workflows/release.yml`: the tag is checked against
-the version, the checks every push gets (`.github/workflows/node.js.yml`) run
-again on the tagged commit, and only then `bin/deploy` pushes the image and the
-docs of the release go to GitHub Pages. `bin/deploy` refuses unless `HEAD` is
-the tag of `package.json`'s version and the working tree is clean.
-`bin/build` ends with `bin/self-check`, so an image that does not start, or
-lacks a tool the docs promise, is never pushed (PROJ-30).
+`origin/master`; it runs no tests and builds and pushes no image. It pushes
+`master` and its own tag together, or neither, and no other tag: a failed push
+takes its commit and its tag back, so the next run makes the same version. The
+`v*` tag it pushes starts `.github/workflows/release.yml`: the tag must be the
+version's, on `master`, and the newest `v*` tag there, the checks every push
+gets (`.github/workflows/node.js.yml`) run again on the tagged commit, and only
+then `bin/deploy` pushes the image, one release at a time, and the docs of the
+release go to GitHub Pages. `bin/deploy` refuses unless `HEAD` is the tag of
+`package.json`'s version and the working tree is clean. `bin/build` ends with
+`bin/self-check`, so an image that does not start, or lacks a tool the docs
+promise, is never pushed (PROJ-30).
 
 The image is built once, by the checks, and that same image is pushed:
 

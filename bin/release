@@ -74,11 +74,21 @@ fi
 sed -i "0,/^## Unreleased\$/s//## Unreleased\n\n## $version/" CHANGELOG.md
 
 git add package.json package-lock.json design/public_html/spa.html CHANGELOG.md
-git commit -m "release $tag"
+git commit -m "release: $tag"
 git tag $tag
 
-# The v* tag starts .github/workflows/release.yml
-git push
-git push --tags
+# The v* tag starts .github/workflows/release.yml. The commit and its tag
+# go together or not at all, and no other tag goes with them: every v* tag
+# pushed starts a release of its own commit, and `git push --tags` sent
+# each tag of this clone, one left by a run whose push failed or one made
+# on another branch.
+if ! git push --atomic origin master "refs/tags/$tag"; then
+    # Nothing went out: the release commit and its tag are taken back, so
+    # the next run makes this version again, not one more on top of it.
+    git tag -d "$tag" >/dev/null
+    git reset --quiet --keep HEAD~1
+    echo -e "${RED}error: the push failed and nothing was pushed; $tag and its commit are taken back${RESET}" >&2
+    exit 1
+fi
 
 EXIT_MESSAGE="${GREEN}bin/release succeeded: $tag pushed, its run releases the image${RESET}"
