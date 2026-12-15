@@ -1042,6 +1042,10 @@
   confirmation code are sent. Each held the address's minute as if sent, so
   the next ask was told "Check your email", or "Please wait", for a mail
   that never left; Resend after a sign-up whose welcome failed waited too.
+- An email change's approval stays when the link it sends to the new
+  address fails to leave: opened again, it sends the link. It was spent
+  before the mail went, so the same approval read "Invalid or expired
+  approval link", and the change had to be asked for again.
 - A database Authwall cannot write stops the start, naming it: "the
   SQLite file … cannot be written (check its owner and mode, and its
   folder's)", or "user … cannot write to database …". Authwall started on

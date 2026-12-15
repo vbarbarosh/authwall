@@ -207,7 +207,8 @@ async function email_change_approve_open_post(req, res)
         ident: {type: const_user_identity.email, value: email_change.email, value_normalized: email_change.email_normalized},
         event_type: const_auth_event.email_change_approved,
     });
-    await complete_email_change_request(req, res, email_change.user_id, email_change.email, confirm_token);
+    const before_approval = {token_hash: email_change.token_hash, approved_at: null, expires_at: email_change.expires_at};
+    await complete_email_change_request(req, res, email_change.user_id, email_change.email, confirm_token, before_approval);
 }
 
 // GET /auth/email-change/confirm/open (query)
