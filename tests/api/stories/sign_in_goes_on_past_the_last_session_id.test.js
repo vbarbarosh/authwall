@@ -1,9 +1,9 @@
 const assert = require('assert');
 const child_process = require('child_process');
+const hold_port = require('../../hold_port');
 const make_knex = require('knex');
-const net = require('net');
 const path = require('path');
-const promisify = require('../../../src/helpers/promisify');
+const wait_for_authwall_ready = require('../../wait_for_authwall_ready');
 
 const ROOT = path.resolve(__dirname, '../../..');
 
@@ -93,38 +93,25 @@ function make_browser(base_url)
     };
 }
 
-// Authwall started on this database until its health check answers, ended
-// when disposed.
+// Authwall started on this database until it says it listens, ended when
+// disposed.
 async function start_authwall(authwall_db)
 {
-    const port = await find_free_port();
+    const port = await hold_port();
     const url = `http://127.0.0.1:${port}`;
     const env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     Object.assign(env, {AUTHWALL_DB: authwall_db, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port),
         AUTHWALL_PUBLIC_URL: url, AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:9', AUTHWALL_SIGN_UP: 'on', AUTHWALL_RATE_LIMITING: 'off'});
-    const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: ROOT, env, stdio: 'ignore'});
+    const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: ROOT, env, stdio: ['ignore', 'pipe', 'ignore']});
     const out = {
         url,
         [Symbol.asyncDispose]: async function () {
             child.kill('SIGKILL');
         },
     };
-    for (let i = 0; i < 200; i++) {
-        const response = await fetch(`${url}/auth/health`).catch(() => null);
-        if (response?.status === 200) {
-            return out;
-        }
-        await promisify(v => setTimeout(v, 100));
+    if (await wait_for_authwall_ready(child)) {
+        return out;
     }
     child.kill('SIGKILL');
     throw new Error('Authwall did not start');
-}
-
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
 }

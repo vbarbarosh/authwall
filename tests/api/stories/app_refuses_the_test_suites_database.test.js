@@ -2,12 +2,12 @@ const assert = require('assert');
 const child_process = require('child_process');
 const const_test_database = require('../../../src/helpers/const/const_test_database');
 const fs = require('fs/promises');
+const hold_port = require('../../hold_port');
 const knex = require('knex');
 const knexfile = require('../../../knexfile');
-const net = require('net');
 const os = require('os');
 const path = require('path');
-const promisify = require('../../../src/helpers/promisify');
+const wait_for_authwall_ready = require('../../wait_for_authwall_ready');
 
 const MOCHA_BIN = require.resolve('mocha/bin/mocha.js');
 const ROOT = path.resolve(__dirname, '../../..');
@@ -55,12 +55,12 @@ async function make_test_run_database()
 }
 
 // Authwall started on that file from the checkout, by this script, seeding
-// Ben's three users: until its health check answers, or until it exits.
+// Ben's three users: until it says it listens, or until it exits.
 async function start_authwall(dir, script)
 {
-    const port = await find_free_port();
+    const port = await hold_port();
     const env = {AUTHWALL_DB: `sqlite://${dir.db_file}`, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), AUTHWALL_SEED: SEED, LISTEN: '127.0.0.1', PORT: String(port)};
-    return run_node(ROOT, [script], env, `http://127.0.0.1:${port}/auth/health`);
+    return run_node(ROOT, [script], env);
 }
 
 async function users_count(dir)
@@ -71,18 +71,9 @@ async function users_count(dir)
     return Number(row.n);
 }
 
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
-}
-
 // Node in cwd with none of this run's AUTHWALL_ settings, only the case's.
-// A server is sent SIGTERM once its health_url answers 200.
-function run_node(cwd, args, env, health_url = null)
+// A server is sent SIGTERM once it says it listens.
+function run_node(cwd, args, env)
 {
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     return new Promise(function (resolve) {
@@ -94,18 +85,11 @@ function run_node(cwd, args, env, health_url = null)
         child.on('close', function (code, signal) {
             resolve({code: code ?? signal, healthy, output: Buffer.concat(chunks).toString()});
         });
-        if (health_url) {
-            health_wait_tick();
-        }
-        async function health_wait_tick() {
-            const response = await fetch(health_url).catch(() => null);
-            if (response?.status === 200) {
-                healthy = true;
+        wait_for_ready();
+        async function wait_for_ready() {
+            healthy = await wait_for_authwall_ready(child);
+            if (healthy) {
                 child.kill('SIGTERM');
-                return;
-            }
-            if (child.exitCode === null) {
-                setTimeout(health_wait_tick, 100);
             }
         }
     });

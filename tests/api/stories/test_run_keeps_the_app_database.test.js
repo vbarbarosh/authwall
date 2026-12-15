@@ -2,12 +2,11 @@ const assert = require('assert');
 const child_process = require('child_process');
 const const_test_database = require('../../../src/helpers/const/const_test_database');
 const fs = require('fs/promises');
+const hold_port = require('../../hold_port');
 const knex = require('knex');
 const knexfile = require('../../../knexfile');
-const net = require('net');
 const os = require('os');
 const path = require('path');
-const promisify = require('../../../src/helpers/promisify');
 
 const MOCHA_BIN = require.resolve('mocha/bin/mocha.js');
 const ROOT = path.resolve(__dirname, '../../..');
@@ -55,7 +54,7 @@ describe('Test run keeps the app database | stories', function () {
 
     it('refuses to start the e2e server on the app database', async function () {
         await using dir = await make_app_dir();
-        const env = {AUTHWALL_DB: dir.app_db_url, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), PORT: String(await find_free_port()), LISTEN: '127.0.0.1'};
+        const env = {AUTHWALL_DB: dir.app_db_url, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), PORT: String(await hold_port()), LISTEN: '127.0.0.1'};
         const run = await run_node(dir.path, env, [path.join(ROOT, 'tests/playwright/start_server.js')]);
         assert.notStrictEqual(run.code, 0, run.output);
         assert.match(run.output, /Refused: \S+app\.sqlite3 holds the table "knex_migrations" and no "test_database_mark"/);
@@ -102,15 +101,6 @@ async function read_app_db(dir)
     finally {
         await db.destroy();
     }
-}
-
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
 }
 
 function open_sqlite(file)

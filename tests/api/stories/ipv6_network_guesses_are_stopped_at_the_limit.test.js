@@ -1,10 +1,10 @@
 const assert = require('assert');
 const child_process = require('child_process');
 const fs = require('fs/promises');
-const net = require('net');
+const hold_port = require('../../hold_port');
 const os = require('os');
 const path = require('path');
-const promisify = require('../../../src/helpers/promisify');
+const wait_for_authwall_ready = require('../../wait_for_authwall_ready');
 
 const ROOT = path.resolve(__dirname, '../../..');
 const TOO_MANY = 'Too many requests, please try again later';
@@ -41,7 +41,7 @@ describe('IPv6 network guesses are stopped at the limit | stories', function () 
 async function start_authwall()
 {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'authwall-limits-'));
-    const port = await find_free_port();
+    const port = await hold_port();
     const env = {
         AUTHWALL_DB: `sqlite://${path.join(dir, 'db.sqlite3')}`,
         AUTHWALL_LOGGER: 'stdout',
@@ -52,9 +52,11 @@ async function start_authwall()
         PORT: String(port),
     };
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
-    const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: ROOT, env: {...clean_env, ...env}, stdio: 'ignore'});
+    const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: ROOT, env: {...clean_env, ...env}, stdio: ['ignore', 'pipe', 'ignore']});
     const url = `http://127.0.0.1:${port}`;
-    await health_wait(url, child);
+    if (!await wait_for_authwall_ready(child)) {
+        throw new Error(`Authwall exited with ${child.exitCode}`);
+    }
     return {
         url,
         [Symbol.asyncDispose]: async function () {
@@ -81,28 +83,4 @@ async function sign_in_guess(authwall, address)
     });
     const after = await fetch(`${authwall.url}/auth/status`, {headers: {...headers, Cookie: cookie}});
     return (await after.json()).error;
-}
-
-async function health_wait(url, child)
-{
-    for (let i = 0; i < 300; i++) {
-        const response = await fetch(`${url}/auth/health`).catch(() => null);
-        if (response?.status === 200) {
-            return;
-        }
-        if (child.exitCode !== null) {
-            throw new Error(`Authwall exited with ${child.exitCode}`);
-        }
-        await new Promise(v => setTimeout(v, 100));
-    }
-    throw new Error('Authwall did not answer its health check');
-}
-
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
 }

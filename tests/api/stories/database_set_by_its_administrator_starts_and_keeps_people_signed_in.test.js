@@ -1,9 +1,9 @@
 const assert = require('assert');
 const child_process = require('child_process');
+const hold_port = require('../../hold_port');
 const mysql = require('mysql2/promise');
-const net = require('net');
 const path = require('path');
-const promisify = require('../../../src/helpers/promisify');
+const wait_for_authwall_ready = require('../../wait_for_authwall_ready');
 
 const {Client} = require('pg');
 
@@ -107,7 +107,7 @@ describe('Database set by its administrator starts and keeps people signed in | 
 // twice, as the next pages do: whether the second still says signed in.
 async function sign_up_then_status(db)
 {
-    const port = await find_free_port();
+    const port = await hold_port();
     await using _ = await start(port, db);
     const client = make_client(`http://127.0.0.1:${port}`);
     const {csrf_token} = await client.request('GET', '/auth/status').then(v => v.json());
@@ -169,13 +169,13 @@ async function make_database(name_of_setting, value)
     };
 }
 
-// Starts copies of Authwall on the database at once: whether each answers
-// its health check.
+// Starts copies of Authwall on the database at once: whether each says it
+// listens.
 async function copies_start_together(db, count)
 {
     const ports = [];
     for (let i = 0; i < count; ++i) {
-        ports.push(await find_free_port());
+        ports.push(await hold_port());
     }
     const runs = await Promise.allSettled(ports.map(v => start(v, db)));
     for (const run of runs.filter(v => v.status === 'fulfilled')) {
@@ -189,26 +189,11 @@ async function start(port, db)
     const env = {AUTHWALL_DB: db, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port),
         AUTHWALL_PUBLIC_URL: `http://127.0.0.1:${port}`, AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:9', AUTHWALL_SIGN_UP: 'on', AUTHWALL_RATE_LIMITING: 'off'};
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
-    const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: ROOT, env: {...clean_env, ...env}, stdio: 'ignore'});
+    const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: ROOT, env: {...clean_env, ...env}, stdio: ['ignore', 'pipe', 'ignore']});
     const out = {[Symbol.asyncDispose]: () => child.kill('SIGKILL')};
-    let exited = false;
-    child.on('exit', () => exited = true);
-    for (let i = 0; i < 200 && !exited; i++) {
-        const response = await fetch(`http://127.0.0.1:${port}/auth/health`).catch(() => null);
-        if (response?.status === 200) {
-            return out;
-        }
-        await new Promise(v => setTimeout(v, 100));
+    if (await wait_for_authwall_ready(child)) {
+        return out;
     }
     child.kill('SIGKILL');
     throw new Error('Authwall did not start');
-}
-
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
 }

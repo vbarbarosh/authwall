@@ -2,12 +2,14 @@ const WebSocket = require('ws');
 const assert = require('assert');
 const child_process = require('child_process');
 const fs = require('fs/promises');
+const hold_port = require('../../hold_port');
 const http = require('http');
 const net = require('net');
 const nock = require('nock').default;
 const os = require('os');
 const path = require('path');
 const promisify = require('../../../src/helpers/promisify');
+const wait_for_authwall_ready = require('../../wait_for_authwall_ready');
 
 const ROOT = path.resolve(__dirname, '../../..');
 
@@ -110,7 +112,7 @@ describe('Stop with WebSockets open exits 0 | stories', function () {
 async function start_authwall(upstream_port)
 {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'authwall-stop-ws-'));
-    const port = await find_free_port();
+    const port = await hold_port();
     const url = `http://127.0.0.1:${port}`;
     const env = {
         AUTHWALL_DB: `sqlite://${path.join(dir, 'db.sqlite3')}`,
@@ -129,7 +131,9 @@ async function start_authwall(upstream_port)
     child.stdout.on('data', v => chunks.push(v));
     child.stderr.on('data', v => chunks.push(v));
     const exited = new Promise(v => child.once('exit', v));
-    await health_wait(`${url}/auth/health`);
+    if (!await wait_for_authwall_ready(child)) {
+        throw new Error(`Authwall did not start: ${Buffer.concat(chunks).toString().slice(-600)}`);
+    }
     return {
         url,
         child,
@@ -171,25 +175,4 @@ async function ws_open(url, cookie)
         socket.once('unexpected-response', (req, res) => reject(new Error(`upgrade answered ${res.statusCode}`)));
     });
     return {socket, closed};
-}
-
-async function health_wait(url)
-{
-    for (let i = 0; i < 100; i++) {
-        const response = await fetch(url).catch(() => null);
-        if (response?.status === 200) {
-            return;
-        }
-        await new Promise(v => setTimeout(v, 100));
-    }
-    throw new Error(`${url} did not answer 200`);
-}
-
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
 }

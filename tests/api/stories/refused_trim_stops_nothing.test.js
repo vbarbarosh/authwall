@@ -1,10 +1,10 @@
 const assert = require('assert');
 const child_process = require('child_process');
 const fs = require('fs/promises');
+const hold_port = require('../../hold_port');
 const http = require('http');
 const knex = require('knex');
 const knexfile = require('../../../knexfile');
-const net = require('net');
 const os = require('os');
 const path = require('path');
 const promisify = require('../../../src/helpers/promisify');
@@ -156,7 +156,7 @@ function log_errors(log)
 // none when null, its log lines kept, once it says it listens
 async function start_authwall(dir, sentry)
 {
-    const port = await find_free_port();
+    const port = await hold_port();
     const env = {AUTHWALL_DB: `sqlite://${path.join(dir, 'db.sqlite3')}`, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port),
         AUTHWALL_PUBLIC_URL: `http://127.0.0.1:${port}`, AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:9'};
     if (sentry) {
@@ -197,13 +197,4 @@ function event_exceptions(line)
     catch (error) {
         return null;
     }
-}
-
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
 }

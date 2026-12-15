@@ -1,10 +1,10 @@
 const assert = require('assert');
 const child_process = require('child_process');
 const fs = require('fs/promises');
-const net = require('net');
+const hold_port = require('../../hold_port');
 const os = require('os');
 const path = require('path');
-const promisify = require('../../../src/helpers/promisify');
+const wait_for_authwall_ready = require('../../wait_for_authwall_ready');
 
 const ROOT = path.resolve(__dirname, '../../..');
 
@@ -45,7 +45,7 @@ async function start_running()
         await fs.cp(path.join(ROOT, name), path.join(dir, name), {recursive: true});
     }
     await fs.symlink(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
-    const port = await find_free_port();
+    const port = await hold_port();
     const env = {AUTHWALL_DB: `sqlite://${path.join(dir, 'db.sqlite3')}`, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), AUTHWALL_FLOWS: 'username', LISTEN: '127.0.0.1', PORT: String(port)};
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: dir, env: {...clean_env, ...env}});
@@ -53,13 +53,7 @@ async function start_running()
     child.stdout.on('data', v => chunks.push(v));
     child.stderr.on('data', v => chunks.push(v));
     const ended = new Promise(v => child.on('close', v));
-    for (let i = 0; i < 300; i++) {
-        const response = await fetch(`http://127.0.0.1:${port}/auth/health`).catch(() => null);
-        if (response?.status === 200) {
-            break;
-        }
-        await new Promise(v => setTimeout(v, 100));
-    }
+    await wait_for_authwall_ready(child);
     let cookie = '';
     async function request(method, url_path, body) {
         const response = await fetch(`http://127.0.0.1:${port}${url_path}`, {method, redirect: 'manual', headers: {cookie, ...(body ? {'content-type': 'application/json'} : {})}, body: body ? JSON.stringify(body) : undefined});
@@ -84,13 +78,4 @@ async function start_running()
             await fs.rm(dir, {recursive: true, force: true});
         },
     };
-}
-
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
 }

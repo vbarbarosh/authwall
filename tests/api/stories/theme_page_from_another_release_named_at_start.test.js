@@ -7,9 +7,9 @@ const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
 const fs_read_utf8 = require('@vbarbarosh/node-helpers/src/fs_read_utf8');
 const fs_tempdir = require('@vbarbarosh/node-helpers/src/fs_tempdir');
 const fs_write = require('@vbarbarosh/node-helpers/src/fs_write');
-const net = require('net');
+const hold_port = require('../../hold_port');
 const pkg = require('../../../package.json');
-const promisify = require('../../../src/helpers/promisify');
+const wait_for_authwall_ready = require('../../wait_for_authwall_ready');
 
 const ROOT = fs_path_resolve(__dirname, '../../..');
 
@@ -58,10 +58,10 @@ async function start_with_theme_page(page_release)
 }
 
 // Starts src/index.js in the copy with none of this run's AUTHWALL_ settings;
-// sent SIGTERM once its health check answers 200.
+// sent SIGTERM once it says it listens.
 async function start(cwd)
 {
-    const port = await find_free_port();
+    const port = await hold_port();
     const env = {AUTHWALL_DB: `sqlite://${fs_path_join(cwd, 'db.sqlite3')}`, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port)};
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     return new Promise(function (resolve) {
@@ -73,26 +73,12 @@ async function start(cwd)
         child.on('close', function (code, signal) {
             resolve({code: code ?? signal, healthy, output: Buffer.concat(chunks).toString()});
         });
-        health_wait_tick();
-        async function health_wait_tick() {
-            const response = await fetch(`http://127.0.0.1:${port}/auth/health`).catch(() => null);
-            if (response?.status === 200) {
-                healthy = true;
+        wait_for_ready();
+        async function wait_for_ready() {
+            healthy = await wait_for_authwall_ready(child);
+            if (healthy) {
                 child.kill('SIGTERM');
-                return;
-            }
-            if (child.exitCode === null) {
-                setTimeout(health_wait_tick, 100);
             }
         }
     });
-}
-
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
 }

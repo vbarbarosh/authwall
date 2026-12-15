@@ -1,10 +1,10 @@
 const assert = require('assert');
 const child_process = require('child_process');
 const fs = require('fs/promises');
-const net = require('net');
+const hold_port = require('../../hold_port');
 const os = require('os');
 const path = require('path');
-const promisify = require('../../../src/helpers/promisify');
+const wait_for_authwall_ready = require('../../wait_for_authwall_ready');
 
 const ROOT = path.resolve(__dirname, '../../..');
 
@@ -57,10 +57,10 @@ async function make_app_copy({missing})
 }
 
 // Starts src/index.js in the copy with none of this run's AUTHWALL_ settings
-// but the given ones; sent SIGTERM once its health check answers 200.
+// but the given ones; sent SIGTERM once it says it listens.
 async function start(cwd, vars)
 {
-    const port = await find_free_port();
+    const port = await hold_port();
     const env = {AUTHWALL_DB: `sqlite://${path.join(cwd, 'db.sqlite3')}`, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port), ...vars};
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     return new Promise(function (resolve) {
@@ -72,26 +72,12 @@ async function start(cwd, vars)
         child.on('close', function (code, signal) {
             resolve({code: code ?? signal, healthy, output: Buffer.concat(chunks).toString()});
         });
-        health_wait_tick();
-        async function health_wait_tick() {
-            const response = await fetch(`http://127.0.0.1:${port}/auth/health`).catch(() => null);
-            if (response?.status === 200) {
-                healthy = true;
+        wait_for_ready();
+        async function wait_for_ready() {
+            healthy = await wait_for_authwall_ready(child);
+            if (healthy) {
                 child.kill('SIGTERM');
-                return;
-            }
-            if (child.exitCode === null) {
-                setTimeout(health_wait_tick, 100);
             }
         }
     });
-}
-
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
 }

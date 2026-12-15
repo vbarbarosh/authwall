@@ -1,9 +1,9 @@
 const assert = require('assert');
 const child_process = require('child_process');
 const fs = require('fs/promises');
+const hold_port = require('../../hold_port');
 const http = require('http');
 const make_config = require('../../../config/make_config');
-const net = require('net');
 const os = require('os');
 const path = require('path');
 const promisify = require('../../../src/helpers/promisify');
@@ -64,7 +64,7 @@ describe('Header settings that frame a request stop the start | stories', functi
 async function start_authwall(upstream_port, set_headers)
 {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'authwall-headers-'));
-    const port = await find_free_port();
+    const port = await hold_port();
     const env = {AUTHWALL_DB: `sqlite://${path.join(dir, 'db.sqlite3')}`, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), AUTHWALL_PUBLIC_URL: `http://127.0.0.1:${port}`, AUTHWALL_UPSTREAM_URL: `http://127.0.0.1:${upstream_port}`, AUTHWALL_PUBLIC_PATHS: '/pub/*', AUTHWALL_SET_HEADERS: set_headers, LISTEN: '127.0.0.1', PORT: String(port)};
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: ROOT, env: {...clean_env, ...env}});
@@ -75,13 +75,4 @@ async function start_authwall(upstream_port, set_headers)
     child.kill('SIGKILL');
     await fs.rm(dir, {recursive: true, force: true});
     return {code, output: Buffer.concat(chunks).toString()};
-}
-
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
 }

@@ -1,11 +1,12 @@
 const assert = require('assert');
 const child_process = require('child_process');
 const fs = require('fs/promises');
+const hold_port = require('../../hold_port');
 const http = require('http');
-const net = require('net');
 const os = require('os');
 const path = require('path');
 const promisify = require('../../../src/helpers/promisify');
+const wait_for_authwall_ready = require('../../wait_for_authwall_ready');
 
 const ROOT = path.resolve(__dirname, '../../..');
 
@@ -15,16 +16,16 @@ describe('Upstream pointing at Authwall itself answers at once | stories', funct
     this.timeout(30000);
 
     it('stops the start when the upstream is the address Authwall listens on', async function () {
-        const port = await find_free_port();
+        const port = await hold_port();
         await using authwall = await start_authwall({LISTEN: '127.0.0.1', PORT: String(port), AUTHWALL_UPSTREAM_URL: `http://127.0.0.1:${port}`});
-        assert.strictEqual(await authwall.healthy, false, 'it started and answered its health check');
+        assert.strictEqual(await authwall.healthy, false, 'it started and listened');
         const run = await authwall.ended;
         assert.ok(run.code !== 0, run.output.slice(-600));
         assert.ok(run.output.includes(`AUTHWALL_UPSTREAM_URL http://127.0.0.1:${port} is Authwall's own address, where it listens`), run.output.slice(-600));
     });
 
     it('answers 508 at once when the upstream is Authwall under another name', async function () {
-        const port = await find_free_port();
+        const port = await hold_port();
         await using authwall = await start_authwall({LISTEN: '0.0.0.0', PORT: String(port), AUTHWALL_UPSTREAM_URL: `http://127.0.0.2:${port}`});
         assert.strictEqual(await authwall.healthy, true);
         const answer = await get_within(port, '/pub/x', 3000);
@@ -33,7 +34,7 @@ describe('Upstream pointing at Authwall itself answers at once | stories', funct
     });
 
     it('never shows the password the upstream\'s address holds', async function () {
-        const port = await find_free_port();
+        const port = await hold_port();
         const authwall = await start_authwall({LISTEN: '0.0.0.0', PORT: String(port), AUTHWALL_UPSTREAM_URL: `http://svc:S3cret@127.0.0.2:${port}`});
         let answer = null;
         try {
@@ -56,7 +57,7 @@ describe('Upstream pointing at Authwall itself answers at once | stories', funct
         });
         await promisify(v => app.listen(0, '127.0.0.1', v));
         try {
-            const port = await find_free_port();
+            const port = await hold_port();
             await using authwall = await start_authwall({LISTEN: '127.0.0.1', PORT: String(port), AUTHWALL_UPSTREAM_URL: `http://127.0.0.1:${app.address().port}`});
             assert.strictEqual(await authwall.healthy, true);
             const answer = await get_within(port, '/pub/x', 3000);
@@ -71,8 +72,8 @@ describe('Upstream pointing at Authwall itself answers at once | stories', funct
 });
 
 // Authwall with these settings and a public path /pub/*: `healthy` is true
-// once its health check answers, false if it exits first; `ended` settles
-// once it exits.
+// once it says it listens, false if it exits first; `ended` settles once it
+// exits.
 async function start_authwall(vars)
 {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'authwall-loop-'));
@@ -89,7 +90,7 @@ async function start_authwall(vars)
     });
     return {
         ended,
-        healthy: health_wait(`http://127.0.0.1:${vars.PORT}/auth/health`, child),
+        healthy: wait_for_authwall_ready(child),
         [Symbol.asyncDispose]: async function () {
             if (child.exitCode === null) {
                 child.kill('SIGKILL');
@@ -115,29 +116,4 @@ function get_within(port, url_path, timeout_ms)
         });
         req.on('error', () => resolve({status: null, body: ''}));
     });
-}
-
-// True once the health check answers 200; false once the process has exited.
-async function health_wait(url, child)
-{
-    for (let i = 0; i < 300; i++) {
-        const response = await fetch(url).catch(() => null);
-        if (response?.status === 200) {
-            return true;
-        }
-        if (child.exitCode !== null) {
-            return false;
-        }
-        await new Promise(v => setTimeout(v, 100));
-    }
-    return false;
-}
-
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
 }

@@ -1,11 +1,12 @@
 const assert = require('assert');
 const child_process = require('child_process');
 const fs = require('fs/promises');
+const hold_port = require('../../hold_port');
 const http = require('http');
-const net = require('net');
 const os = require('os');
 const path = require('path');
 const promisify = require('../../../src/helpers/promisify');
+const wait_for_authwall_ready = require('../../wait_for_authwall_ready');
 const zlib = require('zlib');
 
 const ROOT = path.resolve(__dirname, '../../..');
@@ -154,7 +155,7 @@ async function events_wait(sentry, count)
 // it wrote, whole once `stop` has ended it.
 async function start_authwall(sentry, dir)
 {
-    const port = await find_free_port();
+    const port = await hold_port();
     const env = {AUTHWALL_DB: `sqlite://${path.join(dir, 'db.sqlite3')}`, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port),
         AUTHWALL_PUBLIC_URL: `http://127.0.0.1:${port}`, AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:9', AUTHWALL_PUBLIC_PATHS: '/open/*',
         AUTHWALL_SENTRY_DSN: `http://key@127.0.0.1:${sentry.server.address().port}/1`, AUTHWALL_SENTRY_TRACES_SAMPLE_RATE: '1'};
@@ -165,27 +166,8 @@ async function start_authwall(sentry, dir)
     child.stderr.on('data', v => chunks.push(v));
     const closed = new Promise(v => child.once('close', v));
     const url = `http://127.0.0.1:${port}`;
-    await health_wait(`${url}/auth/health`);
-    return {url, stop: () => (child.kill('SIGTERM'), closed), log: () => Buffer.concat(chunks).toString()};
-}
-
-async function health_wait(url)
-{
-    for (let i = 0; i < 100; ++i) {
-        const response = await fetch(url).catch(() => null);
-        if (response?.status === 200) {
-            return;
-        }
-        await new Promise(v => setTimeout(v, 100));
+    if (!await wait_for_authwall_ready(child)) {
+        throw new Error(`Authwall did not start: ${Buffer.concat(chunks).toString().slice(-600)}`);
     }
-    throw new Error('Authwall did not start');
-}
-
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
+    return {url, stop: () => (child.kill('SIGTERM'), closed), log: () => Buffer.concat(chunks).toString()};
 }

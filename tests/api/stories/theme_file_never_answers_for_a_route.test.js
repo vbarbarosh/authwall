@@ -1,10 +1,10 @@
 const assert = require('assert');
 const child_process = require('child_process');
 const fs = require('fs/promises');
-const net = require('net');
+const hold_port = require('../../hold_port');
 const os = require('os');
 const path = require('path');
-const promisify = require('../../../src/helpers/promisify');
+const wait_for_authwall_ready = require('../../wait_for_authwall_ready');
 
 const ROOT = path.resolve(__dirname, '../../..');
 
@@ -51,8 +51,8 @@ describe('Theme file never answers for a route | stories', function () {
 });
 
 // Authwall started from a copy of the app whose page folder holds these
-// files too, each a small page of the theme, once its health check answers;
-// get() asks it for a path and stops at a redirect.
+// files too, each a small page of the theme, once it says it listens; get()
+// asks it for a path and stops at a redirect.
 async function start_authwall_with_theme(names)
 {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'authwall-theme-'));
@@ -63,7 +63,7 @@ async function start_authwall_with_theme(names)
     for (const name of names) {
         await fs.writeFile(path.join(dir, 'design/public_html', name), '<p>a page of the theme</p>');
     }
-    const port = await find_free_port();
+    const port = await hold_port();
     const env = {
         AUTHWALL_DB: `sqlite://${path.join(dir, 'db.sqlite3')}`,
         AUTHWALL_LOGGER: 'stdout',
@@ -73,7 +73,7 @@ async function start_authwall_with_theme(names)
         PORT: String(port),
     };
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
-    const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: dir, env: {...clean_env, ...env}, stdio: 'ignore'});
+    const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: dir, env: {...clean_env, ...env}, stdio: ['ignore', 'pipe', 'ignore']});
     const ended = new Promise(v => child.on('close', v));
     const out = {
         get: async function (url_path, headers = {}) {
@@ -93,34 +93,9 @@ async function start_authwall_with_theme(names)
             await fs.rm(dir, {recursive: true, force: true});
         },
     };
-    if (!await health_wait(`http://127.0.0.1:${port}/auth/health`, child)) {
+    if (!await wait_for_authwall_ready(child)) {
         await out[Symbol.asyncDispose]();
         throw new Error('Authwall did not start');
     }
     return out;
-}
-
-// True once the health check answers 200; false once the process has exited.
-async function health_wait(url, child)
-{
-    for (let i = 0; i < 300; i++) {
-        const response = await fetch(url).catch(() => null);
-        if (response?.status === 200) {
-            return true;
-        }
-        if (child.exitCode !== null) {
-            return false;
-        }
-        await new Promise(v => setTimeout(v, 100));
-    }
-    return false;
-}
-
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
 }

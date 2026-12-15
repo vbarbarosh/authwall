@@ -1,11 +1,10 @@
 const assert = require('assert');
 const child_process = require('child_process');
 const fs = require('fs/promises');
+const hold_port = require('../../hold_port');
 const make_config = require('../../../config/make_config');
-const net = require('net');
 const os = require('os');
 const path = require('path');
-const promisify = require('../../../src/helpers/promisify');
 
 const ROOT = path.resolve(__dirname, '../../..');
 
@@ -36,7 +35,7 @@ describe('Empty LISTEN binds the default address | stories', function () {
     it('starts listening on 127.0.0.1 alone with an empty LISTEN', async function () {
         const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'authwall-listen-'));
         await using _ = {[Symbol.asyncDispose]: () => fs.rm(dir, {recursive: true, force: true})};
-        const port = await find_free_port();
+        const port = await hold_port();
         const env = {AUTHWALL_DB: `sqlite://${path.join(dir, 'db.sqlite3')}`, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), AUTHWALL_PUBLIC_URL: `http://127.0.0.1:${port}`, LISTEN: '', PORT: String(port)};
         const output = await ready_line(env);
         assert.ok(output.includes(`[authwall_ready] Listening to 127.0.0.1:${port}`), output.slice(-600));
@@ -64,13 +63,4 @@ async function ready_line(vars)
     await Promise.race([ready, new Promise(v => setTimeout(v, 10000))]);
     child.kill('SIGKILL');
     return Buffer.concat(chunks).toString();
-}
-
-async function find_free_port()
-{
-    const server = net.createServer();
-    await promisify(v => server.listen(0, '127.0.0.1', v));
-    const {port} = server.address();
-    await promisify(v => server.close(v));
-    return port;
 }
