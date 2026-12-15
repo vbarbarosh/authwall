@@ -55,7 +55,7 @@ page=`curl -fsS "http://127.0.0.1:$port/auth/sign-in"` || fail "[sign-in page] /
 [[ $page == *'<html'* ]] || fail "[sign-in page] /auth/sign-in serves no page"
 echo "[sign-in page] /auth/sign-in: a page"
 
-hash=`docker exec "$name" bin/password-hash self-check` || fail "[bin/password-hash] it failed"
+hash=`echo self-check | docker exec -i "$name" bin/password-hash` || fail "[bin/password-hash] it failed"
 [[ $hash == '$2'* ]] || fail "[bin/password-hash] no bcrypt hash"
 echo "[bin/password-hash] a bcrypt hash"
 

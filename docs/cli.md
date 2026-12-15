@@ -65,18 +65,24 @@ nothing back.
 | Command                        | What it does                                                                                     |
 |--------------------------------|--------------------------------------------------------------------------------------------------|
 | `bin/random-secret`            | Print a random 32-character secret, suitable for [`AUTHWALL_SECRET`](config.md#authwall_secret). |
-| `bin/password-hash <password>` | Print a bcrypt hash of `<password>`, using the configured cost factor.                           |
+| `bin/password-hash`            | Print a bcrypt hash of a password typed or piped in, using the configured cost factor.           |
 
 `bin/password-hash` makes the `password_hash` of a seed user: a line of
 [`AUTHWALL_SEED_FILE`](config.md#authwall_seed_file), or an entry in
-`config/settings.yaml`. The image has it too:
-`docker run --rm vbarbarosh/authwall bin/password-hash '…'`.
+`config/settings.yaml`. It reads the password from stdin: typed at its
+prompt, which shows nothing, then once more, so that a typo is caught;
+or piped in, on one line. A password on its command line is refused,
+for `ps` shows it to every user of the machine and the shell's history
+keeps it. The image has it too:
+`docker run --rm -it vbarbarosh/authwall bin/password-hash` to type it,
+`-i` in place of `-it` to pipe it in.
 A password longer than 72 bytes, what bcrypt reads, is refused and no hash
 is printed: bcrypt would drop the rest.
 
 ```sh
 bin/random-secret
-bin/password-hash 'correct horse battery staple'
+bin/password-hash
+bin/password-hash < password.txt
 ```
 
 ## Build and release

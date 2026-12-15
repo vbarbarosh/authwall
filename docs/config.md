@@ -806,12 +806,12 @@ names one it does not know, or is not there; when a field is called
 check: one of another version, `$2y$` say, or of a cost out of range, would
 make an account no password signs in to.
 
-`bin/password-hash` makes a hash, with the configured cost; the image has it
-too:
+`bin/password-hash` makes a hash, with the configured cost, of the
+password typed twice at its prompt or piped in; the image has it too:
 
 ```sh
-bin/password-hash 'alice-pass-1'
-docker run --rm vbarbarosh/authwall bin/password-hash 'alice-pass-1'
+bin/password-hash
+docker run --rm -it vbarbarosh/authwall bin/password-hash
 ```
 
 <a id="authwall_cookie_domain"></a>

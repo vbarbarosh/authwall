@@ -74,12 +74,12 @@ describe('A password too long for bcrypt is refused where it is set | stories', 
     });
 
     it('the operator hashes a password of 73 letters with bin/password-hash: refused, no hash printed', function () {
-        const run = child_process.spawnSync(path.join(ROOT, 'bin/password-hash'), [LONG_ASCII], {cwd: ROOT, encoding: 'utf8'});
+        const run = child_process.spawnSync(path.join(ROOT, 'bin/password-hash'), [], {cwd: ROOT, input: `${LONG_ASCII}\n`, encoding: 'utf8'});
         assert.notStrictEqual(run.status, 0, run.stdout);
         assert.ok(run.stderr.includes('72 bytes'), run.stderr);
         assert.ok(!run.stdout.includes('$2'), run.stdout);
 
-        const full = child_process.spawnSync(path.join(ROOT, 'bin/password-hash'), [FULL_EUROS], {cwd: ROOT, encoding: 'utf8'});
+        const full = child_process.spawnSync(path.join(ROOT, 'bin/password-hash'), [], {cwd: ROOT, input: `${FULL_EUROS}\n`, encoding: 'utf8'});
         assert.strictEqual(full.status, 0, full.stderr);
         assert.match(full.stdout, /^\$2b\$/);
     });

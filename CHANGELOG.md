@@ -77,6 +77,11 @@
 - A PostgreSQL database not in UTF8, LATIN1 or SQL_ASCII, now stops the
   start, naming its encoding: move it into a UTF8 one as
   [Database](docs/deployment.md#database) says.
+- `bin/password-hash` refuses a password on its command line, exits 1
+  and prints no hash: run it alone and type the password at its prompt,
+  twice, or pipe it in, `bin/password-hash < password.txt`. In the
+  image, `docker run --rm -it vbarbarosh/authwall bin/password-hash`, or
+  `-i` in place of `-it` to pipe it in.
 - A theme folder without `spa.html` now stops the start, naming the file:
   mount the folder that holds it over `design/public_html`.
 - With a mailer on, a folder mounted over `design/emails` that lacks a
@@ -390,6 +395,10 @@
   identities: a new address, the username, and an address a third account
   held unconfirmed. The log says `seed_user_owners_differ`, with the entry's
   place in the seed and the account that holds each identity.
+- `bin/password-hash` reads the password from stdin, typed twice at a
+  prompt that shows nothing or piped in, and refuses one on its command
+  line: there `ps` showed it to every user of the machine while bcrypt
+  ran, and the shell's history kept it.
 - A seed no longer joins the account that holds its address unconfirmed:
   anyone can sign up with anyone's address. It takes the address from that
   account, as a sign-up takes one nobody confirmed in time, but at once, and

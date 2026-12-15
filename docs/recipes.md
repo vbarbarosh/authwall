@@ -118,10 +118,10 @@ docker run -d --name authwall -p 3000:3000 \
 ```
 
 The two hashes above are `alice-pass-1` and `bob-pass-1`. A hash for someone
-new:
+new, the password typed twice at its prompt:
 
 ```sh
-docker run --rm vbarbarosh/authwall bin/password-hash 'carol-pass-1'
+docker run --rm -it vbarbarosh/authwall bin/password-hash
 ```
 
 - the first line names the columns; one missing, one unknown or a plain
