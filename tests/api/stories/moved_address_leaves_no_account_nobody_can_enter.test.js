@@ -24,6 +24,9 @@ describe('A moved address leaves no account nobody can enter | stories', functio
         await db('user_identities').where({value_normalized: fields.email}).update({created_at: then});
         await db('email_verify_tokens').where({email_normalized: fields.email}).update({created_at: then, expires_at: then});
         await db('auth_events').update({created_at: then});
+        // The sign-up's mail leaves after its answer: waited for, or it lands
+        // after the clear and is read as the next one.
+        await ctx.wait_for_emails(1);
         ctx.sent_emails.splice(0);
         return db('users').orderBy('id', 'desc').first();
     }

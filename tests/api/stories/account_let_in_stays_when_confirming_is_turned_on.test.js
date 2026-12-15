@@ -36,6 +36,9 @@ describe('An account let in stays when confirming is turned on | stories', funct
         await db('email_verify_tokens').where({email_normalized: 'ann@corp.test'}).update({created_at: then, expires_at: then});
         await db('auth_events').update({created_at: then});
         ctx.client.cookies.clear();
+        // The sign-up's mail leaves after its answer: waited for, or it lands
+        // after the clear and is read as the next one.
+        await ctx.wait_for_emails(1);
         ctx.sent_emails.splice(0);
     }
 

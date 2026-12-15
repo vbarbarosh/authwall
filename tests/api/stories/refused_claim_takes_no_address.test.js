@@ -24,6 +24,9 @@ describe('A claim that is refused takes no address | stories', function () {
         await db('auth_events').update({created_at: then});
         const {user_id} = await anns_address();
         ctx.client.cookies.clear();
+        // The sign-up's mail leaves after its answer: waited for, or it lands
+        // after the clear and is read as the next one.
+        await ctx.wait_for_emails(1);
         ctx.sent_emails.splice(0);
         return user_id;
     }

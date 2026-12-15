@@ -282,6 +282,9 @@ async function sign_up_weeks_ago(test_context, {username = null} = {})
     await db('email_verify_tokens').update({created_at: then, expires_at: new Date(then.getTime() + 15*MINUTE)});
     await db('auth_events').update({created_at: then});
     test_context.client.cookies.clear();
+    // The sign-up's mail leaves after its answer: waited for, or it lands
+    // after the clear and is read as the next one.
+    await test_context.wait_for_emails(1);
     test_context.sent_emails.splice(0);
     return user;
 }

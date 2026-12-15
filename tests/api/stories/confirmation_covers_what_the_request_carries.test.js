@@ -28,6 +28,9 @@ describe('A confirmation covers what the request carries | stories', function ()
     it('Ann confirms her first password: another password sent first from a copy is not set, and hers is', async function () {
         await this.http_post_json('/auth/magic-link/request', {email: 'ann@authwall.test'});
         await this.http_post_json('/auth/magic-link/confirm', {email: 'ann@authwall.test', code: this.sent_emails[0].placeholders.code});
+        // The link's mail and the welcome, which leaves after the answer: both
+        // waited for, or the welcome lands after the clear.
+        await this.wait_for_emails(2);
         this.sent_emails.splice(0);
         await this.http_post_json('/auth/profile', {password: 'anns-first-pass', password_confirm: 'anns-first-pass'});
         // The status answer holds nothing of the password, nor a digest of it.

@@ -28,6 +28,9 @@ describe('GitHub sign-in keeps every verified address | stories', function () {
         await github_callback(this, '/auth/github');
         const {user_uid} = await this.http_get_json('/auth/status');
         this.client.cookies.clear();
+        // GitHub's welcome leaves after the answer: waited for, or it lands
+        // after the clear and is read as the sign-in link's mail.
+        await this.wait_for_emails(1);
         this.sent_emails.splice(0);
 
         await this.http_post_json('/auth/magic-link/request', {email: 'ann@work.test'});
@@ -66,6 +69,10 @@ describe('GitHub sign-in keeps every verified address | stories', function () {
         assert.deepStrictEqual(emails(await this.http_get_json('/auth/status')), [['ann@home.test', true]]);
 
         this.client.cookies.clear();
+        // Bob's welcome, Ann's and the notice of the connect leave after their
+        // answers: all three waited for, or one lands after the clear and is
+        // read as the sign-in link's mail.
+        await this.wait_for_emails(3);
         this.sent_emails.splice(0);
         await this.http_post_json('/auth/magic-link/request', {email: 'ann@work.test'});
         await this.wait_for_emails(1);
