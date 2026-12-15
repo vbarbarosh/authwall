@@ -1439,6 +1439,12 @@
   could not mark across the words of a code line, and `$remote_addr`,
   whose `$` it read as an anchor. `^` and `!` are anchors only before a
   term, and `$` only after it.
+- The documentation draws its diagrams with Mermaid 11.17.2, the version
+  they were checked with, and with that version's file alone: the browser
+  refuses any other the CDN may serve. Mermaid runs under its strict
+  security; the diagrams' links still lead to the pages. It loaded
+  whatever Mermaid 11 the CDN held that day, and let a diagram's labels
+  carry HTML and its clicks run script.
 - A mail with no address to go to is no longer reported as an error.
   With a mail service on, a sign-up with no address (by a username, or
   with a provider that gives none), a password change of such an

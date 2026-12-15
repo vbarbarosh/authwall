@@ -2,6 +2,14 @@
     // The elements whose words make one text for a search's highlights.
     const TEXT_BLOCK_SELECTOR = 'p, li, td, th, pre, h1, h2, h3, h4, h5, h6, dt, dd, blockquote, figcaption, section, div';
 
+    // Mermaid's classic build at the one version the diagrams were checked
+    // with: a tag such as @11 runs whatever the CDN holds under it on the
+    // day. The browser runs the file only when its bytes are the ones hashed
+    // here, and refuses any other. A new version changes both lines; its hash
+    // is `openssl dgst -sha384 -binary mermaid.min.js | openssl base64 -A`.
+    const MERMAID_URL = 'https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js';
+    const MERMAID_INTEGRITY = 'sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2';
+
     const theme_key = 'authwall-docs-theme';
     const root = document.documentElement;
     const button = document.querySelector('[data-theme-toggle]');
@@ -128,15 +136,16 @@
             node.dataset.source = node.textContent;
         }
 
-        import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs').then(function (module) {
-            const mermaid = module.default;
+        mermaid_load().then(function (mermaid) {
             let counter = 0;
 
             function render()
             {
                 mermaid.initialize({
                     startOnLoad: false,
-                    securityLevel: 'loose',
+                    // strict keeps a diagram's text text, and its links to
+                    // the docs' pages still work.
+                    securityLevel: 'strict',
                     theme: root.dataset.theme === 'dark' ? 'dark' : 'default',
                     // The dark theme's grey behind a link's words leaves them
                     // at 4.4 to 1; this one at 5.
@@ -161,6 +170,20 @@
             mermaid_rerender = render;
         }).catch(function () {
             // Mermaid could not be loaded (e.g. offline) — the source stays visible.
+        });
+    }
+
+    // The page's diagrams are the only reason to fetch Mermaid: a script
+    // element, made when a page has one, which sets window.mermaid.
+    function mermaid_load() {
+        return new Promise(function (resolve, reject) {
+            const script = document.createElement('script');
+            script.src = MERMAID_URL;
+            script.integrity = MERMAID_INTEGRITY;
+            script.crossOrigin = 'anonymous';
+            script.addEventListener('load', () => resolve(window.mermaid));
+            script.addEventListener('error', reject);
+            document.head.appendChild(script);
         });
     }
 
