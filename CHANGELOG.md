@@ -1266,6 +1266,18 @@
   nginx answered each with its own `500 Internal Server Error`, now left
   for a failure of Authwall; a config copied from them takes the new
   `auth_request_set`, `error_page 500` and `@authwall_other` lines.
+- Behind Authwall and the nginx recipe, with `AUTHWALL_WEBSOCKETS=true`,
+  a WebSocket opens to the app. Authwall took it and nginx sent the app
+  a plain request, so no socket ever opened. The apps behind the nginx
+  and Caddy recipes, "Several apps, one sign-in" too, get the scheme,
+  host and port Authwall saw, and the client's address first in
+  `X-Forwarded-For`: each put its own view of Authwall's connection
+  there, so behind a TLS terminator an `https://` visit reached the app
+  as `http`, and behind Caddy every client had Authwall's address. The
+  nginx sidecar example names the line that takes the scheme from a
+  terminator in front, `$browser_scheme`, and tells Authwall the host
+  with the port the browser wrote. A config copied from them takes the
+  new lines.
 - Access rules whose deny lists take away every allowed entry, as
   `corp.test` both allowed and denied, stop the start, naming the entries.
   The start came up healthy, and everyone was told "Email domain is not

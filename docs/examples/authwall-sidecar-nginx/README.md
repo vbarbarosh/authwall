@@ -115,4 +115,6 @@ A single `*.mydomain.test` server serves two things:
   accordingly. Name the terminator in `nginx.conf` (`set_real_ip_from`,
   with `real_ip_header X-Forwarded-For`): without it every client reaches
   Authwall with the terminator's address, the one its limits by address
-  and its records then use.
+  and its records then use. Take the scheme from it too (`$browser_scheme`
+  from `$http_x_forwarded_proto`): without it the apps are told `http` for
+  an `https://` visit, and build their links and redirects for it.

@@ -667,6 +667,12 @@ picks the app by its domain. Save this `Caddyfile` next to
 `docker-compose.yaml`:
 
 ```
+{
+    servers {
+        trusted_proxies static private_ranges
+    }
+}
+
 http://notes.myapp.test {
     reverse_proxy notes:8080
 }
@@ -728,6 +734,11 @@ To try it on your own machine, add both names to `/etc/hosts`:
 - Authwall faces the clients itself here, with no proxy in front, so
   `AUTHWALL_TRUST_PROXY=none` keeps a client from naming its own address in
   `X-Forwarded-For`
+- Caddy trusts Authwall, the one that reaches it (`trusted_proxies`): the
+  apps get the `X-Forwarded-Proto` and `-Host` Authwall set, and the
+  client's address first in `X-Forwarded-For`. Caddy would put its own
+  view of Authwall's connection there, and behind a TLS terminator an
+  `https://` visit would reach the apps as `http`
 - a page of one app may send JSON to the other with the person's cookies
   (`credentials: 'include'`): Authwall answers the browser's question
   before it, a CORS preflight, for every page under `myapp.test`, and never

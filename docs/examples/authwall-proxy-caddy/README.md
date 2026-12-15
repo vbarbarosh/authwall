@@ -62,6 +62,10 @@ preserved the `Host` and Caddy routed on it.
   routing each to its app (`apps`, `notes`, `echo`).
 - `AUTHWALL_COOKIE_DOMAIN=mydomain.test` shares the session across the
   subdomains, so users sign in once.
+- Caddy trusts Authwall, the one that reaches it (`trusted_proxies`): the
+  apps get the scheme, host and port Authwall saw, in `X-Forwarded-Proto`,
+  `-Host` and `-Port`, and the client's address first in `X-Forwarded-For`.
+  Caddy would put its own view of Authwall's plain-http connection there.
 
 ## What to change for your app
 

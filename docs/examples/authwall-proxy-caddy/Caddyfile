@@ -7,6 +7,18 @@
 # This Caddy sits behind Authwall and never faces clients directly, so it
 # listens on plain HTTP port 80 and needs no TLS.
 
+# Authwall, the one that reaches this Caddy, is the proxy it trusts: the
+# X-Forwarded-Proto and -Host Authwall set from the request it judged go on
+# to the apps, and X-Forwarded-For keeps the client's address, Authwall's
+# added after it. Caddy put its own view in their place, of Authwall's
+# connection: plain http, from Authwall's address, and behind a TLS
+# terminator an https visit reached the app as http.
+{
+    servers {
+        trusted_proxies static private_ranges
+    }
+}
+
 :80 {
     @apps host apps.mydomain.test
     handle @apps {

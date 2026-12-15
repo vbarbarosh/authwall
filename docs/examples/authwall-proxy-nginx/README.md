@@ -64,6 +64,16 @@ preserved the `Host` and nginx routed on it.
   `/etc/nginx/nginx.conf`.
 - `AUTHWALL_COOKIE_DOMAIN=mydomain.test` shares the session across the
   subdomains, so users sign in once.
+- The apps get the scheme, host and port Authwall saw, in
+  `X-Forwarded-Proto`, `-Host` and `-Port`, and the client's address first
+  in `X-Forwarded-For`: nginx passes them on, its own view being of
+  Authwall's plain-http connection.
+- With `AUTHWALL_WEBSOCKETS=true` a WebSocket goes through to the app:
+  Authwall checks the session, or the token, and nginx carries the upgrade
+  on. A browser's socket is taken from a page of `AUTHWALL_PUBLIC_URL`'s
+  origin; a client with a personal access token reaches any of the domains.
+  nginx closes a socket silent for a minute (`proxy_read_timeout`): an app
+  that keeps one open sends a ping more often.
 
 ## What to change for your app
 
