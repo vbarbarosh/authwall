@@ -404,23 +404,33 @@
   prompt that shows nothing or piped in, and refuses one on its command
   line: there `ps` showed it to every user of the machine while bcrypt
   ran, and the shell's history kept it.
-- A seed no longer joins the account that holds its address unconfirmed:
-  anyone can sign up with anyone's address. It takes the address from that
-  account, as a sign-up takes one nobody confirmed in time, but at once, and
-  makes its own user with the seed's password. A confirmed address still
-  names the user.
-- A seed no longer joins the account found by its username alone: with
-  sign-up open, anyone can take a username before the seed runs. An account
-  holding the seed's username and none of its addresses confirmed gets none
-  of them, and the log says `seed_user_left_alone`: rename or remove a
-  stranger's; to your own, add the address from its profile.
-- With `AUTHWALL_SIGN_UP=off`, a magic-link request is answered before the
-  account lookup and the mail, so neither tells who has an account; a failed
-  mail is logged. A repeat within the cooldown costs the same bcrypt work as
-  a fresh request, so it does not show that someone asked a minute ago.
-- A failing query's error, in the log and in Sentry, no longer carries the
-  values bound to it: a session id, a CSRF token, an IP, an email. It names
-  the query, with placeholders, and the database's reason.
+- While an email access rule stands, an account with nothing that could
+  meet it, a username and a password and no confirmed address, is refused
+  wherever its sign-in is: its session, its personal access tokens and its
+  WebSockets. Its sign-in by username was refused, but what it already
+  held went on. Nothing is deleted: once the rule is lifted, the same
+  session and tokens work again.
+- A sign-in's `return` that a browser would read as another site lands on
+  `/`, as a return to another site does: a path with a tab or a line
+  break, which a browser drops, so that `/<tab>/evil.test` is
+  `//evil.test` to it. The page followed it there after the sign-in.
+- A wrong current password at the password change and profile forms counts
+  among the five wrong answers to "confirm it is you" in 15 minutes; after
+  the fifth, those forms refuse the right one too until the 15 minutes
+  pass. They compared it with no limit, so a session left signed in could
+  try a list of passwords there.
+- A confirmation to connect a provider covers the provider account it
+  named: a browser that comes back from the provider signed in to another
+  account is asked again, and nothing is linked. Whichever account came
+  back was linked on the owner's confirmation.
+- Removing an account that confirms in two ways counts each for ten
+  minutes from when it was given: a password given eleven minutes before
+  the code is asked for again. The ten minutes ran from the later of the
+  two, so a password given long before still counted.
+- A confirmation is spent once when its form arrives twice at the same
+  moment, as a double click sends it: one token is created, and the other
+  request is asked to confirm again. Both went through on one
+  confirmation.
 - A request that fails is sent back only to a page of Authwall's own:
   `POST //evil.test/auth/sign-in`, failing, was sent to
   `//evil.test/auth/sign-in`, another site, for the handler read the
@@ -760,12 +770,6 @@
 - [Errors](docs/errors.md): what a person sees when something goes wrong,
   how to find a request in the log by the id they send, what reaches
   Sentry, and how the code raises an error.
-- `AUTHWALL_SEED_FILE`: the seed users from a CSV or JSON file instead of
-  `AUTHWALL_SEED`, each password kept as its bcrypt hash; both set stops
-  startup. A CSV's header row names its columns; a missing or unknown column,
-  a plain password or a bad hash stops startup.
-- `bin/password-hash`, formerly `bin/bcrypt`, makes such a hash, and the image
-  has it: `docker run --rm vbarbarosh/authwall bin/password-hash '…'`.
 - The profile offers "Remove photo" while a photo is set: a click takes
   the photo away at once and the initials come back. The stored file is
   removed, so its address no longer serves it. A photo could be replaced
@@ -796,8 +800,6 @@
 - `bin/build` ends with `bin/self-check`: the image is started as a fresh
   deployment starts it and probed, and one that fails is never pushed.
   Trivy scans that image, not the checkout.
-- With `AUTHWALL_SIGN_UP=off` the sign-in page no longer says registration
-  is closed: it only leaves out the **Create one** link.
 - A WebSocket's upgrade refused (a target that is not a path, an
   Authwall page, no sign-in) or failing reaches the error handler, and
   Sentry hears of each; its status line is the same. A WebSocket the app
@@ -1072,23 +1074,21 @@
   which one first; they always worked on `data/db.sqlite3`, making it if it
   was missing. `bin/activity-summary` is in the image, so it runs in the
   container as the docs say. `bin/run_knex.js`, which never ran, is gone.
-- Two sign-ups for the same new username or email at the same moment, on
-  PostgreSQL or SQLite, answer the slower one "Identity already exists", as
-  on MySQL; it got "An error occurred", and the error went to Sentry.
-- A sign-in by a magic link or its code, by a provider, or a sign-up reached
-  from the sign-in page lands on the page it was asked for (`return`), as the
-  password form always did; each landed on `/`.
+- A password change, on the password form or the profile, is all or
+  nothing: the new password is written in the same step that ends the
+  other sessions, the links in flight and the personal access tokens. A
+  failure between them left the new password in place beside a session
+  and a token their owner believed ended.
+- A sign-up by a magic link or its code is all or nothing: a failure while
+  the account is made leaves no user behind, and the same link or code
+  works again. It left a user with no address that nobody could sign in
+  to, and the link spent, so the next try read that the link was invalid.
 - A sign-in or sign-up link opened by someone signed in already goes to its
   `return`, an app's page, as after a sign-in; it went to the profile and
   dropped it.
 - A confirmed email change is answered at once, and a notice to the old
   address that fails is logged instead of undoing the change: the notice
   went out inside the change's transaction, before its commit.
-- Two copies seeding the same user at the same moment, on one fresh
-  database, no longer leave a second, empty user: the slower one keeps
-  nothing and takes the user the other made, and only one of them logs
-  `Created user`. A seed that adds an identity to a user already there logs
-  `Added identities`; it said `No changes`.
 - Disconnecting a provider is refused when only an unconfirmed address
   would remain and the account has no password: a magic link for that
   address is refused until it is confirmed, so the account was left with no
@@ -1484,6 +1484,68 @@
   and the CI tests install no compiler any more. A dependency whose
   install script has no decision in `allowScripts` stops the image
   build, where it ran with a warning.
+
+## 1.17.3
+
+### Security
+
+- A seed no longer joins the account that holds its address unconfirmed:
+  anyone can sign up with anyone's address. It takes the address from that
+  account, as a sign-up takes one nobody confirmed in time, but at once, and
+  makes its own user with the seed's password. A confirmed address still
+  names the user.
+- A seed no longer joins the account found by its username alone: with
+  sign-up open, anyone can take a username before the seed runs. An account
+  holding the seed's username and none of its addresses confirmed gets none
+  of them, and the log says `seed_user_left_alone`: rename or remove a
+  stranger's; to your own, add the address from its profile.
+- A failing query's error, in the log and in Sentry, no longer carries the
+  values bound to it: a session id, a CSRF token, an IP, an email. It names
+  the query, with placeholders, and the database's reason.
+
+### Changed
+
+- With `AUTHWALL_SIGN_UP=off` the sign-in page no longer says registration
+  is closed: it only leaves out the **Create one** link.
+
+### Fixed
+
+- Two sign-ups for the same new username or email at the same moment, on
+  PostgreSQL or SQLite, answer the slower one "Identity already exists", as
+  on MySQL; it got "An error occurred", and the error went to Sentry.
+- A sign-in by a magic link or its code, by a provider, or a sign-up reached
+  from the sign-in page lands on the page it was asked for (`return`), as the
+  password form always did; each landed on `/`.
+- Two copies seeding the same user at the same moment, on one fresh
+  database, no longer leave a second, empty user: the slower one keeps
+  nothing and takes the user the other made, and only one of them logs
+  `Created user`. A seed that adds an identity to a user already there logs
+  `Added identities`; it said `No changes`.
+
+## 1.17.2
+
+### Fixed
+
+- The image is built again: 1.17.1's build stopped at
+  `bin/password-hash`, which the files sent to the build left out.
+
+## 1.17.1
+
+### Security
+
+- With `AUTHWALL_SIGN_UP=off`, a magic-link request is answered before the
+  account lookup and the mail, so neither tells who has an account; a failed
+  mail is logged. A repeat within the cooldown costs the same bcrypt work as
+  a fresh request, so it does not show that someone asked a minute ago.
+
+### Added
+
+- `AUTHWALL_SEED_FILE`: the seed users from a CSV or JSON file instead of
+  `AUTHWALL_SEED`, each password kept as its bcrypt hash; both set stops
+  startup. A CSV's header row names its columns; a missing or unknown column,
+  a plain password or a bad hash stops startup.
+- `bin/password-hash`, formerly `bin/bcrypt`, makes such a hash, and the image
+  has it: `docker run --rm vbarbarosh/authwall bin/password-hash '…'`.
 
 ## 1.17.0
 
