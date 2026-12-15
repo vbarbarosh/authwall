@@ -8,6 +8,7 @@ const random_base62 = require('../random/random_base62');
 const restart_session = require('./restart_session');
 const session_email_verification = require('../models/session_email_verification');
 const session_ip_from_request = require('./session_ip_from_request');
+const session_ua_from_request = require('./session_ua_from_request');
 
 async function replace_session(req, user)
 {
@@ -15,7 +16,7 @@ async function replace_session(req, user)
     req.session.user_id = user.id;
     req.session.user_uid = user.uid;
     req.session.ip = session_ip_from_request(req);
-    req.session.ua = req.headers['user-agent'] ?? 'n/a';
+    req.session.ua = session_ua_from_request(req);
     req.session.csrf_token = random_base62();
     browser_key_give(req);
     if (config.confirm_email.required) {

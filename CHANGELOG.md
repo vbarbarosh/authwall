@@ -423,6 +423,11 @@
   last use: a leaked token told where and on what its owner signs in,
   and named the owner's other tokens. A browser session sees both as
   before.
+- A session keeps the browser's name in its first 512 characters, and a
+  personal access token's last use keeps its address in 45 and its
+  browser in 512, as their columns hold. They kept whatever the client
+  sent: on MySQL and PostgreSQL a longer one failed, and such a browser
+  could not sign in, nor such a token get in once its last use was due.
 - An IPv4-mapped address written in hex, as `::ffff:c633:6442` for
   198.51.100.66, or with all its groups, is counted as its IPv4 by every
   limit and shown so on the sessions page. Only `::ffff:198.51.100.66`

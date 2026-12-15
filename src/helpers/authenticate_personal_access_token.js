@@ -1,10 +1,14 @@
 const account_access_refusal = require('./account_access_refusal');
 const config = require('../../config');
 const db = require('../../db');
+const normalize_text = require('./normalize/normalize_text');
 const session_email_verification = require('./models/session_email_verification');
 const {personal_access_token_hash} = require('./personal_access_tokens');
 
 const TOUCH_MIN_INTERVAL_MS = 5*60*1000;
+// The sizes of personal_access_tokens.last_used_ip and last_used_ua.
+const LAST_USED_IP_LENGTH = 45;
+const LAST_USED_UA_LENGTH = 512;
 
 // Validates a bearer token presented over HTTP or WS-upgrade and, on success,
 // touches the row's last_used_* columns. Returns one of:
@@ -61,10 +65,22 @@ async function touch(personal_access_token, {ip, ua, now})
 
     await db('personal_access_tokens').where({id: personal_access_token.id}).update({
         last_used_at: now,
-        last_used_ip: ip,
-        last_used_ua: ua,
+        last_used_ip: last_used_text_from_client(ip, LAST_USED_IP_LENGTH),
+        last_used_ua: last_used_text_from_client(ua, LAST_USED_UA_LENGTH),
         updated_at: now,
     });
+}
+
+// What the client sent, as its column keeps it, cut by character as a
+// session's is. Both are the client's own words: any User-Agent, and under
+// AUTHWALL_TRUST_PROXY an X-Forwarded-For; a longer one failed the write on
+// MySQL and PostgreSQL, and the request with it, once every five minutes.
+function last_used_text_from_client(value, length)
+{
+    if (typeof value !== 'string') {
+        return null;
+    }
+    return Array.from(normalize_text(value)).slice(0, length).join('');
 }
 
 module.exports = authenticate_personal_access_token;
