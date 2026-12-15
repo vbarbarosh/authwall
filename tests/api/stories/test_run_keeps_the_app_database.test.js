@@ -33,6 +33,15 @@ describe('Test run keeps the app database | stories', function () {
         assert.deepStrictEqual(await read_app_db(dir), {uids: ['mocha'], marked: false});
     });
 
+    it('marks an empty database exported as AUTHWALL_DB with a row in a table with a key', async function () {
+        await using dir = await make_app_dir();
+        const empty_db_file = path.join(dir.path, 'empty.sqlite3');
+        const run = await run_node(dir.path, {AUTHWALL_DB: `sqlite://${empty_db_file}`}, [MOCHA_BIN, '--no-package', '--config', dir.mocha_config_file]);
+        assert.strictEqual(run.code, 0, run.output);
+        assert.match(run.output, /1 passing/);
+        assert.deepStrictEqual(await read_mark(empty_db_file), {key: ['id'], rows: 1});
+    });
+
     it('starts the e2e server on its own database, never on a server already running', async function () {
         await using dir = await make_app_dir();
         await fs.writeFile(path.join(dir.path, '.env'), `AUTHWALL_DB=${dir.app_db_url}\n`);
@@ -125,4 +134,18 @@ function run_node(cwd, env, args)
             resolve({code: code ?? signal, output: Buffer.concat(chunks).toString()});
         });
     });
+}
+
+// The columns of the mark's primary key, and its rows
+async function read_mark(file)
+{
+    const db = open_sqlite(file);
+    try {
+        const columns = await db.raw('PRAGMA table_info(??)', [const_test_database.mark_table]);
+        const rows = await db(const_test_database.mark_table).count({count: '*'});
+        return {key: columns.filter(v => v.pk > 0).map(v => v.name), rows: rows[0].count};
+    }
+    finally {
+        await db.destroy();
+    }
 }
