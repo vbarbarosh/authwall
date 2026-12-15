@@ -864,6 +864,11 @@ past its time at startup and every hour after; the log says
   browser and address, a deleted account's too) and the daily log files,
   `app-YYYY-MM-DD.log` under `data/logs/`. Default: `365`.
 
+Strangers' sessions, with nobody signed in, also stop at 1,000,000: past
+that, the ones unused the longest go every minute, whatever `ended_days`
+says, and the log says `sessions_anonymous_trimmed`, with how many went
+([why](security.md#sessions-and-cookies)).
+
 A log collector reading stdout keeps its own copy, for as long as it is
 set to.
 

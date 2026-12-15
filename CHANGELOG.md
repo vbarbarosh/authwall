@@ -492,6 +492,14 @@
   was: every IPv4 client so written shared one count, so one client's
   wrong passwords stopped them all, and the sessions page showed
   `c633:6442`.
+- Strangers' sessions stop at 1,000,000: every minute, the ones unused
+  the longest go, whatever the retention says, and the log says
+  `sessions_anonymous_trimmed`. Each `/auth/status` read with no cookie,
+  each provider sign-in started and each post refused for its token kept
+  a row for two days, and forever with `ended_days: 0`, so one address,
+  rate limiting on or off, filled 34–56 GB of disk in two days. A post
+  refused before its browser has a session, which asks to be told its
+  refusal as the pages' own do, writes none.
 - Each per-IP limit holds at most 10,000 clients and forgets the one
   counted least recently first. A count was kept for every address that
   ever asked, for the whole window, so a flood from many addresses grew the

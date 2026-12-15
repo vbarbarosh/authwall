@@ -50,8 +50,11 @@ async function error_handler(error, req, res, next)
                 res.destroy();
                 return;
             }
+            // Saved only when the ask is taken from it: a stranger's
+            // session, never sent its cookie with this answer, left a row
+            // per refused post (AW-42).
             let ask_not_mine = null;
-            if (req.session) {
+            if (req.session && Object.hasOwn(req.session, 'ask_not_mine')) {
                 ask_not_mine = req.session.ask_not_mine ?? null;
                 delete req.session.ask_not_mine;
                 await save_session(req);

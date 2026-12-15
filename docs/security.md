@@ -64,6 +64,21 @@ Authwall on the host name. A browser's session starts at its first
 gateway's check, a page or one of its files starts none, and writes no
 sessions row.
 
+A stranger can start sessions without end: each `/auth/status` read with
+no cookie, each provider sign-in started and each post refused for its
+token keeps one, and the rate limits below count a post only after its
+token is checked. From one address, rate limiting on or off, that was
+55,000–100,000 rows a minute on a small server, 34–56 GB over the two days
+a row was kept. So strangers' sessions stop at 1,000,000: every minute,
+the ones unused the longest go, whatever the
+[retention](config.md#retention) says. A flood then holds the cap and at
+most a minute more, about 200 MB on SQLite and 220–280 MB on MySQL or
+PostgreSQL. Under a flood at full speed a row lasts until a million newer
+ones are written, 10–18 minutes there: a sign-in page left that long
+unused is told "Invalid CSRF Token" once, and its next try goes through. A
+post refused before its browser has a session, which asks to be told its
+refusal as the pages' own posts do, writes none.
+
 - The app behind Authwall never receives that cookie, nor any other whose
   name starts with `authwall.`, another Authwall's on the host name: Authwall
   drops them from every request and WebSocket it forwards, in proxy and in direct mode, and

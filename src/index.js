@@ -3,6 +3,7 @@
 // ⚠️ Sentry must initialize before `require('express')`
 const config = require('../config');
 const sentry = require('./services/sentry');
+const sessions_anonymous_trim = require('./helpers/session/sessions_anonymous_trim');
 sentry.init_sentry(config);
 
 const als = require('./helpers/als');
@@ -24,6 +25,7 @@ const render_config_summary = require('./helpers/render/render_config_summary');
 const report_error = require('./helpers/errors/report_error');
 
 const PRUNE_EVERY_MS = 60*60*1000;
+const TRIM_EVERY_MS = 60*1000;
 
 cli(main);
 
@@ -55,6 +57,8 @@ async function main()
         // listening.
         records_prune_tick();
         setInterval(records_prune_tick, PRUNE_EVERY_MS).unref();
+        sessions_anonymous_trim_tick();
+        setInterval(sessions_anonymous_trim_tick, TRIM_EVERY_MS).unref();
         const app = await create_app();
         await express_run(app, config.port, config.listen, function (inst) {
             const {address, port} = inst.address();
@@ -72,6 +76,22 @@ async function records_prune_tick()
         const removed = await records_prune(new Date());
         if (Object.values(removed).some(v => v > 0)) {
             als.logger.write(`[records_pruned] removed=${JSON.stringify(removed)}`);
+        }
+    }
+    catch (error) {
+        report_error(error);
+    }
+}
+
+// The strangers' sessions past their cap go at start and every minute
+// after, so a flood of them stands at most a minute above it. It never
+// throws, as records_prune_tick.
+async function sessions_anonymous_trim_tick()
+{
+    try {
+        const removed = await sessions_anonymous_trim();
+        if (removed > 0) {
+            als.logger.write(`[sessions_anonymous_trimmed] removed=${removed}`);
         }
     }
     catch (error) {
