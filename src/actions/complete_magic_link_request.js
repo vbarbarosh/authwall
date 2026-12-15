@@ -52,9 +52,14 @@ async function complete_magic_link_request(req, res, email, code, token)
 // it, whatever spelling was typed (MOCHA@ for mocha@), as the reset and
 // verification mails do: a mail host may tell the two apart (RFC 5321), and
 // the link proves the mailbox it reaches (AW-82). An address no account
-// holds keeps the spelling typed.
+// holds keeps the spelling typed. A browser that asked while the mail was
+// on its way holds a copy of its code (routes/magic_link.js), which a mail
+// that failed takes with it.
 async function send_magic_link_email(email, code, token, return_url)
 {
+    const token_hash = crypto_hash_sha256(token).toString('base64url');
+    const magic_link = await db('magic_links').where({token_hash}).first('email_normalized', 'code_hash');
+    const mail_rows_where = magic_link?.code_hash ? {email_normalized: magic_link.email_normalized, code_hash: magic_link.code_hash} : {token_hash};
     await send_email_or_remove_row({
         name: magic_link_mode_to_email[config.flows.magic_link.mode],
         to: {email},
@@ -64,7 +69,7 @@ async function send_magic_link_email(email, code, token, return_url)
             code,
             token,
         },
-    }, 'magic_links', {token_hash: crypto_hash_sha256(token).toString('base64url')});
+    }, 'magic_links', mail_rows_where);
 }
 
 module.exports = complete_magic_link_request;

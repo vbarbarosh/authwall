@@ -167,7 +167,9 @@ load-balancer throttling.
 Wrong one-time codes are also counted **per address**, in the database, across
 all of the address's codes: 10 wrong sign-in codes, or 10 wrong verification
 codes, per hour. After that every code for the address is refused, the right
-one too, until the wrong guesses are an hour old. This budget holds across
+one too, until the wrong guesses are an hour old; under
+`AUTHWALL_MAGIC_LINK=code` the email has no link, and the address signs in by
+mail again only then. This budget holds across
 processes and restarts and does not depend on `AUTHWALL_RATE_LIMITING`. The
 wrong guesses are kept as events of the address, so nothing the guessing
 account does takes them back: a new code, a removed and re-added address, a

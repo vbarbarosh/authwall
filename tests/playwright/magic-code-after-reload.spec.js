@@ -3,9 +3,9 @@ const open_e2e_db = require('./open_e2e_db');
 const random_uid_user_identity = require('../../src/helpers/random/random_uid_user_identity');
 const {test, expect} = require('@playwright/test');
 
-// The code works only in the browser that asked, the page says. A phone reloads a
-// tab when the person goes to the mail app and back: the code is typed on the
-// reloaded page of the same browser
+// The code works only in a browser that asked for it, the page says. A phone
+// reloads a tab when the person goes to the mail app and back: the code is
+// typed on the reloaded page of the same browser
 test.describe('magic code typed after the page reloads', function () {
 
     test.beforeEach(async function ({page}) {

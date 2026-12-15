@@ -15,7 +15,6 @@ const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');
 const const_auth_event_status = require('../helpers/const/const_auth_event_status');
 const const_user_identity = require('../helpers/const/const_user_identity');
-const consume_one_time_token = require('../helpers/consume_one_time_token');
 const crypto_hash_sha256 = require('@vbarbarosh/node-helpers/src/crypto_hash_sha256');
 const csrf_middleware = require('../helpers/middleware/csrf_middleware');
 const date_add_minutes = require('@vbarbarosh/node-helpers/src/date_add_minutes');
@@ -74,6 +73,7 @@ async function magic_link_request_post(req, res)
     // prevent spamming
     const magic_link = await db('magic_links').where({email_normalized}).orderBy('id', 'desc').first();
     if (magic_link && (Date.now() - new Date(magic_link.created_at).getTime()) < 60*SECOND) {
+        await magic_link_code_share(req, magic_link, email);
         // A shared notice explains the cooldown without disclosing whether
         // another browser recently requested this address.
         return res.redirect(urlmod(config.pages.magic_link_notice, {email}));
@@ -217,6 +217,39 @@ async function magic_link_confirm_post(req, res)
     }
 }
 
+// A browser that asks within the minute of the address's mail is mailed
+// nothing, and holds the code of that mail: the code is in the same mailbox.
+// Whoever asked first, a stranger who asks every minute so leaves the owner a
+// code (AW-138). The browser gets a row of its own, the code's hash copied,
+// so another browser's wrong guesses spend none of its tries (AW-36); the
+// copy keeps the mail's time, so the wait is not made longer, and its end.
+// A code spent, or a mail with no code (link mode), is handed to nobody, and
+// a browser that holds the code already keeps the row it holds.
+async function magic_link_code_share(req, magic_link, email)
+{
+    if (!magic_link.code_hash || magic_link.used_at) {
+        return;
+    }
+    const held = await db('magic_links').where({id: req.session.magic_link_id ?? 0}).first('code_hash');
+    if (held?.code_hash === magic_link.code_hash) {
+        return;
+    }
+    // A token of its own that is never mailed: the copy is no link.
+    const token_hash = crypto_hash_sha256(random_hex()).toString('base64url');
+    await db('magic_links').insert({
+        email,
+        email_normalized: magic_link.email_normalized,
+        code_hash: magic_link.code_hash,
+        token_hash,
+        created_at: magic_link.created_at,
+        updated_at: new Date(),
+        expires_at: magic_link.expires_at,
+    });
+    const {id} = await db('magic_links').where({token_hash}).first('id');
+    req.session.magic_link_id = id;
+    await save_session(req);
+}
+
 // The address this browser last asked a code for, spent or expired too: the
 // lookup that follows answers those as any wrong code. Null when it asked
 // for none.
@@ -290,8 +323,18 @@ async function prove_mailbox(req, magic_link, now, {not_mine})
 
 async function prove_mailbox_once(req, magic_link, now, {not_mine})
 {
+    // A code is spent in every browser that holds it, and so is the link of
+    // its mail (magic_link_code_share): its rows are spent at once, by id, so
+    // two codes of one address proved at the same moment lock no row of each
+    // other's (a deadlock on MySQL). Read before the transaction, which
+    // writes first; one row of them spent already spends the code.
+    const rows = magic_link.code_hash ? await db('magic_links').where({email_normalized: magic_link.email_normalized, code_hash: magic_link.code_hash}).select('id', 'used_at') : [magic_link];
+    if (rows.some(v => v.used_at)) {
+        return null;
+    }
     return db.transaction(async function () {
-        if (!await consume_one_time_token('magic_links', magic_link.id, now)) {
+        const consumed = await db('magic_links').whereIn('id', rows.map(v => v.id)).whereNull('used_at').update({used_at: now, updated_at: now});
+        if (!consumed) {
             return null;
         }
         if (config.sign_up.enabled) {

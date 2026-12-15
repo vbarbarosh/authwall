@@ -3,9 +3,9 @@ const open_e2e_db = require('./open_e2e_db');
 const random_uid_user_identity = require('../../src/helpers/random/random_uid_user_identity');
 const {test, expect} = require('@playwright/test');
 
-// The code works only in the browser that asked, the page says: in another
-// tab of it too, and in no other browser. The page asks the server either
-// way, and says what it answered.
+// The code works only in a browser that asked for it, the page says: in
+// another tab of it too, and in no browser that asked for none. The page asks
+// the server either way, and says what it answered.
 test.describe('magic code typed in another tab', function () {
 
     test('another tab of the browser that asked signs in', async function ({page, context}) {

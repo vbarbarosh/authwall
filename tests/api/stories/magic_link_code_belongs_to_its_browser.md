@@ -11,9 +11,10 @@ against codes that browser asked for, and it asked for none. Mocha types the
 code from the mail and is signed in; all five guesses of that code are still
 there.
 
-The code works only in the browser that asked for it. Typed into another
-browser, even the right code is refused. The link in the same mail is not
-tied to a browser.
+The code works only in a browser that asked for it: Mocha's, or one that
+asked within the minute of its mail, with tries of its own. Typed into a
+browser that asked for none, even the right code is refused. The link in the
+same mail is not tied to a browser.
 
 ## Why
 

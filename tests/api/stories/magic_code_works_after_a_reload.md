@@ -14,7 +14,7 @@ and nothing is counted or spent.
 
 ## Why
 
-A code belongs to the browser that asked for it
+A code belongs to a browser that asked for it
 (`magic_link_code_belongs_to_its_browser.md`),
 so that browser's own pending code names the address:
 the page need not keep it, and no URL carries it.

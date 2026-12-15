@@ -148,7 +148,7 @@ docker run -d --name authwall -p 127.0.0.1:3000:3000 \
 ```
 
 - the sign-in page offers only **Send me a magic link**; the email carries a
-  link and a 6-digit code, and the code works only in the browser that asked
+  link and a 6-digit code, and the code works only in a browser that asked
 - [`AUTHWALL_FLOWS`](config.md#authwall_flows) keeps passwords out: with a
   mail service and the default `auto`, the password form and **Create one**
   would be offered too

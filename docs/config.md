@@ -1176,16 +1176,17 @@ codes issued before signup was disabled. Magic-link requests for addresses
 that cannot sign in receive the usual response without sending an email.
 
 Magic-code requests perform bcrypt hashing even during the resend cooldown.
-Repeating a request sends no extra email, preserves the original code and its
-browser binding, and does not extend the cooldown. With signup disabled,
+Repeating a request sends no extra email, leaves the original code as it was,
+and does not extend the cooldown. With signup disabled,
 account eligibility and email delivery are handled after the response to avoid
 exposing addresses through account checks or mail latency: delivery failures
 are logged, and the browser still sees the usual notice. With signup enabled,
 every allowed address gets its email, and a delivery failure is shown as an
 error, as before. Fresh and repeated requests show the same "Check your email"
 notice: asking again within a minute sends nothing new, and a code works only
-in the browser that asked. To use another browser, wait a minute and
-ask again there. A request whose email failed to send is not counted: asked
+in a browser that asked for it: a browser that asks within the minute of the
+email, the same or another, is given that email's code, with tries of its
+own. A request whose email failed to send is not counted: asked
 again, at once, it is sent.
 
 The sign-in page hides the signup link and says nothing of registration. Opening
@@ -1222,7 +1223,7 @@ How each value behaves:
 - `auto` — enabled when a mailer is configured, otherwise disabled. The default channel is `link_and_code`.
 - `off` / `disabled` — magic-link sign-in is disabled.
 - `link` — emails contain only a clickable link. No code is issued, and a posted code is refused.
-- `code` — emails contain only a one-time code that the user types into the browser that asked for it. The link is refused.
+- `code` — emails contain only a one-time code that the user types into a browser that asked for it. The link is refused.
 - `link_and_code` — emails contain both.
 
 Any value outside the list above disables the flow and logs a warning.

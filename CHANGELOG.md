@@ -269,6 +269,14 @@
   unused, so each of those brought ten new guesses, and a right guess at
   an address nobody reads confirmed it. A sign-up with an address another
   sign-up mailed now waits out the resend cooldown, as a resend does.
+- A stranger who asks for a sign-in code at someone's address every minute
+  no longer keeps its owner from ever holding one. A browser that asks
+  within the minute of the address's mail is mailed nothing and is given
+  that mail's code, with five tries of its own, so a stranger's wrong
+  guesses spend none of the owner's; once the code signs in, it is spent in
+  every browser, and the mail's link with it. The code went to the browser
+  that asked first, and under `AUTHWALL_MAGIC_LINK=code` the mail has no
+  link to fall back on.
 - An account that keeps no address of its own, signed in with Google,
   GitHub or another provider, is refused at every door once the email
   access rules drop it: the addresses the provider vouched for at its last

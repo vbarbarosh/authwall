@@ -114,7 +114,7 @@ The following `data-testid` values are the supported Playwright contract:
 - The magic-link request flow reaches the sent view after submission.
 - Fresh and repeated magic-link requests show the same "Check your email" notice;
   it says that asking again within a minute sends nothing new and that a code
-  works only in the browser that asked. Sending a new email keeps the address.
+  works only in a browser that asked for it. Sending a new email keeps the address.
 - A sign-in by link, by code or with a provider that would remove the account
   holding the address unconfirmed asks first, in the view's error banner: the
   link view offers Sign in with password and Start a new account, the code

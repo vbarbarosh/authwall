@@ -90,7 +90,10 @@ describe('magic-link request enumeration', function () {
     }
 
     for (const mode of ['code', 'link_and_code']) {
-        it(`hashes cooldown requests from a fresh browser without replacing or sharing the original ${mode}`, async function () {
+        // A fresh browser that asks within the minute holds the mail's code
+        // in a row of its own (AW-138): it mails nothing, and the original
+        // row, the owner's tries with it, stays as it was.
+        it(`hashes cooldown requests from a fresh browser, which takes the mail's code without replacing or sharing the original ${mode}`, async function () {
             await this.add_user({email: 'verified@example.com'});
             config.sign_up.enabled = false;
             config.flows.magic_link.mode = mode;
@@ -100,15 +103,18 @@ describe('magic-link request enumeration', function () {
             const challenge = await db('magic_links').where({email_normalized: 'verified@example.com'}).first();
             const {code} = this.sent_emails[0].placeholders;
 
-            this.client.cookies = new Map();
+            const fresh_cookies = new Map();
+            this.client.cookies = fresh_cookies;
             const {csrf_token} = await this.http_get_json('/auth/status');
             const hash = mock.method(bcrypt, 'hash');
             const repeated = await this.client.post_json_no_redirects('/auth/magic-link/request', {_csrf: csrf_token, email: 'verified@example.com'});
             assert.strictEqual(repeated.status, 302);
             assert.strictEqual(repeated.headers.location, '/auth/magic-link/sent?email=verified%40example.com');
             assert.strictEqual(hash.mock.callCount(), 1);
-            assert.strictEqual((await this.client.get_session()).magic_link_id, undefined);
-            await this.http_post_json('/auth/magic-link/confirm', {email: 'verified@example.com', code});
+            const copy = await db('magic_links').where({id: (await this.client.get_session()).magic_link_id}).first();
+            assert.notStrictEqual(copy.id, challenge.id);
+            assert.strictEqual(copy.code_hash, challenge.code_hash);
+            await this.http_post_json('/auth/magic-link/confirm', {email: 'verified@example.com', code: '000000'});
             assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {authenticated: false, error: 'Invalid or expired code'});
 
             const fresh = await this.client.post_json_no_redirects('/auth/magic-link/request', {_csrf: csrf_token, email: 'unknown@example.com'});
@@ -125,6 +131,10 @@ describe('magic-link request enumeration', function () {
             assert.strictEqual(this.sent_emails.length, 1);
             await this.http_post_json('/auth/magic-link/confirm', {email: 'verified@example.com', code});
             assert.strictEqual((await this.http_get_json('/auth/status')).authenticated, true);
+
+            this.client.cookies = fresh_cookies;
+            await this.http_post_json('/auth/magic-link/confirm', {email: 'verified@example.com', code});
+            assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {authenticated: false, error: 'Invalid or expired code'});
         });
     }
 

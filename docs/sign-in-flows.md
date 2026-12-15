@@ -113,8 +113,12 @@ This flow always requires a configured mailer.
 
 - `link` — email contains only a clickable link; codes are refused.
 - `code` — email contains only a code the user types into the browser; the link is refused.
-  A code works only in the browser that asked for it,
+  A code works only in a browser that asked for it,
   in any of its tabs and after a reload too.
+  Ten wrong codes in an hour for an address refuse every code for it, the
+  right one too, until they are an hour old
+  ([security](security.md#rate-limiting)); with no link in the email, the
+  address signs in by mail again only then.
 - `link_and_code` — email contains both (the default in `auto`).
 - `off` / `disabled` — magic-link sign-in is disabled.
 
@@ -132,10 +136,13 @@ compatible with `AUTHWALL_MAGIC_LINK` — asking for `magic_code` while
 | `/auth/magic-link/sent` | "Check your email" notice, the same for a repeated request |
 
 The request notice does not confirm that an email was sent. Repeating a request
-within 60 seconds sends no new email and does not extend that wait; a request
-whose email failed to send holds no wait, and asked again it is sent. A code
-received for a request in another browser cannot be used here: use the original
-browser, or wait 60 seconds and request again in this browser. Fresh and repeated
+within 60 seconds of the address's email sends no new email and does not extend
+that wait; a request whose email failed to send holds no wait, and asked again it
+is sent. A browser that repeats the request within those 60 seconds, the same
+or another, is given the code of that email, with five tries of its own, so
+whoever asked first, the code in the mailbox works in the browser the user asks
+from. Once the code signs in, it is spent in every browser, and the email's
+link with it. Fresh and repeated
 requests show the same notice. With signup disabled they also take the same
 time, so the notice does not expose other browsers' requests; with signup
 enabled a fresh request waits until its email is sent, and a repeat does not.
