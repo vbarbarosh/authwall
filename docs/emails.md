@@ -108,6 +108,7 @@ relevant to its message.
 | `{{link}}`            | A magic-link sign-in URL                       |
 | `{{code}}`            | A one-time code the user types into a page     |
 | `{{confirm_link}}`    | An email-confirmation URL                      |
+| `{{approve_link}}`    | The URL that approves an email change          |
 | `{{reset_link}}`      | A password-reset URL                           |
 | `{{sign_in_link}}`    | The sign-in page URL                           |
 | `{{sessions_link}}`   | The active-sessions page URL                   |
