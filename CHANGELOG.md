@@ -1434,6 +1434,11 @@
   Safari too, and its arrow keys scroll it; a screen reader names it by
   the heading above it. In Safari a table wider than a phone could not be
   scrolled from the keyboard.
+- The documentation's search finds code as it is written, and marks it:
+  `image: caddy:alpine`, which it indexed as `image : caddy:alpine` and
+  could not mark across the words of a code line, and `$remote_addr`,
+  whose `$` it read as an anchor. `^` and `!` are anchors only before a
+  term, and `$` only after it.
 - A mail with no address to go to is no longer reported as an error.
   With a mail service on, a sign-up with no address (by a username, or
   with a provider that gives none), a password change of such an

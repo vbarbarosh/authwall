@@ -49,6 +49,8 @@ Spec syntax:
 - `substr$` — substring must appear at the end.
 - `!substr` — negation: substring must NOT appear (each `!` toggles; an even
   number cancels out).
+- `^` and `!` are anchors only before a substring, `$` only after it;
+  anywhere else they are its characters: `$remote_addr` finds the variable.
 - Empty spec → matches everything.
 
 `filter1_from_spec(spec)` returns a predicate `(text) => boolean`. Examples
@@ -61,8 +63,10 @@ Notes / consequences:
   the input before calling it. The copied engine file stays byte-identical.
 - **No match positions** — the engine returns only true/false. Highlighting is
   handled separately, and only the **last** `/`-separated term is highlighted
-  (it is the active term; earlier terms just narrow the filter). The `^`/`$`
-  anchors are stripped; a negated (`!`) or empty last term highlights nothing.
+  (it is the active term; earlier terms just narrow the filter). Its `^` and
+  `$` anchors are stripped; a negated (`!`) or empty last term highlights
+  nothing. A term is marked across the words of a block, as one text, so a
+  term found in code, each word a `<span>` of its own, is marked too.
 - **Browser use** — **[RESOLVED]** the copy is `filter1_from_spec_fuzzy.js`
   (renamed to make the fuzziness explicit). The final
   `module.exports = filter1_from_spec;` becomes
@@ -100,7 +104,8 @@ block in a `<section class="doc-section">` so it can be shown/hidden as a unit.
   built-in behaviour.
 - **Highlighting** — only the **last** `/`-separated term is wrapped in
   `<mark>` in the visible sections; earlier terms only filter. A negated (`!`)
-  or empty last term highlights nothing; `^`/`$` anchors are stripped first.
+  or empty last term highlights nothing; its `^` and `$` anchors are stripped
+  first.
   **[RESOLVED]**
 - **Sidebar** — nav entries in the sidebar whose target section/page is
   filtered out are hidden too, so the sidebar tracks the visible results.

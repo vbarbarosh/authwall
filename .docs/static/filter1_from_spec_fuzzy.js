@@ -1,10 +1,12 @@
 /**
  * Creates a filtering function based on the following spec:
  * 1. Substrings are separated by `/`.
- * 2. Each substring may have special characters:
- *    - `^`: Substring must appear at the beginning.
- *    - `$`: Substring must appear at the end.
- *    - `!`: Negates the condition (substring must not appear).
+ * 2. Each substring may have special characters, at its edges only:
+ *    - `^` before it: Substring must appear at the beginning.
+ *    - `$` after it: Substring must appear at the end.
+ *    - `!` before it: Negates the condition (substring must not appear).
+ *    Anywhere else they are characters of the substring: `$remote_addr`
+ *    finds the variable as written.
  *
  * Browser copy of node-helpers/src/filter1_from_spec.js, exported as
  * `filter1_from_spec_fuzzy`. The leaf matcher (see .docs/search-spec.md §9,
@@ -41,20 +43,15 @@ function parse_spec(spec)
     return spec.split('/').filter(v => v).map(parse_expr);
 }
 
-// convert expr into an array of objects {substr, starts, ends}
+// convert expr into an array of objects {substr, starts, ends}: the `!` and
+// `^` it begins with, in any order, and the `$` it ends with
 function parse_expr(expr)
 {
-    let substr;
-    let starts = false; // ^
-    let ends = false; // $
-    substr = expr.replaceAll('^', '');
-    starts = (substr.length !== expr.length);
-    expr = substr;
-    substr = expr.replaceAll('$', '');
-    ends = (substr.length !== expr.length);
-    expr = substr;
-    substr = expr.replaceAll('!', '');
-    if ((expr.length - substr.length) % 2) { // not
+    const lead_marks = expr.match(/^[!^]*/)[0];
+    const ends = expr.endsWith('$') && (expr.length > lead_marks.length);
+    const starts = lead_marks.includes('^');
+    const substr = expr.slice(lead_marks.length, ends ? -1 : expr.length);
+    if (lead_marks.replaceAll('^', '').length % 2) { // not
         if (starts && ends) {
             return s => !s.startsWith(substr) && !s.endsWith(substr);
         }

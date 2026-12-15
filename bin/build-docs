@@ -31,6 +31,10 @@ const asset_files = new Map();
 // The named character references an HTML writer uses for text.
 const CHAR_BY_REFERENCE_NAME = new Map([['amp', '&'], ['lt', '<'], ['gt', '>'], ['quot', '"'], ['apos', "'"]]);
 
+// The tags that stand inside a line of text, which the pages' Markdown and
+// shiki write.
+const INLINE_TAG_RE = /<\/?(?:a|b|code|em|i|kbd|mark|s|span|strong|sub|sup|wbr)\b[^>]*>/gi;
+
 main().catch(function (err) {
     console.error(err.stack || err.message || err);
     process.exit(1);
@@ -353,10 +357,13 @@ function extract_sections(html)
 // The text of a piece of HTML as the page shows it: the tags dropped, then
 // each character reference turned back into its character. shiki writes &
 // and < as &#x26; and &#x3C;, markdown-it as &amp; and &lt;. One pass, so a
-// "&amp;lt;" written in a page stays the text "&lt;".
+// "&amp;lt;" written in a page stays the text "&lt;". A tag inside a line of
+// text, such as the <span> shiki puts around each word of code, splits no
+// word: `image: caddy:alpine` is indexed as written, not `image : caddy:alpine`.
+// Any other tag, a cell's or a paragraph's, ends one.
 function html_to_text(html)
 {
-    const text = html.replace(/<[^>]*>/g, ' ');
+    const text = html.replace(INLINE_TAG_RE, '').replace(/<[^>]*>/g, ' ');
     const decoded = text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, char_from_reference);
     return decoded.replace(/\s+/g, ' ').trim();
 }

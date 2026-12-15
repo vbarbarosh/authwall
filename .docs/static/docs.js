@@ -1,4 +1,7 @@
 (function () {
+    // The elements whose words make one text for a search's highlights.
+    const TEXT_BLOCK_SELECTOR = 'p, li, td, th, pre, h1, h2, h3, h4, h5, h6, dt, dd, blockquote, figcaption, section, div';
+
     const theme_key = 'authwall-docs-theme';
     const root = document.documentElement;
     const button = document.querySelector('[data-theme-toggle]');
@@ -811,8 +814,9 @@
 
     // What to highlight: only the LAST `/`-separated term. Earlier terms only
     // narrow the filter (`aa/bb` keeps sections matching aa AND bb, but bb is
-    // the active term). A negated (`!`) last term highlights nothing; `^`/`$`
-    // anchors are stripped.
+    // the active term). A negated (`!`) last term highlights nothing; the `^`
+    // before it and the `$` after it are anchors, read as the filter reads
+    // them (filter1_from_spec_fuzzy.js): `$remote_addr` is highlighted whole.
     function highlight_terms(spec)
     {
         const parts = spec.split('/').filter(Boolean);
@@ -820,10 +824,12 @@
             return [];
         }
         const last = parts[parts.length - 1];
-        if (last.indexOf('!') !== -1) {
+        const lead_marks = last.match(/^[!^]*/)[0];
+        if (lead_marks.replaceAll('^', '').length % 2) {
             return [];
         }
-        const term = last.replace(/[\^$]/g, '');
+        const is_anchored_at_end = last.endsWith('$') && (last.length > lead_marks.length);
+        const term = last.slice(lead_marks.length, is_anchored_at_end ? -1 : last.length);
         return term ? [term] : [];
     }
 
@@ -838,11 +844,16 @@
         touched.forEach(function (parent) { parent.normalize(); });
     }
 
+    // The words of a block are matched as one text, so a term found in code,
+    // where each word of a line is a <span> of its own, is marked too:
+    // `image: caddy:alpine` across five spans, a <mark> in each.
     function highlight_node(root, terms)
     {
         if (!terms.length) {
             return;
         }
+        let node;
+
         const re = new RegExp(terms.map(escape_regexp).join('|'), 'gi');
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
             acceptNode: function (node) {
@@ -852,40 +863,69 @@
                 return NodeFilter.FILTER_ACCEPT;
             }
         });
-        const text_nodes = [];
-        let node;
+        const text_nodes_by_block = new Map();
         while ((node = walker.nextNode())) {
-            text_nodes.push(node);
+            const block = node.parentElement.closest(TEXT_BLOCK_SELECTOR) || root;
+            if (!text_nodes_by_block.has(block)) {
+                text_nodes_by_block.set(block, []);
+            }
+            text_nodes_by_block.get(block).push(node);
         }
-        text_nodes.forEach(function (text_node) {
-            const value = text_node.nodeValue;
-            re.lastIndex = 0;
-            if (!re.test(value)) {
-                return;
+        for (const text_nodes of text_nodes_by_block.values()) {
+            text_nodes_highlight(text_nodes, re);
+        }
+    }
+
+    // The hits and the nodes both go in the order of the text: each node
+    // takes the hits from the first that ends past its start.
+    function text_nodes_highlight(text_nodes, re) {
+        let node_begin = 0;
+        let first_hit_index = 0;
+
+        const text = text_nodes.map(v => v.nodeValue).join('');
+        const hits = Array.from(text.matchAll(re), v => ({begin: v.index, end: v.index + v[0].length}));
+        for (const text_node of text_nodes) {
+            const node_end = node_begin + text_node.nodeValue.length;
+            while ((first_hit_index < hits.length) && (hits[first_hit_index].end <= node_begin)) {
+                first_hit_index++;
             }
-            re.lastIndex = 0;
-            const frag = document.createDocumentFragment();
-            let last = 0;
-            let m;
-            while ((m = re.exec(value))) {
-                if (m[0].length === 0) {
-                    re.lastIndex++;
-                    continue;
-                }
-                if (m.index > last) {
-                    frag.appendChild(document.createTextNode(value.slice(last, m.index)));
-                }
-                const mark = document.createElement('mark');
-                mark.className = 'search-hit';
-                mark.textContent = m[0];
-                frag.appendChild(mark);
-                last = m.index + m[0].length;
+            const node_hits = [];
+            for (let i = first_hit_index; (i < hits.length) && (hits[i].begin < node_end); i++) {
+                node_hits.push(hits[i]);
             }
-            if (last < value.length) {
-                frag.appendChild(document.createTextNode(value.slice(last)));
+            if (node_hits.length) {
+                text_node_mark_hits(text_node, node_begin, node_hits);
             }
-            text_node.parentNode.replaceChild(frag, text_node);
-        });
+            node_begin = node_end;
+        }
+    }
+
+    // A hit that goes on into the next text node, or comes from the one
+    // before, has no rounded corner on that side.
+    function text_node_mark_hits(text_node, node_begin, hits) {
+        let written_to = 0;
+
+        const node_text = text_node.nodeValue;
+        const node_end = node_begin + node_text.length;
+        const fragment = document.createDocumentFragment();
+        for (const hit of hits) {
+            const mark_begin = Math.max(hit.begin - node_begin, 0);
+            const mark_end = Math.min(hit.end - node_begin, node_text.length);
+            if (mark_begin > written_to) {
+                fragment.appendChild(document.createTextNode(node_text.slice(written_to, mark_begin)));
+            }
+            const mark = document.createElement('mark');
+            mark.className = 'search-hit';
+            mark.classList.toggle('search-hit-from-before', hit.begin < node_begin);
+            mark.classList.toggle('search-hit-goes-on', hit.end > node_end);
+            mark.textContent = node_text.slice(mark_begin, mark_end);
+            fragment.appendChild(mark);
+            written_to = mark_end;
+        }
+        if (written_to < node_text.length) {
+            fragment.appendChild(document.createTextNode(node_text.slice(written_to)));
+        }
+        text_node.parentNode.replaceChild(fragment, text_node);
     }
 
     function make_snippet(text, terms)

@@ -590,6 +590,20 @@ mark.search-hit {
     color: var(--mark-text);
 }
 
+/* A hit over several words of code, a mark each: one band, rounded at its
+   two ends only. */
+mark.search-hit-from-before {
+    padding-left: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+mark.search-hit-goes-on {
+    padding-right: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
 .search-results {
     position: absolute;
     top: calc(100% + 8px);
