@@ -1,3 +1,5 @@
+require('./tests/test_run_refused_in_production');
+
 // A per-run database: the suite must never touch data/db.sqlite3 (the
 // developer's working copy) or the database .env names, so it reads no .env.
 // An exported AUTHWALL_DB names one of its own, which spin_test_database

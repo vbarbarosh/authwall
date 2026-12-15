@@ -26,7 +26,7 @@
     "test:unit": "mocha --no-package --config mocha.unit.js",
     "test:api": "mocha --no-package --config mocha.api.js",
     "test:e2e": "playwright test",
-    "test:coverage": "rimraf coverage/tmp && NODE_V8_COVERAGE=coverage/tmp mocha --no-package --config mocha.unit.js ; NODE_V8_COVERAGE=coverage/tmp mocha --no-package --config mocha.api.js ; c8 report"
+    "test:coverage": "node -e \"require('./tests/test_run_refused_in_production')\" && (rimraf coverage/tmp && NODE_V8_COVERAGE=coverage/tmp mocha --no-package --config mocha.unit.js ; NODE_V8_COVERAGE=coverage/tmp mocha --no-package --config mocha.api.js ; c8 report)"
   },
   "c8": {
     "reporter": [

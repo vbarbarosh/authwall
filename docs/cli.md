@@ -23,6 +23,11 @@ build stops at it.
 | `bin/watch` | Start in watch mode — restarts on file changes, loads `.env` (`npm run watch`). |
 | `bin/test`  | Run the full test suite: unit, API, and end-to-end (`npm run test`).            |
 
+The suites stop at once where `NODE_ENV` is `production`: there
+`AUTHWALL_DB` may name the empty database of an install, which a run
+would take as its own. Unset it to run them; npm sets it for its scripts
+too where its `omit` setting holds `dev`.
+
 ## Database migrations
 
 | Command                      | What it does                                                         |

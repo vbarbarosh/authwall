@@ -216,6 +216,11 @@
   `test_database_mark` table, now stops the start: their next run
   empties it, and an e2e run leaves accounts with known passwords in
   it. Name an empty database in `AUTHWALL_DB`.
+- The test suites stop at once where `NODE_ENV` is `production`, before
+  they read a setting: "Tests do not run where NODE_ENV=production:
+  unset it to run them." On a production host with `AUTHWALL_DB`
+  exported, a run took the empty database of an install not yet
+  started as its own, and Authwall then refused to start on it.
 
 ### Security
 

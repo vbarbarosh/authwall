@@ -1,3 +1,5 @@
+require('./tests/test_run_refused_in_production');
+
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
