@@ -89,6 +89,10 @@ module.exports = defineConfig({
         // Port 3000 is also the app's own: a server found there may run on
         // the app's database, so the run starts its own or stops.
         reuseExistingServer: false,
+        // A stop the server answers, so start_server.js removes the run's
+        // folder for photos: the app's own stop ends within 10 seconds
+        // (express_run); past 15 the server is killed, the folder left.
+        gracefulShutdown: {signal: 'SIGTERM', timeout: 15000},
         stdout: 'pipe',
         stderr: 'pipe',
         env: {

@@ -135,7 +135,7 @@ async function profile_post(req, res)
     }
 
     if (req.file) {
-        const avatar_path = fs_path_resolve(__dirname, `../../data/uploads/${user.slug}/avatar.webp`);
+        const avatar_path = fs_path_resolve(config.uploads_dir, user.slug, 'avatar.webp');
         await fs_mkdirp(fs_path_dirname(avatar_path));
         try {
             await sharp(req.file.path).autoOrient().resize(256, 256, {fit: 'cover'}).webp({quality: 90}).toFile(avatar_path);

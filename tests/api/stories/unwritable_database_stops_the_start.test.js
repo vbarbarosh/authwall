@@ -37,7 +37,7 @@ describe('Unwritable database stops the start | stories', function () {
         it(`stops the start, naming the SQLite file: ${title}`, async function () {
             await using dir = await make_temp_dir();
             const file = path.join(dir.path, 'db.sqlite3');
-            const migrate = await run_node(['bin/migrate'], {AUTHWALL_DB: `sqlite://${file}`});
+            const migrate = await run_node(['bin/migrate'], {AUTHWALL_DB: `sqlite://${file}`, AUTHWALL_SECRET: 'a'.repeat(32)});
             assert.strictEqual(migrate.code, 0, migrate.output);
             if (migration_to_apply) {
                 const sqlite = new Database(file);
@@ -81,7 +81,7 @@ describe('Unwritable database stops the start | stories', function () {
     it('starts on a SQLite file it can write, and leaves nothing of the check', async function () {
         await using dir = await make_temp_dir();
         const file = path.join(dir.path, 'db.sqlite3');
-        const migrate = await run_node(['bin/migrate'], {AUTHWALL_DB: `sqlite://${file}`});
+        const migrate = await run_node(['bin/migrate'], {AUTHWALL_DB: `sqlite://${file}`, AUTHWALL_SECRET: 'a'.repeat(32)});
         assert.strictEqual(migrate.code, 0, migrate.output);
         const run = await run_authwall(`sqlite://${file}`);
         assert.ok(run.healthy, run.output.slice(-600));

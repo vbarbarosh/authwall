@@ -1,9 +1,7 @@
 const assert = require('assert');
+const config = require('../../../config');
 const fs = require('fs');
-const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
 const sharp = require('sharp');
-
-const temp_uploads_dir = fs_path_resolve(__dirname, '../../../data/temp-uploads');
 
 // See photo_over_the_limit_is_refused_naming_the_limit.md. A refusal reaches
 // /auth/status in its own words only as a UserFriendlyError (error_handler in
@@ -12,7 +10,7 @@ const temp_uploads_dir = fs_path_resolve(__dirname, '../../../data/temp-uploads'
 describe('Photo over the limit is refused, naming the limit | stories', function () {
 
     function temp_upload_count() {
-        return fs.existsSync(temp_uploads_dir) ? fs.readdirSync(temp_uploads_dir).length : 0;
+        return fs.existsSync(config.temp_uploads_dir) ? fs.readdirSync(config.temp_uploads_dir).length : 0;
     }
 
     async function profile_save(ctx, fields) {

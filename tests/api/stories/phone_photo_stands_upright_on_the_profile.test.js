@@ -1,4 +1,5 @@
 const assert = require('assert');
+const config = require('../../../config');
 const fs = require('fs');
 const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
 const sharp = require('sharp');
@@ -28,7 +29,7 @@ describe('Phone photo stands upright on the profile | stories', function () {
         const {csrf_token} = await ctx.http_get_json('/auth/status');
         await ctx.client.post_multipart('/auth/profile', {_csrf: csrf_token, avatar: new File([jpeg], 'photo.jpg', {type: 'image/jpeg'})});
         const status = await ctx.http_get_json('/auth/status');
-        const stored = fs_path_resolve(__dirname, `../../../data/uploads/${status.user_slug}/avatar.webp`);
+        const stored = fs_path_resolve(config.uploads_dir, status.user_slug, 'avatar.webp');
         const {data, info} = await sharp(fs.readFileSync(stored)).removeAlpha().raw().toBuffer({resolveWithObject: true});
         return {top: colour_of_band(data, info, 0, 0.2), bottom: colour_of_band(data, info, 0.8, 1)};
     }

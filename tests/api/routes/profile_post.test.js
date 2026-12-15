@@ -3,15 +3,12 @@ const config = require('../../../config');
 const db = require('../../../db');
 const const_email = require('../../../src/helpers/const/const_email');
 const fs = require('fs');
-const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
-
-const temp_uploads_dir = fs_path_resolve(__dirname, '../../../data/temp-uploads');
 
 // The multipart body is parsed before anything can reject the request, so a
 // rejected upload has already been written to disk by then.
 function temp_upload_count()
 {
-    return fs.existsSync(temp_uploads_dir) ? fs.readdirSync(temp_uploads_dir).length : 0;
+    return fs.existsSync(config.temp_uploads_dir) ? fs.readdirSync(config.temp_uploads_dir).length : 0;
 }
 
 describe('POST /auth/profile', function () {

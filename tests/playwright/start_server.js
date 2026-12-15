@@ -1,6 +1,9 @@
 const cli = require('@vbarbarosh/node-helpers/src/cli');
 const config = require('../../config');
 const db_from_knexvars = require('../../src/helpers/db_from_knexvars');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const spin_test_database = require('../spin_test_database');
 const {create_echo_server} = require('../setup_servers');
 const {once} = require('events');
@@ -32,6 +35,19 @@ async function main()
             upstream.close();
         });
     }
+
+    // The run's own folders for the photos it saves, removed as it stops:
+    // the configuration names data/'s, the developer's. Set before the app is
+    // required: routes/profile.js gives multer its folder once, when it is
+    // first required. The day log stays in data/logs, where it is read after
+    // a run. The stop is a SIGTERM (gracefulShutdown in playwright.config.js):
+    // a SIGKILL would leave the folder behind.
+    const files_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'authwall-e2e-files-'));
+    process.once('exit', () => fs.rmSync(files_dir, {recursive: true, force: true}));
+    config.uploads_dir = path.join(files_dir, 'uploads');
+    config.temp_uploads_dir = path.join(files_dir, 'temp-uploads');
+    fs.mkdirSync(config.uploads_dir);
+    fs.mkdirSync(config.temp_uploads_dir);
 
     require('../../src/index');
 }

@@ -53,13 +53,13 @@ async function read_applied(file)
 }
 
 // A script of bin/ with none of this run's AUTHWALL_ settings: only those of
-// the case.
+// the case, and a secret, which it would otherwise write to data/secret.key.
 function run_bin(name, env)
 {
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     return new Promise(function (resolve) {
         const chunks = [];
-        const child = child_process.spawn(path.join(ROOT, 'bin', name), [], {cwd: ROOT, env: {...clean_env, ...env}});
+        const child = child_process.spawn(path.join(ROOT, 'bin', name), [], {cwd: ROOT, env: {...clean_env, AUTHWALL_SECRET: 'a'.repeat(32), ...env}});
         child.stdout.on('data', v => chunks.push(v));
         child.stderr.on('data', v => chunks.push(v));
         child.on('close', function (code, signal) {

@@ -15,16 +15,50 @@ const als = require('./src/helpers/als');
 const bootstrap_database = require('./src/helpers/bootstrap_database');
 const config = require('./config');
 const db_from_knexvars = require('./src/helpers/db_from_knexvars');
+const fs = require('fs');
 const make_logger_fake = require('./src/services/logger/make_logger_fake');
 const make_logger_stdout = require('./src/services/logger/make_logger_stdout');
 const make_mailer_fake = require('./src/services/mailer/make_mailer_fake');
+const os = require('os');
+const path = require('path');
 const setup_servers = require('./tests/setup_servers');
 const spin_test_database = require('./tests/spin_test_database');
 const {Runnable} = require('mocha/lib/runnable');
 
+const data_dir = path.join(__dirname, 'data');
 const db = db_from_knexvars(config.knexvars);
 const original_run = Runnable.prototype.run;
+const test_files_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'authwall-test-files-'));
+
+// The run's own folders for the files the app writes, removed after it:
+// the configuration names data/'s, where each photo a test saved stayed,
+// and where records_prune deleted the day logs older than a year. Set
+// before the tests load a route: routes/profile.js gives multer its folder
+// once, when it is first required.
+config.logs_dir = path.join(test_files_dir, 'logs');
+config.uploads_dir = path.join(test_files_dir, 'uploads');
+config.temp_uploads_dir = path.join(test_files_dir, 'temp-uploads');
+for (const dir of [config.logs_dir, config.uploads_dir, config.temp_uploads_dir]) {
+    fs.mkdirSync(dir);
+}
+
 const saved_config = structuredClone(config);
+
+// What data/ holds as the run begins, with the folders loading the
+// configuration makes (config/make_config.js).
+const data_entries_before = fs.readdirSync(data_dir, {recursive: true});
+
+// data/ is the developer's: the app's database, its secret, its photos and
+// logs. A run that leaves anything new there fails, naming each entry. What
+// goes from it is not watched: an app a test starts from the checkout
+// prunes data/logs by its own retention as it starts, as bin/run does.
+function assert_nothing_new_in_data_dir(entries_before)
+{
+    const entries_added = fs.readdirSync(data_dir, {recursive: true}).filter(v => !entries_before.includes(v));
+    if (entries_added.length) {
+        throw new Error(`The run left new entries in ${data_dir}, where tests write nothing: ${entries_added.join(', ')}`);
+    }
+}
 
 async function wait_for_emails(sent_emails, count, timeout_ms = 500)
 {
@@ -106,6 +140,8 @@ module.exports = {
             if (process.env.AUTHWALL_DB === `sqlite://${test_db_file}`) {
                 await require('fs/promises').rm(test_db_file, {force: true});
             }
+            await fs.promises.rm(test_files_dir, {recursive: true, force: true});
+            assert_nothing_new_in_data_dir(data_entries_before);
         },
         beforeEach: function () {
             for (const key of Object.keys(config)) {

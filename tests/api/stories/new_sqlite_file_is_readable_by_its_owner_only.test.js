@@ -26,7 +26,7 @@ describe('New SQLite file is readable by its owner only | stories', function () 
     it('bin/migrate makes it rw------- under umask 022 (AW-169)', async function () {
         await using dir = await make_temp_dir();
         const file = path.join(dir.path, 'db.sqlite3');
-        const run = await run_node(['bin/migrate'], {AUTHWALL_DB: `sqlite://${file}`});
+        const run = await run_node(['bin/migrate'], {AUTHWALL_DB: `sqlite://${file}`, AUTHWALL_SECRET: 'a'.repeat(32)});
         assert.strictEqual(run.code, 0, run.output);
         assert.strictEqual((await fs.stat(file)).mode & 0o777, 0o600);
     });
