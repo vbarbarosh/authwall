@@ -848,6 +848,9 @@ Modern browsers reject `SameSite=None` cookies that are not also `Secure`.
 > [!WARNING]
 > If `AUTHWALL_COOKIE_SECURE=true` is set with an `http://` `AUTHWALL_PUBLIC_URL`, Authwall refuses to start, naming both: browsers keep no `Secure` cookie from a plain-http site (Safari not even from `localhost`), so nobody could sign in.
 
+> [!WARNING]
+> With `AUTHWALL_COOKIE_DOMAIN` set, the browser sends the session cookie to every host under that domain: a host Authwall does not stand in front of gets the session, and can act as its user. Set it only when every host under the domain is behind Authwall or trusted as it is ([cookies](deployment.md#cookies)).
+
 The cookie's `Max-Age` is fixed at 30 days and cannot be changed via env vars. A session ends 30 days after sign-in however often it is used; a cookie re-issued later keeps that deadline.
 
 Example:

@@ -125,7 +125,11 @@ refusal as the pages' own posts do, writes none.
   secret invalidates every session, and the CSRF tokens stored in them.
 - Sessions are stored in the database, so they survive restarts and are shared
   across instances that share a database. Signing out, or revoking a session
-  from the profile, deletes it server-side immediately.
+  from the profile, deletes it server-side at once: its next request is
+  signed out, on every instance. A request already passed on to the app is
+  not called back, and a WebSocket opened with the session closes at once on
+  the instance that took the sign-out, within 30 seconds on another
+  ([details](config.md#when-an-open-websocket-ends)).
 
 **Why server-side sessions, not stateless cookies?** This is a deliberate choice
 for an auth proxy. Server-side sessions buy *instant revocation*: revoking a
