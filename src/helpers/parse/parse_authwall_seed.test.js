@@ -63,4 +63,28 @@ describe('parse_authwall_seed', function () {
         }
     });
 
+    // AW-114: bcrypt reads 72 bytes of a password, and the rest did not count.
+    it('refuses a password of more than 72 bytes by its place, without quoting it, in every form', function () {
+        const long = 'PASSWORD-'.repeat(9);
+        const seeds = [
+            `ops:pass-1;admin:${long}:admin@myapp.test`,
+            JSON.stringify([{username: 'ops', password: 'pass-1'}, {username: 'admin', password: long}]),
+            [{username: 'ops', password: 'pass-1'}, {username: 'admin', password: long}],
+        ];
+        for (const seed of seeds) {
+            assert.throws(function () {
+                parse_authwall_seed(seed);
+            }, function (e) {
+                assert.strictEqual(e.message, 'AUTHWALL_SEED: entry 2 has a password of more than 72 bytes, of which bcrypt reads 72: what comes after would not count; use a shorter one');
+                assert.ok(!String(e.stack).includes('PASSWORD'), e.stack);
+                return true;
+            });
+        }
+    });
+
+    it('reads a password of 72 bytes, in letters or in euro signs', function () {
+        assert.strictEqual(parse_authwall_seed(`admin:${'a'.repeat(72)}`)[0].password.length, 72);
+        assert.strictEqual(parse_authwall_seed(`admin:${'€'.repeat(24)}`)[0].password.length, 24);
+    });
+
 });

@@ -187,7 +187,11 @@ address for up to an hour; a link in the same mail still works.
 Passwords are hashed with **bcrypt** — never stored or logged in clear text.
 The cost factor is [`AUTHWALL_BCRYPT_ROUNDS`](config.md#passwords) (default
 `12`). One-time magic-link codes are bcrypt-hashed the same way. New passwords
-must meet [`AUTHWALL_PASSWORD_MIN`](config.md#passwords) (default `8`).
+must meet [`AUTHWALL_PASSWORD_MIN`](config.md#passwords) (default `8`), and
+fit in the 72 bytes bcrypt reads: it drops the rest without a word, so a
+longer new password is refused, not kept in part. That is 72 plain letters,
+fewer with accented letters, other alphabets or emoji. A longer password set
+before still signs in.
 
 Password-reset links are stored as SHA-256 hashes, expire after ten minutes,
 and are scoped to the account, not to the address they were sent to. A

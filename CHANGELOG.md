@@ -71,6 +71,9 @@
   fix and never a password: a SQLite file or its folder Authwall cannot
   write, a MySQL or PostgreSQL user without write grants, or a read-only
   database.
+- A seed user whose password is longer than 72 bytes now stops the start,
+  named by its place in the seed: give it a shorter one. Only its first 72
+  bytes counted.
 - A PostgreSQL database not in UTF8, LATIN1 or SQL_ASCII, now stops the
   start, naming its encoding: move it into a UTF8 one as
   [Database](docs/deployment.md#database) says.
@@ -264,6 +267,14 @@
   start and by `bin/migrate` alike. SQLite made it with the umask, `0644`
   under the usual `022`, so anyone on the machine could copy every
   password hash and address in it.
+- A new password longer than the 72 bytes bcrypt reads is refused
+  wherever one is set, sign-up, reset, the change-password page and the
+  profile: "Password must be at most 72 characters, fewer with accented
+  letters, other alphabets or emoji". bcrypt dropped the rest without a
+  word: an 80-letter password was kept as its first 72 letters, and any
+  password that began with them signed in. `bin/password-hash` refuses
+  one too, and so does a seed user. A longer password set before still
+  signs in.
 - A JSON `AUTHWALL_SEED` that does not parse stops the start with
   `AUTHWALL_SEED: not valid JSON`, and prints no part of it. Node printed
   the line it failed on, the whole seed with every password, at every

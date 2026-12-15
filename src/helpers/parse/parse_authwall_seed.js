@@ -1,4 +1,20 @@
+const const_bcrypt = require('../const/const_bcrypt');
+
 function parse_authwall_seed(value)
+{
+    const out = seed_entries_from_value(value);
+    // A password counts whole, as one set on the page does: bcrypt would
+    // drop what comes after its 72 bytes (AW-114). Refused by its place, and
+    // never quoted.
+    for (const [i, entry] of out.entries()) {
+        if ((typeof entry?.password === 'string') && (Buffer.byteLength(entry.password) > const_bcrypt.max_password_bytes)) {
+            throw new Error(`AUTHWALL_SEED: entry ${i + 1} has a password of more than ${const_bcrypt.max_password_bytes} bytes, of which bcrypt reads ${const_bcrypt.max_password_bytes}: what comes after would not count; use a shorter one`);
+        }
+    }
+    return out;
+}
+
+function seed_entries_from_value(value)
 {
     if (!value) {
         return [];

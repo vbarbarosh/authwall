@@ -63,6 +63,8 @@ and take nothing back, and neither does a starting server.
 [`AUTHWALL_SEED_FILE`](config.md#authwall_seed_file), or an entry in
 `config/settings.yaml`. The image has it too:
 `docker run --rm vbarbarosh/authwall bin/password-hash '…'`.
+A password longer than 72 bytes, what bcrypt reads, is refused and no hash
+is printed: bcrypt would drop the rest.
 
 ```sh
 bin/random-secret

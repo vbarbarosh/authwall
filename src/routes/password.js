@@ -5,6 +5,7 @@ const TooManyRequests = require('../helpers/errors/classes/TooManyRequests');
 const Unauthorized = require('../helpers/errors/classes/Unauthorized');
 const UserNotFound = require('../helpers/errors/classes/UserNotFound');
 const account_email_refusal = require('../helpers/account_email_refusal');
+const assert_password_fits_bcrypt = require('../helpers/assert/assert_password_fits_bcrypt');
 const assert_password_valid = require('../helpers/assert/assert_password_valid');
 const assert_sign_up_enabled = require('../helpers/assert/assert_sign_up_enabled');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
@@ -167,6 +168,7 @@ async function sign_up_post(req, res)
     if (password.length < config.flows.password.min_password_length) {
         throw new BadRequest(plural(config.flows.password.min_password_length, 'Password must be at least # character', 'Password must be at least # characters'));
     }
+    assert_password_fits_bcrypt(password);
 
     const email_normalized = normalize_email(email);
     const username_normalized = normalize_username(username);
@@ -330,6 +332,7 @@ async function password_reset_confirm_post(req, res)
     if (password.length < config.flows.password.min_password_length) {
         throw new BadRequest(plural(config.flows.password.min_password_length, 'Password must be at least # character', 'Password must be at least # characters'));
     }
+    assert_password_fits_bcrypt(password);
 
     const token_hash = crypto_hash_sha256(token).toString('base64url');
     const reset = await db('password_reset_tokens').where({token_hash}).first();
@@ -401,6 +404,7 @@ async function change_password_post(req, res)
     if (password.length < config.flows.password.min_password_length) {
         throw new BadRequest(plural(config.flows.password.min_password_length, 'Password must be at least # character', 'Password must be at least # characters'));
     }
+    assert_password_fits_bcrypt(password);
 
     if (has_password) {
         const tried = await reserve_confirmation_try(req, user.id, 'current_password');

@@ -3,6 +3,7 @@ const Conflict = require('../helpers/errors/classes/Conflict');
 const Forbidden = require('../helpers/errors/classes/Forbidden');
 const UserNotFound = require('../helpers/errors/classes/UserNotFound');
 const als = require('../helpers/als');
+const assert_password_fits_bcrypt = require('../helpers/assert/assert_password_fits_bcrypt');
 const assert_password_valid = require('../helpers/assert/assert_password_valid');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const bcrypt = require('bcrypt');
@@ -117,6 +118,7 @@ async function profile_post(req, res)
         if (password.length < config.flows.password.min_password_length) {
             throw new BadRequest(plural(config.flows.password.min_password_length, 'Password must be at least # character', 'Password must be at least # characters'));
         }
+        assert_password_fits_bcrypt(password);
     }
 
     const update = {};
