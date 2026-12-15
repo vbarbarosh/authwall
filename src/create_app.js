@@ -1448,7 +1448,7 @@ function clean_headers(req, res, next)
     // https://github.com/chimurai/http-proxy-middleware/issues/472?utm_source=chatgpt.com
     // ⚠️ Beware that headers are proxied too
     // ⚠️ Take special care not to special headers
-    // curl http://localhost:3000/foo/bar -H X-Auth-User:foo -H 'Cookie: connect.sid=s%3A7lIgELaKCxNmyCw5iDcFsAUq6-nVQ6o6.LCvDq0niOJtMT75hMUL2sqvssyXC4Ilm99ftI9Fa4BE'
+    // curl http://localhost:3000/foo/bar -H X-Auth-User:foo -H 'Cookie: authwall.sid=<your session cookie>'
     // curl http://localhost:3000/bypass/foo/bar -H X-Auth-User:foo
     const keys = Object.keys(req.headers);
     for (let i = 0, ii = keys.length; i < ii; ++i) {
