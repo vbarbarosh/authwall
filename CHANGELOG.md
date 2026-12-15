@@ -1430,6 +1430,10 @@
   a link, empties it and takes the focus back to that link: a key
   pressed by mistake costs one key more. The focus was left in the
   header.
+- A wide table of the documentation is reached by Tab in every browser,
+  Safari too, and its arrow keys scroll it; a screen reader names it by
+  the heading above it. In Safari a table wider than a phone could not be
+  scrolled from the keyboard.
 - A mail with no address to go to is no longer reported as an error.
   With a mail service on, a sign-up with no address (by a username, or
   with a provider that gives none), a password change of such an

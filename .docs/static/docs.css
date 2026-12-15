@@ -190,7 +190,7 @@ button {
 .toc,
 .search-results,
 pre,
-table {
+.table-scroll {
     scrollbar-width: thin;
     scrollbar-color: var(--divider) transparent;
 }
@@ -1079,12 +1079,15 @@ blockquote > :last-child {
 
 /* === Tables =============================================================== */
 
-/* A table keeps its words whole and scrolls on its own (UI-21). */
-table {
-    display: block;
+/* A table keeps its words whole and scrolls on its own (UI-21), in the box
+   bin/build-docs puts it in: Tab reaches the box, the arrow keys scroll it. */
+.table-scroll {
     max-width: 100%;
     margin: 20px 0;
     overflow-x: auto;
+}
+
+table {
     border-collapse: collapse;
     font-size: 14px;
     line-height: 24px;

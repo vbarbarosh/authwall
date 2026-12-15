@@ -445,6 +445,7 @@ function create_markdown({source_dir, page, mode, pages, toc, highlighter})
         },
     });
 
+    md_wrap_tables_in_regions(md);
     use_github_alerts(md);
     use_syntax_highlight(md, highlighter);
 
@@ -522,6 +523,33 @@ function copy_assets(output_dir)
         fs.mkdirSync(path.dirname(dest), {recursive: true});
         fs.copyFileSync(abs, dest);
     }
+}
+
+// A table scrolls sideways in a box of its own, which Tab reaches and the
+// arrow keys scroll: WebKit makes no Tab stop of a box that scrolls, as
+// Chromium and Firefox do. A screen reader names the box by the heading
+// above the table.
+function md_wrap_tables_in_regions(md)
+{
+    md.renderer.rules.table_open = function (tokens, idx, options, env, self) {
+        const table_name = table_name_from_tokens(tokens, idx);
+        return `<div class="table-scroll" role="region" tabindex="0" aria-label="${escape_html(table_name)}">\n${self.renderToken(tokens, idx, options)}`;
+    };
+    md.renderer.rules.table_close = function (tokens, idx, options, env, self) {
+        return `${self.renderToken(tokens, idx, options)}</div>\n`;
+    };
+}
+
+// The words of the heading above a table, as the page shows them; "Table"
+// for one above every heading.
+function table_name_from_tokens(tokens, idx)
+{
+    for (let i = idx - 1; i > 0; i--) {
+        if (tokens[i - 1].type === 'heading_open') {
+            return tokens[i].children.filter(v => ['text', 'code_inline'].includes(v.type)).map(v => v.content).join('');
+        }
+    }
+    return 'Table';
 }
 
 function use_syntax_highlight(md, highlighter)

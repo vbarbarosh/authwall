@@ -38,11 +38,12 @@ test.describe('the docs on a narrow screen', function () {
         });
     }
 
+    // The table scrolls in the box it stands in, which Tab reaches.
     test('375px: a table keeps its words whole and scrolls on its own', async function ({page}) {
         await page.setViewportSize({width: 375, height: 700});
         await page.goto(`${DOCS}/config.html`);
         const table = await page.evaluate(function () {
-            const el = document.querySelector('.content table');
+            const el = document.querySelector('.content .table-scroll');
             // A code with no space and no hyphen, where a line may break, is one
             // word: broken mid-word, it would take two lines.
             const words = Array.from(el.querySelectorAll('td code')).filter(v => !/[\s-]/.test(v.textContent));
