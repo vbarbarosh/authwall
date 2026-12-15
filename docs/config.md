@@ -322,7 +322,9 @@ without its `Upgrade` and `Connection` headers.
 When enabled, Authwall accepts WebSocket upgrades (a `GET` with
 `Upgrade: websocket`) on any path that isn't under `/auth/`, authenticates the
 upgrade, sets the same trusted `X-Auth-User` header it uses for HTTP requests,
-and forwards the upgrade to the upstream. Any other upgrade, as `h2c` from
+and forwards the upgrade to the upstream with `Connection: Upgrade` alone: the
+client's `Keep-Alive`, `Proxy-Connection` and the headers its `Connection`
+names stay with Authwall, as on HTTP. Any other upgrade, as `h2c` from
 Java's HttpClient or `curl --http2`, is answered as a plain HTTP request, as
 when disabled.
 

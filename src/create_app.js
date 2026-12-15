@@ -729,6 +729,7 @@ function make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lea
                 proto: trusted_forwarded_value(req, 'x-forwarded-proto', trust_proxy) ?? (req.socket.encrypted ? 'https' : 'http'),
                 host: trusted_forwarded_value(req, 'x-forwarded-host', trust_proxy) ?? req.headers.host,
             };
+            upstream_upgrade_connection_headers_set(req.headers);
             upstream_headers_set(req.headers, forwarded, auth.user_uid);
             als.logger.write(`[ws_upgrade] user_uid=${auth.user_uid} ${auth.details} url=${JSON.stringify(urlxxx(req.url))}`);
             proxy.ws(req, socket, {}, head).catch(function (error) {
@@ -1088,6 +1089,18 @@ function upstream_request_connection_headers_drop(headers)
     for (const name of names) {
         delete headers[name];
     }
+}
+
+// An upgrade asks the app's connection to become a WebSocket, and nothing
+// more: the person's connection headers stay with Authwall, as on any
+// request, and Connection names Upgrade alone. It went on as the person
+// wrote it, and a next hop that honours Connection, as Caddy does, took off
+// each header it named, X-Auth-User and X-Forwarded-For too.
+function upstream_upgrade_connection_headers_set(headers)
+{
+    upstream_request_connection_headers_drop(headers);
+    headers.connection = 'Upgrade';
+    headers.upgrade = 'websocket';
 }
 
 // The headers of the app's own connection to Authwall stay with it and never

@@ -1128,6 +1128,12 @@
   reach the caller; a name in `Connection` never takes off a header Authwall
   sets, nor `Content-Length` or `Transfer-Encoding`, which frame the body,
   nor `Host`, which proxy mode passes on as the caller sent it.
+- A WebSocket's upgrade reaches the app with `Connection: Upgrade` alone:
+  the caller's `Keep-Alive`, `Proxy-Connection` and the headers its
+  `Connection` names stay with Authwall, as over HTTP. The upgrade went
+  on with the caller's `Connection` as written, and a next hop that
+  honours it, as Caddy does, takes off every header it names,
+  `X-Auth-User` and `X-Forwarded-For` too.
 - A sign-up whose address must be confirmed lands on "Check your email",
   where the mailed code goes, whatever page it came from, and the code
   brings the person back to that page. Opened from a page of the app, by
