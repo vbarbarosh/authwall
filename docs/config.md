@@ -611,8 +611,10 @@ AUTHWALL_UNSET_HEADERS='X-Forwarded-User;Remote-User'
 
 How Authwall decides the client IP from the `X-Forwarded-For` header. The IP
 drives the per-IP rate-limit keys, the last-used IP on sessions and tokens,
-and the source IP in the audit log, so trusting a header a client can forge is
-what makes those spoofable.
+the source IP in the audit log, and the `client=` of each request's
+`[req_begin]` log line, which [`bin/log-summary`](cli.md#binlog-summary)
+counts by, so trusting a header a client can forge is what makes those
+spoofable.
 
 - Type: `none`, `hops/N`, a comma list of trusted IPs/subnets/presets, or `any`
 - Default: `hops/1`

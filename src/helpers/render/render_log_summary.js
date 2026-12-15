@@ -255,7 +255,7 @@ function parse_req_begin(message, options)
     return {
         method: method_match[1],
         path: format_request_path(url_value.value, options),
-        ip: parse_request_ip(fingerprint_value.value, headers),
+        ip: parse_request_ip(fingerprint_value.value),
         ua: format_user_agent(parse_fingerprint_ua(fingerprint_value.value) || headers['user-agent']),
     };
 }
@@ -306,27 +306,17 @@ function parse_fingerprint_ip(fingerprint)
     return match && match[1] ? match[1] : 'n/a';
 }
 
-function parse_fingerprint_forwarded(fingerprint)
+// The address Authwall took as the client, as the request's line names it
+// first; a client's X-Forwarded-For or X-Real-IP is its own word, and filed
+// a request under any address it wrote. A line written before the client
+// was named has the address the request came from.
+function parse_request_ip(fingerprint)
 {
-    const match = fingerprint.match(/\[forwarded=([^\]]*)]/);
-    return match && match[1] ? match[1] : 'n/a';
-}
-
-function parse_request_ip(fingerprint, headers)
-{
-    return first_forwarded_ip(headers['x-forwarded-for'])
-        || first_forwarded_ip(headers['x-real-ip'])
-        || first_forwarded_ip(parse_fingerprint_forwarded(fingerprint))
-        || parse_fingerprint_ip(fingerprint);
-}
-
-function first_forwarded_ip(value)
-{
-    if (!value || value === 'n/a') {
-        return null;
+    const match = fingerprint.match(/^\[client=([^\]]*)]/);
+    if (match && match[1] && (match[1] !== 'n/a')) {
+        return match[1];
     }
-    const first = String(value).split(',')[0].trim();
-    return first && first !== 'n/a' ? first : null;
+    return parse_fingerprint_ip(fingerprint);
 }
 
 function parse_fingerprint_ua(fingerprint)

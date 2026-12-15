@@ -151,6 +151,11 @@
   with a group id of their own; the `[req_uid]` line that paired the two
   is gone. A search by the old group id finds a request's lines by its
   `req_` id now.
+- `bin/log-summary` over a log written before the upgrade counts each
+  request under the address it came from, the proxy's behind one: those
+  lines do not name the client. A parser of the `[req_begin]` line finds
+  `[client=…]` first in its fingerprint, before `[ip=…]`, the address the
+  request came from.
 - The log lines `[send_email_nothrow_error]`,
   `[complete_sign_up_email_error]`, `[complete_magic_link_request_error]`,
   `[records_prune_failed]`, `[ws_lease_error]` and
@@ -364,6 +369,13 @@
   values for the headers `AUTHWALL_SET_HEADERS` pins and
   `AUTHWALL_UNSET_HEADERS` drops. On a WebSocket upgrade it failed, and an
   upstream that was down then ended the process.
+- `bin/log-summary` counts a request under the address Authwall took as
+  the client, under `AUTHWALL_TRUST_PROXY`, which each request's
+  `[req_begin]` line now names as `client=`. It took the first address of
+  the request's `X-Forwarded-For`, or its `X-Real-IP`, which a client
+  writes itself: a client filed its requests under any address it chose,
+  another person's too, and a summary read for an attack named the wrong
+  one.
 - Authwall deletes what it no longer needs: sessions, sign-in links and
   codes, and access tokens a day after they expire, are used or are
   revoked; the sign-in history, with its IPs, browsers and addresses, and

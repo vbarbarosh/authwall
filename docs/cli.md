@@ -175,3 +175,11 @@ Examples:
 `--group` collapses many similar paths into a single row — for example,
 `--group "GET /t/*"` reports all `GET /t/...` requests as one count instead of
 one row per id.
+
+Its `IP` is the address Authwall took as the client, under
+[`AUTHWALL_TRUST_PROXY`](config.md#authwall_trust_proxy), as the rate limits
+and the sign-in history take it: the `client=` its `[req_begin]` line names.
+An address a client wrote itself in `X-Forwarded-For` or `X-Real-IP` counts
+only where that setting trusts it. A log an earlier version wrote names no
+`client=`: its requests count under the address each came from, the
+proxy's when Authwall runs behind one.
