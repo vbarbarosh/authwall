@@ -23,7 +23,9 @@ Each provider exposes three routes:
 A few behaviors are the same for every provider:
 
 - **PKCE** — Authwall uses the authorization-code flow with PKCE (`S256`) and a
-  signed `state` value. You do not configure anything for this.
+  `state` value, kept in the session for the provider it was given to: the
+  return of any other provider with it is refused. You do not configure
+  anything for this.
 - **Sign in vs. connect** — visiting `/auth/<provider>` signs the user in,
   creating an account on first use. From the profile page a signed-in user can
   instead *connect* a provider to their existing account; that path is rejected
@@ -240,7 +242,9 @@ while any access rule is active.
   provider does not exactly match `AUTHWALL_<PROVIDER>_REDIRECT_URL` (scheme,
   host, port, and path must all match).
 - **"Invalid OAuth state"** — the sign-in was not completed in the same browser
-  session it started in, or the session cookie was lost. Check
+  session it started in, a sign-in with any provider was started in the same
+  browser after it (only the last one started can finish), or the session
+  cookie was lost. Check
   [cookie settings](config.md#session-cookie) when Authwall runs behind another
   proxy.
 - **"A verified email is required"** — an access rule is configured but the

@@ -12,6 +12,7 @@ const assert_sign_up_enabled = require('../assert/assert_sign_up_enabled');
 const assign_primary_email = require('../assign_primary_email');
 const auth_middleware = require('../middleware/auth_middleware');
 const authorize_oauth_emails = require('../authorize_oauth_emails');
+const avatar_url_from_provider = require('../avatar_url_from_provider');
 const complete_sign_in = require('../../actions/complete_sign_in');
 const complete_sign_up = require('../../actions/complete_sign_up');
 const config = require('../../../config');
@@ -25,6 +26,7 @@ const create_email_verify_token = require('../create_email_verify_token');
 const crypto_hash_sha256 = require('@vbarbarosh/node-helpers/src/crypto_hash_sha256');
 const csrf_middleware = require('../middleware/csrf_middleware');
 const db = require('../../../db');
+const display_name_from_provider = require('../display_name_from_provider');
 const format_date_pretty_24 = require('../format/format_date_pretty_24');
 const get_user_email_and_name = require('../models/get_user_email_and_name');
 const has_way_in = require('../has_way_in');
@@ -78,6 +80,9 @@ async function authorize_get(oauth_provider, req, res)
     const code_challenge_method = 'S256';
 
     req.session.oauth_state = state;
+    // The state is this provider's: another provider's return that carries
+    // it is refused (callback_get).
+    req.session.oauth_state_provider = oauth_provider.user_identity_type;
     req.session.oauth_code_verifier = oauth_code_verifier;
     // The page the sign-in was asked for waits here while the person is at
     // the provider; the callback lands there.
@@ -109,7 +114,7 @@ async function authorize_get(oauth_provider, req, res)
 async function callback_get(oauth_provider, req, res)
 {
     const {code, state} = req.query;
-    const {oauth_state, oauth_code_verifier, oauth_return_url, oauth_confirmation_uid, oauth_not_mine} = req.session;
+    const {oauth_state, oauth_state_provider, oauth_code_verifier, oauth_return_url, oauth_confirmation_uid, oauth_not_mine} = req.session;
 
     // Prevent accidentally losing state on invalid requests
     // delete req.session.oauth_state;
@@ -117,11 +122,16 @@ async function callback_get(oauth_provider, req, res)
     if (!code) {
         throw new Unauthorized('Missing OAuth code');
     }
-    if (!state || state !== oauth_state) {
+    // The state of the last start, and only at the return of the provider it
+    // was given to: compared by its value alone, a state made for Google
+    // signed a GitHub account in at GitHub's return, and the start it was made
+    // for then failed at its own.
+    if (!state || (state !== oauth_state) || (oauth_state_provider !== oauth_provider.user_identity_type)) {
         throw new Unauthorized('Invalid OAuth state');
     }
 
     delete req.session.oauth_state;
+    delete req.session.oauth_state_provider;
     delete req.session.oauth_code_verifier;
     delete req.session.oauth_return_url;
     delete req.session.oauth_confirmation_uid;
@@ -352,8 +362,8 @@ async function callback_get(oauth_provider, req, res)
         try {
             await db.transaction(async function () {
                 const now = new Date();
-                const display_name = user_info.name;
-                const avatar_url = user_info.avatar;
+                const display_name = display_name_from_provider(user_info.name);
+                const avatar_url = avatar_url_from_provider(user_info.avatar);
                 const user = await users_create({display_name, avatar_url});
                 user_id = user.id;
                 await db('user_identities').insert({

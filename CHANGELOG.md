@@ -92,6 +92,8 @@
   GitHub, Microsoft, Facebook, X or Discord) now stops the start, naming
   the providers: no provider sign-in could finish under it. Set `lax`, or
   turn the providers off.
+- A provider sign-in started before the upgrade and returning after it
+  answers "Invalid OAuth state" once: started again, it signs in.
 - `AUTHWALL_SET_HEADERS` or `AUTHWALL_UNSET_HEADERS` naming a header that
   frames the request or carries its connection (`Content-Length`,
   `Transfer-Encoding`, `Connection`, `Keep-Alive`, `Upgrade`, `TE`,
@@ -512,6 +514,16 @@
   on. An identity whose flow is off counted as a way in: with Google
   the only flow, an account that disconnected Google kept its address
   and could not sign in again.
+- A provider's return is taken only with the state Authwall gave that
+  provider. With a sign-in by GitHub started in one tab and by Google in
+  another, GitHub's return was taken with Google's state: GitHub's
+  account was signed in, or connected to the profile, and the Google
+  sign-in failed at its own return.
+- A provider's name for a new account is kept as a profile keeps a name:
+  without control characters, in at most 100 characters, and none when it
+  is blank; a picture address longer than 500 characters is not kept. A
+  name's line breaks reached the welcome's greeting, and on MySQL and
+  PostgreSQL a longer name or picture address failed the sign-up.
 - A password reset, a password change and a change or removal of the
   address end every magic link to an address of the account and every
   code mailed to confirm it is the owner, as they end reset, change and

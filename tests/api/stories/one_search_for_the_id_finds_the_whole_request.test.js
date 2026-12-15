@@ -17,7 +17,7 @@ describe('One search for the id finds the whole request | stories', function () 
             .reply(400, {error: 'fake'});
 
         await this.http_get_json('/auth/status');
-        await this.client.add_to_session({oauth_state: 'fake'});
+        await this.client.add_to_session({oauth_state: 'fake', oauth_state_provider: 'oauth_github'});
         await this.http_get_json('/auth/github/callback?code=fake&state=fake');
         const {error} = await this.http_get_json('/auth/status');
         const [, uid] = error.match(/^An error occurred \[(req_[a-z0-9]+)\]$/);

@@ -49,7 +49,7 @@ describe('error_handler', function () {
             });
 
         await this.http_get_json('/auth/status');  // initialize session
-        await this.client.add_to_session({oauth_state: 'fake'});
+        await this.client.add_to_session({oauth_state: 'fake', oauth_state_provider: 'oauth_github'});
         await this.http_get_json('/auth/github/callback?code=fake&state=fake');
         const status = await this.http_get_json('/auth/status');
         assert.match(status.error, /^An error occurred \[req_/);

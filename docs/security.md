@@ -126,8 +126,8 @@ per-session CSRF token below the correct design — no app-wide CSRF key needed.
 ## CSRF protection
 
 Every session carries a random CSRF token. State-changing `POST` endpoints
-(password change, account removal, connecting/disconnecting a provider, and so
-on) require that token in the request body, and compare it in **constant time**.
+(password change, account removal, disconnecting a provider, and so on)
+require that token in the request body, and compare it in **constant time**.
 A request without the matching token is rejected. The token is delivered to the
 frontend through the `GET /auth/status` response.
 
@@ -223,6 +223,11 @@ in again with a provider account it has linked; one with a password confirms
 with it. Google, GitHub, Discord and X answer at once where the browser is
 still signed in to them, so their click proves the browser, not the person;
 Microsoft and Facebook are asked for a new sign-in.
+
+A connect starts with a plain link, with no CSRF token, so another site can
+start one in a signed-in browser. It links at once only a provider account that
+returns the account's primary address; any other address asks the owner to
+confirm first, as above.
 
 Changing the account's email changes the primary address, so it needs the
 current primary first: Authwall mails it a link to approve the move, and only
