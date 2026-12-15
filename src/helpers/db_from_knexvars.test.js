@@ -50,6 +50,27 @@ describe('db_from_knexvars', function () {
         assert.strictEqual((await fs.stat(file)).mode & 0o777, 0o640);
     });
 
+    // AW-210: SQLite keeps a transaction whose COMMIT it refused, and knex
+    // sent no ROLLBACK: every later BEGIN failed on its one connection.
+    it('takes back a transaction SQLite refused at its COMMIT, and runs the next one', async function () {
+        await using dir = await make_temp_dir();
+        const file = path.join(dir.path, 'db.sqlite3');
+        const db = db_from_knexvars({...knexfile.sqlite, connection: {filename: file}});
+        await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
+        await db.raw('CREATE TABLE parents (id INTEGER PRIMARY KEY)');
+        await db.raw('CREATE TABLE children (parent_id INTEGER REFERENCES parents (id) DEFERRABLE INITIALLY DEFERRED)');
+        await assert.rejects(db.transaction(async function (trx) {
+            await trx('children').insert({parent_id: 1});
+        }), {message: 'COMMIT; - FOREIGN KEY constraint failed'});
+        await db.transaction(async function (trx) {
+            await trx('parents').insert({id: 2});
+            await trx('children').insert({parent_id: 2});
+        });
+        const other = db_from_knexvars({...knexfile.sqlite, connection: {filename: file}});
+        await using __ = {[Symbol.asyncDispose]: () => other.destroy()};
+        assert.deepStrictEqual(await other('children').pluck('parent_id'), [2]);
+    });
+
 });
 
 async function make_temp_dir()

@@ -13,8 +13,9 @@ const FOLDER_REFUSAL_CODES = ['EACCES', 'ENOENT', 'EPERM', 'EROFS'];
 //
 // Each MySQL and PostgreSQL connection sets what Authwall reads and writes
 // by, whatever its administrator set for the server, the database or the
-// role; the others keep theirs. Here, not in knexfile.js: a function there
-// cannot be copied with the config (structuredClone).
+// role; the others keep theirs. A SQLite connection is handed out outside
+// any transaction. Here, not in knexfile.js: a function there cannot be
+// copied with the config (structuredClone).
 function db_from_knexvars(knexvars)
 {
     if (knexvars.connection?.filename) {
@@ -26,7 +27,7 @@ function db_from_knexvars(knexvars)
     case 'pg':
         return knex({...knexvars, pool: {...knexvars.pool, afterCreate: postgres_dates_and_strings_standard}});
     default:
-        return knex(knexvars);
+        return knex({...knexvars, pool: {...knexvars.pool, validate: is_connection_outside_transaction}});
     }
 }
 
@@ -72,6 +73,19 @@ function postgres_dates_and_strings_standard(conn, done)
     conn.query('SET DateStyle TO ISO; SET standard_conforming_strings TO on', function (error) {
         done(error, conn);
     });
+}
+
+// SQLite keeps a transaction open when it refuses its COMMIT: a deferred
+// foreign key it fails, another program reading the file past the busy
+// timeout. knex 3.3 rejects the transaction and sends no ROLLBACK, and its
+// one connection went back to the pool inside it (AW-210): every later
+// BEGIN failed, what was written meanwhile was never committed, and the
+// file stayed locked for other programs, until a restart. The pool checks
+// a connection before it hands it out: one still inside a transaction is
+// closed, which rolls the transaction back, and another is opened.
+function is_connection_outside_transaction(conn)
+{
+    return !conn.inTransaction;
 }
 
 module.exports = db_from_knexvars;

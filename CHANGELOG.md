@@ -1425,6 +1425,11 @@
   turned away and the request failed at once: its page went to the sign-in
   page as if the person had signed out ("Acquire connection error"). The
   docs of `AUTHWALL_DB` say how many a copy opens.
+- On SQLite, a save the database refuses as it commits, while a backup or
+  a report reads the file for more than five seconds, fails alone, and the
+  requests after it are answered. Every sign-in after it answered "An
+  error occurred", nothing written meanwhile was kept, and other programs
+  found the file locked, until Authwall restarted.
 - Sign in with GitHub keeps every address GitHub lists as verified, its
   primary as the account's primary, as docs/oauth-providers.md says; a
   connect confirms the account's own pending copy of any of them. Only
