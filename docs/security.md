@@ -156,8 +156,13 @@ The bearer-token limiter covers both HTTP requests and WebSocket upgrades that
 authenticate with a PAT.
 
 Counts are held in memory, so they are not shared between processes and reset
-on restart. This slows credential stuffing and brute-force attempts; it is not
-a substitute for an upstream WAF or load-balancer throttling.
+on restart. Each limit holds at most 10,000 clients; past that, the one counted
+least recently is forgotten first, so a flood of addresses takes a bounded
+amount of memory and shuts nobody out. Token creation counts the tokens
+created: a request answered "Confirm it is you" counts none, and the sixth of
+an hour is refused before it asks. This slows credential stuffing and
+brute-force attempts; it is not a substitute for an upstream WAF or
+load-balancer throttling.
 
 Wrong one-time codes are also counted **per address**, in the database, across
 all of the address's codes: 10 wrong sign-in codes, or 10 wrong verification

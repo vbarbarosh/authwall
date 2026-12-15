@@ -2,6 +2,7 @@ const BadRequest = require('../helpers/errors/classes/BadRequest');
 const Conflict = require('../helpers/errors/classes/Conflict');
 const Forbidden = require('../helpers/errors/classes/Forbidden');
 const PersonalAccessTokenNotFound = require('../helpers/errors/classes/PersonalAccessTokenNotFound');
+const TooManyRequests = require('../helpers/errors/classes/TooManyRequests');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');
@@ -12,7 +13,7 @@ const db = require('../../db');
 const format_date_pretty_24 = require('../helpers/format/format_date_pretty_24');
 const get_user_email_and_name = require('../helpers/models/get_user_email_and_name');
 const insert_auth_event = require('../helpers/insert_auth_event');
-const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
+const make_client_counter = require('../helpers/middleware/make_client_counter');
 const normalize_text = require('../helpers/normalize/normalize_text');
 const random_uid_personal_access_token = require('../helpers/random/random_uid_personal_access_token');
 const require_confirmation = require('../helpers/require_confirmation');
@@ -28,11 +29,15 @@ const MAX_LABEL_LENGTH = 100;
 const SECOND = 1000;
 const MINUTE = 60*SECOND;
 
-const pat_create_limiter = make_rate_limit_middleware(5, 60*MINUTE);
+// Tokens created per client: five an hour. A token takes two posts, the
+// first only asked to confirm it is you, so the posts were counted and the
+// third token of an hour was refused once its owner had confirmed (AW-145).
+// The sixth is refused before the owner is asked.
+const pat_created_counter = make_client_counter(5, 60*MINUTE);
 
 const routes = [
     {prepend: [auth_middleware, csrf_middleware], routes: [
-        {req: 'POST /auth/personal-access-tokens', prepend: [pat_create_limiter], fn: personal_access_tokens_post},
+        {req: 'POST /auth/personal-access-tokens', fn: personal_access_tokens_post},
         {req: 'POST /auth/personal-access-tokens/revoke', fn: personal_access_tokens_revoke_post},
     ]},
 ];
@@ -53,6 +58,9 @@ async function personal_access_tokens_post(req, res)
     }
 
     const expires_at = parse_expires_at(req.body.expires_days);
+    if (pat_created_counter.is_blocked(req.ip)) {
+        throw new TooManyRequests();
+    }
     await require_confirmation(req, {reason: 'pat_create', next: config.pages.personal_access_tokens, message: 'Confirm it is you before creating a token'});
     const token = create_personal_access_token_secret();
     const now = new Date();
@@ -68,6 +76,7 @@ async function personal_access_tokens_post(req, res)
     };
 
     await db('personal_access_tokens').insert(row);
+    pat_created_counter.record(req.ip);
     await insert_auth_event({
         req,
         event_type: const_auth_event.personal_access_token_created,

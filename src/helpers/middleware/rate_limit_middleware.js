@@ -1,6 +1,6 @@
 const TooManyRequests = require('../errors/classes/TooManyRequests');
-const client_limit_key = require('../client_limit_key');
 const config = require('../../../config');
+const make_client_counter = require('./make_client_counter');
 
 function make_rate_limit_middleware(max, window_ms, enabled = config.rate_limiting.enabled)
 {
@@ -8,43 +8,20 @@ function make_rate_limit_middleware(max, window_ms, enabled = config.rate_limiti
         return function rate_limit_middleware(req, res, next) { next(); };
     }
 
-    const counts = new Map();
-
-    // Periodically evict expired entries to keep the Map bounded
-    const timer = setInterval(tick, window_ms);
-    timer.unref();
+    const counter = make_client_counter(max, window_ms, enabled);
 
     return rate_limit_middleware;
 
+    // A refused request is counted too: a client that keeps asking stays
+    // among those counted last, never the first forgotten.
     function rate_limit_middleware(req, res, next) {
-        const now = Date.now();
-        // An IPv6 network is one client, a port no part of it (AW-07).
-        const key = client_limit_key(req.ip);
-        const entry = counts.get(key) ?? {count: 0, reset_at: now + window_ms};
-
-        if (now > entry.reset_at) {
-            entry.count = 0;
-            entry.reset_at = now + window_ms;
-        }
-
-        entry.count++;
-        counts.set(key, entry);
-
-        if (entry.count > max) {
+        const blocked = counter.is_blocked(req.ip);
+        counter.record(req.ip);
+        if (blocked) {
             next(new TooManyRequests());
             return;
         }
-
         next();
-    }
-
-    function tick() {
-        const now = Date.now();
-        for (const [key, entry] of counts) {
-            if (now > entry.reset_at) {
-                counts.delete(key);
-            }
-        }
     }
 }
 

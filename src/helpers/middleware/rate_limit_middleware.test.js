@@ -69,6 +69,25 @@ describe('make_rate_limit_middleware', function () {
         }, 10));
     });
 
+    // 10,000: the most clients a limit holds at once (make_client_counter).
+    it('holds at most 10,000 clients, and forgets the one counted least recently first', function () {
+        const middleware = make_rate_limit_middleware(1, 60000, true);
+        const blocked = collect_next();
+        middleware(make_req('10.0.0.1'), {}, collect_next());
+        middleware(make_req('10.0.0.2'), {}, collect_next());
+        middleware(make_req('10.0.0.1'), {}, blocked);
+        assert.ok(blocked.errors[0] instanceof Error);
+        for (let i = 0; i < 9999; i++) {
+            middleware(make_req(`10.1.${i >> 8}.${i & 255}`), {}, collect_next());
+        }
+        const next_1 = collect_next();
+        const next_2 = collect_next();
+        middleware(make_req('10.0.0.1'), {}, next_1);
+        middleware(make_req('10.0.0.2'), {}, next_2);
+        assert.ok(next_1.errors[0] instanceof Error);
+        assert.strictEqual(next_2.errors[0], null);
+    });
+
     it('is bypassed when disabled', function () {
         const middleware = make_rate_limit_middleware(1, 60000, false);
         const req = make_req();

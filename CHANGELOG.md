@@ -397,6 +397,10 @@
   was: every IPv4 client so written shared one count, so one client's
   wrong passwords stopped them all, and the sessions page showed
   `c633:6442`.
+- Each per-IP limit holds at most 10,000 clients and forgets the one
+  counted least recently first. A count was kept for every address that
+  ever asked, for the whole window, so a flood from many addresses grew the
+  memory without bound: 300,000 of them held 30 to 39 MiB a limit.
 - A user or a password in `AUTHWALL_PUBLIC_URL`, or in a provider's
   `…_REDIRECT_URL`, stops the start, as a query and a fragment do. The
   start took them, and every mailed link carried them to its reader, as
@@ -804,6 +808,11 @@
   with the email flow every new account waited at "check your email" until
   the link was opened, on a page that hid the box for the code. An address
   added later is still confirmed, by its link alone.
+- A third personal access token within the hour is created. The limit of
+  five an hour counted requests, and a token takes two, the first only
+  asked to confirm it is you, so the third was refused once its owner had
+  confirmed it. Five tokens are created an hour now, and the sixth is
+  refused before its owner is asked.
 - An app's own bearer token reaches it once personal access tokens are on.
   Only a token of Authwall's form, `awp_…`, is Authwall's; any other
   `Authorization` passes untouched, counts as no failed attempt, and the

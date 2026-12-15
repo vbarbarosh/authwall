@@ -49,6 +49,19 @@ describe('make_failure_counter', function () {
         assert.strictEqual(limiter.retry_after_seconds('1.1.1.1'), 0);
     });
 
+    // 10,000: the most clients a counter holds at once (make_client_counter).
+    it('holds at most 10,000 clients, and forgets the one counted least recently first', function () {
+        const limiter = make_failure_counter(1, 60000, true);
+        limiter.record_failure('10.0.0.1');
+        limiter.record_failure('10.0.0.2');
+        limiter.record_failure('10.0.0.1');
+        for (let i = 0; i < 9999; i++) {
+            limiter.record_failure(`10.1.${i >> 8}.${i & 255}`);
+        }
+        assert.strictEqual(limiter.is_blocked('10.0.0.1'), true);
+        assert.strictEqual(limiter.is_blocked('10.0.0.2'), false);
+    });
+
     it('is bypassed when disabled', function () {
         const limiter = make_failure_counter(1, 60000, false);
         for (let i = 0; i < 5; i++) limiter.record_failure('1.1.1.1');
