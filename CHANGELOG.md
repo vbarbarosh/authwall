@@ -494,6 +494,17 @@
   A key or a signature an app takes in its query went into the
   collected log, and a signature to Sentry: such a credential is
   rotated.
+- A release pushes the image its run built, started and scanned, by
+  its id. The checks build it once, save it, and scan that file with
+  Trivy; the report lists every package in the image and every
+  finding, and is kept as the artifact `trivy-report-sha256-…`, named
+  by the image's id. The release built the image again to push it,
+  and no scan was made of what it pushed. The job that holds the
+  Docker Hub token installs nothing and runs no test or build: it
+  loads that image and pushes it, where it installed every dev package
+  and built the docs first. `bin/deploy <image>` builds nothing, and
+  refuses an image whose version and revision are not the tag's. The
+  scan still reports and stops nothing.
 
 ### Added
 
@@ -1067,6 +1078,9 @@
   `@vbarbarosh/node-helpers` 3.80.2, `@vbarbarosh/type-helpers` 0.4.1;
   `npm audit` of production clean (`minimatch` 11.0.12,
   GHSA-3924-r96c-gp9w).
+- `proxy-addr`, which Authwall requires itself, is in `dependencies`,
+  at 2.0.8 as before: it came only with `express`, and an `express`
+  that dropped it would have stopped the start.
 - From 3.26.0 `mysql2` takes MySQL 8's public key for the password from
   a connection without TLS only when told to, and Authwall did not start
   on the database of the shipped `docker-compose.yaml`. `knexfile.js`

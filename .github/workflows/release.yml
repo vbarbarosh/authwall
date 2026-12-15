@@ -1,10 +1,13 @@
 # Releases authwall when bin/release pushes a v* tag. The tag must match
 # package.json's version; the jobs of node.js.yml run again on the tagged
-# commit; only then bin/deploy builds the image and pushes it to Docker Hub,
-# and the docs of this release go to GitHub Pages. Any red step stops the run
+# commit, and build the image once: started, scanned with Trivy, and kept
+# as the run's artifact "image", beside its report, named by the image's id.
+# Only then the release job pushes that same image to Docker Hub, and the
+# docs of this release go to GitHub Pages. Any red step stops the run
 # before Docker Hub. A red deploy-docs comes after it: the image is out, the
 # docs are as they were, and "Re-run failed jobs" deploys them within a day,
-# while their artifact lasts.
+# while their artifact lasts. So does a red release job: the image it pushes
+# is kept a day too.
 #
 # Docker Hub logs in with the DOCKERHUB_USERNAME and DOCKERHUB_TOKEN secrets.
 # GitHub Pages must use "GitHub Actions" as its publishing source, and its
@@ -33,32 +36,41 @@ jobs:
     needs: version
     uses: ./.github/workflows/node.js.yml
 
+  # The one job that holds the Docker Hub token. It installs nothing and
+  # runs no test and no build: it loads the image the checks built, started
+  # and scanned, and bin/deploy tags and pushes that same image, by its id
+  # (AW-147, AW-205).
   release:
     needs: [ version, checks ]
     runs-on: ubuntu-latest
+    env:
+      IMAGE: ${{ needs.checks.outputs.image }}
     steps:
     - uses: actions/checkout@v7
-    # Node 26, the major of the Dockerfile's node:26-alpine and of engines.
-    - uses: actions/setup-node@v7
+    # Outside the checkout: bin/deploy refuses a working tree with a file
+    # it does not know.
+    - name: Download the image the checks built
+      uses: actions/download-artifact@v8
       with:
-        node-version: 26
-        cache: npm
-    - run: npm install -g npm@latest
-    - run: npm ci
-    # Built before the push: a red docs build stops the release too.
-    - name: Build the docs
-      run: bin/build-docs
+        name: image
+        path: ${{ runner.temp }}/image
+    - name: Load the image
+      run: docker load --input "$RUNNER_TEMP/image/image.tar"
     - name: Log in to Docker Hub
       uses: docker/login-action@v4
       with:
         username: ${{ secrets.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
-    - name: Build and push the image
-      run: bin/deploy
-    - name: Upload the docs for GitHub Pages
-      uses: actions/upload-pages-artifact@v5
-      with:
-        path: build/docs
+    - name: Push the image
+      run: bin/deploy "$IMAGE"
+    - name: Record what was pushed
+      run: |
+        digest=$(docker image inspect -f '{{join .RepoDigests ", "}}' "$IMAGE")
+        {
+            echo "Image \`$IMAGE\`, its scan the artifact \`trivy-report-${IMAGE/:/-}\`."
+            echo
+            echo "Pushed as \`$digest\`."
+        } >> "$GITHUB_STEP_SUMMARY"
 
   deploy-docs:
     needs: release

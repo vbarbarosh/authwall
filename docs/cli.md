@@ -67,7 +67,7 @@ bin/password-hash 'correct horse battery staple'
 | `bin/build`                       | Build the Docker image, stamping version/revision/source/created build args; it ends with `bin/self-check`. Tags `vbarbarosh/authwall` by default. |
 | `bin/self-check [image]`          | Start the image as a fresh deployment does and probe it: `/auth/health`, the sign-in page, `bin/password-hash`, `bin/activity-summary`.            |
 | `bin/release major\|minor\|patch` | Bump the version, commit it, tag it, and push the commit and the tag; the tag's run tests and releases.                                            |
-| `bin/deploy`                      | Build and push the Docker image under its version, major, and revision tags; the release run calls it.                                             |
+| `bin/deploy <image>`              | Push an image `bin/build` made, by its id, under its version, major, revision and `latest` tags; it builds nothing. The release run calls it.      |
 
 `master` is the one branch, and a release is made from it only. `bin/release`
 refuses on another branch, on uncommitted changes, or when `master` is behind
@@ -79,6 +79,19 @@ docs of the release go to GitHub Pages. `bin/deploy` refuses unless `HEAD` is
 the tag of `package.json`'s version and the working tree is clean.
 `bin/build` ends with `bin/self-check`, so an image that does not start, or
 lacks a tool the docs promise, is never pushed (PROJ-30).
+
+The image is built once, by the checks, and that same image is pushed:
+
+1. The checks' `build` job runs `bin/build`, saves the image as the run's
+   artifact `image`, and scans that file with Trivy. The report, of every
+   package in the image and every finding, is the artifact
+   `trivy-report-sha256-…`, named by the image's id; it is kept 90 days.
+   The scan reports and stops nothing.
+2. The `release` job loads the artifact and runs `bin/deploy` with the id.
+   It is the one job that holds the Docker Hub token, and it installs
+   nothing and runs no test or build. `bin/deploy` refuses an image whose
+   version and revision labels are not the tag's, and builds nothing.
+3. The run's summary names the image's id and the digest Docker Hub gave it.
 
 ## Operations and reporting
 

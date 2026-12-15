@@ -10,6 +10,18 @@ scriptname=`basename $script`
 
 cd $scriptdir/..
 
+# Pushes an image bin/build made, and bin/self-check passed, under the
+# release's four tags. It builds nothing: the release run builds the image
+# once, starts it, scans it, and pushes that same image by its id (AW-205).
+#
+#   bin/deploy <image>    the image id, as `docker image inspect -f '{{.Id}}'` gives it
+
+if [[ $# -ne 1 || -z $1 ]]; then
+    echo "usage: bin/$scriptname <image>" >&2
+    exit 1
+fi
+image=$1
+
 # An image is pushed from its release tag only, as .github/workflows/release.yml
 # checks it out: what was tested is what is pushed.
 tag=v$(node -p "require('./package.json').version")
@@ -29,11 +41,23 @@ version=${VERSION:-$(node -p "require('./package.json').version")}
 major=${MAJOR:-${version%%.*}}
 revision=${REVISION:-$(git rev-parse --short=12 HEAD)}
 
-VERSION="$version" REVISION="$revision" bin/build \
-    -t vbarbarosh/authwall \
-    -t vbarbarosh/authwall:$version \
-    -t vbarbarosh/authwall:$major \
-    -t vbarbarosh/authwall:$revision
+# The image is the one bin/build made of this commit at this version: the
+# labels it stamped say so. Another one is refused, not pushed as this
+# release.
+image_version=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$image") || {
+    echo "🛑 Refusing deploy: there is no image $image" >&2
+    exit 1
+}
+image_revision=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")
+if [[ $image_version != "$version" || $image_revision != "$revision" ]]; then
+    echo "🛑 Refusing deploy: $image is version \"$image_version\" of revision \"$image_revision\", not $version of $revision" >&2
+    exit 1
+fi
+
+docker tag "$image" vbarbarosh/authwall
+docker tag "$image" vbarbarosh/authwall:$version
+docker tag "$image" vbarbarosh/authwall:$major
+docker tag "$image" vbarbarosh/authwall:$revision
 
 docker push vbarbarosh/authwall
 docker push vbarbarosh/authwall:$version

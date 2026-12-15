@@ -30,7 +30,10 @@ Authwall is published as `vbarbarosh/authwall` on Docker Hub. The image:
 - sets `NODE_ENV=production`, `LISTEN=0.0.0.0`, `PORT=3000`, and
   `AUTHWALL_LOGGER=stdout` by default; a blank `LISTEN=` in an env file
   keeps that `0.0.0.0`;
-- is tagged per release (`:1`, `:1.12`, `:1.12.0`) as well as `:latest`.
+- is tagged per release (`:1`, `:1.12`, `:1.12.0`) as well as `:latest`;
+- is built once per release, and pushed as it was started and scanned: the
+  release's run keeps the Trivy report of that image, named by its id
+  ([Build and release](cli.md#build-and-release)).
 
 Pin a version tag in production so deployments are reproducible.
 

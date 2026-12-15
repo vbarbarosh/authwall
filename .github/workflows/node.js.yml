@@ -1,7 +1,8 @@
 # The checks of every push and pull request to master: the production audit,
-# the tests on SQLite, MySQL and PostgreSQL, the image and the docs built.
-# release.yml runs these same jobs on a v* tag before it releases, so a
-# release's failure shows here first, before its tag.
+# the tests on SQLite, MySQL and PostgreSQL, the docs built, and the image
+# built, started and scanned. release.yml runs these same jobs on a v* tag
+# before it releases, and pushes the image they built, so a release's
+# failure shows here first, before its tag.
 
 name: Node.js CI
 
@@ -11,6 +12,10 @@ on:
   pull_request:
     branches: [ master ]
   workflow_call:
+    outputs:
+      image:
+        description: The id of the image the build job built, started, scanned and kept as the artifact "image"
+        value: ${{ jobs.build.outputs.image }}
 
 permissions:
   contents: read
@@ -33,7 +38,7 @@ jobs:
     - name: Audit production dependencies
       run: npm audit --omit=dev --audit-level=high --package-lock-only
 
-  build:
+  docs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
@@ -45,10 +50,66 @@ jobs:
     - run: npm ci
     - name: Build the docs
       run: bin/build-docs
+    # The docs of a release go to GitHub Pages from this artifact
+    # (release.yml); a push uploads them too, so a broken upload shows here.
+    - name: Upload the docs for GitHub Pages
+      uses: actions/upload-pages-artifact@v5
+      with:
+        path: build/docs
+
+  # The image a release pushes, built once: started, scanned and saved here,
+  # and release.yml pushes this same image, found by its id (AW-205). No npm
+  # runs on the runner, and no dev package: only the image's own production
+  # install, inside its build, reaches what is published.
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.save.outputs.image }}
+    steps:
+    - uses: actions/checkout@v7
     # The image is built and started (bin/build ends with bin/self-check),
     # not pushed: an image that breaks shows here, not at the release.
     - name: Build the image
       run: bin/build
+    - name: Save the image
+      id: save
+      run: |
+        image=$(docker image inspect -f '{{.Id}}' vbarbarosh/authwall)
+        docker save -o "$RUNNER_TEMP/image.tar" vbarbarosh/authwall
+        echo "image=$image" >> "$GITHUB_OUTPUT"
+        echo "report=trivy-report-${image/:/-}" >> "$GITHUB_OUTPUT"
+    # The saved file is scanned, the very one release.yml loads and pushes.
+    # Pinned by commit: this action's tags were rewritten in the March 2026 supply-chain attack.
+    - name: Scan the image with Trivy
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        input: ${{ runner.temp }}/image.tar
+        format: json
+        # Every package, with or without a finding, and every severity:
+        # the report is the record of what this image holds.
+        list-all-pkgs: true
+        hide-progress: true
+        output: ${{ runner.temp }}/trivy-report.json
+        # Reporter, not gate, as in trivy.yml: a base-image advisory with
+        # no fix yet stops no push and no release.
+        exit-code: 0
+    # Named by the image's id, as `docker image inspect -f '{{.Id}}'` gives
+    # it, the colon an artifact name cannot hold made a dash:
+    # trivy-report-sha256-….
+    - name: Keep the Trivy report
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ steps.save.outputs.report }}
+        path: ${{ runner.temp }}/trivy-report.json
+        if-no-files-found: error
+        retention-days: 90
+    - name: Keep the image for the release
+      uses: actions/upload-artifact@v7
+      with:
+        name: image
+        path: ${{ runner.temp }}/image.tar
+        if-no-files-found: error
+        retention-days: 1
 
   test-sqlite:
     timeout-minutes: 60
