@@ -855,6 +855,7 @@ set to.
 
 Restricts which email addresses may sign in.
 All four variables are comma-separated lists. Comparison is case-insensitive (values are normalized to lowercase). Empty lists are ignored.
+A domain entry is a domain name alone, as `corp.test`: one that is not, as `@corp.test`, `*.corp.test`, `https://corp.test` or `corp.test;other.test`, stops the start, naming the variable and the entry, as an address that is not one does.
 
 The four lists are checked in a fixed priority order, where each higher-priority list can override the next:
 

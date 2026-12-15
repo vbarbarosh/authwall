@@ -158,8 +158,8 @@ function make_config(input = {})
         access: {
             denied_emails: parse_access_emails(settings.access.denied_emails, 'AUTHWALL_DENIED_EMAILS'),
             allowed_emails: parse_access_emails(settings.access.allowed_emails, 'AUTHWALL_ALLOWED_EMAILS'),
-            denied_domains: parse_domains(settings.access.denied_domains),
-            allowed_domains: parse_domains(settings.access.allowed_domains),
+            denied_domains: parse_access_domains(settings.access.denied_domains, 'AUTHWALL_DENIED_DOMAINS'),
+            allowed_domains: parse_access_domains(settings.access.allowed_domains, 'AUTHWALL_ALLOWED_DOMAINS'),
         },
 
         confirm_email: make(settings.confirm_email, {
@@ -864,6 +864,30 @@ function normalize_access_email(email, env_name)
         throw new Error(`${env_name} contains invalid email: ${JSON.stringify(email)}`);
     }
     return out;
+}
+
+// A domain entry is compared with an address's domain, so one that is no
+// domain name, as "@evil.test", "*.evil.test" or "evil.test;other.test",
+// matches nobody: denied, its domain still signed in; allowed, it let no
+// one in (AW-47). It stops the start instead, as an address that is none
+// does.
+function parse_access_domains(value, env_name)
+{
+    const out = parse_domains(value);
+    for (const domain of out) {
+        if (!is_domain_name(domain)) {
+            throw new Error(`${env_name} contains invalid domain: ${JSON.stringify(domain)}; write each domain alone, as corp.test, split by commas`);
+        }
+    }
+    return out;
+}
+
+// Labels of letters, in any script, digits and inner hyphens, split by
+// single dots: no "@", "*", scheme, port, path or space.
+function is_domain_name(value)
+{
+    const label = /^[\p{L}\p{M}\p{N}](?:[\p{L}\p{M}\p{N}-]{0,61}[\p{L}\p{M}\p{N}])?$/u;
+    return (value.length <= 253) && value.split('.').every(v => label.test(v));
 }
 
 module.exports = make_config;

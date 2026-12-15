@@ -25,6 +25,13 @@
   start, naming the variable to fix: `AUTHWALL_PUBLIC_URL`,
   `AUTHWALL_UPSTREAM_URL` and each provider's `…_REDIRECT_URL`, and a
   public URL with a query or a fragment.
+- An entry of `AUTHWALL_ALLOWED_DOMAINS` or `AUTHWALL_DENIED_DOMAINS`
+  that is no domain name now stops the start, naming the variable and the
+  entry: `@evil.test`, `*.evil.test`, `https://corp.test`, or two domains
+  split by `;`. Such an entry matched no address: denied, its domain
+  still signed in; allowed, it let nobody in. Write each domain alone, as
+  `corp.test`, split by commas. The entries of a list in
+  `config/settings.yaml` are trimmed, as the variable's are.
 - `AUTHWALL_CONFIRM_EMAIL=off` now stops the start beside
   `AUTHWALL_CONFIRM_EMAIL_REQUIRED=true`, and beside an allow list with
   email sign-up or Facebook, naming what to change: set
