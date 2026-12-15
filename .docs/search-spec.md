@@ -13,7 +13,9 @@ external dependency; search must not add another).
 ## 2. Requirements (as requested)
 
 1. Add a search input to the top bar (`.site-header`).
-2. Any keydown (while not typing in another field) focuses the search input.
+2. A character typed outside a field focuses the search input, that
+   character included (UIM-11); Escape takes the focus back where it was
+   (`notes/decisions.md`).
 3. In search mode: show only matching sections; highlight matched words in them.
 4. Pressing Enter scrolls to the first match; the filtered view stays —
    hidden sections are restored only when the search is cleared.

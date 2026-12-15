@@ -240,3 +240,20 @@ image. A tag never moves, so the commit the checks ran on is the one pushed,
 which B could not promise (AW-35). The release run calls `node.js.yml`, the
 checks of every push, so the two cannot drift apart. The docs on GitHub Pages
 follow releases: a docs change shows at the next release, not at its push.
+
+## A character typed anywhere in the docs starts a search
+
+**Status: implemented** on 2026-12-15 (AW-203).
+
+| Option | A letter typed on a link | WCAG 2.1.4 Character Key Shortcuts |
+| --- | --- | --- |
+| A. Any character typed outside a field goes to the search (chosen) | goes into the search, and the focus with it; Escape empties the search and takes the focus back to the link | not met: the shortcut cannot be turned off or remapped, and works away from the search |
+| B. `Ctrl+K` and `/` alone | stays on the link and does nothing | met |
+
+The docs site follows the rulebook, and its UIM-11 asks for A: on a page with
+one main search, typing outside a field goes into it, the first character
+too. B would leave the site's one way in a key combination to learn. What A
+costs is the person who dictates, or whose hand rests on a key: a character
+takes them from the link they were on to the search. Escape brings them back
+there, the search emptied, so a key pressed by mistake costs one key more.
+`Ctrl+K` (`Cmd+K` on a Mac) reaches the search from a field as well.

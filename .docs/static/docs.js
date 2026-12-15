@@ -274,11 +274,16 @@
 
         update_clear_button();
 
+        let element_typed_on = null;
+
         // A character typed outside a field starts a search, that character
         // included (UIM-11). Every other key keeps what the browser does with
         // it: Enter and Space press, Shift+Tab goes back, the arrows scroll.
         // Ctrl+K (Cmd+K on a Mac), the key the box shows, goes to the search
-        // from anywhere, a field included, and selects what is in it.
+        // from anywhere, a field included, and selects what is in it. Escape
+        // in a search typing started takes the focus back where it was: a
+        // key pressed by mistake on a link costs one key more
+        // (notes/decisions.md).
         const keys = box.querySelector('.search-keys');
         if (keys && /Mac|iPhone|iPad/.test(navigator.platform)) {
             keys.textContent = '⌘ K';
@@ -290,7 +295,18 @@
                 input.select();
             }
             else if (is_search_keystroke(event)) {
+                const element_focused = document.activeElement;
                 input.focus();
+                element_typed_on = (element_focused === document.body) ? null : element_focused;
+            }
+        });
+        input.addEventListener('focus', function () {
+            element_typed_on = null;
+        });
+        // After the search's own Escape, which empties and leaves it.
+        input.addEventListener('keydown', function (event) {
+            if ((event.key === 'Escape') && element_typed_on && element_typed_on.isConnected) {
+                element_typed_on.focus();
             }
         });
     }
