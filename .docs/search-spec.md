@@ -1,8 +1,9 @@
 # Docs search — spec (for review)
 
-Draft spec for adding search to the generated docs. **Nothing is implemented
-yet** — review this, edit/annotate, then decide. Open decisions are marked
-**[DECIDE]**.
+The spec search was built from: `.docs/static/docs.js` and
+`.docs/static/filter1_from_spec_fuzzy.js`, with the index `bin/build-docs`
+writes. Where the code and this page differ, the code is what ships. The
+**[DECIDE]** marks are the decisions as they were asked.
 
 ## 1. Goal
 

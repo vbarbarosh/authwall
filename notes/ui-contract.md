@@ -27,8 +27,7 @@ The UI contract does not cover:
 
 - `/auth/sign-in` renders the sign-in view
 - `/auth/sign-up` renders the sign-up view when signup is enabled; when
-  `actions.can_sign_up` is false it shows sign-in with a registration-closed
-  notice and no "Create one" link
+  `actions.can_sign_up` is false it shows sign-in with no "Create one" link
 - `/auth/profile` renders the profile view for an authenticated user
 - `/auth/sessions` renders the sessions view for an authenticated user
 - `/auth/sign-out` renders the sign-out view for an authenticated user
@@ -54,6 +53,8 @@ The following `data-testid` values are the supported Playwright contract:
 - `signin-submit`
 - `signin-google`
 - `signin-github`
+- `signin-microsoft`
+- `signin-facebook`
 - `signin-twitter`
 - `signin-discord`
 - `signup-view`
@@ -61,6 +62,8 @@ The following `data-testid` values are the supported Playwright contract:
 - `signup-username-field`
 - `signup-google`
 - `signup-github`
+- `signup-microsoft`
+- `signup-facebook`
 - `signup-twitter`
 - `signup-discord`
 - `profile-view`
@@ -94,8 +97,8 @@ The following `data-testid` values are the supported Playwright contract:
 
 ## Primary Expectations
 
-- The sign-in route exposes the sign-in form and both OAuth entry buttons.
-- With signup enabled, the sign-up route exposes the sign-up view and both OAuth entry buttons.
+- The sign-in route exposes the sign-in form and an entry button for each provider that is on.
+- With signup enabled, the sign-up route exposes the sign-up view and an entry button for each provider that is on.
 - Unauthenticated navigation to `/auth/profile` resolves to the sign-in view.
 - Unauthenticated navigation to `/auth/sessions` resolves to the sign-in view.
 - Unauthenticated navigation to `/auth/sign-out` resolves to the sign-in view.
@@ -151,12 +154,14 @@ The following `data-testid` values are the supported Playwright contract:
 
 ## Test Organization
 
-The Playwright smoke suite is split by state:
+The Playwright suite in `tests/playwright/` holds a spec file for each flow
+or part of the page, named for what it checks. The smoke of the two states:
 
 - `tests/playwright/auth-anon.spec.js`
 - `tests/playwright/auth-session.spec.js`
 
-Shared helpers live in `tests/playwright/helpers.js`.
+The `docs-*.spec.js` files check the documentation site. Shared helpers live
+in `tests/playwright/helpers.js`.
 
 ## Test Ownership
 

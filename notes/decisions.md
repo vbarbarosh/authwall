@@ -28,18 +28,18 @@ well as on the rules, and those change, on any replica.
 ### What ships today
 
 Access rules are read from the environment at startup and checked at sign-in,
-sign-up, magic-link request, and when an address is added or changed. Nothing
-re-checks an existing session or a personal access token: tightening the rules
-governs whoever signs in next, everyone already inside keeps their session
-until it expires or is revoked by hand, and every token keeps working until it
-expires or its owner revokes it. There is no sweep, and no script that lists
-what a sweep would remove.
+sign-up, magic-link request, and when an address is added or changed, and
+at every door of an existing session or personal access token (the entry
+above): an account the rules come to refuse is refused while they do, and
+its session and tokens work again once the rule is lifted. Nothing is
+destroyed: there is no sweep, and no script that lists what a sweep would
+remove.
 
 A startup sweep — `bootstrap_access_rules()` after `bootstrap_users()`, plus
 `bin/access-rules-sweep` with `--force-remove` — was built in the working tree
 on 2026-09-05, was never committed, and is no longer in the tree. The story
-`tests/api/stories/new_access_rules_refuse_open_sessions_until_lifted.md` records the
-requirement as not implemented.
+`tests/api/stories/new_access_rules_refuse_open_sessions_until_lifted.md` records
+the soft way that was built instead.
 
 ### The option
 
@@ -91,7 +91,7 @@ long after the rollout was supposed to be finished.
 
 - A way to fail *soft*: start, serve, and hold the denied sessions in a
   quarantined state rather than deleting them, so nothing is destroyed and
-  nothing is down. This is the design worth exploring if this comes back.
+  nothing is down. Built since, as the entry above.
 - Making token revocation reversible — a `revoked_at` that an operator can
   clear within some window — which removes most of the argument for refusing
   to start at all.

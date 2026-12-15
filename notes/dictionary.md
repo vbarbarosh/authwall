@@ -1,50 +1,31 @@
 # Authentication UX Dictionary
 
-```
-GET /auth/sign-in   authenticate user       | Display sign-in page (login form)
-GET /auth/sign-out  destroy session/token   | Display sign-out confirmation page
-GET /auth/sign-up   create account          | Display page by which user could create new account (registration form)
-GET /auth/forgot-password  send reset email | Display page to start password recovery
-GET /auth/reset-password   change password using token | Display page for setting a new password using a reset token
-GET /auth/change-password   Display page for changing current password
+The pages of the sign-in UI and the routes their forms post to. Each page
+is a view of `design/public_html/spa.html`; the docs list them by flow
+(`docs/sign-in-flows.md`, `docs/oauth-providers.md`).
 
-POST /auth/sign-in   User submits username + password | Authenticate user using submitted credentials
-POST /auth/sign-out  User confirms intentiopn for sign out | Destroy session/token
-POST /auth/sign-up   User submits username + password and its confirmation
-POST /auth/forgot-password  send reset email | Send password reset email
-POST /auth/reset-password   apply reset token + new password  | Apply reset token and set new password
-POST /auth/change-password  change current password to  | User submits current password and new password
+| Page | What a person does there | Posts to |
+|---|---|---|
+| `/auth/sign-in` | Signs in with a username or an address and a password | `/auth/sign-in` |
+| `/auth/sign-up` | Makes an account, while sign-up is open | `/auth/sign-up` |
+| `/auth/sign-out` | Signs out, by its button | `/auth/sign-out` |
+| `/auth/password-reset` | Forgot the password: asks for a reset link | `/auth/password-reset/request` |
+| `/auth/password-reset/confirm` | Sets a new password with the link's token | `/auth/password-reset/confirm` |
+| `/auth/magic-link` | Asks for a sign-in link or code | `/auth/magic-link/request` |
+| `/auth/magic-link/confirm` | Opens the mailed link, or types the code | `/auth/magic-link/confirm/open`, `/auth/magic-link/confirm` |
+| `/auth/email-verify` | Asks for the link that confirms an address | `/auth/email-verify/request` |
+| `/auth/email-verify/confirm` | Opens the mailed link, or types the code | `/auth/email-verify/confirm/open`, `/auth/email-verify/confirm` |
+| `/auth/email-change/request` | Asks to move the account to a new address | `/auth/email-change/request` |
+| `/auth/email-change/approve` | The old address approves the move | `/auth/email-change/approve/open` |
+| `/auth/email-change/confirm` | The new address confirms the move | `/auth/email-change/confirm/open` |
+| `/auth/confirm` | Confirm it is you, before an action a session alone must not take | `/auth/confirm/request`, `/auth/confirm` |
+| `/auth/profile` | Name, photo, addresses, password, providers, removing the account | `/auth/profile`, `/auth/change-password`, `/auth/email/add`, `/auth/email/remove`, `/auth/<provider>/disconnect`, `/auth/account/remove` |
+| `/auth/sessions` | Sees and ends the account's sessions | `/auth/sessions/revoke`, `/auth/sessions/revoke-all` |
+| `/auth/personal-access-tokens` | Creates and revokes tokens | `/auth/personal-access-tokens`, `/auth/personal-access-tokens/revoke` |
 
-GET /auth/profile  Display profile for current user
-PATCH /auth/profile ?
-DELETE /auth/account ?
+`GET /auth/status` is what every page reads first: who is signed in, the
+flows that are on, and the form token. A provider sign-in starts at
+`GET /auth/<provider>` and comes back to `GET /auth/<provider>/callback`.
 
-GET /auth/me                    current authenticated user | ??
-GET /auth/verify-email?token=xxx
-POST /auth/resend-verification
-GET /auth/mfa/setup             ??
-GET /auth/mfa/verify            ??
-
-GET /auth/providers ??
-GET /auth/oauth/google                     Start OAuth | Server redirects user to Google authorization page
-GET /auth/oauth/google/callback?code=XXXX  Google redirects the user back
-    Server:
-        - exchanges code for token
-        - fetches user profile
-        - creates or finds user
-        - creates session
-        - redirects to app
-
-📝 OAuth is a redirect-based protocol, not a JSON API call.
-The browser must follow redirects.
-Typical chain:
-    GET /auth/oauth/google
-            ↓
-    Google login page
-            ↓
-    GET /auth/oauth/google/callback
-            ↓
-    Session created
-            ↓
-    Redirect to app
-```
+Nothing signs in, confirms or changes on a GET: a mailed link opens a page
+whose button posts, so a mail scanner that opens the link spends nothing.
