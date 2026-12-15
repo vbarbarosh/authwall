@@ -61,6 +61,7 @@ async function main()
     }
 
     copy_assets(output_dir);
+    check_output_links(output_dir);
 
     console.log(`Built docs into ${path.relative(repo_root, output_dir) || '.'}`);
 }
@@ -300,7 +301,7 @@ function render_markdown({source_dir, page, mode, pages, highlighter})
         render_config_files_markdown(source_dir, page),
     ].filter(Boolean).join('\n\n');
     let html = md.render(source, {page, mode});
-    html = rewrite_mermaid_links(html, page, mode, pages);
+    html = rewrite_mermaid_links(html, source_dir, page, mode, pages);
     html = rewrite_html_assets(html, source_dir, page, mode);
 
     if (mode === 'single') {
@@ -445,7 +446,7 @@ function create_markdown({source_dir, page, mode, pages, toc, highlighter})
     const default_link_open = md.renderer.rules.link_open || render_token;
     md.renderer.rules.link_open = function (tokens, idx, options, env, self) {
         rewrite_token_attr(tokens[idx], 'href', function (href) {
-            return rewrite_href(href, page, mode, pages);
+            return rewrite_href(href, source_dir, page, mode, pages);
         });
         return default_link_open(tokens, idx, options, env, self);
     };
@@ -553,11 +554,11 @@ function render_mermaid_block(content)
 // Rewrite doc-relative URLs in mermaid `click` directives the same way regular
 // markdown links are rewritten, so they resolve in both classic and single
 // mode (mermaid source is verbatim text, so md-it's link rewriter misses it).
-function rewrite_mermaid_links(html, page, mode, pages)
+function rewrite_mermaid_links(html, source_dir, page, mode, pages)
 {
     return html.replace(/<pre class="mermaid">[\s\S]*?<\/pre>/g, function (block) {
         return block.replace(/(\bclick\s+[A-Za-z0-9_]+\s+(?:href\s+)?&quot;)([^&]+)(&quot;)/g, function (match, lead, url, tail) {
-            return lead + escape_html(rewrite_href(url, page, mode, pages)) + tail;
+            return `${lead}${escape_html(rewrite_href(url, source_dir, page, mode, pages))}${tail}`;
         });
     });
 }
@@ -645,7 +646,7 @@ function rewrite_token_attr(token, attr_name, rewrite)
     token.attrs[index][1] = rewrite(token.attrs[index][1]);
 }
 
-function rewrite_href(href, current_page, mode, pages)
+function rewrite_href(href, source_dir, current_page, mode, pages)
 {
     if (!href || is_external_href(href)) {
         return href;
@@ -660,7 +661,7 @@ function rewrite_href(href, current_page, mode, pages)
         return mode === 'single' ? `#${current_page.slug}-${hash}` : `#${hash}`;
     }
 
-    const target_page = resolve_target_page(current_page.file, target, pages);
+    const target_page = resolve_target_page(source_dir, current_page.file, target, pages);
     if (!target_page) {
         return href;
     }
@@ -694,10 +695,12 @@ function is_external_href(href)
     return /^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//');
 }
 
-function resolve_target_page(current_file, target, pages)
+// A link is read as GitHub reads it, from the folder of the page that holds
+// it: docs/errors.md in ../CHANGELOG.md is the page errors.md.
+function resolve_target_page(source_dir, current_file, target, pages)
 {
-    const base = path.posix.dirname(current_file);
-    const joined = normalize_doc_path(path.posix.join(base, target));
+    const target_path = path.resolve(source_dir, path.posix.dirname(current_file), target);
+    const joined = normalize_doc_path(path.relative(source_dir, target_path));
     const candidates = [];
 
     if (target.endsWith('/')) {
@@ -717,6 +720,70 @@ function resolve_target_page(current_file, target, pages)
     }
 
     return null;
+}
+
+// Every link and image of the built site leads somewhere: to a file the build
+// wrote, and to an id of that page when it names one. A link the build could
+// not turn into a page's address, written for GitHub, stops it here.
+function check_output_links(output_dir)
+{
+    const page_files = page_files_from_dir(output_dir);
+    const ids_by_file = new Map();
+    const dead_links = [];
+
+    for (const page_file of page_files) {
+        const html = fs.readFileSync(page_file, 'utf8');
+        const hrefs = [
+            ...Array.from(html.matchAll(/\s(?:href|src)="([^"]*)"/g), v => text_from_escaped_html(v[1])),
+            ...Array.from(html.matchAll(/\bclick\s+[A-Za-z0-9_]+\s+(?:href\s+)?&quot;([^&]+)&quot;/g), v => text_from_escaped_html(v[1])),
+        ];
+        for (const href of hrefs) {
+            if (!is_output_link_alive(page_file, href, ids_by_file)) {
+                dead_links.push(`${path.relative(output_dir, page_file)}: ${href}`);
+            }
+        }
+    }
+
+    if (dead_links.length) {
+        throw new Error(`Dead links in the built docs, by page:\n${dead_links.join('\n')}`);
+    }
+}
+
+// The pages the build wrote: every .html file under dir, its folders too.
+function page_files_from_dir(dir)
+{
+    const out = [];
+    for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+        const entry_path = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+            out.push(...page_files_from_dir(entry_path));
+        }
+        else if (entry.name.endsWith('.html')) {
+            out.push(entry_path);
+        }
+    }
+    return out;
+}
+
+function is_output_link_alive(page_file, href, ids_by_file)
+{
+    if (!href || is_external_href(href)) {
+        return true;
+    }
+
+    const {target, hash} = split_href(href);
+    const target_file = target ? path.resolve(path.dirname(page_file), decodeURIComponent(target.split('?')[0])) : page_file;
+    if (!fs.existsSync(target_file) || !fs.statSync(target_file).isFile()) {
+        return false;
+    }
+    if (!hash || !target_file.endsWith('.html')) {
+        return true;
+    }
+    if (!ids_by_file.has(target_file)) {
+        const html = fs.readFileSync(target_file, 'utf8');
+        ids_by_file.set(target_file, new Set(Array.from(html.matchAll(/\sid="([^"]*)"/g), v => text_from_escaped_html(v[1]))));
+    }
+    return ids_by_file.get(target_file).has(decodeURIComponent(hash));
 }
 
 function render_shell({config, groups, top_nav, page, mode, page_output, content, toc})
@@ -1052,6 +1119,12 @@ function slugify(value)
         .replace(/[\s.-]+/g, '-')
         .replace(/-+/g, '-')
         .replace(/^-+|-+$/g, '') || 'section';
+}
+
+// The text of an attribute escape_html wrote, as markdown-it writes it too.
+function text_from_escaped_html(html)
+{
+    return String(html).replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, char_from_reference);
 }
 
 function escape_html(value)

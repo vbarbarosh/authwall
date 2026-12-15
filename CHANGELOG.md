@@ -1411,6 +1411,11 @@
   read `&#x26;&#x26;` and `&#x3C;`, and a search for `&&` or for
   `AUTHWALL_<PROVIDER>_CLIENT_ID` missed every code block. A search for
   `amp` no longer shows a `&` beside it as `&amp;`.
+- The changelog's links in the documentation site lead to their pages:
+  `docs/errors.md` and `docs/deployment.md#database` were read from the
+  site's folder, not the changelog's, and led nowhere. `bin/build-docs`
+  stops on a link of the built site that leads nowhere, to a page, an
+  anchor or from a diagram, and lists them by page.
 - A mail with no address to go to is no longer reported as an error.
   With a mail service on, a sign-up with no address (by a username, or
   with a provider that gives none), a password change of such an
