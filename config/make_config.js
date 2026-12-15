@@ -210,6 +210,10 @@ function make_config(input = {})
         },
 
         knexvars: get_knexvars(env),
+        // The test suites' harnesses set it, in-process, to start the app on
+        // their own database (assert_database_not_for_tests); no variable
+        // or setting does.
+        test_database_allowed: false,
         bcrypt_rounds: make(settings.bcrypt_rounds, {type: 'int', min: 4, max: 31, default: 12, before: strict_int('AUTHWALL_BCRYPT_ROUNDS', {min: 4, max: 31})}),
 
         cookie: make(settings.cookie, {

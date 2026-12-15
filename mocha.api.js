@@ -131,6 +131,9 @@ module.exports = {
         beforeAll: async function () {
             this.timeout(30000);
             await spin_test_database(db);
+            // The suites' own database, marked just now: the app refuses it
+            // to every start but the harnesses' (bootstrap_database).
+            config.test_database_allowed = true;
             await using logger = make_logger_stdout();
             await als.run({db, logger}, () => bootstrap_database());
             process.stdout.write('\n');

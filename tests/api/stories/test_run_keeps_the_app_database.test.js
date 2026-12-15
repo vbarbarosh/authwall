@@ -1,5 +1,6 @@
 const assert = require('assert');
 const child_process = require('child_process');
+const const_test_database = require('../../../src/helpers/const/const_test_database');
 const fs = require('fs/promises');
 const knex = require('knex');
 const knexfile = require('../../../knexfile');
@@ -86,7 +87,7 @@ async function read_app_db(dir)
     const db = open_sqlite(dir.app_db_file);
     try {
         const uids = await db('users').pluck('uid');
-        const marked = await db.schema.hasTable('test_database_mark');
+        const marked = await db.schema.hasTable(const_test_database.mark_table);
         return {uids, marked};
     }
     finally {

@@ -1,4 +1,6 @@
-const MARK_TABLE = 'test_database_mark';
+const const_test_database = require('../src/helpers/const/const_test_database');
+
+const MARK_TABLE = const_test_database.mark_table;
 
 // The suites migrate, seed and empty the database they run on. They take
 // only one they made, known by its mark, or an empty one, marked now. One

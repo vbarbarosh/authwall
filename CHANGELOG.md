@@ -135,6 +135,10 @@
   there with no "Connect anyway" and no "Change anyway": copy the
   `p-not-mine` button, the `ask` word of the email change in `LINKS`,
   and the `not_mine` lines of `refresh_link_view`.
+- A database the test suites made, which holds their
+  `test_database_mark` table, now stops the start: their next run
+  empties it, and an e2e run leaves accounts with known passwords in
+  it. Name an empty database in `AUTHWALL_DB`.
 
 ### Security
 

@@ -1,5 +1,6 @@
 const Promise = require('bluebird');
 const als = require('./als');
+const assert_database_not_for_tests = require('./assert/assert_database_not_for_tests');
 const assert_database_utf8 = require('./assert/assert_database_utf8');
 const assert_database_writable = require('./assert/assert_database_writable');
 const db = require('../../db');
@@ -48,6 +49,7 @@ async function bootstrap_database()
     }
     als.logger.write(`🧬 ${db.client.config.custom.label} version: ${version}`);
 
+    await assert_database_not_for_tests();
     await assert_database_utf8();
     await assert_database_writable();
 

@@ -677,6 +677,11 @@ another encoding, naming it ("AUTHWALL_DB: database authwall is in
 LATIN1, and Authwall needs UTF8"), before it makes a table; see
 [Database](deployment.md#database) for the way out.
 
+A database the test suites made, which holds their `test_database_mark`
+table, stops the start too, naming it, before anything is migrated or
+seeded: their next run empties it, and an e2e run leaves accounts with
+known passwords in it. Name an empty database.
+
 Examples:
 
 ```sh

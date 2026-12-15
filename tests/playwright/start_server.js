@@ -20,6 +20,9 @@ async function main()
     finally {
         await db.destroy();
     }
+    // The suites' own database, marked just now: the app refuses it to every
+    // start but the harnesses' (bootstrap_database).
+    config.test_database_allowed = true;
 
     const upstream = await create_echo_server();
 

@@ -103,7 +103,9 @@ describe('Unwritable database stops the start | stories', function () {
         await using _ = await make_read_only_user(database);
         url.username = RO_USER;
         url.password = RO_PASSWORD;
-        const run = await run_authwall(url.href);
+        // The suite's own database, which the app refuses to every start but
+        // the suites' (tests/start_on_test_database.js).
+        const run = await run_authwall(url.href, null, ROOT, 'tests/start_on_test_database.js');
         assert.ok(!run.healthy && run.code !== 0, run.output.slice(-600));
         assert.ok(run.output.includes(`AUTHWALL_DB: user ${RO_USER} cannot write to database ${database} (check its grants, and that the database is not read-only)`), run.output.slice(-600));
         assert.ok(!run.output.includes(RO_PASSWORD), 'the password is printed');
@@ -144,12 +146,13 @@ async function make_read_only_user(database)
     };
 }
 
-// Authwall started on this database, until its health check answers.
-async function run_authwall(authwall_db, user = null, cwd = ROOT)
+// Authwall started on this database, until its health check answers: by
+// src/index.js, or by a script that starts it so.
+async function run_authwall(authwall_db, user = null, cwd = ROOT, script = 'src/index.js')
 {
     const port = await find_free_port();
     const env = {AUTHWALL_DB: authwall_db, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port)};
-    return run_node(['src/index.js'], env, `http://127.0.0.1:${port}/auth/health`, user, cwd);
+    return run_node([script], env, `http://127.0.0.1:${port}/auth/health`, user, cwd);
 }
 
 // The app to start as this user: the checkout itself for no user, else a
