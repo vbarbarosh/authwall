@@ -356,6 +356,13 @@ there and confirms, and a sign-up, an add or an email change with its address
 reads as above, "Email already exists" or "Email already registered". Only an
 account that never got past the confirmation goes with its address.
 
+So a sign-up, an added address and an email change tell whether an account
+holds the address they name: where a new address goes through, a held one
+reads "Email already exists" or "Email already registered". Each try spends
+one of the five an hour that the sign-up, or the add and the change, allow
+an IP address ([rate limiting](#rate-limiting)). An address the access rules
+refuse is refused before it is looked up, and tells nothing.
+
 The address leaves the first account in the step that gives it to the next
 one: a sign-up that is refused, an add told to sign in again and a requested
 change take nothing. An account the move leaves with no username, no provider

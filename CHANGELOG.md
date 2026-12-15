@@ -547,6 +547,11 @@
   magic link or a provider that vouches for it. Fifteen minutes after a
   sign-up anyone who signed up with the same address took it, and the
   first account could not sign in again.
+- A sign-up asks the access rules before it looks its address up: an
+  address outside the allowed domains read "Email already exists" when
+  an account held it and "Email domain is not allowed" when none did,
+  so a sign-up told which such addresses have an account. Both read
+  "Email domain is not allowed" now.
 - An account that a moved address leaves with no username, no provider
   and no address is removed in the same step, its sessions, tokens and
   picture with it; the auth log records `account_removed` with its uid

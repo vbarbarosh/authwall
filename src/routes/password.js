@@ -181,13 +181,15 @@ async function sign_up_post(req, res)
     }
 
     if (email_normalized) {
+        // The access rules first: an address they refuse is refused whether
+        // an account holds it or not, and is never looked up (L-02).
+        await authorize_email(email_normalized);
         // A pending address that yields to this sign-up is not in its way,
         // and leaves its account only with the account made below (AW-125).
         const email_ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).first();
         if (email_ident && !await pending_email_find_to_release(email_normalized)) {
             throw new Conflict('Email already exists');
         }
-        await authorize_email(email_normalized);
         // The resend cooldown: an account removed and made again must not
         // mail the address more often than a resend would (AW-124).
         if (await is_sign_up_mail_recent(email_normalized)) {
