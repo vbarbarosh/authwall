@@ -2,7 +2,7 @@ const DEFAULT_MODE = 'link_and_code';
 const DISABLED_VALUES = new Set(['off', 'disabled']);
 const MODES = new Set(['link', 'code', 'link_and_code']);
 
-function parse_magic_link_setting(value, {mailer_enabled, warn = console.warn, env_name = 'AUTHWALL_MAGIC_LINK', label = 'Magic link'} = {})
+function parse_magic_link_setting(value, {mailer_enabled, env_name = 'AUTHWALL_MAGIC_LINK'} = {})
 {
     const normalized = String(value ?? 'auto').trim().toLowerCase();
 
@@ -30,11 +30,9 @@ function parse_magic_link_setting(value, {mailer_enabled, warn = console.warn, e
         };
     }
 
-    warn(`⚠️ ${label} disabled: ${env_name} must be one of auto, off, disabled, link, code, link_and_code; got ${JSON.stringify(value)}`);
-    return {
-        enabled: false,
-        mode: DEFAULT_MODE,
-    };
+    // A value outside the list stops the start (AW-38): read as off, with a
+    // warning, a mistyped `link` started with nothing confirmed.
+    throw new Error(`${env_name} must be one of auto, off, disabled, link, code, link_and_code; got ${JSON.stringify(value)}`);
 }
 
 module.exports = parse_magic_link_setting;

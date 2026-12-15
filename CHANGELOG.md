@@ -156,6 +156,10 @@
   to the page cut at a `&`, a `+` or a `%23`, its query dropped. The new
   one in front of an earlier Authwall redirects nowhere: nginx sends an
   empty `Location`, Caddy its placeholder.
+- An `AUTHWALL_CONFIRM_EMAIL` or `AUTHWALL_MAGIC_LINK` outside its list,
+  a typo, `no` or `false`, now stops the start, naming the variable and
+  the values it takes: it started with the confirmation, or the sign-in
+  links, turned off and a warning. `off` turns either off.
 - An app behind Authwall no longer gets a cookie of its own whose name
   starts with `authwall.`, nor can it set one: that family is Authwall's now
   (`AUTHWALL_COOKIE_NAME`). Such a cookie of the app's takes another name.

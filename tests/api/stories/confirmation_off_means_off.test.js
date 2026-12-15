@@ -41,9 +41,11 @@ describe('Confirmation off means off | stories', function () {
         assert.notStrictEqual(run.status, 0, output);
         assert.ok(output.includes('AUTHWALL_CONFIRM_EMAIL_REQUIRED needs a confirmation to send, and AUTHWALL_CONFIRM_EMAIL sends none: set AUTHWALL_CONFIRM_EMAIL to link, code or link_and_code, or turn AUTHWALL_CONFIRM_EMAIL_REQUIRED off'), output);
 
-        for (const mode of ['off', 'disabled', 'links']) {
+        for (const mode of ['off', 'disabled']) {
             assert.throws(() => make_config({...env, AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'true', AUTHWALL_CONFIRM_EMAIL: mode}), /AUTHWALL_CONFIRM_EMAIL sends none/, mode);
         }
+        // A typo stops the start for itself, whatever the requirement.
+        assert.throws(() => make_config({...env, AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'true', AUTHWALL_CONFIRM_EMAIL: 'links'}), /AUTHWALL_CONFIRM_EMAIL must be one of auto, off, disabled, link, code, link_and_code; got "links"/);
     });
 
     it('confirmation left unset with off is not required; with a channel it is, as before', function () {

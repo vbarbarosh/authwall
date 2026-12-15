@@ -320,7 +320,6 @@ function make_config(input = {})
     Object.assign(config.confirm_email, parse_magic_link_setting(config.confirm_email.mode, {
         mailer_enabled: config.mailer.enabled,
         env_name: 'AUTHWALL_CONFIRM_EMAIL',
-        label: 'Confirm email',
     }));
     // Off, a sign-up asks to confirm nothing; an address added later is still
     // confirmed, by its link alone: no page shows a box for a code then.

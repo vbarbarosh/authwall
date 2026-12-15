@@ -1017,7 +1017,7 @@ How each `AUTHWALL_CONFIRM_EMAIL` value behaves:
 - `code` — confirmation emails contain only a one-time code that the user types into the confirmation page. The link is refused.
 - `link_and_code` — confirmation emails contain both.
 
-Any value outside the list above disables confirmation and logs a warning.
+Any value outside the list above stops the start, naming the variable and the values it takes.
 
 > [!WARNING]
 > If `AUTHWALL_CONFIRM_EMAIL` is one of `link`, `code`, or `link_and_code` but no mailer is configured, Authwall refuses to start.
@@ -1026,7 +1026,7 @@ Any value outside the list above disables confirmation and logs a warning.
 > If `AUTHWALL_CONFIRM_EMAIL_REQUIRED` is enabled while neither the email sign-in flow nor Facebook is enabled, Authwall refuses to start.
 
 > [!WARNING]
-> If `AUTHWALL_CONFIRM_EMAIL_REQUIRED` is enabled while `AUTHWALL_CONFIRM_EMAIL` sends no confirmation (`off`, `disabled`, a value outside the list, or `auto` with no mailer), Authwall refuses to start: nobody could ever meet it.
+> If `AUTHWALL_CONFIRM_EMAIL_REQUIRED` is enabled while `AUTHWALL_CONFIRM_EMAIL` sends no confirmation (`off`, `disabled`, or `auto` with no mailer), Authwall refuses to start: nobody could ever meet it.
 
 > [!WARNING]
 > If `AUTHWALL_CONFIRM_EMAIL_REQUIRED` is disabled, or `AUTHWALL_CONFIRM_EMAIL` is off, while an allow list (`AUTHWALL_ALLOWED_EMAILS`, `AUTHWALL_ALLOWED_DOMAINS`) is set and the email sign-in flow or Facebook is enabled, Authwall refuses to start.
@@ -1247,7 +1247,7 @@ How each value behaves:
 - `code` — emails contain only a one-time code that the user types into a browser that asked for it. The link is refused.
 - `link_and_code` — emails contain both.
 
-Any value outside the list above disables the flow and logs a warning.
+Any value outside the list above stops the start, naming the variable and the values it takes.
 
 > [!WARNING]
 > If the value is one of `link`, `code`, or `link_and_code` but no mailer is configured, Authwall refuses to start.
