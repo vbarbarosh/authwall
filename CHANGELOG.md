@@ -723,6 +723,14 @@
   a client's other `X-Auth-…` headers too; nginx cannot drop by a
   prefix. The nginx example names the lines that keep each client's own
   address behind a TLS terminator.
+- Behind the Caddy sidecar example the app gets no `X-Forwarded-…` header
+  of a client's, as behind Authwall's proxy; behind the nginx example and
+  the nginx recipe none of the names an app or another gateway uses for
+  the client, the path or the user, as `X-Forwarded-Prefix`,
+  `X-Forwarded-User` or `X-Auth-Request-Email`. Each reached the app as
+  the client wrote it: an app that takes its user from oauth2-proxy's
+  headers took the user a client named. A config copied from them takes
+  the new lines.
 - The docs say what a WebSocket needs: a session or a token on every
   path, public and optional ones too, which admit guests over HTTP only;
   and every WebSocket carries `X-Auth-User`, on a public path too. They

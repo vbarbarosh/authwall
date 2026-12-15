@@ -883,6 +883,30 @@ server {
         proxy_set_header CF-Pseudo-IPv4 "";
         proxy_set_header X-HTTP-Host-Override "";
         proxy_set_header X-Original-URI "";
+        # The X-Forwarded-… and X-Auth-… names an app or another gateway
+        # uses for the client, the path or the user, as Traefik,
+        # oauth2-proxy and Envoy set them: emptied by name, where
+        # Authwall's built-in proxy drops every one by its prefix.
+        proxy_set_header X-Forwarded-Port "";
+        proxy_set_header X-Forwarded-Prefix "";
+        proxy_set_header X-Forwarded-Path "";
+        proxy_set_header X-Forwarded-Uri "";
+        proxy_set_header X-Forwarded-Method "";
+        proxy_set_header X-Forwarded-Server "";
+        proxy_set_header X-Forwarded-Ssl "";
+        proxy_set_header X-Forwarded-Scheme "";
+        proxy_set_header X-Forwarded-Protocol "";
+        proxy_set_header X-Forwarded-Client-Cert "";
+        proxy_set_header X-Forwarded-User "";
+        proxy_set_header X-Forwarded-Email "";
+        proxy_set_header X-Forwarded-Preferred-Username "";
+        proxy_set_header X-Forwarded-Groups "";
+        proxy_set_header X-Forwarded-Access-Token "";
+        proxy_set_header X-Auth-Request-User "";
+        proxy_set_header X-Auth-Request-Email "";
+        proxy_set_header X-Auth-Request-Preferred-Username "";
+        proxy_set_header X-Auth-Request-Groups "";
+        proxy_set_header X-Auth-Request-Access-Token "";
     }
 
     location = /_auth {
@@ -953,9 +977,12 @@ services:
   `Authorization` reaches it; nginx sets `X-Auth-User` over any a client
   sends
 - nginx empties the headers Authwall's built-in proxy drops, by their
-  names, and sets the client's address and the host itself; it drops none
-  by a prefix: another `X-Auth-…` or `X-Forwarded-…` header a client sends
-  still reaches the app, which takes the user from `X-Auth-User` alone
+  names, and sets the client's address and the host itself. It empties the
+  `X-Forwarded-…` and `X-Auth-…` names an app or another gateway uses for
+  the client, the path or the user too, as `X-Forwarded-Prefix`,
+  `X-Forwarded-User` and `X-Auth-Request-Email`; it drops none by a
+  prefix: one of another name a client sends still reaches the app, which
+  takes the user from `X-Auth-User` alone
 - no WebSocket goes through: nginx asks no upgrade of the app. Authwall
   decides on the handshake alone and is not in the socket's path, so
   nothing would check the page's `Origin` or end an open socket at

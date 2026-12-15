@@ -92,7 +92,10 @@ A single `*.mydomain.test` server serves two things:
   or the path are emptied, by the names Authwall's built-in proxy drops:
   `Forwarded`, `X-Original-URL`, `X-Client-IP` and the like; nginx sets
   `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Host` and
-  `X-Forwarded-Proto` itself. nginx drops a header by its name, never by a
+  `X-Forwarded-Proto` itself. It empties the `X-Forwarded-…` and
+  `X-Auth-…` names an app or another gateway uses for the client, the
+  path or the user too, as `X-Forwarded-Prefix`, `X-Forwarded-User` and
+  `X-Auth-Request-Email`. nginx drops a header by its name, never by a
   prefix: an `X-Auth-…` or `X-Forwarded-…` header of another name still
   reaches the app, which takes the user from `X-Auth-User` alone.
 - The auth subrequest sends the request path in `X-Original-URI`, over any

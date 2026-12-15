@@ -46,9 +46,12 @@ Authwall's core guarantee: the upstream app can trust the `X-Auth-User` header.
   alone, nothing would check the page's `Origin`, an open socket would
   outlive a sign-out, and after an upgrade to `h2c` the app would read
   what no gateway looked at. Both drop, by their names, the headers the
-  proxy drops before the app. Caddy drops every other `X-Auth-…` header
-  a client sends as well; nginx cannot drop by a prefix, and behind it
-  the app takes the user from `X-Auth-User` alone.
+  proxy drops before the app. Caddy drops every other `X-Auth-…` and
+  `X-Forwarded-…` header a client sends as well, by their prefixes, as
+  the proxy does; nginx cannot drop by a prefix: it drops the names an
+  app or another gateway uses, as `X-Forwarded-User` and
+  `X-Auth-Request-Email`, and behind it the app takes the user from
+  `X-Auth-User` alone.
 
 For this guarantee to hold, the app must be reachable **only** through Authwall.
 If the app is also exposed directly, a client can reach it without Authwall and

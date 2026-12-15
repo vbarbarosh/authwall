@@ -22,6 +22,16 @@ describe('Sidecars carry no socket and drop what the proxy drops | stories', fun
         return names;
     }
 
+    // The X-Forwarded-… and X-Auth-… names an app or another gateway uses
+    // for the client, the path or the user: Authwall's proxy drops them by
+    // their prefix, and nginx, which drops by name alone, names each one.
+    const GATEWAY_HEADERS = [
+        'X-Forwarded-Port', 'X-Forwarded-Prefix', 'X-Forwarded-Path', 'X-Forwarded-Uri', 'X-Forwarded-Method',
+        'X-Forwarded-Server', 'X-Forwarded-Ssl', 'X-Forwarded-Scheme', 'X-Forwarded-Protocol', 'X-Forwarded-Client-Cert',
+        'X-Forwarded-User', 'X-Forwarded-Email', 'X-Forwarded-Preferred-Username', 'X-Forwarded-Groups', 'X-Forwarded-Access-Token',
+        'X-Auth-Request-User', 'X-Auth-Request-Email', 'X-Auth-Request-Preferred-Username', 'X-Auth-Request-Groups', 'X-Auth-Request-Access-Token',
+    ];
+
     // A block of a config, from its opening line, which ends with "{", to the
     // brace that closes it.
     function block(text, opening) {
@@ -64,6 +74,13 @@ describe('Sidecars carry no socket and drop what the proxy drops | stories', fun
                 assert.match(app, new RegExp(`proxy_set_header ${name} "";`, 'i'), name);
             }
         });
+
+        it(`nginx, ${file}: the app gets none of the gateway headers a client sends`, function () {
+            const app = uncommented(block(read(file), '    location / {'));
+            for (const name of GATEWAY_HEADERS) {
+                assert.match(app, new RegExp(`proxy_set_header ${name} "";`), name);
+            }
+        });
     }
 
     it('nginx: the example names the lines for a TLS terminator in front, and its README says why', function () {
@@ -79,10 +96,10 @@ describe('Sidecars carry no socket and drop what the proxy drops | stories', fun
         assert.match(gate, /route \{[^}]*\srequest_header -Upgrade\s/);
     });
 
-    it('Caddy: a client\'s own X-Auth-* and Connection go before Authwall answers, and no header the proxy drops reaches the app', function () {
+    it('Caddy: a client\'s own X-Auth-*, X-Forwarded-* and Connection go before Authwall answers, and no header the proxy drops reaches the app', function () {
         const text = uncommented(read('docs/examples/authwall-sidecar-caddy/Caddyfile'));
         const gate = text.slice(0, text.indexOf('forward_auth '));
-        assert.match(gate, /route \{\s+request_header -X-Auth-\*\s/);
+        assert.match(gate, /route \{\s+request_header -X-Auth-\*\s+request_header -X-Forwarded-\*\s/);
         assert.match(gate, /route \{[^}]*\srequest_header -Connection\s/);
         const app = block(text, 'reverse_proxy {args[0]} {');
         for (const name of proxy_drops()) {

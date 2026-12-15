@@ -56,11 +56,14 @@
     # before Authwall's answer brings the X-Auth-User that counts.
     handle {
         route {
-            # As Authwall's built-in proxy does: every X-Auth-* a client
-            # sends is dropped, and its Upgrade and Connection stay with
-            # its own connection. Caddy takes a header named in Connection
-            # off the request to the app, X-Auth-User too.
+            # As Authwall's built-in proxy does: every X-Auth-* and
+            # X-Forwarded-* a client sends is dropped, and its Upgrade and
+            # Connection stay with its own connection. Caddy sets
+            # X-Forwarded-For, -Proto and -Host itself, for Authwall and
+            # for the app, and takes a header named in Connection off the
+            # request to the app, X-Auth-User too.
             request_header -X-Auth-*
+            request_header -X-Forwarded-*
             request_header -Upgrade
             request_header -Connection
 

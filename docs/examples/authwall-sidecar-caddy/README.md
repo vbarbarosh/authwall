@@ -94,9 +94,9 @@ backend app:
 - The headers an app reads to decide again the client's address, the host
   or the path are dropped too, by the names Authwall's built-in proxy
   drops: `Forwarded`, `X-Real-IP`, `X-Original-URL`, `X-Client-IP` and the
-  like. Caddy sets `X-Forwarded-For`, `X-Forwarded-Proto` and
-  `X-Forwarded-Host` itself; an `X-Forwarded-…` header of another name
-  still reaches the app.
+  like, and every `X-Forwarded-…` a client sends, by its prefix, as the
+  built-in proxy does. Caddy sets `X-Forwarded-For`, `X-Forwarded-Proto`
+  and `X-Forwarded-Host` itself.
 - `forward_auth` sends the request path in `X-Forwarded-Uri`, over any copy a
   client sent. A client's own `X-Original-URI` still passes through, so
   Authwall protects a request whose two headers name different paths.
