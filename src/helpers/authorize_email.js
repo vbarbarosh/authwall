@@ -1,6 +1,7 @@
 const EmailNotAuthorized = require('./errors/classes/EmailNotAuthorized');
 const config = require('../../config');
-const email_without_tag = require('./email_without_tag');
+const is_domain_denied_by = require('./is_domain_denied_by');
+const is_email_denied_by = require('./is_email_denied_by');
 
 async function authorize_email(email_normalized)
 {
@@ -8,11 +9,10 @@ async function authorize_email(email_normalized)
     const has_allowed_emails = config.access.allowed_emails.length > 0;
     const has_allowed_domains = config.access.allowed_domains.length > 0;
 
-    // A denied address names a person, and most mail hosts deliver its "+tag"
-    // variants to the same mailbox: bad+1@corp.test is bad@corp.test. Gmail's
-    // tags are folded by normalize_email already.
-    const denied = config.access.denied_emails;
-    if (denied.includes(email_normalized) || denied.includes(email_without_tag(email_normalized))) {
+    // A denied address names a mailbox, and denies the addresses that reach
+    // it: its +tag variants and its other spellings, bad+1@corp.test,
+    // bad@corp.test. and bad@googlemail.com for bad@gmail.com.
+    if (config.access.denied_emails.some(v => is_email_denied_by(email_normalized, v))) {
         throw new EmailNotAuthorized('Email is not allowed');
     }
 
@@ -20,8 +20,8 @@ async function authorize_email(email_normalized)
         return;
     }
 
-    // denylist (always enforced)
-    if (config.access.denied_domains.includes(domain)) {
+    // denylist (always enforced): the domain and the domains under it
+    if (config.access.denied_domains.some(v => is_domain_denied_by(domain, v))) {
         throw new EmailNotAuthorized('Email domain is not allowed');
     }
 

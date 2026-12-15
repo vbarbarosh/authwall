@@ -102,4 +102,75 @@ describe('authorize_email', function () {
         config.access.allowed_domains = ['authwall.test'];
         await assert.doesNotReject(() => authorize_email('jonny@gmail.com'));
     });
+
+    it('rejects a subdomain of a denied domain, at any depth', async function () {
+        config.access.denied_domains = ['blocked.test'];
+        for (const email of ['person@mail.blocked.test', 'person@a.b.blocked.test']) {
+            await assert.rejects(() => authorize_email(email), /Email domain is not allowed/, email);
+        }
+    });
+
+    it('allows a domain that only ends or starts like a denied one', async function () {
+        config.access.denied_domains = ['blocked.test'];
+        for (const email of ['person@notblocked.test', 'person@blocked.test.example', 'person@blocked.testing']) {
+            await assert.doesNotReject(() => authorize_email(email), email);
+        }
+    });
+
+    it('rejects a denied gmail.com address at googlemail.com, and the other way', async function () {
+        config.access.denied_emails = ['person@gmail.com'];
+        await assert.rejects(() => authorize_email('person@googlemail.com'), /Email is not allowed/);
+        config.access.denied_emails = ['person@googlemail.com'];
+        await assert.rejects(() => authorize_email('person@gmail.com'), /Email is not allowed/);
+    });
+
+    it('rejects every address at googlemail.com where gmail.com is denied, and the other way', async function () {
+        config.access.denied_domains = ['gmail.com'];
+        await assert.rejects(() => authorize_email('person@googlemail.com'), /Email domain is not allowed/);
+        config.access.denied_domains = ['googlemail.com'];
+        await assert.rejects(() => authorize_email('person@gmail.com'), /Email domain is not allowed/);
+    });
+
+    it('rejects a denied address or domain written with a trailing dot', async function () {
+        config.access.denied_emails = ['person@example.com'];
+        config.access.denied_domains = ['blocked.test'];
+        for (const email of ['person@example.com.', 'person+1@example.com.']) {
+            await assert.rejects(() => authorize_email(email), /Email is not allowed/, email);
+        }
+        for (const email of ['person@blocked.test.', 'person@mail.blocked.test.']) {
+            await assert.rejects(() => authorize_email(email), /Email domain is not allowed/, email);
+        }
+    });
+
+    it('rejects a denied gmail address however its dots, tag and domain are spelled', async function () {
+        config.access.denied_emails = ['person@gmail.com'];
+        for (const email of ['p.e.r.s.o.n@gmail.com.', 'per.son+1@googlemail.com.', 'p.erson@gmail。com']) {
+            await assert.rejects(() => authorize_email(email), /Email is not allowed/, email);
+        }
+        await assert.doesNotReject(() => authorize_email('person1@googlemail.com'));
+    });
+
+    it('rejects a denied domain in Unicode, in punycode and with an ideographic dot', async function () {
+        config.access.denied_domains = ['bücher.test'];
+        await assert.rejects(() => authorize_email('person@xn--bcher-kva.test'), /Email domain is not allowed/);
+        config.access.denied_domains = ['xn--bcher-kva.test'];
+        await assert.rejects(() => authorize_email('person@bücher.test'), /Email domain is not allowed/);
+        config.access.denied_domains = ['blocked.test'];
+        await assert.rejects(() => authorize_email('person@blocked。test'), /Email domain is not allowed/);
+    });
+
+    it('keeps the allow lists exact: no subdomain, googlemail.com or trailing dot gets in', async function () {
+        config.access.allowed_emails = ['person@gmail.com'];
+        config.access.allowed_domains = ['authwall.test'];
+        for (const email of ['person@googlemail.com', 'person@gmail.com.', 'person@mail.authwall.test', 'person@authwall.test.']) {
+            await assert.rejects(() => authorize_email(email), /not allowed/, email);
+        }
+    });
+
+    it('lets an allowed address at a denied domain\'s subdomain in, as at the domain itself', async function () {
+        config.access.allowed_emails = ['person@mail.blocked.test'];
+        config.access.denied_domains = ['blocked.test'];
+        await assert.doesNotReject(() => authorize_email('person@mail.blocked.test'));
+        await assert.rejects(() => authorize_email('other@mail.blocked.test'), /Email domain is not allowed/);
+    });
 });

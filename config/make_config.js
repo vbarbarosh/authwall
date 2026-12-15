@@ -2,9 +2,10 @@ const canonical_path = require('../src/helpers/canonical_path');
 const const_cookie = require('../src/helpers/const/const_cookie');
 const const_email = require('../src/helpers/const/const_email');
 const crypto = require('crypto');
-const email_without_tag = require('../src/helpers/email_without_tag');
 const fs = require('fs');
 const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
+const is_domain_denied_by = require('../src/helpers/is_domain_denied_by');
+const is_email_denied_by = require('../src/helpers/is_email_denied_by');
 const is_unset = require('../src/helpers/strict/is_unset');
 const knexfile = require('../knexfile');
 const make = require('@vbarbarosh/type-helpers');
@@ -567,6 +568,13 @@ function format_rewrite_hint(why, rewrite)
     return format_path_never_matches(rewrite) ?? `${why}: write "${rewrite}"`;
 }
 
+// "eng.corp.test by corp.test", or the entry alone where it is denied as
+// written.
+function format_denial(denial)
+{
+    return (denial.allowed === denial.denied) ? denial.allowed : `${denial.allowed} by ${denial.denied}`;
+}
+
 function validate_authwall_env_names(env, settings_text)
 {
     const allowed = new Set(known_authwall_env_names);
@@ -706,17 +714,32 @@ function validate_email_access_rules(config, flows_off)
         throw new Error(`Email allow rules (${allow_rules.join(', ')}) need confirmed addresses: set AUTHWALL_CONFIRM_EMAIL_REQUIRED=true${disable}`);
     }
 
-    // An allowed address loses only to a denied address, as written or
-    // without its +tag; an allowed domain only to the same denied domain
-    // (authorize_email). When the deny lists take away every allowed entry,
-    // nobody can ever sign in.
+    // An allowed address loses only to a denied address, its +tag or another
+    // spelling of the same mailbox; an allowed domain to a denied domain that
+    // is it or holds it, as corp.test holds eng.corp.test (authorize_email).
+    // When the deny lists take away every allowed entry, nobody can sign in.
     const access = config.access;
-    const allowed_emails_denied = access.allowed_emails.filter(v => access.denied_emails.includes(v) || access.denied_emails.includes(email_without_tag(v)));
-    const allowed_domains_denied = access.allowed_domains.filter(v => access.denied_domains.includes(v));
-    if (allow_rules.length && (allowed_emails_denied.length === access.allowed_emails.length) && (allowed_domains_denied.length === access.allowed_domains.length)) {
-        const deny_rules = [allowed_emails_denied.length && 'AUTHWALL_DENIED_EMAILS', allowed_domains_denied.length && 'AUTHWALL_DENIED_DOMAINS'].filter(Boolean);
-        throw new Error(`Every allowed entry is also denied (${[...allowed_emails_denied, ...allowed_domains_denied].join(', ')}): nobody can sign in; take one out of ${deny_rules.join(' or ')}, or allow another (docs/config.md, Access rules)`);
+    const email_denials = denials_of(access.allowed_emails, access.denied_emails, is_email_denied_by);
+    const domain_denials = denials_of(access.allowed_domains, access.denied_domains, is_domain_denied_by);
+    if (allow_rules.length && (email_denials.length === access.allowed_emails.length) && (domain_denials.length === access.allowed_domains.length)) {
+        const deny_rules = [email_denials.length && 'AUTHWALL_DENIED_EMAILS', domain_denials.length && 'AUTHWALL_DENIED_DOMAINS'].filter(Boolean);
+        const entries = [...email_denials, ...domain_denials].map(format_denial).join(', ');
+        throw new Error(`Every allowed entry is also denied (${entries}): nobody can sign in; take one out of ${deny_rules.join(' or ')}, or allow another (docs/config.md, Access rules)`);
     }
+}
+
+// Each allowed entry a deny list takes away, beside the denied entry that
+// takes it: {allowed: 'eng.corp.test', denied: 'corp.test'}.
+function denials_of(allowed_entries, denied_entries, is_denied_by)
+{
+    const out = [];
+    for (const allowed_entry of allowed_entries) {
+        const denied_entry = denied_entries.find(v => is_denied_by(allowed_entry, v));
+        if (denied_entry !== undefined) {
+            out.push({allowed: allowed_entry, denied: denied_entry});
+        }
+    }
+    return out;
 }
 
 // Unset, confirmation is required where an address comes in pending: from the

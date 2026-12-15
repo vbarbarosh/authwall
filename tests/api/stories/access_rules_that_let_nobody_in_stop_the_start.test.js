@@ -52,4 +52,30 @@ describe('Access rules that let nobody in stop the start | stories', function ()
         }
     });
 
+    it('stops for an allowed domain under a denied one, naming both', function () {
+        const message = refusal({AUTHWALL_ALLOWED_DOMAINS: 'eng.corp.test', AUTHWALL_DENIED_DOMAINS: 'corp.test'});
+        assert.strictEqual(message, 'Every allowed entry is also denied (eng.corp.test by corp.test): nobody can sign in; take one out of AUTHWALL_DENIED_DOMAINS, or allow another (docs/config.md, Access rules)');
+    });
+
+    it('stops for an allowed entry its denied entry takes in another spelling, naming both', function () {
+        for (const [vars, entries] of [
+            [{AUTHWALL_ALLOWED_EMAILS: 'ann@googlemail.com', AUTHWALL_DENIED_EMAILS: 'ann@gmail.com'}, 'ann@googlemail.com by ann@gmail.com'],
+            [{AUTHWALL_ALLOWED_EMAILS: 'ann@corp.test.', AUTHWALL_DENIED_EMAILS: 'ann@corp.test'}, 'ann@corp.test. by ann@corp.test'],
+            [{AUTHWALL_ALLOWED_DOMAINS: 'googlemail.com', AUTHWALL_DENIED_DOMAINS: 'gmail.com'}, 'googlemail.com by gmail.com'],
+            [{AUTHWALL_ALLOWED_DOMAINS: 'xn--bcher-kva.test', AUTHWALL_DENIED_DOMAINS: 'bücher.test'}, 'xn--bcher-kva.test by bücher.test'],
+        ]) {
+            assert.ok(refusal(vars)?.startsWith(`Every allowed entry is also denied (${entries}): nobody can sign in`), `${JSON.stringify(vars)}: ${refusal(vars)}`);
+        }
+    });
+
+    it('starts while one allowed entry stays open beside a denied parent domain', function () {
+        for (const vars of [
+            {AUTHWALL_ALLOWED_DOMAINS: 'eng.corp.test,other.test', AUTHWALL_DENIED_DOMAINS: 'corp.test'},
+            {AUTHWALL_ALLOWED_DOMAINS: 'corp.test', AUTHWALL_DENIED_DOMAINS: 'eng.corp.test'},
+            {AUTHWALL_ALLOWED_EMAILS: 'ann@eng.corp.test', AUTHWALL_DENIED_DOMAINS: 'corp.test'},
+        ]) {
+            assert.strictEqual(refusal(vars), null, JSON.stringify(vars));
+        }
+    });
+
 });

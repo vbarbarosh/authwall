@@ -859,14 +859,14 @@ A domain entry is a domain name alone, as `corp.test`: one that is not, as `@cor
 
 The four lists are checked in a fixed priority order, where each higher-priority list can override the next:
 
-1. **`AUTHWALL_DENIED_EMAILS`** — highest priority. Listed addresses are always denied, and so are their `+tag` variants at any domain (`fired+anything@myapp.test`), which most mail hosts deliver to the same mailbox.
-2. **`AUTHWALL_ALLOWED_EMAILS`** — next. Listed addresses are always allowed, which is how you make per-address exceptions to `AUTHWALL_DENIED_DOMAINS`.
-3. **`AUTHWALL_DENIED_DOMAINS`** — block whole domains.
-4. **`AUTHWALL_ALLOWED_DOMAINS`** — allow whole domains.
+1. **`AUTHWALL_DENIED_EMAILS`** — highest priority. Listed addresses are always denied, and so are their `+tag` variants at any domain (`fired+anything@myapp.test`), which most mail hosts deliver to the same mailbox, and the other spellings of that mailbox: its domain with a final dot (`fired@myapp.test.`), in Unicode or in punycode, and at Gmail `googlemail.com` for `gmail.com`, with or without dots in the name (`f.ired@googlemail.com` for `fired@gmail.com`).
+2. **`AUTHWALL_ALLOWED_EMAILS`** — next. Listed addresses are always allowed, which is how you make per-address exceptions to `AUTHWALL_DENIED_DOMAINS`. Each is allowed exactly as listed, not with a `+tag`, a final dot or `googlemail.com` for `gmail.com`; at `gmail.com` and `googlemail.com` the dots and `+tag` of the name do not count.
+3. **`AUTHWALL_DENIED_DOMAINS`** — block whole domains and every domain under them: `myapp.test` denies `mail.myapp.test` too, and not `notmyapp.test`. A domain is denied in its other spellings as an address is, `gmail.com` and `googlemail.com` each with the other.
+4. **`AUTHWALL_ALLOWED_DOMAINS`** — allow whole domains, each exactly: `myapp.test` admits no one at `mail.myapp.test`, nor at `myapp.test.`.
 
 When neither allow list is set, only the deny lists are enforced and everything else is allowed.
 When either allow list is set, the default flips to deny — addresses not matched by any rule are rejected.
-When the deny lists take away every entry of the allow lists, as `AUTHWALL_DENIED_DOMAINS=corp.test` beside `AUTHWALL_ALLOWED_DOMAINS=corp.test`, nobody can sign in, and Authwall refuses to start, naming the entries.
+When the deny lists take away every entry of the allow lists, as `AUTHWALL_DENIED_DOMAINS=corp.test` beside `AUTHWALL_ALLOWED_DOMAINS=corp.test` or `eng.corp.test`, nobody can sign in, and Authwall refuses to start, naming each entry and the one that denies it (`eng.corp.test by corp.test`).
 
 When any email or domain allow/deny rule is configured, new registrations cannot
 include a username; use an enabled email or OAuth sign-up flow instead. An
@@ -926,17 +926,20 @@ async function authorize_email(email_normalized)
     const has_allowed_emails = config.access.allowed_emails.length > 0;
     const has_allowed_domains = config.access.allowed_domains.length > 0;
 
-    if (config.access.denied_emails.includes(email_normalized)) {
-        throw new UserFriendlyError('Email is not allowed');
+    // A denied address names a mailbox, and denies the addresses that reach
+    // it: its +tag variants and its other spellings, bad+1@corp.test,
+    // bad@corp.test. and bad@googlemail.com for bad@gmail.com.
+    if (config.access.denied_emails.some(v => is_email_denied_by(email_normalized, v))) {
+        throw new EmailNotAuthorized('Email is not allowed');
     }
 
     if (config.access.allowed_emails.includes(email_normalized)) {
         return;
     }
 
-    // denylist (always enforced)
-    if (config.access.denied_domains.includes(domain)) {
-        throw new UserFriendlyError('Email domain is not allowed');
+    // denylist (always enforced): the domain and the domains under it
+    if (config.access.denied_domains.some(v => is_domain_denied_by(domain, v))) {
+        throw new EmailNotAuthorized('Email domain is not allowed');
     }
 
     if (has_allowed_domains && config.access.allowed_domains.includes(domain)) {
@@ -945,11 +948,11 @@ async function authorize_email(email_normalized)
 
     // allowlist default deny
     if (has_allowed_domains) {
-        throw new UserFriendlyError('Email domain is not allowed');
+        throw new EmailNotAuthorized('Email domain is not allowed');
     }
 
     if (has_allowed_emails) {
-        throw new UserFriendlyError('Email is not allowed');
+        throw new EmailNotAuthorized('Email is not allowed');
     }
 }
 ```

@@ -42,6 +42,15 @@
 - With personal access tokens off, a script that still sends an old
   `awp_…` token gets `401 Personal access tokens are disabled` where its
   request went through.
+- An allowed domain under a denied one, as
+  `AUTHWALL_ALLOWED_DOMAINS=eng.corp.test` beside
+  `AUTHWALL_DENIED_DOMAINS=corp.test`, now stops the start when the deny
+  lists take away every allowed entry, naming both: `eng.corp.test by
+  corp.test`. A denied domain denies the domains under it now, so nobody
+  could sign in. So does an allowed address its denied one takes in
+  another spelling, as `ann@googlemail.com` beside a denied
+  `ann@gmail.com`. Take the entry out of the deny list, or allow the
+  addresses meant in `AUTHWALL_ALLOWED_EMAILS`.
 - A database Authwall cannot write now stops the start, naming what to
   fix and never a password: a SQLite file or its folder Authwall cannot
   write, a MySQL or PostgreSQL user without write grants, or a read-only
@@ -336,6 +345,15 @@
   sign-in, a magic link and a provider sign-in, and a session holding it
   is turned away. Only Gmail's tags were seen through, so a denied person
   got back in with a tag on the same mailbox. Allow lists stay exact.
+- A denied domain denies the domains under it: with `evil.test` denied,
+  `eve@mail.evil.test` is refused at sign-up, sign-in, a magic link and a
+  provider sign-in, and a session holding it is turned away. A denied
+  address or domain is denied in its other spellings too: with a final
+  dot (`bad@corp.test.`), in Unicode or punycode, and `googlemail.com`
+  for `gmail.com`, Gmail's dots and `+tag` seen through there as well.
+  Each let a denied person back in with another address of the same
+  mailbox or domain. Allow lists stay exact and stored addresses are
+  unchanged: to keep one address under a denied domain, allow it.
 - A password change or reset ends a sign-in caught in the middle too: one
   that read the old password before the change committed, and saved its
   session after it, stayed signed in with the old password, 1 to 10 of 60
