@@ -1412,6 +1412,13 @@
   account, and a sign-in of an account whose only address is not
   confirmed each left `User user_id=… has no associated email` in the
   log and an event in Sentry.
+- A `retention` period that reached back past the first date the
+  database takes, as 1,000,000 days on MySQL, 3,650,000 on PostgreSQL,
+  or a history of a billion days on any, made every prune fail, the
+  error reported every hour; a long `ended_days` stopped it before the
+  sign-in history and the day logs, which were never deleted again. Such
+  a period now keeps what it covers, and the other kind goes by its own
+  period.
 
 ### Dependencies
 

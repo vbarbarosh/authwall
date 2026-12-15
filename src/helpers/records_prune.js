@@ -5,6 +5,9 @@ const path = require('path');
 
 const DAY_MS = 24*60*60*1000;
 const BATCH_SIZE = 1000;
+// The earliest cutoff: the first day a MySQL DATETIME holds, which
+// PostgreSQL and SQLite hold too, and older than any record.
+const EARLIEST_CUTOFF_MS = Date.UTC(1000, 0, 1);
 const DAY_LOG_FILE = /^app-(\d{4}-\d{2}-\d{2})\.log$/;
 
 // The records that end, and the columns that say when: a row goes
@@ -74,8 +77,17 @@ async function day_logs_delete_before(cutoff)
     return total;
 }
 
+// A period that reaches back past EARLIEST_CUTOFF_MS stops there, and its
+// prune takes the same records: none is older. Counted back in full,
+// 800,000 days was a cutoff MySQL refused, 2,500,000 one PostgreSQL
+// refused, and past 100,000,000 days before 1970 there is no date at all:
+// every prune threw where it met such a period, and what came after was
+// never pruned.
 function days_before(now, days)
 {
+    if (days >= (now.getTime() - EARLIEST_CUTOFF_MS)/DAY_MS) {
+        return new Date(EARLIEST_CUTOFF_MS);
+    }
     return new Date(now.getTime() - days*DAY_MS);
 }
 
