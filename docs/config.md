@@ -330,6 +330,12 @@ when disabled.
 
 ### Authenticating a WebSocket upgrade
 
+Every WebSocket needs sign-in, a session or a personal access token, on every
+path: a [public](#authwall_public_paths) or an
+[optional auth](#authwall_optional_auth_paths) path admits guests over HTTP
+only, and an upgrade there with neither is refused `401`. Every WebSocket that
+opens carries `X-Auth-User`, on a public path too.
+
 Browser clients authenticate with the signed `authwall.sid` session cookie that
 Authwall sets after sign-in. Because browsers automatically attach cookies to
 WebSocket handshakes, Authwall also requires the `Origin` header to match
@@ -400,7 +406,7 @@ AUTHWALL_PUBLIC_URL=https://myapp.test
 
 ## AUTHWALL_PUBLIC_PATHS
 
-Public upstream paths that bypass sign-in. These paths are proxied to `AUTHWALL_UPSTREAM_URL` with or without a session and never receive the `X-Auth-User` header.
+Public upstream paths that bypass sign-in over HTTP. These paths are proxied to `AUTHWALL_UPSTREAM_URL` with or without a session and never receive the `X-Auth-User` header over HTTP. A WebSocket needs sign-in on them too, and carries `X-Auth-User` ([details](#authenticating-a-websocket-upgrade)).
 
 - Type: list of path strings
 - Default: the `public_paths` list in `config/settings.yaml`
@@ -422,7 +428,7 @@ AUTHWALL_PUBLIC_PATHS="/favicon.ico,/robots.txt,/lib/*,/designs/*"
 
 ## AUTHWALL_OPTIONAL_AUTH_PATHS
 
-Public upstream paths that bypass sign-in for guests, but behave like private paths when a user is signed in. Anonymous requests are proxied without `X-Auth-User`; signed-in requests are proxied with `X-Auth-User`.
+Public upstream paths that bypass sign-in for guests, but behave like private paths when a user is signed in. Anonymous requests are proxied without `X-Auth-User`; signed-in requests are proxied with `X-Auth-User`. Guests are let in over HTTP only: a WebSocket needs sign-in on them too ([details](#authenticating-a-websocket-upgrade)).
 
 - Type: list of path strings
 - Default: the `optional_auth_paths` list in `config/settings.yaml`
@@ -465,8 +471,9 @@ naming the variable, never printing the value, which may hold a password.
 How requests reach the upstream:
 
 - **Authenticated requests** — Authwall adds `X-Auth-User: <user_uid>` to the proxied request.
-- **[Public paths](#authwall_public_paths)** are always proxied, with or without a session, and never receive the `X-Auth-User` header.
-- **[Optional auth paths](#authwall_optional_auth_paths)** are proxied without requiring sign-in. Anonymous requests receive no `X-Auth-User`; signed-in requests receive `X-Auth-User` and follow the same email-verification checks as private paths.
+- **[Public paths](#authwall_public_paths)** are always proxied over HTTP, with or without a session, and never receive the `X-Auth-User` header there.
+- **[Optional auth paths](#authwall_optional_auth_paths)** are proxied over HTTP without requiring sign-in. Anonymous requests receive no `X-Auth-User`; signed-in requests receive `X-Auth-User` and follow the same email-verification checks as private paths.
+- **[WebSockets](#authenticating-a-websocket-upgrade)** need a session or a token on every path, public and optional ones too, and always receive `X-Auth-User`.
 - **Other paths without a session** — the user is redirected to the sign-in page; no upstream request is made.
 
 Example:

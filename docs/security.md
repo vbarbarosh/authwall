@@ -12,10 +12,13 @@ Authwall's core guarantee: the upstream app can trust the `X-Auth-User` header.
   Authwall deletes every `x-auth-*` header it received from the client. A client
   cannot smuggle `X-Auth-User: admin` through Authwall.
 - **Authwall sets `X-Auth-User` itself**, to the signed-in user's id, only on
-  authenticated requests that are not for a [public path](config.md#authwall_public_paths).
+  authenticated requests: over HTTP, those that are not for a
+  [public path](config.md#authwall_public_paths); every WebSocket, on any path.
   `AUTHWALL_SET_HEADERS` or `AUTHWALL_UNSET_HEADERS` naming it stops the start.
-- Unauthenticated requests are never proxied — they are redirected to sign-in —
-  so the app only ever receives requests Authwall has vetted.
+- An unauthenticated request reaches the app only on a public or optional
+  path, over HTTP, and never with `X-Auth-User`; on any other path it is
+  refused or sent to sign-in, so a request with `X-Auth-User` is always one
+  Authwall vetted.
 - When [personal access tokens](config.md#authwall_personal_access_tokens) are
   enabled, a valid `Authorization: Bearer ...` token is another way to establish
   the same upstream identity. Authwall validates the token, strips the bearer
@@ -32,8 +35,10 @@ Authwall's core guarantee: the upstream app can trust the `X-Auth-User` header.
   same guarantee extends to upgrades: browser clients authenticate with the
   signed session cookie plus a same-origin `Origin` check, and non-browser
   clients can authenticate with an `Authorization: Bearer` personal access
-  token. Authwall strips inbound `x-auth-*` headers, removes its own bearer
-  token before forwarding, and sets `X-Auth-User` itself.
+  token. An upgrade needs one of the two on every path: public and optional
+  paths admit guests over HTTP only. Authwall strips inbound `x-auth-*`
+  headers, removes its own bearer token before forwarding, and sets
+  `X-Auth-User` itself, on a public path too.
 - Behind a gateway that only asks Authwall (`/auth/sidecar`), Authwall is
   not in the request's path: what its own proxy does to a request and to a
   socket is the gateway's to do. Both sidecar recipes pass no upgrade on,

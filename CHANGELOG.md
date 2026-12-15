@@ -549,6 +549,11 @@
   a client's other `X-Auth-…` headers too; nginx cannot drop by a
   prefix. The nginx example names the lines that keep each client's own
   address behind a TLS terminator.
+- The docs say what a WebSocket needs: a session or a token on every
+  path, public and optional ones too, which admit guests over HTTP only;
+  and every WebSocket carries `X-Auth-User`, on a public path too. They
+  said a public path never receives `X-Auth-User`, and an app that took
+  them at their word read a signed-in socket there as a guest's.
 - A start refused for `AUTHWALL_UPSTREAM_URL` at Authwall's own address
   names the URL by its origin alone, and a wrong
   `AUTHWALL_UNSET_HEADERS` entry is refused by its number, `entry 2
