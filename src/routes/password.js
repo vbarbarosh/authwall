@@ -25,7 +25,6 @@ const consume_one_time_token = require('../helpers/consume_one_time_token');
 const create_email_verify_token = require('../helpers/create_email_verify_token');
 const crypto_hash_sha256 = require('@vbarbarosh/node-helpers/src/crypto_hash_sha256');
 const csrf_middleware = require('../helpers/middleware/csrf_middleware');
-const date_add_minutes = require('@vbarbarosh/node-helpers/src/date_add_minutes');
 const db = require('../../db');
 const has_email_access_rules = require('../helpers/has_email_access_rules');
 const insert_auth_event = require('../helpers/insert_auth_event');
@@ -279,21 +278,23 @@ async function password_reset_request_post(req, res)
     // anyone's e-mail unverified, and a reset delivered there would let the
     // real owner "recover" an account a stranger controls. Asked again
     // within its minute, it is mailed nothing: the link sent still works.
+    // Every address is looked up alike, writes one event, and is answered
+    // before a link is made and mailed: an address with an account waited
+    // for its mail, a failed one read "An error occurred", and an address
+    // with none read the notice at once (AW-10).
     const ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).first();
-    if (ident && ident.verified_at && !await is_password_reset_mail_recent(email_normalized)) {
+    const is_recent = await is_password_reset_mail_recent(email_normalized);
+    if (ident?.verified_at && !is_recent) {
         const token = random_hex();
-
-        const now = new Date();
-        const token_hash = crypto_hash_sha256(token).toString('base64url');
-        await db('password_reset_tokens').insert({
-            user_id: ident.user_id,
-            token_hash,
-            created_at: now,
-            updated_at: now,
-            expires_at: date_add_minutes(new Date(), 10),
+        const event_uid = await insert_auth_event({
+            req,
+            user: {id: ident.user_id},
+            ident,
+            event_type: const_auth_event.password_reset_requested,
+            custom: {token_hash: crypto_hash_sha256(token).toString('base64url')},
         });
-
-        await complete_password_reset_request(req, res, ident, token, token_hash);
+        redirect(req, res, config.pages.password_reset_notice);
+        await complete_password_reset_request(ident, token, event_uid);
         return;
     }
 

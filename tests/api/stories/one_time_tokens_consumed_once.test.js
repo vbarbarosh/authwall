@@ -36,6 +36,7 @@ describe('One-time tokens are consumed exactly once | stories', function () {
     it('lets exactly one of two simultaneous reset confirms through [concurrent]', async function () {
         await this.add_user({username: 'mocha', email: 'mocha@authwall.test', password: 'pass123'});
         await this.http_post_json('/auth/password-reset/request', {email: 'mocha@authwall.test'});
+        await this.wait_for_emails(1);
         const {token} = this.sent_emails.find(v => v.name === const_email.password_reset).placeholders;
 
         const passwords = ['first1', 'second2'];

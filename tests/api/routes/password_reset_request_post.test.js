@@ -6,6 +6,7 @@ describe('POST /auth/password-reset/request', function () {
     it('sends reset email for known email', async function () {
         const user = await this.add_user({email: 'mocha@authwall.test', password: 'pass123'});
         await this.http_post_json('/auth/password-reset/request', {email: user.email});
+        await this.wait_for_emails(1);
         assert.strictEqual(this.sent_emails[0].to, user.email);
         assert.strictEqual(this.sent_emails[0].name, const_email.password_reset);
     });

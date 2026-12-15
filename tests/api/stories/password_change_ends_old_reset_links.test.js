@@ -13,6 +13,7 @@ describe('Password change ends old reset links | stories', function () {
 
         // Request a password reset (simulates attacker obtaining a link)
         await this.http_post_json('/auth/password-reset/request', {email: 'mocha@authwall.test'});
+        await this.wait_for_emails(1);
 
         // User changes password from profile (legitimate action)
         await this.http_post_json('/auth/profile', {

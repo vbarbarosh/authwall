@@ -23,6 +23,7 @@ describe('min_password_length applies to new passwords only | stories', function
         config.flows.password.min_password_length = 10;
         await this.add_user({email: 'mocha@authwall.test'});
         await this.http_post_json('/auth/password-reset/request', {email: 'mocha@authwall.test'});
+        await this.wait_for_emails(1);
         await this.http_post_json('/auth/password-reset/confirm', {
             token: this.sent_emails[0].placeholders.token,
             password: 'short',

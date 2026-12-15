@@ -41,6 +41,7 @@ describe('A reset asked over and over mails once a minute | stories', function (
             answers.push(await reset_ask(this, 'ann@authwall.test'));
         }
 
+        await this.wait_for_emails(1);
         assert.strictEqual(reset_mails(this).length, 1);
         assert.strictEqual((await db('password_reset_tokens').whereNull('used_at')).length, 1);
         assert.deepStrictEqual(answers, Array(6).fill({location: config.pages.password_reset_notice, error: null}));
@@ -51,6 +52,7 @@ describe('A reset asked over and over mails once a minute | stories', function (
         await this.add_user({email: 'ann@authwall.test', password: 'pass1234', verified: true});
         await reset_ask(this, 'ann@authwall.test');
         await reset_ask(this, 'ANN@authwall.test');
+        await this.wait_for_emails(1);
         assert.strictEqual(reset_mails(this).length, 1);
 
         this.client.cookies = new Map();
@@ -62,8 +64,10 @@ describe('A reset asked over and over mails once a minute | stories', function (
     it('a minute after the mail, a new one goes out, and the first link still works', async function () {
         await this.add_user({email: 'ann@authwall.test', password: 'pass1234', verified: true});
         await reset_ask(this, 'ann@authwall.test');
+        await this.wait_for_emails(1);
         await resets_age(MINUTE_MS + 1000);
         await reset_ask(this, 'ann@authwall.test');
+        await this.wait_for_emails(2);
         assert.strictEqual(reset_mails(this).length, 2);
         assert.strictEqual((await db('password_reset_tokens').whereNull('used_at')).length, 2);
     });
@@ -74,9 +78,13 @@ describe('A reset asked over and over mails once a minute | stories', function (
             mock.restoreAll();
             throw new Error('Request failed with status code 500');
         });
-        assert.match((await reset_ask(this, 'ann@authwall.test')).error, /^An error occurred/);
+        // The answer is out before the mail: the failure is the operator's
+        // to read, and the page says what it says for any address.
+        assert.deepStrictEqual(await reset_ask(this, 'ann@authwall.test'), {location: config.pages.password_reset_notice, error: null});
+        await this.wait_for_log(/\[error_handler\] ⚠️ .*status code 500/);
 
         await reset_ask(this, 'ann@authwall.test');
+        await this.wait_for_emails(1);
         assert.strictEqual(reset_mails(this).length, 1);
     });
 
@@ -85,6 +93,7 @@ describe('A reset asked over and over mails once a minute | stories', function (
         await this.add_user({email: 'bob@authwall.test', password: 'pass1234', verified: true});
         await reset_ask(this, 'ann@authwall.test');
         await reset_ask(this, 'bob@authwall.test');
+        await this.wait_for_emails(2);
         assert.deepStrictEqual(reset_mails(this).map(v => v.to), ['ann@authwall.test', 'bob@authwall.test']);
     });
 

@@ -16,6 +16,7 @@ describe('POST /auth/password-reset/confirm', function () {
         assert.strictEqual(status.authenticated, false);
 
         await this.http_post_json('/auth/password-reset/request', {email: 'mocha@authwall.test'});
+        await this.wait_for_emails(1);
         const status2 = await this.http_get_json('/auth/status');
         assert.strictEqual(status2.error, null);
         assert.strictEqual(status2.authenticated, false);
@@ -41,6 +42,7 @@ describe('POST /auth/password-reset/confirm', function () {
     it('fails when passwords do not match', async function () {
         await this.add_user({email: 'mocha@authwall.test'});
         await this.http_post_json('/auth/password-reset/request', {email: 'mocha@authwall.test'});
+        await this.wait_for_emails(1);
         const {token} = this.sent_emails[0].placeholders;
         await this.http_post_json('/auth/password-reset/confirm', {token, password: 'pass123', password_confirm: 'pass456'});
         const status2 = await this.http_get_json('/auth/status');
@@ -58,6 +60,7 @@ describe('POST /auth/password-reset/confirm', function () {
         config.flows.password.min_password_length = 4;
         await this.add_user({email: 'mocha@authwall.test'});
         await this.http_post_json('/auth/password-reset/request', {email: 'mocha@authwall.test'});
+        await this.wait_for_emails(1);
         const {token} = this.sent_emails[0].placeholders;
         // Use it once (valid)
         await this.http_post_json('/auth/password-reset/confirm', {token, password: 'pass123', password_confirm: 'pass123'});
@@ -71,6 +74,7 @@ describe('POST /auth/password-reset/confirm', function () {
         config.flows.password.min_password_length = 4;
         await this.add_user({email: 'mocha@authwall.test'});
         await this.http_post_json('/auth/password-reset/request', {email: 'mocha@authwall.test'});
+        await this.wait_for_emails(1);
         const {token} = this.sent_emails[0].placeholders;
         await db('password_reset_tokens').update({expires_at: date_trunc_ms()});
         await this.http_post_json('/auth/password-reset/confirm', {token, password: 'pass123', password_confirm: 'pass123'});

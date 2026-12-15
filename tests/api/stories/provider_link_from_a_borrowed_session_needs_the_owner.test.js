@@ -45,7 +45,9 @@ describe('Provider link from a borrowed session needs the owner | stories', func
 
         // 2. Mocha resets the password from a fresh browser.
         this.client.cookies.clear();
+        const before = this.sent_emails.length;
         await this.http_post_json('/auth/password-reset/request', {email: 'mocha@authwall.test'});
+        await this.wait_for_emails(before + 1);
         const {token} = this.sent_emails.find(v => v.name === const_email.password_reset).placeholders;
         await this.http_post_json('/auth/password-reset/confirm', {token, password: 'pass456', password_confirm: 'pass456'});
         assert.strictEqual((await this.http_get_json('/auth/status')).error, null);

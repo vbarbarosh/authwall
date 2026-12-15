@@ -14,6 +14,7 @@ describe('Completed reset settles the recovery | stories', function () {
     {
         const before = ctx.sent_emails.length;
         await ctx.http_post_json('/auth/password-reset/request', {email});
+        await ctx.wait_for_emails(before + 1);
         const sent = ctx.sent_emails.slice(before).find(v => v.name === const_email.password_reset);
         assert.ok(sent, 'a reset email should be sent');
         return sent.placeholders.token;

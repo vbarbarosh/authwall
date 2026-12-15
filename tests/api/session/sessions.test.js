@@ -205,7 +205,9 @@ describe('session', function () {
         assert.strictEqual(status[2].sessions.length, 3);
 
         // request reset
+        const before = this.sent_emails.length;
         await this.http_post_json('/auth/password-reset/request', {email: 'mocha@authwall.test'});
+        await this.wait_for_emails(before + 1);
 
         // confirm reset using token from email
         await this.http_post_json('/auth/password-reset/confirm', {

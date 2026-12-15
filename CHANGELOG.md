@@ -404,6 +404,12 @@
   user's browser, so what they typed went into that account, or sign them
   out. Behind the sidecar examples the app's answer never passes Authwall:
   there the app must not set that cookie.
+- A password reset is answered before its link is made and mailed, the
+  same at once for every address: an address with an account waited for
+  its mail, 305 ms against 4 ms with a mail service of 300 ms, and a mail
+  that failed answered "An error occurred" where an address with none read
+  the notice. Either told which addresses have an account. A failed mail
+  is in the log and in Sentry, and holds no wait.
 - A password reset is mailed to an address at most once a minute, whoever
   asks and from however many IP addresses; asked again within it, nothing
   is sent, the link sent still works, and the notice reads as for an

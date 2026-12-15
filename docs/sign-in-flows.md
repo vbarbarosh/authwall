@@ -87,8 +87,10 @@ Password length and hashing are governed by
 Password reset requires a mailer regardless of which identifier is used.
 A reset is mailed to an address at most once a minute: asked again within
 it, nothing new is sent and the link already sent still works. The notice
-is the same either way, and the same as for an address nobody holds. A
-request whose email failed to send holds no wait.
+is the same either way, and the same as for an address nobody holds, at
+once: the link is made and mailed after the answer, so an address with an
+account takes no longer, and a mail that fails is logged and reported, never
+shown. A request whose email failed to send holds no wait.
 
 ```sh
 # Username + password only — the zero-config default

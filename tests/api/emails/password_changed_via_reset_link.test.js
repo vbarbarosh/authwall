@@ -11,6 +11,7 @@ describe('emails • password_changed_via_reset_link', function () {
 
         // request reset
         await this.http_post_json('/auth/password-reset/request', {email: 'mocha@authwall.test'});
+        await this.wait_for_emails(1);
 
         // confirm reset using token from email
         const token = this.sent_emails[0].placeholders.token;

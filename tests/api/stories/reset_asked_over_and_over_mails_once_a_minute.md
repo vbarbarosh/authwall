@@ -12,7 +12,8 @@ address nobody holds gets. The link of that one mail sets Ann's password.
 
 A minute after the mail, an ask mails a new link, and the first one still
 works until it is used or expires. A mail that failed holds no wait: asked
-again at once, it is sent. The minute is the address's own: an ask for
+again at once, it is sent; the failure is in the log, and the ask read the
+notice, as every ask does. The minute is the address's own: an ask for
 another address is mailed at once.
 
 ## Why

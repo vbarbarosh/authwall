@@ -60,6 +60,19 @@ function assert_nothing_new_in_data_dir(entries_before)
     }
 }
 
+// A line written after a request's answer, a mail's failure say, is waited
+// for as a mail is: the request's own answer is out before it.
+async function wait_for_log(written_logs, pattern, timeout_ms = 500)
+{
+    const deadline = Date.now() + timeout_ms;
+    while (!written_logs.some(v => pattern.test(v))) {
+        if (Date.now() >= deadline) {
+            throw new Error(`Timed out waiting for a log line matching ${pattern}`);
+        }
+        await new Promise(v => setImmediate(v));
+    }
+}
+
 async function wait_for_emails(sent_emails, count, timeout_ms = 500)
 {
     const deadline = Date.now() + timeout_ms;
@@ -100,6 +113,7 @@ Runnable.prototype.run = function (fn) {
             this.written_logs = [];
             this.sent_emails = [];
             this.wait_for_emails = count => wait_for_emails(this.sent_emails, count);
+            this.wait_for_log = wait_for_log.bind(null, this.written_logs);
             await using logger = make_logger_fake(this.written_logs);
             await using mailer = make_mailer_fake(this.sent_emails);
             if (this._runnable.title.includes('[concurrent]')) {
