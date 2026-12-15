@@ -29,4 +29,37 @@ describe('allowed_return_url', function () {
         });
     }
 
+    describe('under a cookie domain (AW-155)', function () {
+
+        let domain = null;
+
+        beforeEach(function () {
+            domain = config.cookie.domain;
+            config.public_url = 'https://apps.mydomain.test';
+            config.cookie.domain = '.MyDomain.test';
+        });
+
+        afterEach(function () {
+            config.cookie.domain = domain;
+        });
+
+        for (const value of ['https://notes.mydomain.test/page?a=1', 'https://notes.mydomain.test:8443/page', 'https://mydomain.test/', 'https://a.b.mydomain.test/x', 'https://apps.mydomain.test/a']) {
+            it(`keeps ${JSON.stringify(value)}, a host the session cookie reaches`, function () {
+                assert.strictEqual(allowed_return_url(value), value);
+            });
+        }
+
+        for (const value of ['http://notes.mydomain.test/page', 'https://evil.test/', 'https://mydomain.test.evil.test/', 'https://evilmydomain.test/', 'https://notes.mydomain.test./page']) {
+            it(`refuses ${JSON.stringify(value)}`, function () {
+                assert.strictEqual(allowed_return_url(value), null);
+            });
+        }
+
+        it('refuses a sibling host without a cookie domain', function () {
+            config.cookie.domain = null;
+            assert.strictEqual(allowed_return_url('https://notes.mydomain.test/page'), null);
+        });
+
+    });
+
 });

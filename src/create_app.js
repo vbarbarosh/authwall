@@ -1457,11 +1457,14 @@ function security_headers(req, res, next)
 // A return may land on a subdomain of the public host (redirect.js), and the
 // sign-in form posts itself: Chromium checks the redirect it is answered with
 // against form-action, so the subdomains are listed there too, on any port,
-// as redirect.js takes them (AW-32).
+// as redirect.js takes them (AW-32), and the hosts under the cookie domain
+// (AW-155).
 function form_action()
 {
     const {protocol, hostname} = new URL(config.public_url);
-    return `form-action 'self' ${protocol}//*.${hostname}:*`;
+    const domain = config.cookie.domain?.replace(/^\./, '').toLowerCase();
+    const cookie_domain_sources = domain ? ` ${protocol}//${domain}:* ${protocol}//*.${domain}:*` : '';
+    return `form-action 'self' ${protocol}//*.${hostname}:*${cookie_domain_sources}`;
 }
 
 function clean_headers(req, res, next)

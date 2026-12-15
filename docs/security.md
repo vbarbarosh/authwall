@@ -411,15 +411,20 @@ where they started, whichever way they sign in: the password form, sign-up, a
 magic link or code (the mailed link carries the `return`), or a provider
 (Authwall keeps it in the session while the user is away). Authwall only honours
 a `return` value that is either a relative path, or an absolute URL on the same
-host as — or a subdomain of — `AUTHWALL_PUBLIC_URL`'s hostname.
+host as — or a subdomain of — `AUTHWALL_PUBLIC_URL`'s hostname, or, with
+`AUTHWALL_COOKIE_DOMAIN` set, on a host under that domain, which the session
+cookie reaches already. A mailed link and a provider come back through the
+public URL: a path asked on another host under the cookie domain is taken on
+that host, the one the request names, so the user lands on the app the
+sign-in began on; a host outside it keeps the path, on the public URL's host.
 Protocol-relative URLs (`//evil.com`), backslash tricks, encoded leading slashes
 and control characters (a browser drops a tab or a line break, so
 `/<tab>/evil.com` would be `//evil.com` to it) are rejected, and a relative path
 is resolved once on the public origin and must stay on it, so `return` cannot be
 used to bounce users to an attacker's site; a value it refuses is never mailed
 or kept, and a kept one is checked again when it is used. Every subdomain of
-that hostname is a landing, so one taken over by someone else is one too: keep
-the subdomains under the public host your own. The sign-in page's
+that hostname, and every host under the cookie domain, is a landing, so one
+taken over by someone else is one too: keep them your own. The sign-in page's
 `Content-Security-Policy` lets its form through to them, and nowhere else.
 
 A request that fails is sent back only to a page of Authwall's own: a post

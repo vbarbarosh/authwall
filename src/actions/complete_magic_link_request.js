@@ -1,4 +1,3 @@
-const allowed_return_url = require('../helpers/allowed_return_url');
 const config = require('../../config');
 const const_email = require('../helpers/const/const_email');
 const const_user_identity = require('../helpers/const/const_user_identity');
@@ -6,6 +5,7 @@ const crypto_hash_sha256 = require('@vbarbarosh/node-helpers/src/crypto_hash_sha
 const db = require('../../db');
 const normalize_email = require('../helpers/normalize/normalize_email');
 const report_error = require('../helpers/errors/report_error');
+const return_url_from_request = require('../helpers/return_url_from_request');
 const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
@@ -19,7 +19,7 @@ async function complete_magic_link_request(req, res, email, code, token)
 {
     // The mailed link brings the person back to the page they asked for; the
     // request itself always lands on the notice.
-    const return_url = allowed_return_url(req.query.return);
+    const return_url = return_url_from_request(req);
 
     // With sign-up open every allowed address gets its mail: delivery reveals
     // nothing, so a failure reaches the browser and the error handler.

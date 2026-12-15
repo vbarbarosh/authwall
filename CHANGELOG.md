@@ -1302,6 +1302,11 @@
   `/files/Tom`, `/search?q=books` as `/search`. `/auth/sidecar` now names
   the address to send the browser to, sign-in or the verify page, in
   `X-Auth-Redirect`, and the recipes redirect to it.
+- One Authwall for several apps under `AUTHWALL_COOKIE_DOMAIN`: a sign-in
+  begun on the wiki by a mailed link or a provider lands on the wiki's
+  page, where it landed on the same path of `AUTHWALL_PUBLIC_URL`'s app.
+  A sign-in may come back to any host under the cookie domain, which the
+  session cookie reaches already; a host outside it never.
 - Two removals of an account's ways in at the same moment, from two
   browsers, a provider disconnected or the address removed, can no
   longer both go through: one is refused, as when it comes second, and

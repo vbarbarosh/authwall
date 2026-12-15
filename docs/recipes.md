@@ -730,7 +730,8 @@ To try it on your own machine, add both names to `/etc/hosts`:
 - [`AUTHWALL_UPSTREAM_MODE=proxy`](config.md#authwall_upstream_mode) keeps
   each request's own `Host`, so Caddy can tell the apps apart
 - each domain has the sign-in page under its own `/auth`; links in emails and
-  provider callbacks go to `AUTHWALL_PUBLIC_URL`
+  provider callbacks go to `AUTHWALL_PUBLIC_URL`, and bring the person back
+  to the domain the sign-in began on, any host under `AUTHWALL_COOKIE_DOMAIN`
 - Authwall faces the clients itself here, with no proxy in front, so
   `AUTHWALL_TRUST_PROXY=none` keeps a client from naming its own address in
   `X-Forwarded-For`

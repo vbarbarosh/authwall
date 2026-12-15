@@ -5,7 +5,6 @@ const ProviderAccountIdMissing = require('../errors/classes/ProviderAccountIdMis
 const Unauthorized = require('../errors/classes/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const access_refusal_from_identities = require('../access_refusal_from_identities');
-const allowed_return_url = require('../allowed_return_url');
 const assert_confirmation_shown = require('../assert/assert_confirmation_shown');
 const assert_removal_allowed = require('../assert/assert_removal_allowed');
 const assert_sign_up_enabled = require('../assert/assert_sign_up_enabled');
@@ -42,6 +41,7 @@ const record_confirmation = require('../record_confirmation');
 const redirect = require('../redirect');
 const release_pending_email = require('../release_pending_email');
 const require_confirmation = require('../require_confirmation');
+const return_url_from_request = require('../return_url_from_request');
 const save_session = require('../session/save_session');
 const send_confirm_code = require('../send_confirm_code');
 const send_email_nothrow = require('../send_email_nothrow');
@@ -86,7 +86,7 @@ async function authorize_get(oauth_provider, req, res)
     req.session.oauth_code_verifier = oauth_code_verifier;
     // The page the sign-in was asked for waits here while the person is at
     // the provider; the callback lands there.
-    req.session.oauth_return_url = (intent === const_oauth_intent.login) ? allowed_return_url(req.query.return) : null;
+    req.session.oauth_return_url = (intent === const_oauth_intent.login) ? return_url_from_request(req) : null;
     // The ask the confirm page showed beside this button: the return gives
     // its proof for that one and no other (AW-139).
     req.session.oauth_confirmation_uid = (typeof req.query.confirmation_uid === 'string') ? req.query.confirmation_uid : null;
