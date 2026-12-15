@@ -212,7 +212,9 @@ OAuth `code` / `state` / `token` parameters before events are sent.
 
 `GET /auth/health` is unauthenticated, returns `OK` with HTTP `200`, and sets an
 `x-authwall-version` response header. Point container, orchestrator, or load
-balancer liveness/readiness probes at it.
+balancer liveness/readiness probes at it. It says the process answers and asks
+nothing of the database: a copy whose database has stopped answering still
+answers `200`, while every request that needs the database fails.
 
 ```
 GET /auth/health  →  200 OK

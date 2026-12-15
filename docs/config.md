@@ -195,6 +195,8 @@ When enabled, the following endpoints are rate-limited per client IP:
 - Sign-up — 5 requests per hour.
 - Password reset — 5 requests per hour.
 - Magic-link request — 5 requests per hour.
+- Adding an address, and an email change request — 5 requests per hour.
+- A code to confirm it is you — 5 requests per hour.
 - Personal access token creation — 5 requests per hour.
 - Failed bearer-token validation — 20 requests per 15 minutes (returns `429` with `Retry-After`).
 - Wrong magic-link or email-verification codes — 20 per 15 minutes, across addresses.
@@ -984,13 +986,13 @@ async function authorize_email(email_normalized)
         return;
     }
 
-    // allowlist default deny
+    // allowlist default deny, past every deny rule: unlisted, not denied
     if (has_allowed_domains) {
-        throw new EmailNotAuthorized('Email domain is not allowed');
+        throw new EmailNotAuthorized('Email domain is not allowed', {outside_allow_list: true});
     }
 
     if (has_allowed_emails) {
-        throw new EmailNotAuthorized('Email is not allowed');
+        throw new EmailNotAuthorized('Email is not allowed', {outside_allow_list: true});
     }
 }
 ```

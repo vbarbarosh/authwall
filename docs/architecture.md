@@ -9,7 +9,7 @@ The big blocks, with their options:
 - [**HTTP server / proxy**](deployment.md)
 - [**Sign-in flows**](sign-in-flows.md)
   - [password](sign-in-flows.md#password)
-  - [magic link / code](sign-in-flows.md#magic-link-code)
+  - [magic link / code](sign-in-flows.md#magic-link)
   - [OAuth](oauth-providers.md)
     - [Google](oauth-providers.md#google)
     - [GitHub](oauth-providers.md#github)

@@ -274,8 +274,8 @@ An API client sends the token on every request and reaches the upstream as
 its owner:
 
 ```sh
-curl -H 'Authorization: Bearer awp_…' https://myapp.test/api/things
-curl -H 'Authorization: Bearer awp_…' https://myapp.test/auth/status
+curl -H 'Authorization: Bearer awp_…' http://localhost:3000/api/things
+curl -H 'Authorization: Bearer awp_…' http://localhost:3000/auth/status
 ```
 
 - the raw token is shown once at creation; Authwall stores only a hash

@@ -102,6 +102,8 @@ AUTHWALL_FLOWS=username,email
 
 ---
 
+<a id="magic-link"></a>
+
 ## Magic link / code
 
 Passwordless sign-in: the user enters their email address and receives a

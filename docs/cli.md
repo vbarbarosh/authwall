@@ -1,7 +1,7 @@
 # CLI tools
 
 The `bin/` directory holds small command-line tools for running, building, and
-operating Authwall. They fall into four groups.
+operating Authwall. They fall into five groups.
 
 Most tools assume a source checkout with dependencies installed (`npm install`)
 and are run from the repository root, e.g. `bin/activity-summary day`.
@@ -17,11 +17,12 @@ build stops at it.
 
 ## Running and development
 
-| Command     | What it does                                                                    |
-|-------------|---------------------------------------------------------------------------------|
-| `bin/run`   | Start Authwall (`npm start`).                                                   |
-| `bin/watch` | Start in watch mode — restarts on file changes, loads `.env` (`npm run watch`). |
-| `bin/test`  | Run the full test suite: unit, API, and end-to-end (`npm run test`).            |
+| Command         | What it does                                                                    |
+|-----------------|---------------------------------------------------------------------------------|
+| `bin/configure` | Install the dependencies and the Playwright browsers, after a `git pull`.       |
+| `bin/run`       | Start Authwall (`npm start`).                                                   |
+| `bin/watch`     | Start in watch mode — restarts on file changes, loads `.env` (`npm run watch`). |
+| `bin/test`      | Run the full test suite: unit, API, and end-to-end (`npm run test`).            |
 
 The suites stop at once where `NODE_ENV` is `production`: there
 `AUTHWALL_DB` may name the empty database of an install, which a run
@@ -91,6 +92,7 @@ bin/password-hash < password.txt
 ```
 
 ## Build and release
+| `bin/build-docs`                  | Build the documentation site from `docs/` into `build/docs/`; the release run publishes it to GitHub Pages.                                        |
 
 | Command                           | What it does                                                                                                                                       |
 |-----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
