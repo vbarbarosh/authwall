@@ -57,7 +57,10 @@ test.describe('a proof of the mailbox asks before it removes an account', functi
     }
 
     // Each part under the one above it, inside the card, nothing wider than the page.
+    // Measured once the page is up: a view's texts are set under the preloader,
+    // before the view is shown, and a part has no box there.
     async function expect_stacked(page, test_ids) {
+        await expect(page.locator('#preloader')).toHaveCount(0);
         const boxes = [];
         for (const test_id of test_ids) {
             boxes.push(await page.getByTestId(test_id).boundingBox());
