@@ -55,7 +55,8 @@ access:
 bcrypt_rounds: ${AUTHWALL_BCRYPT_ROUNDS}
 
 rate_limiting:
-  # Set AUTHWALL_RATE_LIMITING=0 to disable; any other value (or unset) enables it.
+  # AUTHWALL_RATE_LIMITING=0 turns it off; unset, or a word for on (yes, on,
+  # true, 1, y), keeps it on; any other value stops the start.
   enabled: ${AUTHWALL_RATE_LIMITING}
 
 confirm_email:
@@ -86,7 +87,7 @@ cookie:
   same_site: ${AUTHWALL_COOKIE_SAMESITE}
   max_age_days: 30
 
-# How long records are kept, in days; 0 keeps them forever.
+# How long records are kept, in whole days; 0 keeps them forever.
 retention:
   # Sessions, sign-in links and codes, access tokens: after they expire,
   # are used or are revoked.

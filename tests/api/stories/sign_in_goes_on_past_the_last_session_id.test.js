@@ -101,7 +101,7 @@ async function start_authwall(authwall_db)
     const url = `http://127.0.0.1:${port}`;
     const env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     Object.assign(env, {AUTHWALL_DB: authwall_db, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port),
-        AUTHWALL_PUBLIC_URL: url, AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:9', AUTHWALL_SIGN_UP: 'on', AUTHWALL_RATE_LIMITING: 'off'});
+        AUTHWALL_PUBLIC_URL: url, AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:9', AUTHWALL_SIGN_UP: 'on', AUTHWALL_RATE_LIMITING: '0'});
     const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: ROOT, env, stdio: ['ignore', 'pipe', 'ignore']});
     const out = {
         url,

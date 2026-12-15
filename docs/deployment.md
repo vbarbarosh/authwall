@@ -170,7 +170,9 @@ The [session cookie](config.md#session-cookie) is normally fine with defaults,
 but two cases need attention:
 
 - **Subdomains** — if users reach Authwall and the app on different subdomains,
-  set `AUTHWALL_COOKIE_DOMAIN` to the shared parent domain.
+  set `AUTHWALL_COOKIE_DOMAIN` to the shared parent domain. It must hold the
+  host of `AUTHWALL_PUBLIC_URL`, when that is set; Authwall refuses to start
+  otherwise, since no browser would keep the cookie.
 - **Cross-site** — `AUTHWALL_COOKIE_SAMESITE=none` requires
   `AUTHWALL_COOKIE_SECURE=true`; Authwall refuses to start otherwise.
 - **Secure needs HTTPS** — `AUTHWALL_COOKIE_SECURE=true` requires an

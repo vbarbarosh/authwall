@@ -9,6 +9,7 @@ const is_email_denied_by = require('../src/helpers/is_email_denied_by');
 const is_unset = require('../src/helpers/strict/is_unset');
 const knexfile = require('../knexfile');
 const make = require('@vbarbarosh/type-helpers');
+const net = require('net');
 const normalize_email = require('../src/helpers/normalize/normalize_email');
 const parse_authwall_seed = require('../src/helpers/parse/parse_authwall_seed');
 const parse_authwall_seed_file = require('../src/helpers/parse/parse_authwall_seed_file');
@@ -21,6 +22,7 @@ const parse_trust_proxy = require('../src/helpers/parse/parse_trust_proxy');
 const parse_unset_headers = require('../src/helpers/parse/parse_unset_headers');
 const resolve_yaml_vars = require('../src/helpers/resolve_yaml_vars');
 const strict_bool = require('../src/helpers/strict/strict_bool');
+const strict_cookie_domain = require('../src/helpers/strict/strict_cookie_domain');
 const strict_cookie_name = require('../src/helpers/strict/strict_cookie_name');
 const strict_enum = require('../src/helpers/strict/strict_enum');
 const strict_float = require('../src/helpers/strict/strict_float');
@@ -28,6 +30,9 @@ const strict_http_url = require('../src/helpers/strict/strict_http_url');
 const strict_int = require('../src/helpers/strict/strict_int');
 const strict_link_url = require('../src/helpers/strict/strict_link_url');
 const strict_port = require('../src/helpers/strict/strict_port');
+const strict_rate_limiting = require('../src/helpers/strict/strict_rate_limiting');
+const strict_retention_days = require('../src/helpers/strict/strict_retention_days');
+const strict_sentry_dsn = require('../src/helpers/strict/strict_sentry_dsn');
 const strict_str = require('../src/helpers/strict/strict_str');
 const yaml = require('yaml');
 const yaml_var_names = require('../src/helpers/yaml_var_names');
@@ -68,7 +73,8 @@ function make_config(input = {})
         settings_parsed,
         env
     );
-    const public_url = parse_public_url(settings.public_url) ?? 'http://127.0.0.1:3000';
+    const public_url_given = parse_public_url(settings.public_url);
+    const public_url = public_url_given ?? 'http://127.0.0.1:3000';
 
     // One seed, two sources: the variable or the file, never both.
     if (settings.seed_users && settings.seed_file) {
@@ -178,14 +184,13 @@ function make_config(input = {})
         temp_uploads_dir,
 
         sentry: make(settings.sentry, {
-            dsn: {type: 'str', nullable: true},
+            dsn: {type: 'str', nullable: true, before: strict_sentry_dsn('AUTHWALL_SENTRY_DSN')},
             environment: {type: 'str', nullable: true},
             traces_sample_rate: {type: 'float', min: 0, max: 1, nullable: true, before: strict_float('AUTHWALL_SENTRY_TRACES_SAMPLE_RATE', {min: 0, max: 1})},
         }),
 
         rate_limiting: make(settings.rate_limiting, {
-            // AUTHWALL_RATE_LIMITING is a legacy 0/non-0 flag: only '0' disables.
-            enabled: {type: 'bool', default: true, before: v => v === '0' ? 0 : 1},
+            enabled: {type: 'bool', default: true, before: strict_rate_limiting('AUTHWALL_RATE_LIMITING')},
         }),
 
         personal_access_tokens: make(settings.personal_access_tokens, {
@@ -219,7 +224,7 @@ function make_config(input = {})
 
         cookie: make(settings.cookie, {
             name: {type: 'str', default: const_cookie.session, before: strict_cookie_name('AUTHWALL_COOKIE_NAME')},
-            domain: {type: 'str', after: v => v.trim() || undefined},
+            domain: {type: 'str', before: strict_cookie_domain('AUTHWALL_COOKIE_DOMAIN'), after: v => v || undefined},
             path: {type: 'str', after: v => v.startsWith('/') ? v : '/'},
             same_site: {type: 'enum', options: ['lax', 'strict', 'none'], before: strict_enum('AUTHWALL_COOKIE_SAMESITE', ['lax', 'strict', 'none'])},
             secure: {type: 'bool', default: public_url.startsWith('https://'), before: strict_bool('AUTHWALL_COOKIE_SECURE')},
@@ -228,8 +233,8 @@ function make_config(input = {})
 
         // How long records are kept, in days; 0 keeps them forever (M-10).
         retention: make(settings.retention, {
-            ended_days: {type: 'int', min: 0, default: 1},
-            history_days: {type: 'int', min: 0, default: 365},
+            ended_days: {type: 'int', min: 0, default: 1, before: strict_retention_days('retention.ended_days of config/settings.yaml')},
+            history_days: {type: 'int', min: 0, default: 365, before: strict_retention_days('retention.history_days of config/settings.yaml')},
         }),
 
         flows: make(settings.flows, {
@@ -384,6 +389,7 @@ function make_config(input = {})
     }
     assert_strict_cookie_without_providers(config, flows_off);
     assert_secure_cookie_over_https(config);
+    assert_cookie_domain_holds_public_host(config, public_url_given);
     assert_upstream_not_authwall(config);
 
     return config;
@@ -436,6 +442,26 @@ function assert_secure_cookie_over_https(config)
     if (config.cookie.secure && config.public_url.startsWith('http://')) {
         throw new Error(`AUTHWALL_COOKIE_SECURE=true needs an https:// AUTHWALL_PUBLIC_URL: browsers keep no Secure cookie from ${config.public_url}`);
     }
+}
+
+// A browser keeps no cookie whose Domain does not hold the host that sets
+// it (RFC 6265, 5.3): a cookie domain apart from AUTHWALL_PUBLIC_URL's host
+// started, and every sign-in answered 200 with nobody signed in after. A
+// host that is an IP address is held by that address alone. Left unset,
+// the public URL is a default no browser uses, and Authwall reached by a
+// name of the cookie domain signs people in as before: nothing is checked
+// then.
+function assert_cookie_domain_holds_public_host(config, public_url_given)
+{
+    const domain = config.cookie.domain?.replace(/^\./, '').toLowerCase();
+    if (!domain || (public_url_given === undefined)) {
+        return;
+    }
+    const host = new URL(public_url_given).hostname;
+    if ((host === domain) || (!net.isIP(host) && host.endsWith(`.${domain}`))) {
+        return;
+    }
+    throw new Error(`AUTHWALL_COOKIE_DOMAIN=${config.cookie.domain} does not hold ${host}, AUTHWALL_PUBLIC_URL's host: browsers keep no cookie of that domain from ${public_url_given}, and nobody could sign in; write ${host} or a domain above it, or leave it unset`);
 }
 
 function secret_hkdf(secret, namespace)

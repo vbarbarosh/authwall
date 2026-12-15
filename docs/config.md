@@ -28,8 +28,8 @@ Boolean variables (`AUTHWALL_SIGN_UP`, `AUTHWALL_COOKIE_SECURE`,
 
 Case and surrounding whitespace are ignored around recognized values; an empty
 value uses the variable's default. Other values, including `enabled`, `disabled`,
-and whitespace alone, are rejected. `AUTHWALL_RATE_LIMITING` is a legacy
-exception: only `0` disables it.
+and whitespace alone, are rejected. `AUTHWALL_RATE_LIMITING` is the
+exception: `0` alone turns it off, and a word for off is rejected.
 
 ## Overview
 
@@ -186,8 +186,13 @@ AUTHWALL_BCRYPT_ROUNDS=13
 Toggles Authwall's built-in per-IP rate limiting.
 
 - Type: string flag
-- Values: `0` to disable; any other value (or unset) leaves it enabled
+- Values: `0` to disable; unset, empty, or a word for on (`yes`, `on`,
+  `true`, `1`, `y`) leaves it enabled
 - Default: enabled
+
+A word for off, `off`, `false`, `no`, or any other value, refuses to start,
+saying to write `0` or leave it unset: such a value kept rate limiting on,
+the opposite of what it says.
 
 When enabled, the following endpoints are rate-limited per client IP:
 
@@ -218,7 +223,7 @@ AUTHWALL_RATE_LIMITING=0
 
 Configures Sentry error reporting for the Node/Express process.
 
-- `AUTHWALL_SENTRY_DSN` — enables Sentry when set. Leave unset to disable Sentry.
+- `AUTHWALL_SENTRY_DSN` — enables Sentry when set: the project's DSN, as Sentry's Client Keys (DSN) page gives it, `https://<key>@o1.ingest.sentry.io/<project number>`. Leave unset to disable Sentry. A value that is not a DSN refuses to start, naming the variable and not its value: Sentry would have taken nothing from it.
 - `AUTHWALL_SENTRY_ENVIRONMENT` — optional environment label, such as `production` or `staging`.
 - `AUTHWALL_SENTRY_TRACES_SAMPLE_RATE` — optional performance tracing sample rate in `[0, 1]`. Leave unset to disable tracing.
 
@@ -826,7 +831,7 @@ docker run --rm -it vbarbarosh/authwall bin/password-hash
 
 Configures the session cookie Authwall sets after sign-in.
 
-- `AUTHWALL_COOKIE_DOMAIN` — `Domain` attribute. Default: unset; the cookie is scoped to the exact host of the response.
+- `AUTHWALL_COOKIE_DOMAIN` — `Domain` attribute: a domain name, as `myapp.test` or `.myapp.test`. Default: unset; the cookie is scoped to the exact host of the response. A value with a port, a scheme or a path, as `myapp.test:3000`, refuses to start: no cookie could be set with it, and nobody could sign in. With [`AUTHWALL_PUBLIC_URL`](#authwall_public_url) set, so does a domain that does not hold its host, as `other.test` for `https://auth.myapp.test`: browsers keep no cookie of that domain from it. Unset, the public URL is a default no browser uses, and nothing is checked.
 - `AUTHWALL_COOKIE_NAME` — the cookie's name. Default: `authwall.sid`. A second Authwall on the same host name, on another port, takes one of its own, as `authwall.tasks.sid`: a browser keeps one cookie per name and host whatever the port, and two Authwalls with one name sign each other out. It starts with `authwall.`: each Authwall keeps every `authwall.` cookie from its app, its own and the other's, so neither app gets the other's session. Any other name, or `authwall.erase`, refuses to start. Behind the nginx or Caddy sidecar recipes it is the gateway that removes the cookie: its pattern names this one, on a host with two Authwalls both. The key a confirmation is spent with is the cookie of this name with `.browser` after it, `authwall.sid.browser`, sent to Authwall's own pages on that host alone ([security](security.md)).
 - `AUTHWALL_COOKIE_PATH` — `Path` attribute. Default: `/`. Values that do not start with `/` are normalized to `/`.
 - `AUTHWALL_COOKIE_SAMESITE` — `SameSite` attribute. Values: `lax`, `strict`, `none` (case-insensitive). Default: `lax`. An unrecognized value refuses to start.
@@ -857,7 +862,8 @@ AUTHWALL_COOKIE_SECURE=true
 ## Retention
 
 How long Authwall keeps what it records, set in `config/settings.yaml` under
-`retention`, in days; `0` keeps a kind forever. Authwall deletes what is
+`retention`, in whole days; `0` keeps a kind forever. Any other value, `0.5`
+or `abc`, refuses to start, naming the setting. Authwall deletes what is
 past its time at startup and every hour after; the log says
 `records_pruned`, with how many of each kind went.
 

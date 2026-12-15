@@ -93,6 +93,27 @@
 - `AUTHWALL_COOKIE_SECURE=true` with an `http://` `AUTHWALL_PUBLIC_URL`
   now stops the start, naming both: serve Authwall over HTTPS, or leave the
   cookie to its default.
+- `AUTHWALL_COOKIE_DOMAIN` with a port, a scheme or a path, as
+  `myapp.test:3000`, now stops the start, naming it: write the domain name
+  alone, `myapp.test`. Authwall started with it and set no cookie, so
+  nobody could sign in, while the health check answered 200.
+- `AUTHWALL_SENTRY_DSN` set to what is not a DSN now stops the start,
+  naming it: copy the DSN whole from the project's Client Keys (DSN) in
+  Sentry, or leave it unset. Sentry took nothing from it, while the
+  start's summary said "Sentry: enabled".
+- A `retention` period of `config/settings.yaml` that is not a whole
+  number of days, as `0.5` or `abc`, now stops the start, naming it: write
+  whole days, `0` to keep the records forever. `0.5` kept them forever,
+  and `abc` for the default, with no word.
+- `AUTHWALL_COOKIE_DOMAIN` that does not hold the host of a set
+  `AUTHWALL_PUBLIC_URL`, as `other.test` for `https://auth.myapp.test`,
+  now stops the start, naming both: write that host or a domain above it.
+  Browsers kept no cookie of it, and every sign-in answered with nobody
+  signed in after.
+- `AUTHWALL_RATE_LIMITING` set to `off`, `false`, `no`, or anything but
+  `0`, empty or a word for on, now stops the start: write `0` to turn rate
+  limiting off, or leave it unset. Such a value kept rate limiting on, the
+  opposite of what it says; unset keeps it on the same way.
 - A theme's `spa.html`, or with a mailer on an email template, that the
   image's user 1000 cannot read now stops the start, naming the file: make
   the files of a mounted folder readable to that user.

@@ -137,7 +137,7 @@ function authwall_env(authwall_db, port, upstream_url)
 {
     const out = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     Object.assign(out, {AUTHWALL_DB: authwall_db, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port),
-        AUTHWALL_PUBLIC_URL: `http://127.0.0.1:${port}`, AUTHWALL_UPSTREAM_URL: upstream_url, AUTHWALL_SIGN_UP: 'on', AUTHWALL_RATE_LIMITING: 'off'});
+        AUTHWALL_PUBLIC_URL: `http://127.0.0.1:${port}`, AUTHWALL_UPSTREAM_URL: upstream_url, AUTHWALL_SIGN_UP: 'on', AUTHWALL_RATE_LIMITING: '0'});
     return out;
 }
 
