@@ -1161,6 +1161,13 @@
   behind a firewall that drops packets, exits 0 within three seconds. Every
   stop waited ten seconds and exited 1, like a crash: the SDK's requests
   had no deadline, and the last one kept the process alive.
+- A stop with WebSockets open exits 0 at once: each socket closes, at the
+  person's end and at the app's. Every such stop waited ten seconds and
+  exited 1, like a crash: the server's close waited for the sockets, and
+  nothing closed them. An answer that never ends, an event stream say,
+  now has five seconds of the stop to end, then it is cut, where it held
+  the stop the same way; a WebSocket asked for once the stop began is not
+  let in.
 - `AUTHWALL_COOKIE_SAMESITE=strict` with a provider sign-in stops the
   start, naming the providers. It started, and every provider sign-in
   landed on the sign-in page signed out, with no word: the way back from a

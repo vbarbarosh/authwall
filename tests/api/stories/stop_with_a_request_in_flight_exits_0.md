@@ -14,5 +14,5 @@ line, the same on a keep-alive connection and with "Connection: close".
 A deploy under traffic is no crash, and its exit code, its log and
 Sentry must not say it is one. The stop's handlers write with the logger
 taken when Authwall started listening, wherever the close comes from.
-Open WebSockets that keep the close from coming at all are AW-99, apart
-from this.
+A stop with WebSockets open is
+`stop_with_websockets_open_exits_0.md`.

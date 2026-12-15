@@ -1,5 +1,9 @@
 const als = require('../als');
 
+// How long a request in flight has to end at a stop: well within the ten
+// seconds docker stop waits before it kills the process.
+const STOP_GRACE_MS = 5000;
+
 function express_run(app, port = 3000, host = 'localhost', ready = _ready)
 {
     // Taken here, in the caller's context. A stop with a request in flight
@@ -54,13 +58,28 @@ function express_run(app, port = 3000, host = 'localhost', ready = _ready)
 
         function sigterm() {
             logger.write('[express_run] SIGTERM');
-            server.close();
-            setTimeout(() => process.exit(1), 10000).unref();
+            stop();
         }
 
         function sigint() {
             logger.write('[express_run] SIGINT');
+            stop();
+        }
+
+        // New connections are refused, and a request in flight has the
+        // grace to end; then every connection closes, an answer that never
+        // ends too, and so does the server: the promise settles, and the
+        // process ends with its work done, exit code 0. The app's upgraded
+        // sockets, which the server's close waits for and
+        // closeAllConnections never reaches, close at once
+        // (app.teardown_server). The exit 1 stays for a close that never
+        // comes.
+        function stop() {
             server.close();
+            if (typeof app.teardown_server === 'function') {
+                app.teardown_server();
+            }
+            setTimeout(() => server.closeAllConnections(), STOP_GRACE_MS).unref();
             setTimeout(() => process.exit(1), 10000).unref();
         }
     });

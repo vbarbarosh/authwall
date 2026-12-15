@@ -526,6 +526,12 @@ async function create_app()
             server.shouldUpgradeCallback = is_websocket_upgrade;
             server.on('upgrade', handle_ws_upgrade);
         };
+        // A stop: the server's close waits for every upgraded socket, and
+        // closeAllConnections reaches none of them. The lease holds them
+        // all: they close now, the app's end with each (proxyReqWs above).
+        app.teardown_server = function () {
+            ws_lease.close();
+        };
     }
 
     app.use(error_handler);
@@ -730,7 +736,10 @@ function make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lea
                 delete req.headers.authorization;
             }
 
-            ws_lease.add(socket, auth.credential);
+            // Let in after a stop began: closed with the others, never passed on
+            if (!ws_lease.add(socket, auth.credential)) {
+                return;
+            }
             const forwarded = {
                 ip,
                 proto: trusted_forwarded_value(req, 'x-forwarded-proto', trust_proxy) ?? (req.socket.encrypted ? 'https' : 'http'),
@@ -752,16 +761,23 @@ function make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lea
 // The upgraded sockets of one app and the credential each came in with. A check
 // destroys every socket whose session or token is gone; checks asked for while
 // one runs coalesce into one more. The lease timer runs only while sockets are open.
+// Closed at a stop, it destroys them all, and every socket added after.
 function make_ws_lease(interval_ms)
 {
     const entries = new Map();
     let timer = null;
     let running = false;
     let again = false;
+    let closed = false;
 
-    return {add, check};
+    return {add, check, close};
 
+    // False when the lease is closed: the socket is destroyed, not kept.
     function add(socket, credential) {
+        if (closed) {
+            socket.destroy();
+            return false;
+        }
         entries.set(socket, credential);
         socket.once('close', function () {
             entries.delete(socket);
@@ -773,6 +789,14 @@ function make_ws_lease(interval_ms)
         if (!timer) {
             timer = setInterval(check, interval_ms);
             timer.unref();
+        }
+        return true;
+    }
+
+    function close() {
+        closed = true;
+        for (const socket of entries.keys()) {
+            socket.destroy();
         }
     }
 
