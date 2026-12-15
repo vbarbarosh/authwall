@@ -20,6 +20,16 @@
         }
     }
 
+    // What a screen reader is told of what the page did on its own: how many
+    // results a search found, and that Copy copied. Said once the page has
+    // been still for a moment, so typing a word tells its count once.
+    let announcer_timer = null;
+
+    const announcer = document.createElement('div');
+    announcer.className = 'visually-hidden';
+    announcer.setAttribute('role', 'status');
+    document.body.appendChild(announcer);
+
     // theme.js, in <head>, has set the theme before the first paint (UI-04).
     apply_theme((root.dataset.theme === 'dark') ? 'dark' : 'light');
     setup_code_copy_buttons();
@@ -178,11 +188,13 @@
             button.addEventListener('click', function () {
                 copy_text(pre.textContent).then(function () {
                     button.textContent = 'Copied';
+                    announcer_say('Copied to the clipboard');
                     window.setTimeout(function () {
                         button.textContent = 'Copy';
                     }, 1200);
                 }).catch(function () {
                     button.textContent = 'Failed';
+                    announcer_say('Copy failed');
                     window.setTimeout(function () {
                         button.textContent = 'Copy';
                     }, 1200);
@@ -520,6 +532,7 @@
             pages.forEach(function (page) { page.hidden = false; });
             sync_nav(false);
             no_matches.hidden = true;
+            announcer_say('');
         }
 
         function apply(value)
@@ -544,6 +557,8 @@
             });
             sync_nav(true);
             no_matches.hidden = sections.some(function (section) { return !section.hidden; });
+            const sections_shown = sections.filter(v => !v.hidden);
+            announcer_say(plural(sections_shown.length, '# section matches', '# sections match', 'No sections match your search.'));
         }
 
         input.addEventListener('input', function () {
@@ -571,7 +586,9 @@
     }
 
     // Classic mode: only the current page is in the DOM, so search the
-    // build-time index of every page and show matches in a dropdown.
+    // build-time index of every page and show matches in a dropdown. The box
+    // is a combobox and the dropdown its list: a screen reader is told the
+    // count, and which row the arrows chose and Enter opens.
     function setup_search_classic(input, box)
     {
         const panel = box.querySelector('.search-results');
@@ -579,6 +596,13 @@
         let results = [];
         let active = -1;
         let last_spec = '';
+
+        panel.id = 'search-results';
+        panel.setAttribute('aria-label', 'Search results');
+        input.setAttribute('role', 'combobox');
+        input.setAttribute('aria-autocomplete', 'list');
+        input.setAttribute('aria-controls', panel.id);
+        input.setAttribute('aria-expanded', 'false');
 
         function load()
         {
@@ -610,11 +634,18 @@
                 }
                 const match = window.filter1_from_spec_fuzzy(spec);
                 const terms = highlight_terms(spec);
-                results = data.filter(function (entry) {
+                const found = data.filter(function (entry) {
                     return match(entry.text.toLowerCase());
-                }).slice(0, 40);
+                });
+                results = found.slice(0, 40);
                 active = results.length ? 0 : -1;
                 render(terms);
+                if (found.length > results.length) {
+                    announcer_say(`${found.length} results, the first ${results.length} shown`);
+                }
+                else {
+                    announcer_say(plural(found.length, '# result', '# results', 'No matches'));
+                }
             }).catch(function () {
                 if (is_spec_in_box(spec)) {
                     close();
@@ -629,10 +660,14 @@
         function render(terms)
         {
             if (!results.length) {
+                panel.removeAttribute('role');
                 panel.innerHTML = '<p class="search-empty">No matches</p>';
                 panel.hidden = false;
+                input.setAttribute('aria-expanded', 'false');
+                input.removeAttribute('aria-activedescendant');
                 return;
             }
+            panel.setAttribute('role', 'listbox');
             panel.innerHTML = results.map(function (entry, i) {
                 const href = entry.page + (entry.anchor ? '#' + entry.anchor : '');
                 const crumb = escape_html(entry.title) + (entry.heading
@@ -644,7 +679,15 @@
                     '<span class="search-result-snippet">' + make_snippet(entry.text, terms) + '</span>' +
                     '</a>';
             }).join('');
+            const rows = panel.querySelectorAll('.search-result');
+            for (const [i, row] of rows.entries()) {
+                row.id = `search-option-${i}`;
+                row.setAttribute('role', 'option');
+                row.setAttribute('aria-selected', String(i === active));
+            }
             panel.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+            input.setAttribute('aria-activedescendant', `search-option-${active}`);
         }
 
         function mark_active()
@@ -652,18 +695,27 @@
             const rows = panel.querySelectorAll('.search-result');
             rows.forEach(function (row, i) {
                 row.classList.toggle('is-active', i === active);
+                row.setAttribute('aria-selected', String(i === active));
             });
             if (rows[active]) {
                 rows[active].scrollIntoView({block: 'nearest'});
+                input.setAttribute('aria-activedescendant', rows[active].id);
             }
         }
 
+        // What the search said goes when it closes, and only when it was
+        // open: a click on Copy closes it too, and Copy's word stays.
         function close()
         {
+            if (!panel.hidden) {
+                announcer_say('');
+            }
             panel.hidden = true;
             panel.innerHTML = '';
             results = [];
             active = -1;
+            input.setAttribute('aria-expanded', 'false');
+            input.removeAttribute('aria-activedescendant');
         }
 
         function go(i)
@@ -860,6 +912,28 @@
         }
         parts.push(escape_html(text.slice(last)));
         return parts.join('');
+    }
+
+    // Tells a screen reader the text once the page has been still for 0.6 s;
+    // a newer text replaces one not told yet.
+    function announcer_say(text) {
+        window.clearTimeout(announcer_timer);
+        announcer_timer = window.setTimeout(announcer_write, 600);
+        function announcer_write() {
+            announcer.textContent = text;
+        }
+    }
+
+    // The phrase for n, # where the number goes: singular for one, zero for
+    // none when given (plural of @vbarbarosh/node-helpers).
+    function plural(n, singular, many, zero) {
+        if ((n === 0) && (typeof zero === 'string')) {
+            return zero;
+        }
+        if (n === 1) {
+            return singular.replaceAll('#', String(n));
+        }
+        return many.replaceAll('#', String(n));
     }
 
     function escape_regexp(value)

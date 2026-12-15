@@ -1422,6 +1422,10 @@
   result's grey, the colours and comments of code, and a diagram's label
   in the dark theme. The faintest grey read 2.3 to 1 on a chosen result,
   and the orange of code 3.2.
+- A screen reader is told what the documentation's search found ("64
+  results, the first 40 shown", "No matches"), which result the arrows
+  chose, and that Copy copied or failed. It was told nothing: the results
+  came silently, and Enter opened a row it never named.
 - A mail with no address to go to is no longer reported as an error.
   With a mail service on, a sign-up with no address (by a username, or
   with a provider that gives none), a password change of such an
