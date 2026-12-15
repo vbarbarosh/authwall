@@ -25,6 +25,28 @@ const FORGED = {
     'CF-Connecting-IP': '9.9.9.9',
     'X-Cluster-Client-IP': '9.9.9.9',
     'X-ProxyUser-Ip': '9.9.9.9',
+    // Read as the client's address by Rails (Client-IP), by request-ip and
+    // django-ipware, by the Java servlet snippets, and set by the hosting
+    // platforms in front of an app; the host and the path again (AW-142).
+    'Client-IP': '5.5.5.1',
+    'X-Forwarded': 'for=5.5.5.2',
+    'X_Forwarded': 'for=5.5.5.3',
+    'Forwarded-For': '5.5.5.4',
+    'X-Originating-IP': '5.5.5.5',
+    'X-Remote-IP': '5.5.5.6',
+    'X-Remote-Addr': '5.5.5.7',
+    'X-Original-Forwarded-For': '5.5.5.8',
+    'Proxy-Client-IP': '5.5.5.9',
+    'WL-Proxy-Client-IP': '5.5.5.10',
+    'Fastly-Client-IP': '5.5.5.11',
+    'Fly-Client-IP': '5.5.5.12',
+    'X-Azure-ClientIP': '5.5.5.13',
+    'X-Envoy-External-Address': '5.5.5.14',
+    'DO-Connecting-IP': '5.5.5.15',
+    'X-AppEngine-User-IP': '5.5.5.16',
+    'CF-Pseudo-IPv4': '5.5.5.17',
+    'X-HTTP-Host-Override': 'evil5.test',
+    'X-Original-URI': '/admin/secret',
     // Left to the upstream: Authwall judges a path and a credential, not a method.
     'X-HTTP-Method-Override': 'DELETE',
 };

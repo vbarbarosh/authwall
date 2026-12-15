@@ -845,6 +845,24 @@ server {
         proxy_set_header CF-Connecting-IP "";
         proxy_set_header X-Cluster-Client-IP "";
         proxy_set_header X-ProxyUser-IP "";
+        proxy_set_header Client-IP "";
+        proxy_set_header X-Forwarded "";
+        proxy_set_header Forwarded-For "";
+        proxy_set_header X-Originating-IP "";
+        proxy_set_header X-Remote-IP "";
+        proxy_set_header X-Remote-Addr "";
+        proxy_set_header X-Original-Forwarded-For "";
+        proxy_set_header Proxy-Client-IP "";
+        proxy_set_header WL-Proxy-Client-IP "";
+        proxy_set_header Fastly-Client-IP "";
+        proxy_set_header Fly-Client-IP "";
+        proxy_set_header X-Azure-ClientIP "";
+        proxy_set_header X-Envoy-External-Address "";
+        proxy_set_header DO-Connecting-IP "";
+        proxy_set_header X-AppEngine-User-IP "";
+        proxy_set_header CF-Pseudo-IPv4 "";
+        proxy_set_header X-HTTP-Host-Override "";
+        proxy_set_header X-Original-URI "";
     }
 
     location = /_auth {

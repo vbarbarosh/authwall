@@ -100,6 +100,12 @@
 - `AUTHWALL_SET_HEADERS` or `AUTHWALL_UNSET_HEADERS` naming `X-Auth-User`,
   as the docs' example of the second did, now stops the start, naming the
   entry's number: take the entry out.
+- The app no longer gets the client-address header of a platform in front
+  of Authwall (`Fastly-Client-IP`, `Fly-Client-IP`, `X-Azure-ClientIP`,
+  `X-Envoy-External-Address`, `DO-Connecting-IP`, `X-AppEngine-User-IP`):
+  Authwall cannot tell the platform's from one a client sent. An app
+  that read one reads `X-Forwarded-For`, which Authwall sets in proxy
+  mode under `AUTHWALL_TRUST_PROXY`.
 - A script that read the account's sessions or tokens from
   `/auth/status` with a personal access token now gets empty lists:
   they are shown to a browser session only.
@@ -392,6 +398,17 @@
   in `AUTHWALL_SET_HEADERS` told the app every visitor was `admin`, on a
   public page too, and `X-Auth-User` in `AUTHWALL_UNSET_HEADERS`, the
   docs' own example, told it nobody was. Both stop the start.
+- The app no longer gets a client's `Client-IP`, `X-Forwarded`,
+  `Forwarded-For`, `X-Originating-IP`, `X-Remote-IP`, `X-Remote-Addr`,
+  `X-Original-Forwarded-For`, `Proxy-Client-IP`, `WL-Proxy-Client-IP`,
+  `Fastly-Client-IP`, `Fly-Client-IP`, `X-Azure-ClientIP`,
+  `X-Envoy-External-Address`, `DO-Connecting-IP`, `X-AppEngine-User-IP`,
+  `CF-Pseudo-IPv4`, `X-HTTP-Host-Override` or `X-Original-URI`, behind
+  Authwall in either mode, over HTTP and WebSockets, nor behind the nginx
+  and Caddy sidecar examples and the nginx recipe. Rails takes
+  `Client-IP` as the client's address where no `X-Forwarded-For` comes,
+  as in direct mode, and request-ip, django-ipware and the Java servlet
+  snippets read the others: a client named its own address.
 - A file of a theme folder never answers for one of Authwall's own
   addresses: a `sidecar.html` in it answered `/auth/sidecar` with 200 for
   everyone, so nginx's `auth_request` let every request through, and a

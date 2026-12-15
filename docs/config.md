@@ -516,7 +516,15 @@ nor their underscore spellings (`X_Forwarded_For`), which PHP and Apache read as
 the same, nor the other headers an upstream may re-decide the client, the host
 or the path from: `Forwarded`, `X-Original-URL`, `X-Rewrite-URL`,
 `X-Original-Host`, `X-Host`, `X-Client-IP`, `True-Client-IP`,
-`CF-Connecting-IP`, `X-Cluster-Client-IP` and `X-ProxyUser-Ip`.
+`CF-Connecting-IP`, `X-Cluster-Client-IP`, `X-ProxyUser-Ip`, `Client-IP`,
+`X-Forwarded`, `Forwarded-For`, `X-Originating-IP`, `X-Remote-IP`,
+`X-Remote-Addr`, `X-Original-Forwarded-For`, `Proxy-Client-IP`,
+`WL-Proxy-Client-IP`, `Fastly-Client-IP`, `Fly-Client-IP`,
+`X-Azure-ClientIP`, `X-Envoy-External-Address`, `DO-Connecting-IP`,
+`X-AppEngine-User-IP`, `CF-Pseudo-IPv4`, `X-HTTP-Host-Override` and
+`X-Original-URI`. It is a list: a header it does not name reaches the
+upstream as the client sent it, so an app reads the client's address from
+no header but `X-Forwarded-For`, which Authwall sets in proxy mode.
 `X-HTTP-Method-Override` passes: Authwall judges a request by its path and its
 credential, never by its method, so the method stays the upstream's business.
 

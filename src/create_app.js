@@ -86,7 +86,11 @@ const LOGGED_HEADERS = new Set([
 // Besides X-Forwarded-*, the headers common upstreams read to re-decide the
 // client address, the host or the path Authwall already judged (AW-84):
 // RFC 7239 Forwarded (Spring, Symfony, Go), the IIS URL Rewrite ones, and the
-// vendor client-address ones (Rails, Laravel, Cloudflare-aware apps).
+// vendor client-address ones (Rails, Laravel, Cloudflare-aware apps). Then
+// the ones the address libraries read (Rails's Client-IP, request-ip,
+// django-ipware, the Java servlet snippets), those a hosting platform sets
+// in front of an app, and the host and the path once more (AW-142). It is a
+// list: a header named nowhere here passes.
 const FORWARDED_HEADERS = new Set([
     'forwarded',
     'x-real-ip',
@@ -99,6 +103,24 @@ const FORWARDED_HEADERS = new Set([
     'cf-connecting-ip',
     'x-cluster-client-ip',
     'x-proxyuser-ip',
+    'client-ip',
+    'x-forwarded',
+    'forwarded-for',
+    'x-originating-ip',
+    'x-remote-ip',
+    'x-remote-addr',
+    'x-original-forwarded-for',
+    'proxy-client-ip',
+    'wl-proxy-client-ip',
+    'fastly-client-ip',
+    'fly-client-ip',
+    'x-azure-clientip',
+    'x-envoy-external-address',
+    'do-connecting-ip',
+    'x-appengine-user-ip',
+    'cf-pseudo-ipv4',
+    'x-http-host-override',
+    'x-original-uri',
 ]);
 
 // The pages' folder, which a theme replaces whole (docs/themes.md), and the
