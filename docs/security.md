@@ -205,6 +205,14 @@ requests carrying the same link at the same instant produce exactly one effect,
 and guess counters for one-time codes are incremented in the database against
 their cap.
 
+A wrong password takes the time of one compare at the cost set now, whether
+the name has an account or not: a name with none is compared with a stand-in
+hash made at that cost, and a hash made before `AUTHWALL_BCRYPT_ROUNDS` was
+raised, which keeps its cost until its password is set again, is compared
+beside the stand-in, the answer waiting for both. A cost lowered has no such
+cover: an account made before then answers a wrong password more slowly than
+a name with none.
+
 ## Linking a provider account
 
 Every account has a primary address: the first verified address it came in

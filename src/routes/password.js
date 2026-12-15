@@ -34,9 +34,9 @@ const is_unique_violation = require('../helpers/is_unique_violation');
 const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
 const normalize_email = require('../helpers/normalize/normalize_email');
 const normalize_username = require('../helpers/normalize/normalize_username');
+const password_compare = require('../helpers/password_compare');
 const pending_email_find_to_release = require('../helpers/pending_email_find_to_release');
 const plural = require('@vbarbarosh/node-helpers/src/plural');
-const random_base62 = require('../helpers/random/random_base62');
 const random_hex = require('@vbarbarosh/node-helpers/src/random_hex');
 const random_uid_user_identity = require('../helpers/random/random_uid_user_identity');
 const redirect = require('../helpers/redirect');
@@ -50,8 +50,6 @@ const users_create = require('../helpers/models/users_create');
 
 const SECOND = 1000;
 const MINUTE = 60*SECOND;
-
-let dummy_hash = null;
 
 const sign_in_limiter = make_rate_limit_middleware(10, 15*MINUTE);
 const sign_up_limiter = make_rate_limit_middleware(5, 60*MINUTE);
@@ -118,14 +116,9 @@ async function sign_in_post(req, res)
 
     const user = ident ? await db('users').where({id: ident.user_id}).first() : null;
 
-    // Always run bcrypt to prevent timing-based username enumeration.
-    // dummy_hash is computed once on first use with a random value so
-    // an attacker cannot know which password would match it.
-    if (!dummy_hash) {
-        dummy_hash = await bcrypt.hash(random_base62(), config.bcrypt_rounds);
-    }
-    const password_hash = user?.password_hash ?? dummy_hash;
-    const ok = await bcrypt.compare(password, password_hash);
+    // In one time for every name, so that it tells nobody which names have
+    // an account (password_compare).
+    const ok = await password_compare(password, user?.password_hash ?? null);
 
     if (!user || !ok) {
         await insert_auth_event_sign_in_failure({req, ident: ident ?? ident_unsafe, custom: {reason: !user ? 'user_not_found' : 'invalid_password'}});

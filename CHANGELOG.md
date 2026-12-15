@@ -254,6 +254,12 @@
   prints no part of it. The error quoted the whole entry, the upstream's
   credential in it, at every restart into the collected log: a credential
   in such a log is rotated.
+- A wrong password takes as long for an account made before
+  `AUTHWALL_BCRYPT_ROUNDS` was raised as for a name with no account: its
+  hash, which keeps the cost it was made at, is compared beside a
+  stand-in made at today's cost. Alone it answered sixteen times faster
+  after a raise from 8 to 12, 14 ms against 188 ms, and told by time
+  which names have an account from before.
 - A new SQLite database is made readable by its owner only, by the first
   start and by `bin/migrate` alike. SQLite made it with the umask, `0644`
   under the usual `022`, so anyone on the machine could copy every
