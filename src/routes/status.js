@@ -330,10 +330,13 @@ async function sidecar_get(req, res)
 }
 
 // What the gateway's path headers name, each read by `read`: null when they
-// name nothing readable, or two that disagree.
+// name nothing readable, or two that disagree. Each copy of a header is one:
+// Node joins copies with ", ", and a gateway that adds its own to the
+// client's (Apache's RequestHeader add, HAProxy's add-header) had the two
+// read as one path, which a client's public one began (AW-95).
 function sidecar_original(req, read)
 {
-    const raws = [req.headers['x-original-uri'], req.headers['x-forwarded-uri']].filter(v => v !== undefined);
+    const raws = ['x-original-uri', 'x-forwarded-uri'].flatMap(v => req.headersDistinct[v] ?? []);
     const values = raws.map(v => read(String(v)));
     if (!values.length || values.some(v => v === null || v !== values[0])) {
         return null;

@@ -443,6 +443,14 @@
   as on a database gone for a moment, into `200`, and nginx or Caddy let
   its request through to the app, with no `X-Auth-User`. The header now
   works for posts only.
+- `/auth/sidecar` takes two copies of `X-Original-URI` or
+  `X-Forwarded-Uri` as two path headers: naming two paths, they leave
+  the path unknown and the request protected. Behind a gateway that adds
+  its path header to the client's copy (Apache's `RequestHeader add`,
+  HAProxy's `add-header`), Node joined the two into one path,
+  `/lib/app.js, /private/x`, public by its start, and the gateway let an
+  anonymous request for `/private/x` through. The nginx and Caddy
+  examples set their header, and were not affected.
 - With Sentry on, no request Authwall sends carries Sentry's
   `Sentry-Trace` and `Baggage`. The app behind, every sign-in provider
   and the mail service received both with each request, and read in
