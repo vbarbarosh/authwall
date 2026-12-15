@@ -487,9 +487,17 @@ function load_secret(env)
         }
     }
 
+    // Written whole to a file of its own, then linked into place: written in
+    // place, a start that ran out of room left the key cut short (AW-211).
+    // At 20 bytes every start after it stopped, at 40 Authwall ran on the
+    // shorter key, with no word. A link never replaces a key there, as 'wx'
+    // never did: two starts at once use the key the first one linked.
     const secret = crypto.randomBytes(32).toString('base64url');
+    const secret_temp_file = fs_path_resolve(data_dir, `.secret-${crypto.randomBytes(8).toString('hex')}.key`);
+    using _ = {[Symbol.dispose]: () => fs.rmSync(secret_temp_file, {force: true})};
     try {
-        fs.writeFileSync(secret_key_file, `${secret}\n`, {encoding: 'utf8', mode: 0o600, flag: 'wx'});
+        fs.writeFileSync(secret_temp_file, `${secret}\n`, {encoding: 'utf8', mode: 0o600, flag: 'wx'});
+        secret_key_link(secret_temp_file, secret);
         return secret;
     }
     catch (error) {
@@ -499,6 +507,25 @@ function load_secret(env)
         const existing_secret = fs.readFileSync(secret_key_file, {encoding: 'utf8'}).trim();
         validate_secret(existing_secret, secret_key_file);
         return existing_secret;
+    }
+}
+
+// Links the key written whole in `temp_file` as data/secret.key, never over
+// a key there (EEXIST). A data folder that makes no hard links (vfat, exFAT,
+// some SMB shares) refuses the link: EPERM, as link(2) says for Linux, or
+// ENOTSUP or ENOSYS, what a file system or its driver answers to an
+// operation it does not support. There the key is written in place, as
+// before: a start that runs out of room there can still leave it cut short.
+function secret_key_link(temp_file, secret)
+{
+    try {
+        fs.linkSync(temp_file, secret_key_file);
+    }
+    catch (error) {
+        if (!['EPERM', 'ENOTSUP', 'ENOSYS'].includes(error.code)) {
+            throw error;
+        }
+        fs.writeFileSync(secret_key_file, `${secret}\n`, {encoding: 'utf8', mode: 0o600, flag: 'wx'});
     }
 }
 

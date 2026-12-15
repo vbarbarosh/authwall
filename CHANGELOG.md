@@ -1157,6 +1157,11 @@
   `secret.key` it cannot read, and a read-only mount. It stopped on a bare
   "EACCES: permission denied, mkdir '/app/data/logs'", or started with an
   `uploads/` it could not write.
+- A first start that runs out of disk room as it writes `data/secret.key`
+  leaves no key, and the next start makes a whole one. The bytes written
+  stayed as the key: with 20 of them every start after it stopped ("must be
+  at least 32 characters"), with 40 Authwall ran on a shorter key, with no
+  word.
 - `AUTHWALL_COOKIE_SECURE=true` with an `http://` public URL stops the
   start, naming both. Authwall started, and every sign-in landed on the
   sign-in page again with no error, since no browser keeps a `Secure` cookie
