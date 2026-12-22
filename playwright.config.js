@@ -1,6 +1,7 @@
 require('./tests/test_run_refused_in_production');
 require('./tests/test_run_leaves_no_temp_files');
 
+const crypto = require('crypto');
 const os = require('os');
 const path = require('path');
 const {defineConfig, devices} = require('@playwright/test');
@@ -16,6 +17,11 @@ if (!process.env.AUTHWALL_DB) {
     const file = path.join(os.tmpdir(), `authwall-e2e-${process.pid}.sqlite3`);
     process.env.AUTHWALL_DB = `sqlite://${file}`;
 }
+
+// The run's own secret, which its workers inherit too: a spec that runs an
+// Authwall of its own loads the configuration, which makes a secret in data/
+// where none is given.
+process.env.AUTHWALL_SECRET ??= crypto.randomBytes(32).toString('hex');
 
 // see https://playwright.dev/docs/test-configuration
 module.exports = defineConfig({
@@ -107,7 +113,7 @@ module.exports = defineConfig({
             AUTHWALL_WEBSOCKETS: 'on',
             AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'false',
             AUTHWALL_SENTRY_DSN: '',
-            AUTHWALL_SECRET: require('crypto').randomBytes(32).toString('hex'),
+            AUTHWALL_SECRET: process.env.AUTHWALL_SECRET,
             AUTHWALL_RATE_LIMITING: '0',
             AUTHWALL_MAILER: 'fake',
             AUTHWALL_FLOWS: 'username,email,magic_link_and_code,google,github,discord',

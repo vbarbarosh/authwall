@@ -197,6 +197,11 @@ sign-in waits at email confirmation until then
 resolves to enabled), so that deployment needs a mailer. Connecting a Facebook
 account from the profile does not bring its address along.
 
+Facebook adds `#_=_` to the address it sends the user back to, and a browser
+keeps a fragment over a redirect. So Authwall sends the user on with a fragment
+of its own: the page they asked for opens with a bare `#` after its address, or
+with the fragment it was asked for with.
+
 ```sh
 AUTHWALL_FACEBOOK_CLIENT_ID=1234567890123456
 AUTHWALL_FACEBOOK_CLIENT_SECRET=...

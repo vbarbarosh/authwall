@@ -138,6 +138,7 @@ async function callback_get(oauth_provider, req, res)
     delete req.session.oauth_confirmation_uid;
     delete req.session.oauth_not_mine;
     res.locals.return_url = oauth_return_url;
+    res.locals.adds_fragment = oauth_provider.adds_fragment;
 
     const tokens = await oauth_provider.exchange_code_for_tokens(code, oauth_code_verifier);
     const user_info = await oauth_provider.fetch_user_info(tokens);

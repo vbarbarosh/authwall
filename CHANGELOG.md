@@ -1552,6 +1552,11 @@
   page, where it landed on the same path of `AUTHWALL_PUBLIC_URL`'s app.
   A sign-in may come back to any host under the cookie domain, which the
   session cookie reaches already; a host outside it never.
+- A sign-in with Facebook lands on the page it was asked for, with no
+  `#_=_` after its address. Facebook adds that to its return, and a browser
+  keeps it over a redirect: `/notes` opened as `/notes#_=_`, and an app that
+  reads its page from the fragment had no such page. The address ends in a
+  bare `#` now; a page asked for with a fragment keeps it.
 - Two removals of an account's ways in at the same moment, from two
   browsers, a provider disconnected or the address removed, can no
   longer both go through: one is refused, as when it comes second, and

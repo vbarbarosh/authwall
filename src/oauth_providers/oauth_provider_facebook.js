@@ -21,6 +21,9 @@ const oauth_provider_facebook = {
     route_disconnect: '/auth/facebook/disconnect',
     // At a confirmation, the person signs in again (AW-123).
     reauthenticate_params: {auth_type: 'reauthenticate'},
+    // It sends the person back with "#_=_" after the callback's address
+    // (src/helpers/redirect.js).
+    adds_fragment: true,
     // Its answers to a request for the app's own token (oauth_secret_check).
     // Its codes do not tell: 1 is a wrong secret, and any trouble of its own.
     secret_refused_words: ['Error validating client secret.', 'Invalid Client ID'],
