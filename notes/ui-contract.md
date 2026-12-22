@@ -97,7 +97,9 @@ The following `data-testid` values are the supported Playwright contract:
 
 ## Oldest Browser
 
-The page is written for Safari 12, the browser of iOS 12:
+`.browserslistrc` names the oldest browsers the page opens in. Safari 12,
+the browser of iOS 12, knows the least of them, so the page is written
+for it:
 
 - its script is ES2019: a word of newer JavaScript, `?.` or `??`, stops the
   whole script there, and the page stays at its logo
@@ -109,7 +111,9 @@ The page is written for Safari 12, the browser of iOS 12:
 
 No browser of the browser suite is that old:
 `tests/api/stories/ipad_with_ios_12_opens_the_sign_in_page.test.js`
-reads the page as text.
+reads the page as text, and names each line with something newer than
+the browsers of the file. To leave an old browser behind, raise its
+version there: the test then lets in what the new one brought.
 
 ## Primary Expectations
 

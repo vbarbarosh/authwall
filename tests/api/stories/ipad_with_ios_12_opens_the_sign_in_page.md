@@ -24,9 +24,12 @@ The page is written for Safari 12 now:
 its script is ES2019, its gaps stand in grids,
 and a call Safari 12 lacks stands behind a check.
 
-No browser of the browser suite is as old as Safari 12,
-so the test reads the page as text.
-A line it names is written another way:
+`.browserslistrc` names the oldest browsers the page opens in,
+Safari 12 among them.
+No browser of the browser suite is as old,
+so the test reads the page as text,
+and names each line with something one of them does not know.
+Such a line is written another way:
 `a && a.b` for `a?.b`, a margin for a gap in a flex row.
 The letters of an avatar, where `Intl.Segmenter` is missing:
 `tests/playwright/profile-initials-keep-a-letter-whole.spec.js`.

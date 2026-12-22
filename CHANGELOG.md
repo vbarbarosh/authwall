@@ -939,8 +939,9 @@
   13.4 they stayed at the logo: `?.` and `??`, newer JavaScript than its
   Safari knows, stopped the page's whole script. Before iOS 14.5 icons,
   fields and buttons touched: its Safari sets a gap in a grid alone. The
-  pages are written for Safari 12 now, and a test keeps them so; in newer
-  browsers nothing moved.
+  pages are written for Safari 12 now, and a test keeps them to the
+  oldest browsers `.browserslistrc` names, Chrome 69, Edge 79, Firefox 62
+  and Safari 12; in newer browsers nothing moved.
 - On MySQL, the start after one stopped in the middle of the migrations,
   killed by a probe or its host gone, comes up: it takes back what the
   migration it stopped in made, releases the lock the stopped start left,
