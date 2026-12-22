@@ -276,7 +276,10 @@ session alone must not take: adding an address, removing a verified one,
 disconnecting a provider, creating a personal access token, setting a first
 password and removing the account. A confirmation covers the one action that
 asked for it, in the session that made it, within ten minutes; that action
-spends it, and the next one asks again. The session keeps one waiting
+spends it, and the next one asks again. An action is told its own refusals
+first, an email change to an address asked for within the last minute say:
+the owner is asked to confirm only once nothing else in the request refuses
+it. The session keeps one waiting
 action, and a proof counts for the one the page showed above it: when
 another tab, or someone else holding the session, has put another action in
 its place by then, nothing is confirmed and the page shows the action that

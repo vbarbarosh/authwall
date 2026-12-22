@@ -2715,8 +2715,10 @@ document.getElementById('ecr-submit').addEventListener('click', async () => {
   set_loading('ecr-submit', false);
   if (error) {
     const s = await api_status().catch(() => null);
-    // An account without a primary confirms it is the owner, then comes back here.
-    if (s && s.confirmation && (s.confirmation.reason === 'email_change')) {
+    // An account without a primary confirms it is the owner, then comes back
+    // here. Confirmed already, it was refused for something else: the wait
+    // of the address, say, told before the confirmation is spent.
+    if (s && s.confirmation && (s.confirmation.reason === 'email_change') && !s.confirmed) {
       return showView('confirm');
     }
     return show_error('ecr-error-msg', 'ecr-error', error);

@@ -1008,6 +1008,13 @@
   timer hid a newer one early. A name of 150,000 letters pasted reads
   "The form is too large to send: shorten what you typed", where the
   page said "Profile saved." and nothing was saved.
+- An email change asked for an address within a minute of the last
+  ask for it is told "Email change already requested, please wait" at
+  once. An account with no confirmed address was asked to confirm it is
+  its owner first, and the confirmation was spent on that refusal: once
+  the minute was over, it was asked again. A change asked in one tab
+  keeps the confirmation another tab waits on: its code read "Nothing was
+  confirmed: the action is no longer waiting, start it again".
 - A page under the cookie domain sends JSON to an app on another of its
   domains, with the person's cookies. Authwall answers the browser's
   question before it, a CORS preflight, itself: yes to a page that shares

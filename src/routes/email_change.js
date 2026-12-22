@@ -94,12 +94,16 @@ async function email_change_request_post(req, res)
     // The current primary approves a move away from it. An account without a
     // primary has no one to ask, so the owner confirms it is them first.
     const primary = await db('user_identities').where({user_id, type: const_user_identity.email}).whereNotNull('primary_at').first();
-    if (!primary) {
-        await require_confirmation(req, {reason: 'email_change', next: config.pages.email_change_request, message: 'Confirm it is you before changing your email', email: String(email).trim(), request_key: email_normalized});
+    // This change's ask, left from before the account had a primary, waits
+    // for nothing now: the page would show it in place of this answer. The
+    // ask of another action stays, for the tab where it waits.
+    if (primary && (req.session.confirmation?.reason === 'email_change')) {
+        delete req.session.confirmation;
     }
-    delete req.session.confirmation;
 
-    // Rate-limit: prevent spamming
+    // Rate-limit: prevent spamming. Told before the owner is asked to confirm
+    // it is them: a confirmation spent on a change told to wait was asked
+    // again once the minute was over.
     const recent = await db('email_change_tokens').where({email_normalized}).orderBy('id', 'desc').first();
     if (recent && (Date.now() - new Date(recent.created_at).getTime()) < 60 * SECOND) {
         await insert_auth_event({
@@ -114,6 +118,9 @@ async function email_change_request_post(req, res)
             custom: {reason: 'email_changed_already_requested'},
         });
         throw new TooManyRequests('Email change already requested, please wait');
+    }
+    if (!primary) {
+        await require_confirmation(req, {reason: 'email_change', next: config.pages.email_change_request, message: 'Confirm it is you before changing your email', email: String(email).trim(), request_key: email_normalized});
     }
 
     // With a primary, the new address gets its link only once the primary

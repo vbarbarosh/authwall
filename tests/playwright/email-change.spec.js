@@ -72,4 +72,44 @@ test.describe('email change', function () {
         await expect(page.locator('[data-view="email-change-sent"]')).toBeVisible();
     });
 
+    // email_change_told_to_wait_asks_nothing_first.md: the wait is told
+    // before the confirmation is spent, and the form shows it.
+    test('an account without a primary, told to wait once it confirmed, sees the wait and confirms once', async function ({page, browser, baseURL}) {
+        const {email} = await sign_up_with_primary(page, {primary: false});
+        await page.goto('/auth/profile');
+        await page.getByTestId('email-change-open').click();
+        await page.getByTestId('email-change-email').fill(`new-${email}`);
+        await page.getByTestId('email-change-submit').click();
+        await page.getByTestId('confirm-password').fill('pass1234');
+        await page.getByTestId('confirm-password-submit').click();
+        await page.waitForURL(v => v.pathname === '/auth/email-change/request');
+
+        // Carl, in a browser of his own, asked for the same address a moment ago.
+        const carls = await browser.newContext({baseURL});
+        await using _ = {[Symbol.asyncDispose]: () => carls.close()};
+        const carl = await sign_up_with_primary(await carls.newPage());
+        await using db = open_e2e_db();
+        const now = new Date();
+        await db('email_change_tokens').insert({
+            user_id: carl.user_id,
+            email: `new-${email}`,
+            email_normalized: `new-${email}`,
+            token_hash: crypto.createHash('sha256').update(crypto.randomBytes(16)).digest('base64url'),
+            approve_token_hash: crypto.createHash('sha256').update(crypto.randomBytes(16)).digest('base64url'),
+            created_at: now,
+            updated_at: now,
+            expires_at: new Date(now.getTime() + 30*60*1000),
+        });
+
+        await page.getByTestId('email-change-email').fill(`new-${email}`);
+        await page.getByTestId('email-change-submit').click();
+        await expect(page.locator('#ecr-error-msg')).toHaveText('Email change already requested, please wait');
+        await expect(page.getByTestId('email-change-view')).toBeVisible();
+
+        // The minute is over.
+        await db('email_change_tokens').where({user_id: carl.user_id}).update({created_at: new Date(now.getTime() - 61*1000)});
+        await page.getByTestId('email-change-submit').click();
+        await expect(page.locator('[data-view="email-change-sent"]')).toBeVisible();
+    });
+
 });
