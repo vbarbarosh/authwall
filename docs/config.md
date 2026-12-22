@@ -1096,6 +1096,12 @@ How each value behaves:
 > [!WARNING]
 > When a provider is requested explicitly but not fully configured, Authwall refuses to start.
 
+At the start and once a day Authwall asks the provider whether it takes the key; the question sends no mail. A new key it refuses stops the start: `No mail leaves: Resend refuses the key in AUTHWALL_RESEND_KEY: API key is invalid`. A key that worked once never does. Deleted or switched off since, it is the same error in the log and in [Sentry](#sentry), and only what needs a mail waits for a new key. To tell the two apart, the database keeps a SHA-256 hash of each key that worked, never the key.
+
+A key that works is a line in the log, `[mail_key_accepted]`. A provider that does not answer in five seconds is one too, `[mail_key_unanswered]`: the start goes on, and the key is asked about again the next day and at the next start.
+
+Amazon SES is asked for the account, `ses:GetAccount`. A key that may only send is denied it, which CloudTrail records, and counts as one that works.
+
 Example:
 
 ```sh

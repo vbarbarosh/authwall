@@ -59,4 +59,31 @@ describe('make_mailer_mailjet', function () {
             }
         );
     });
+
+    it('check_key: Mailjet takes a key that works', async function () {
+        nock('https://api.mailjet.com').get('/v3/REST/sender?countOnly=1').basicAuth({user: config.mailer.mailjet.key, pass: config.mailer.mailjet.secret}).reply(200, {Count: 0, Data: [], Total: 0});
+
+        using mailer = make_mailer_mailjet();
+
+        assert.strictEqual(await mailer.check_key({signal: AbortSignal.timeout(1000)}), null);
+    });
+
+    it('check_key: Mailjet refuses a deleted key', async function () {
+        nock('https://api.mailjet.com').get('/v3/REST/sender?countOnly=1').reply(401, '');
+
+        using mailer = make_mailer_mailjet();
+
+        assert.strictEqual(await mailer.check_key({signal: AbortSignal.timeout(1000)}), 'Mailjet refuses the key in AUTHWALL_MAILJET_KEY and AUTHWALL_MAILJET_SECRET: it answers 401');
+    });
+
+    for (const status of [403, 429, 500]) {
+        it(`check_key throws on ${status}, which says nothing of the key`, async function () {
+            nock('https://api.mailjet.com').get('/v3/REST/sender?countOnly=1').reply(status, '');
+
+            using mailer = make_mailer_mailjet();
+
+            await assert.rejects(() => mailer.check_key({signal: AbortSignal.timeout(1000)}), {message: `Request failed with status code ${status}`});
+        });
+    }
+
 });

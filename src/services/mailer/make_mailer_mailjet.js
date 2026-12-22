@@ -1,4 +1,5 @@
 const config = require('../../../config');
+const http_get_json = require('../../http/http_get_json');
 const http_post_json = require('../../http/http_post_json');
 const ignore = require('@vbarbarosh/node-helpers/src/ignore');
 
@@ -34,6 +35,26 @@ function make_mailer_mailjet()
                 throw new Error(`Email delivery failed: ${details || 'Unknown Mailjet failure'}\n\n${JSON.stringify(out)}`);
             }
             return out;
+        },
+        // What Mailjet says against the key, or null when it takes it.
+        // The senders are counted, and the count is not used. A refusal
+        // comes with no reason: its body is empty.
+        // https://dev.mailjet.com/email/reference/overview/errors/
+        check_key: async function ({signal}) {
+            const auth = {
+                username: config.mailer.mailjet.key,
+                password: config.mailer.mailjet.secret,
+            };
+            try {
+                await http_get_json('https://api.mailjet.com/v3/REST/sender?countOnly=1', {auth, signal});
+                return null;
+            }
+            catch (error) {
+                if (error.response?.status !== 401) {
+                    throw error;
+                }
+                return 'Mailjet refuses the key in AUTHWALL_MAILJET_KEY and AUTHWALL_MAILJET_SECRET: it answers 401';
+            }
         },
         [Symbol.dispose]: ignore,
     };

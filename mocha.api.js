@@ -99,6 +99,7 @@ const tables_in_delete_order = [
     'spent_confirmations',
     'user_identities',
     'users',
+    'accepted_keys',
 ];
 
 async function truncate_all()

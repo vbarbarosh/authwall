@@ -1,5 +1,6 @@
 const config = require('../../../config');
 const crypto = require('crypto');
+const http_get_json = require('../../http/http_get_json');
 const http_post_json = require('../../http/http_post_json');
 const ignore = require('@vbarbarosh/node-helpers/src/ignore');
 
@@ -46,6 +47,40 @@ function make_mailer_ses({now = () => new Date()} = {})
                 throw new Error(`Email delivery failed: Invalid SES response\n\n${JSON.stringify(out)}`);
             }
             return out;
+        },
+        // What SES says against the key, or null when it takes it. The
+        // account is asked for, and not used: a key that may send alone
+        // is denied it, and sends. A refusal with no type is not SES's:
+        // a firewall's page. The first line of the message is kept: the
+        // next ones may repeat the request's headers.
+        // https://docs.aws.amazon.com/ses/latest/APIReference-V2/CommonErrors.html
+        check_key: async function ({signal}) {
+            const endpoint = `https://email.${config.mailer.ses.region}.amazonaws.com/v2/email/account`;
+            const headers = sign_ses_request({
+                method: 'GET',
+                url: endpoint,
+                body: '',
+                region: config.mailer.ses.region,
+                key: config.mailer.ses.key,
+                secret: config.mailer.ses.secret,
+                session_token: config.mailer.ses.session_token,
+                now: now(),
+            });
+            try {
+                await http_get_json(endpoint, {headers, signal});
+                return null;
+            }
+            catch (error) {
+                const {status, headers: {'x-amzn-errortype': type} = {}, data} = error.response ?? {};
+                if ((status !== 403) || !type) {
+                    throw error;
+                }
+                if (type.startsWith('AccessDeniedException')) {
+                    return null;
+                }
+                const message = data?.message ?? error.message;
+                return `Amazon SES refuses the key in AUTHWALL_SES_KEY and AUTHWALL_SES_SECRET: ${type.split(':')[0]}: ${message.split('\n')[0]}`;
+            }
         },
         [Symbol.dispose]: ignore,
     };

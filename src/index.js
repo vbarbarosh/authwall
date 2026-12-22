@@ -13,6 +13,9 @@ const cli = require('@vbarbarosh/node-helpers/src/cli');
 const create_app = require('./create_app');
 const db_from_knexvars = require('./helpers/db_from_knexvars');
 const express_run = require('./helpers/express/express_run');
+const is_key_accepted_before = require('./helpers/is_key_accepted_before');
+const mail_key = require('./helpers/mail_key');
+const mail_key_check = require('./helpers/mail_key_check');
 const make_logger_daily = require('./services/logger/make_logger_daily');
 const make_logger_stdout = require('./services/logger/make_logger_stdout');
 const make_mailer_fake = require('./services/mailer/make_mailer_fake');
@@ -24,6 +27,7 @@ const records_prune = require('./helpers/records_prune');
 const render_config_summary = require('./helpers/render/render_config_summary');
 const report_error = require('./helpers/errors/report_error');
 
+const MAIL_KEY_CHECK_EVERY_MS = 24*60*60*1000;
 const PRUNE_EVERY_MS = 60*60*1000;
 const TRIM_EVERY_MS = 60*1000;
 
@@ -53,6 +57,11 @@ async function main()
     await als.run({db, logger, mailer}, async function () {
         await bootstrap_database();
         await bootstrap_users();
+        // The fake mailer has no key to ask about.
+        if (mailer.check_key) {
+            await mail_key_check_start();
+            setInterval(mail_key_check_tick, MAIL_KEY_CHECK_EVERY_MS).unref();
+        }
         // Beside startup, not before it: a long backlog must not hold up
         // listening.
         records_prune_tick();
@@ -93,6 +102,31 @@ async function sessions_anonymous_trim_tick()
         if (removed > 0) {
             als.logger.write(`[sessions_anonymous_trimmed] removed=${removed}`);
         }
+    }
+    catch (error) {
+        report_error(error);
+    }
+}
+
+// A mail key that never worked is a wrong setting: the mail service is
+// asked before the start goes on, and its refusal stops it. A key that
+// worked once is asked about beside the start: deleted since, it must not
+// close the app at a restart to those who sign in with no mail.
+async function mail_key_check_start()
+{
+    if (await is_key_accepted_before(mail_key())) {
+        mail_key_check_tick();
+        return;
+    }
+    await mail_key_check();
+}
+
+// Every day after the start a refused key is reported and stops nothing. It
+// never throws, as records_prune_tick.
+async function mail_key_check_tick()
+{
+    try {
+        await mail_key_check();
     }
     catch (error) {
         report_error(error);

@@ -37,6 +37,10 @@
   from an earlier `.env.example` sets `AUTHWALL_GOOGLE_REDIRECT_URL` and
   `AUTHWALL_GITHUB_REDIRECT_URL` with no client id or secret: remove those
   two lines, or set the provider's other two.
+- A mail key the mail service refuses, deleted there long ago perhaps,
+  stops the first start of this version, naming its variable. No mail left
+  with it before either. Make a new key, or unset the mail service's
+  variables to run with no mail.
 - A URL setting that is not an `http://` or `https://` URL now stops the
   start, naming the variable to fix: `AUTHWALL_PUBLIC_URL`,
   `AUTHWALL_UPSTREAM_URL` and each provider's `…_REDIRECT_URL`, and a
@@ -820,6 +824,12 @@
 - [Errors](docs/errors.md): what a person sees when something goes wrong,
   how to find a request in the log by the id they send, what reaches
   Sentry, and how the code raises an error.
+- At the start and once a day Authwall asks its mail service whether it
+  takes the key. A new key it refuses stops the start, and the error names
+  the variable. One that worked before, deleted or switched off since, is
+  an error in the log and in Sentry, and the start goes on
+  ([AUTHWALL_MAILER](docs/config.md#authwall_mailer)). Before, only the
+  first mail that did not leave told either.
 - The profile offers "Remove photo" while a photo is set: a click takes
   the photo away at once and the initials come back. The stored file is
   removed, so its address no longer serves it. A photo could be replaced
