@@ -59,6 +59,16 @@ hash=`echo self-check | docker exec -i "$name" bin/password-hash` || fail "[bin/
 [[ $hash == '$2'* ]] || fail "[bin/password-hash] no bcrypt hash"
 echo "[bin/password-hash] a bcrypt hash"
 
+# Each looks the account up before anything else: a name nobody has shows
+# that it reads the database, and changes nothing.
+for command in bin/password-set bin/account-remove; do
+    if answer=`docker exec "$name" "$command" self-check-nobody 2>&1`; then
+        fail "[$command] it found an account nobody has"
+    fi
+    [[ $answer == *'No account has the username self-check-nobody'* ]] || fail "[$command] it did not read the database"
+    echo "[$command] no account by a name nobody has"
+done
+
 summary=`docker exec "$name" bin/activity-summary day` || fail "[bin/activity-summary] it failed"
 [[ $summary == *'Authwall activity summary'* ]] || fail "[bin/activity-summary] no summary"
 echo "[bin/activity-summary] a summary of the last day"

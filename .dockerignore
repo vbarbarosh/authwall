@@ -9,6 +9,8 @@
 !package.json
 !package-lock.json
 !knexfile.js
+!bin/account-remove
+!bin/password-set
 
 !bin/password-hash
 !bin/activity-summary

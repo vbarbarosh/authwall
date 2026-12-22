@@ -1,0 +1,81 @@
+#!/usr/bin/env node
+
+const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const account_find = require('../src/helpers/account_find');
+const als = require('../src/helpers/als');
+const cli = require('@vbarbarosh/node-helpers/src/cli');
+const config = require('../config');
+const const_auth_event = require('../src/helpers/const/const_auth_event');
+const db = require('../db');
+const db_open_existing = require('../src/helpers/db_open_existing');
+const format_account = require('../src/helpers/format/format_account');
+const format_database = require('../src/helpers/format/format_database');
+const format_stored_text = require('../src/helpers/format/format_stored_text');
+const identities_from_seed = require('../src/helpers/identities_from_seed');
+const insert_auth_event = require('../src/helpers/insert_auth_event');
+const user_uploads_remove = require('../src/helpers/user_uploads_remove');
+const users_remove = require('../src/helpers/models/users_remove');
+
+cli(main, v => console.error((v instanceof UserFriendlyError) ? v.message : v));
+
+// Removes an account, as its owner does on the profile page: an account
+// taken out of the seed still signs in, and its owner may be gone. Without
+// --yes it names the account, for the operator to check, removes nothing
+// and exits 1. The command it then gives names the account by its uid: a
+// username may hold what a shell would run, and an address may be another
+// account's by the time it runs.
+async function main()
+{
+    const [name, yes] = process.argv.slice(2);
+    if (!name || name.startsWith('--') || (yes && (yes !== '--yes')) || (process.argv.length > 4)) {
+        console.error('Usage: bin/account-remove <account> [--yes]\n<account> is an address, a username, or a uid, awuser_…, as the app gets it in X-Auth-User; quote one with a space in it');
+        process.exit(1);
+    }
+
+    const knex = await db_open_existing(config.knexvars);
+    await using _ = {[Symbol.asyncDispose]: () => knex.destroy()};
+
+    console.log(`🗄️ ${format_database(config.knexvars)}`);
+    await als.run({db: knex}, async function () {
+        const account = await account_find(name);
+        console.log(format_account(account));
+        const seeded = identities_find_seeded(account.identities).map(v => format_stored_text(v.value)).join(', ');
+        if (seeded) {
+            console.log(`⚠️ The seed names it by ${seeded}, and the next start would make it again: take it out of the seed first (AUTHWALL_SEED or AUTHWALL_SEED_FILE)`);
+        }
+        if (!yes) {
+            console.log(`Nothing is removed: check that this is the account, then run bin/account-remove ${account.user.uid} --yes`);
+            process.exitCode = 1;
+            return;
+        }
+        await account_remove(account.user);
+        console.log('The account is removed, its sessions, tokens and photo with it');
+        if (seeded) {
+            console.log(`⚠️ The seed still names ${seeded}: take it out before the next start, which makes the account again`);
+        }
+    });
+}
+
+// The identities of these the seed names too
+function identities_find_seeded(identities)
+{
+    const seeded = config.seed_users.flatMap(v => identities_from_seed(v));
+    return identities.filter(v => seeded.some(vv => (vv.type === v.type) && (vv.value_normalized === v.value_normalized)));
+}
+
+async function account_remove(user)
+{
+    await db.transaction(async function () {
+        await users_remove(user.id);
+
+        // No request: the auth event has no session, IP or agent.
+        await insert_auth_event({
+            req: {},
+            user: null,
+            event_type: const_auth_event.account_removed,
+            ident: {value: user.uid, value_normalized: user.uid},
+            custom: {user_uid: user.uid, user_slug: user.slug, reason: 'removed_by_administrator'},
+        });
+    });
+    await user_uploads_remove(user);
+}

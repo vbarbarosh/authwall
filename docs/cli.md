@@ -212,3 +212,90 @@ An address a client wrote itself in `X-Forwarded-For` or `X-Real-IP` counts
 only where that setting trusts it. A log an earlier version wrote names no
 `client=`: its requests count under the address each came from, the
 proxy's when Authwall runs behind one.
+
+### `bin/password-set`
+
+Sets a new password for a person who forgot theirs, where no mail service
+sends them a reset link.
+
+```
+Usage: bin/password-set <account>
+```
+
+`<account>` is an address, confirmed or not, a username, or the uid the app
+gets in `X-Auth-User`, `awuser_…`: the one name of an account that has a
+provider alone. The command names the account, then takes the password as
+`bin/password-hash` does: typed twice at a prompt that shows nothing, or
+piped in, on one line. One on its command line is refused.
+
+```sh
+docker exec -it authwall bin/password-set bob
+docker exec -i authwall bin/password-set bob < password.txt
+```
+
+```
+🗄️ SQLite 3 /app/data/db.sqlite3
+Account: "Bob", uid awuser_mjh4x2v8q0c6t1r9k3w7z5ba, made on Dec 1, 2026 · 09:14 UTC
+  username bob
+  address bob@myapp.test, not confirmed
+Password:
+Password again:
+The password is set
+2 sessions ended
+1 personal access token ended
+```
+
+Read whose account it is before you type: anyone can sign up with anyone's
+address, so one that is `not confirmed`, beside a GitHub account you do not
+know, is a stranger's. Ctrl-C at the prompt leaves everything as it was.
+
+As after a reset by mail, all that the old password opened is over: the
+sessions, the personal access tokens, the links and codes on their way, and
+the wrong tries counted against the name. A WebSocket already open closes
+within 30 seconds ([details](config.md#when-an-open-websocket-ends)). A
+provider connected to the account still signs in to it. No mail is sent:
+give the person the password yourself, and they change it from the profile.
+
+The tries counted against an IP address stay: the server keeps them in
+memory, out of the command's reach. A person who read "Too many requests,
+please try again later" waits up to 15 minutes, or signs in from another
+address ([Rate limiting](config.md#authwall_rate_limiting)).
+
+The password follows the rules of the page
+([Passwords](config.md#passwords)). Where no password signs the account in,
+since passwords are off or on for the other kind of name only, the command
+says so before it asks, and names the setting.
+
+### `bin/account-remove`
+
+Removes an account, as its owner does from the profile: for a person who
+left, or a stranger's account that holds somebody's name. Taking a user out
+of the [seed](config.md#authwall_seed) leaves their account as it is.
+
+```
+Usage: bin/account-remove <account> [--yes]
+```
+
+`<account>` is named as for `bin/password-set`. Alone the command names the
+account, removes nothing, prints the command that removes it, and exits 1.
+With `--yes` it removes it:
+
+```sh
+docker exec authwall bin/account-remove bob
+docker exec authwall bin/account-remove awuser_mjh4x2v8q0c6t1r9k3w7z5ba --yes
+```
+
+The account goes with its sessions, tokens, addresses and photo, and cannot
+be brought back. Its sign-in history stays, tied to no account, until its
+[retention](config.md#retention) ends. No mail is sent, and what the
+app behind Authwall keeps about the person is the app's to remove.
+
+It keeps nobody out: where sign-up is open the person can make a new
+account. [`AUTHWALL_DENIED_EMAILS`](config.md#access-rules) keeps an
+address out, and [`AUTHWALL_SIGN_UP=off`](config.md#authwall_sign_up)
+closes sign-up. While the seed still names the account, the next start makes
+it again; the command says so.
+
+From a source checkout, run both with the environment the server runs with:
+they work on the database [`AUTHWALL_DB`](config.md#authwall_db) names, and
+make none where there is none.

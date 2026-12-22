@@ -2,6 +2,7 @@ const canonical_path = require('../src/helpers/canonical_path');
 const const_cookie = require('../src/helpers/const/const_cookie');
 const const_email = require('../src/helpers/const/const_email');
 const crypto = require('crypto');
+const flow_names_from_flows = require('../src/helpers/flow_names_from_flows');
 const fs = require('fs');
 const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
 const is_domain_denied_by = require('../src/helpers/is_domain_denied_by');
@@ -820,27 +821,6 @@ function oauth_flow_enabled(config)
     return ['google', 'github', 'microsoft', 'facebook', 'twitter', 'discord'].some(name => config.flows[name].enabled);
 }
 
-// The flows that are on, as AUTHWALL_FLOWS names them.
-function flows_named(flows)
-{
-    const out = [];
-    if (flows.password.enabled && flows.password.allow_username) {
-        out.push('username');
-    }
-    if (flows.password.enabled && flows.password.allow_email) {
-        out.push('email');
-    }
-    if (flows.magic_link.enabled) {
-        out.push(`magic_${flows.magic_link.mode}`);
-    }
-    for (const name of ['google', 'github', 'microsoft', 'facebook', 'twitter', 'discord']) {
-        if (flows[name].enabled) {
-            out.push(name);
-        }
-    }
-    return out;
-}
-
 // The AUTHWALL_FLOWS that turns these flows off, when the start with it
 // gets through; else null. Listed, they are taken out of the list; chosen
 // automatically, the choice is made again without them. None left is no
@@ -851,7 +831,7 @@ function flows_off_that_start(env, config, flows_settings, names)
     const auto = ['', 'auto'].includes(String(env.AUTHWALL_FLOWS ?? '').trim().toLowerCase());
     const off = Object.fromEntries(names.map(v => [`${v}_enabled`, false]));
     const flows = auto ? parse_flows_setting('auto', {...flows_settings, ...off}) : config.flows;
-    const left = flows_named(flows).filter(v => !names.includes(v));
+    const left = flow_names_from_flows(flows).filter(v => !names.includes(v));
     if (!left.length) {
         return null;
     }

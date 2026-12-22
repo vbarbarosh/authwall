@@ -56,6 +56,8 @@ COPY db ./db
 COPY design/emails ./design/emails
 COPY design/public_html ./design/public_html
 COPY src ./src
+COPY bin/account-remove ./bin/account-remove
+COPY bin/password-set ./bin/password-set
 COPY knexfile.js ./
 COPY bin/password-hash ./bin/password-hash
 COPY bin/activity-summary ./bin/activity-summary

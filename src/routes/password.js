@@ -11,7 +11,6 @@ const assert_sign_up_enabled = require('../helpers/assert/assert_sign_up_enabled
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const authorize_email = require('../helpers/authorize_email');
 const bcrypt = require('bcrypt');
-const browser_marks_end_others = require('../helpers/browser_marks_end_others');
 const complete_password_change = require('../actions/complete_password_change');
 const complete_password_reset_confirm = require('../actions/complete_password_reset_confirm');
 const complete_password_reset_request = require('../actions/complete_password_reset_request');
@@ -36,7 +35,6 @@ const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_mid
 const normalize_email = require('../helpers/normalize/normalize_email');
 const normalize_username = require('../helpers/normalize/normalize_username');
 const password_compare = require('../helpers/password_compare');
-const password_tries_remove = require('../helpers/password_tries_remove');
 const password_try_fail = require('../helpers/password_try_fail');
 const password_try_release = require('../helpers/password_try_release');
 const password_try_reserve = require('../helpers/password_try_reserve');
@@ -53,6 +51,7 @@ const restart_session = require('../helpers/session/restart_session');
 const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
 const user_uploads_remove = require('../helpers/user_uploads_remove');
 const users_create = require('../helpers/models/users_create');
+const users_password_reset = require('../helpers/models/users_password_reset');
 
 const SECOND = 1000;
 const MINUTE = 60*SECOND;
@@ -367,25 +366,15 @@ async function password_reset_confirm_post(req, res)
     }
 
     // One transaction settles the recovery: the link is claimed, then the new
-    // password is written, every other link still out for this account is
-    // killed, and every credential minted under the old password goes with
-    // it, the marks of other browsers too. Nothing observes the new password
-    // beside a surviving old credential, a second reset link an attacker
-    // already holds cannot undo the recovery, and of two requests racing on
-    // one link only the one that claims it gets to set a password.
+    // password is written and all that the old one vouched for ends with it
+    // (users_password_reset). Of two requests racing on one link only the one
+    // that claims it gets to set a password.
     const password_hash = await bcrypt.hash(password, config.bcrypt_rounds);
     await db.transaction(async function () {
-        const now = new Date();
-        const user_id = reset.user_id;
-        if (!await consume_one_time_token('password_reset_tokens', reset.id, now)) {
+        if (!await consume_one_time_token('password_reset_tokens', reset.id)) {
             throw new Conflict('Reset token already used');
         }
-        await db('users').where({id: user_id}).update({password_hash, updated_at: now});
-        await revoke_pending_tokens(user_id);
-        await db('sessions').where({user_id}).del();
-        await db('personal_access_tokens').where({user_id}).whereNull('revoked_at').update({revoked_at: now, updated_at: now});
-        await browser_marks_end_others(req, user_id);
-        await password_tries_remove(user_id);
+        await users_password_reset(req, reset.user_id, password_hash);
     });
 
     await complete_password_reset_confirm(req, res, reset.user_id, reset.token_hash);

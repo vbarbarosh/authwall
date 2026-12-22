@@ -5,8 +5,8 @@ const bcrypt = require('bcrypt');
 const config = require('../../config');
 const const_user_identity = require('./const/const_user_identity');
 const db = require('../../db');
+const identities_from_seed = require('./identities_from_seed');
 const log_value_from_string = require('./log_value_from_string');
-const normalize_email = require('./normalize/normalize_email');
 const normalize_username = require('./normalize/normalize_username');
 const random_uid_user_identity = require('./random/random_uid_user_identity');
 const release_pending_email = require('./release_pending_email');
@@ -23,9 +23,7 @@ async function bootstrap_users()
     als.logger.write('👤 Seeding users...');
     for (const [i, user_seed] of config.seed_users.entries()) {
         const {username, email, password, password_hash, display_name} = user_seed;
-        const emails = Array.isArray(email) ? email : [email].filter(Boolean);
-
-        const identities = identities_from_seed(username, emails);
+        const identities = identities_from_seed(user_seed);
         if (!identities.length) {
             const redacted = {...user_seed, password: password ? '[Filtered]' : undefined, password_hash: password_hash ? '[Filtered]' : undefined};
             als.logger.write(`⚠️ Skipping invalid user seed: [${JSON.stringify(redacted).slice(1, -1)}]`);
@@ -170,26 +168,6 @@ async function seed_user_create(params, identities)
         }
         throw error;
     }
-}
-
-// The identities a seed names, each once: an address given twice, in
-// another letter case, is one identity.
-function identities_from_seed(username, emails)
-{
-    const out = [];
-    const keys = new Set();
-    const candidates = [
-        {type: const_user_identity.username, value: username, value_normalized: normalize_username(username)},
-        ...emails.map(v => ({type: const_user_identity.email, value: v, value_normalized: normalize_email(v)})),
-    ];
-    for (const candidate of candidates) {
-        const key = `${candidate.type}:${candidate.value_normalized}`;
-        if (candidate.value_normalized && !keys.has(key)) {
-            keys.add(key);
-            out.push(candidate);
-        }
-    }
-    return out;
 }
 
 // The identities the user does not hold yet are added to it; the number

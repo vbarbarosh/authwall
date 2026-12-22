@@ -915,6 +915,14 @@
   the photo away at once and the initials come back. The stored file is
   removed, so its address no longer serves it. A photo could be replaced
   but never taken away.
+- `bin/password-set` sets a new password for a person who forgot theirs,
+  typed twice or piped in, and ends their sessions and tokens, as a reset
+  by mail does. With no mail service nobody could: the seed leaves an
+  existing account alone. `bin/account-remove` removes an account: one
+  taken out of the seed still signed in, and only the person could delete
+  it. Both name the account first, and `bin/account-remove` waits for
+  `--yes`. The image has both
+  ([CLI tools](docs/cli.md#binpassword-set)).
 
 ### Changed
 

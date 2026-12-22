@@ -92,7 +92,14 @@ docker run -d --name authwall -p 3000:3000 \
 - to add someone, add them to the seed and restart; the accounts already
   there are left as they are
 - taking a name out of the seed leaves its account, which still signs in:
-  the person removes it from the profile
+  the person removes it from the profile, or you do:
+  `docker exec authwall bin/account-remove carol` names the account and
+  prints the command that removes it
+  ([CLI tools](cli.md#binaccount-remove))
+- a forgotten password: `docker exec -it authwall bin/password-set bob`
+  asks for a new one and signs bob out everywhere
+  ([CLI tools](cli.md#binpassword-set)); another one in the seed changes
+  nothing for an account already there
 
 ### From a file of users
 
