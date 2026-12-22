@@ -106,8 +106,9 @@ for it:
 - a call Safari 12 lacks stands behind a check, as `Intl.Segmenter` does
 - a `gap` stands in a grid; a flex row spaces its items with margins; a
   `<button>` is no grid there, so its icon has a margin
-- `top`, `right`, `bottom` and `left`, not `inset`;
-  `overflow-wrap: break-word`, not `anywhere`
+- `top`, `right`, `bottom` and `left`, not `inset`
+- `word-wrap: break-word`, not `overflow-wrap`: Safari up to 15.6 keeps that
+  on the first of several like elements alone
 
 No browser of the browser suite is that old:
 `tests/api/stories/ipad_with_ios_12_opens_the_sign_in_page.test.js`
@@ -122,7 +123,8 @@ Two things pass unseen. The table is a package,
 `@mdn/browser-compat-data`: update it with the others, for it knows
 nothing newer than itself. And an old call used in a new way, as
 `scrollIntoView({block: 'nearest'})`, is an old name to it: open the page
-in the old browser after such a change.
+in the old browser after such a change. What goes wrong there gets its line
+in the test's tables, as `overflow-wrap` has.
 
 ## Primary Expectations
 

@@ -47,6 +47,7 @@ describe('iPad with iOS 12 opens the sign-in page | stories', function () {
             'line 2: gap out of a grid is newer than the oldest chrome, edge, firefox, ios_saf, safari',
             'line 2: max() is newer than the oldest chrome, firefox',
             'line 3: :has is newer than the oldest chrome, edge, firefox, ios_saf, safari',
+            'line 3: overflow-wrap on a second element is newer than the oldest ios_saf, safari',
             'line 3: overflow-wrap: anywhere is newer than the oldest chrome, edge, firefox, ios_saf, safari',
             'line 6: a?.b is newer than the oldest chrome, edge, firefox, ios_saf, safari',
             'line 7: replaceAll() is newer than the oldest chrome, edge, firefox, ios_saf, safari',

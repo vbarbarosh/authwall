@@ -141,7 +141,14 @@
     .page-title { font-size: 23px; font-weight: 700; letter-spacing: -.025em; color: var(--text); margin-bottom: 6px; }
     .page-sub { font-size: 14px; color: var(--text-muted); line-height: 1.55; margin-bottom: 4px; }
     .page-sub strong { color: var(--text-2); font-weight: 600; }
-    #ml-sent-email, #mc-email-display, #cf-reason { overflow-wrap: break-word; }
+
+    /* overflow-wrap by its older name: Safari up to 15.6 keeps the newer one
+       on the first of several like elements alone. */
+    #ml-sent-email,
+    #mc-email-display,
+    #cf-reason {
+        word-wrap: break-word;
+    }
 
     /* ── Forms ── */
     .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -273,7 +280,7 @@
 
     /* An address or a word longer than the row breaks inside the alert. */
     .alert > span {
-      min-width: 0; overflow-wrap: break-word;
+      min-width: 0; word-wrap: break-word;
     }
 
     .alert-info    { background: #eff4ff; color: #1d4ed8; border-color: #c7dafe; border-left-color: #3b82f6; }
@@ -369,7 +376,7 @@
     /* An IPv6 address is one long word: it breaks rather than leave the row. */
     .session-meta {
       font-size: 11px; color: var(--text-muted); margin-top: 2px;
-      overflow-wrap: break-word;
+      word-wrap: break-word;
     }
 
     .session-badge {
@@ -403,7 +410,7 @@
        where a person looks for a typo, and a phone shows no tooltip. */
     .connection-value {
       font-size: 12px; color: var(--text-muted);
-      overflow-wrap: break-word;
+      word-wrap: break-word;
     }
 
     .connection-status { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; flex-shrink: 0; }
@@ -1109,7 +1116,7 @@
             <div>
               <div class="text-sm" style="color:var(--text-2);margin-bottom:4px">Try it from a terminal:</div>
               <div style="position:relative">
-                <code id="pat-curl" style="display:block;font-family:var(--mono);font-size:12px;overflow-wrap:normal;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 40px 8px 8px;color:var(--text)"></code>
+                <code id="pat-curl" style="display:block;font-family:var(--mono);font-size:12px;word-wrap:normal;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 40px 8px 8px;color:var(--text)"></code>
                 <button id="pat-copy-snippet" type="button" title="Copy snippet" aria-label="Copy snippet" class="btn btn-ghost btn-sm" style="position:absolute;top:4px;right:4px;width:28px;height:28px;padding:0;color:var(--text-muted)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin:0"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 </button>
@@ -2781,7 +2788,7 @@ function render_link_text(link, email)
         return;
     }
     const strong = document.createElement('strong');
-    strong.style.overflowWrap = 'break-word';
+    strong.style.wordWrap = 'break-word';
     strong.textContent = email;
     text.append(link.before, strong, link.after);
 }

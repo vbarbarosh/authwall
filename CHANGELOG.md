@@ -942,6 +942,8 @@
   pages are written for Safari 12 now, and a test keeps them to the
   oldest browsers `.browserslistrc` names, Chrome 69, Edge 79, Firefox 62
   and Safari 12; in newer browsers nothing moved.
+- A long email address wraps where the code from the email is asked for, in
+  Safari 15 and older too: there it ran out of the card, its end cut off.
 - On MySQL, the start after one stopped in the middle of the migrations,
   killed by a probe or its host gone, comes up: it takes back what the
   migration it stopped in made, releases the lock the stopped start left,

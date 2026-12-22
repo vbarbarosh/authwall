@@ -29,6 +29,9 @@ const STYLE_SYNTAX = [
     {name: ':not(a, b)', pattern: /:not\([^()]*,/g, entry: css.selectors.not.selector_list},
     {name: 'a { &:hover {} }', pattern: /&/g, entry: css.selectors.nesting},
     {name: '@media (width < 600px)', pattern: /@media[^{]*[<>]/g, entry: css['at-rules'].media.range_syntax},
+    // Safari 15.6 keeps it on the first of several like elements alone, 16.5
+    // on each; word-wrap, its older name, holds on each in both.
+    {name: 'overflow-wrap on a second element', pattern: /(?<![\w-])overflow-wrap:/g, entry: entry_with_safari(css.properties['overflow-wrap'], '16.5')},
 ];
 
 // text.matchAll( does not say whose method it is, so all of that name count;
@@ -75,6 +78,13 @@ function is_known(entry, browser, version)
     const {support} = entry.__compat;
     const spans = [].concat((browser === 'ios_saf') ? support.safari_ios : support[browser]).filter(v => !v.flags && !v.prefix && !v.alternative_name);
     return spans.some(v => (version_from_mdn(v.version_added) <= version) && !(version_from_mdn(v.version_removed) <= version));
+}
+
+// MDN's entry, its Safari put right by trial.
+function entry_with_safari(entry, version_added)
+{
+    const {support} = entry.__compat;
+    return {__compat: {support: {...support, safari: {version_added}, safari_ios: {version_added}}}};
 }
 
 // '13.1', '≤79', false where there is none: NaN, which is before nothing.

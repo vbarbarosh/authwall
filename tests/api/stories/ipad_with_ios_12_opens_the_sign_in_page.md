@@ -32,7 +32,10 @@ looks each tag, style and call of it up in MDN's table
 of what each browser knows since when,
 and names each line with something one of them does not know.
 Such a line is written another way:
-`a && a.b` for `a?.b`, a margin for a gap in a flex row.
+`a && a.b` for `a?.b`, a margin for a gap in a flex row,
+`word-wrap` for `overflow-wrap`, which Safari up to 15.6 knows
+and still keeps on the first of several like elements alone:
+a long address ran out of the card where its code is asked for.
 What is newer and does no harm, `:focus-visible` for one,
 stands in the test's own list with the reason.
 The letters of an avatar, where `Intl.Segmenter` is missing:
