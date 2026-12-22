@@ -227,8 +227,11 @@ Configures Sentry error reporting for the Node/Express process.
 - `AUTHWALL_SENTRY_ENVIRONMENT` — optional environment label, such as `production` or `staging`.
 - `AUTHWALL_SENTRY_TRACES_SAMPLE_RATE` — optional performance tracing sample rate in `[0, 1]`. Leave unset to disable tracing.
 
-Authwall registers Sentry's Express error handler before its own redirecting error handler, so exceptions are reported while users still receive Authwall's normal error redirect behavior.
-Authwall does not enable `sendDefaultPii`, strips cookies and authorization headers, drops request bodies, and redacts OAuth-style `code`, `state`, and `token` query parameters before events are sent.
+Every error Authwall's error handler meets goes to Sentry, a refusal too,
+such as a wrong password ([what reaches Sentry](errors.md#what-reaches-sentry)).
+The person still gets Authwall's own answer. Cookies, request bodies, most
+request headers and most values in a query string are taken out before an
+event is sent ([the whole list](security.md#error-reporting)).
 The error of a failing database query carries the query, not its values.
 Sentry's own headers, `Sentry-Trace` and `Baggage`, go on no request
 Authwall sends: not to the app behind, a sign-in provider or the mail

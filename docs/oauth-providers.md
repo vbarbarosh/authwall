@@ -128,7 +128,10 @@ AUTHWALL_GITHUB_REDIRECT_URL=https://myapp.test/auth/github/callback
 - **Create:** a new registration; under *Authentication* add a *Web* platform.
 - **Redirect URI:** `<AUTHWALL_PUBLIC_URL>/auth/microsoft/callback`.
 - **Client secret:** create one under *Certificates & secrets* and copy the
-  secret *value* (not the secret ID).
+  secret *value* (not the secret ID). It expires, after 24 months at most:
+  set a new one before that day. After it every Microsoft sign-in ends in
+  "An error occurred", and [the log](errors.md#finding-a-request) names the
+  reason, `AADSTS7000222`.
 - **Scopes requested:** `openid email profile`.
 - **Optional claim:** under *Token configuration* add the optional claim
   `xms_edov` to the **ID** token (add `email` there too if the portal asks for
