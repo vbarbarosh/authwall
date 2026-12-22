@@ -1184,7 +1184,7 @@ async function authenticate_ws_upgrade(req, ip, host, bearer_miss_limiter)
 {
     const token = personal_access_token_from_authorization(req.headers.authorization);
     if (!token) {
-        return authenticate_ws_session(req, host);
+        return authenticate_ws_session(req, ip, host);
     }
 
     if (!config.personal_access_tokens.enabled) {
@@ -1220,7 +1220,7 @@ async function authenticate_ws_upgrade(req, ip, host, bearer_miss_limiter)
     };
 }
 
-async function authenticate_ws_session(req, host)
+async function authenticate_ws_session(req, ip, host)
 {
     const cookie = ws_session_cookie(req.headers.cookie);
     if (!cookie.uid) {
@@ -1261,7 +1261,14 @@ async function authenticate_ws_session(req, host)
         return ws_auth_reject('session_refused_by_access_rules', req);
     }
 
+    // Opening a WebSocket is a use of the session as opening a page is,
+    // and moves its address too, as the middleware after the session's
+    // does: a cookie copied and used for WebSockets alone showed its
+    // owner's address beside the copy's last use.
+    const session_ip = session_ip_from_request({ip});
+    const is_moved = !!session_ip && (session_ip !== session.ip);
     await db('sessions').where({id: session.id}).update({
+        ...(is_moved ? {ip: session_ip} : {}),
         custom: JSON.stringify(custom),
         expires_at: new Date(Math.min(now.getTime() + max_age_ms, new Date(session.created_at).getTime() + max_age_ms)),
         last_seen_at: now,

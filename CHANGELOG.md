@@ -1347,6 +1347,10 @@
   of more than 64 characters, the client's own words with
   `AUTHWALL_TRUST_PROXY=any`, is kept to its first 64: a sign-in from one
   answered 500 on MySQL and was sent back to sign-in on PostgreSQL.
+- The app's live connection, a WebSocket, moves that address too. A
+  cookie copied and used from another network for WebSockets alone, no
+  page opened, moved only the time: the sessions page showed its owner's
+  own address beside "just now".
 - An app's answer that closes its own connection (`Connection: close`)
   leaves the person's open: Authwall drops the headers of the app's
   connection (`Connection`, `Proxy-Connection`, `Keep-Alive` and the ones

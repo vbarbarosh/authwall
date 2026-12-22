@@ -35,10 +35,40 @@ describe('Sessions list shows the last-used address | stories', function () {
         assert.strictEqual(await other_session_ip(this), '203.0.113.1');
     });
 
+    describe('with WebSockets on', function () {
+
+        beforeEach(function () {
+            config.websockets.enabled = true;
+        });
+
+        it('shows it after a live connection to the app, a WebSocket, and no page', async function () {
+            await this.sign_in({username: 'ann', password: 'anns-pass-123'});
+            const laptop = make_visitor('203.0.113.1');
+            await laptop.sign_in('ann', 'anns-pass-123');
+            laptop.address = '198.51.100.7';
+            const live = await this.ws_roundtrip('/realtime', {headers: {...laptop.headers(), 'Origin': config.public_url}});
+            assert.strictEqual(live.opened, true, live.error);
+            assert.strictEqual(await other_session_ip(this), '198.51.100.7');
+        });
+
+        it('shows it after a gateway\'s question about a WebSocket', async function () {
+            await this.sign_in({username: 'ann', password: 'anns-pass-123'});
+            const laptop = make_visitor('203.0.113.1');
+            await laptop.sign_in('ann', 'anns-pass-123');
+            laptop.address = '198.51.100.7';
+            const headers = {...laptop.headers(), 'X-Forwarded-Uri': '/realtime', 'Connection': 'Upgrade', 'Upgrade': 'websocket'};
+            const answer = await axios.get('/auth/sidecar', {baseURL: config.public_url, headers});
+            assert.ok(answer.headers['x-auth-user']);
+            assert.strictEqual(await other_session_ip(this), '198.51.100.7');
+        });
+
+    });
+
     describe('with every forwarded address trusted', function () {
 
         beforeEach(function () {
             config.trust_proxy = true;
+            config.websockets.enabled = true;
         });
 
         it('keeps 64 characters of an address a client writes itself', async function () {
@@ -47,6 +77,16 @@ describe('Sessions list shows the last-used address | stories', function () {
             const answer = await laptop.sign_in('ann', 'anns-pass-123');
             assert.strictEqual(answer.headers.location, '/');
             assert.strictEqual((await laptop.request('get', '/auth/status')).data.authenticated, true);
+            assert.strictEqual(await other_session_ip(this), 'x'.repeat(64));
+        });
+
+        it('keeps 64 characters of one a client writes itself on a WebSocket', async function () {
+            await this.sign_in({username: 'ann', password: 'anns-pass-123'});
+            const laptop = make_visitor('203.0.113.1');
+            await laptop.sign_in('ann', 'anns-pass-123');
+            laptop.address = 'x'.repeat(100);
+            const live = await this.ws_roundtrip('/realtime', {headers: {...laptop.headers(), 'Origin': config.public_url}});
+            assert.strictEqual(live.opened, true, live.error);
             assert.strictEqual(await other_session_ip(this), 'x'.repeat(64));
         });
 
@@ -62,9 +102,11 @@ function make_visitor(address)
     const cookie_by_name = new Map();
     return {
         address,
+        headers: function () {
+            return {'Cookie': Array.from(cookie_by_name.values()).join('; '), 'X-Forwarded-For': this.address};
+        },
         request: async function (method, url, data) {
-            const headers = {'Cookie': Array.from(cookie_by_name.values()).join('; '), 'X-Forwarded-For': this.address};
-            const answer = await axios({method, url, data, baseURL: config.public_url, maxRedirects: 0, validateStatus: () => true, headers});
+            const answer = await axios({method, url, data, baseURL: config.public_url, maxRedirects: 0, validateStatus: () => true, headers: this.headers()});
             for (const set_cookie of answer.headers['set-cookie'] ?? []) {
                 const pair = set_cookie.split(';')[0];
                 cookie_by_name.set(pair.split('=')[0], pair);

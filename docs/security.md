@@ -563,7 +563,8 @@ trust assumption is load-bearing for several user-visible signals:
 
 - Per-IP **rate-limit keys** (sign-in, sign-up, PAT creation, bearer-token
   validation, etc.).
-- **Last-used IP** shown for browser sessions and for personal access tokens.
+- **Last-used IP** shown for browser sessions and for personal access
+  tokens; opening a WebSocket is a use, as opening a page is.
 - **Source IP** recorded on every row in the `auth_events` audit log, kept
   for a year by default ([retention](config.md#retention)).
 
