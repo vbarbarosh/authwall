@@ -1,66 +1,60 @@
 const assert = require('assert');
 const fs = require('fs');
+const mdn = require('@mdn/browser-compat-data');
 const path = require('path');
 
-// The first version of each browser that knows the feature, by MDN's
-// browser-compat-data.
-const FEATURES = [
-    {name: 'a?.b', pattern: /\?\.\D/g, chrome: 80, edge: 80, firefox: 74, ios_saf: 13.4, safari: 13.1},
-    {name: 'a ?? b', pattern: /\?\?/g, chrome: 80, edge: 80, firefox: 72, ios_saf: 13.4, safari: 13.1},
-    {name: 'a ||= b', pattern: /(\|\||&&)=/g, chrome: 85, edge: 85, firefox: 79, ios_saf: 14, safari: 14},
-    {name: 'a.#b', pattern: /\.#\w/g, chrome: 74, edge: 79, firefox: 90, ios_saf: 14.5, safari: 14.1},
-    {name: '1_000', pattern: /\b\d+_\d/g, chrome: 75, edge: 79, firefox: 70, ios_saf: 13, safari: 13},
-    {name: '1n', pattern: /\b\d+n\b/g, chrome: 67, edge: 79, firefox: 68, ios_saf: 14, safari: 14},
-    {name: '(?<=a)', pattern: /\(\?<[=!]/g, chrome: 62, edge: 79, firefox: 78, ios_saf: 16.4, safari: 16.4},
-    {name: 'at()', pattern: /\.at\(/g, chrome: 92, edge: 92, firefox: 90, ios_saf: 15.4, safari: 15.4},
-    {name: 'findLast()', pattern: /\.findLast\(/g, chrome: 97, edge: 97, firefox: 104, ios_saf: 15.4, safari: 15.4},
-    {name: 'matchAll()', pattern: /\.matchAll\(/g, chrome: 73, edge: 79, firefox: 67, ios_saf: 13, safari: 13},
-    {name: 'replaceAll()', pattern: /\.replaceAll\(/g, chrome: 85, edge: 85, firefox: 77, ios_saf: 13.4, safari: 13.1},
-    {name: 'replaceChildren()', pattern: /\.replaceChildren\(/g, chrome: 86, edge: 86, firefox: 78, ios_saf: 14, safari: 14},
-    {name: 'requestSubmit()', pattern: /\.requestSubmit\(/g, chrome: 76, edge: 79, firefox: 75, ios_saf: 16, safari: 16},
-    {name: 'toSorted()', pattern: /\.toSorted\(/g, chrome: 110, edge: 110, firefox: 115, ios_saf: 16, safari: 16},
-    {name: 'Object.fromEntries()', pattern: /\bObject\.fromEntries\b/g, chrome: 73, edge: 79, firefox: 63, ios_saf: 12.2, safari: 12.1},
-    {name: 'Object.groupBy()', pattern: /\bObject\.groupBy\b/g, chrome: 117, edge: 117, firefox: 119, ios_saf: 17.4, safari: 17.4},
-    {name: 'Object.hasOwn()', pattern: /\bObject\.hasOwn\b/g, chrome: 93, edge: 93, firefox: 92, ios_saf: 15.4, safari: 15.4},
-    {name: 'Promise.allSettled()', pattern: /\bPromise\.allSettled\b/g, chrome: 76, edge: 79, firefox: 71, ios_saf: 13, safari: 13},
-    {name: 'Promise.any()', pattern: /\bPromise\.any\b/g, chrome: 85, edge: 85, firefox: 79, ios_saf: 14, safari: 14},
-    {name: 'ResizeObserver', pattern: /\bResizeObserver\b/g, chrome: 64, edge: 79, firefox: 69, ios_saf: 13.4, safari: 13.1},
-    {name: 'globalThis', pattern: /\bglobalThis\b/g, chrome: 71, edge: 79, firefox: 65, ios_saf: 12.2, safari: 12.1},
-    {name: 'queueMicrotask()', pattern: /\bqueueMicrotask\b/g, chrome: 71, edge: 79, firefox: 69, ios_saf: 12.2, safari: 12.1},
-    {name: 'structuredClone()', pattern: /\bstructuredClone\b/g, chrome: 98, edge: 98, firefox: 94, ios_saf: 15.4, safari: 15.4},
-    {name: 'gap out of a grid', pattern: /\{(?![^{}]*display: ?(inline-)?grid)[^{}]*[\s;{]((row|column)-)?gap:/g, chrome: 84, edge: 84, firefox: 63, ios_saf: 14.5, safari: 14.1},
-    {name: 'gap out of a grid', pattern: /style="(?![^"]*display: ?(inline-)?grid)[^"]*[\s;"]((row|column)-)?gap:/g, chrome: 84, edge: 84, firefox: 63, ios_saf: 14.5, safari: 14.1},
-    {name: 'aspect-ratio', pattern: /[\s;"{]aspect-ratio:/g, chrome: 88, edge: 88, firefox: 89, ios_saf: 15, safari: 15},
-    {name: 'inset', pattern: /[\s;"{]inset:/g, chrome: 87, edge: 87, firefox: 66, ios_saf: 14.5, safari: 14.1},
-    {name: 'overflow-wrap: anywhere', pattern: /\banywhere\b/g, chrome: 80, edge: 80, firefox: 65, ios_saf: 15.4, safari: 15.4},
-    {name: 'clamp()', pattern: /\bclamp\(/g, chrome: 79, edge: 79, firefox: 75, ios_saf: 13.4, safari: 13.1},
-    {name: 'color-mix()', pattern: /\bcolor-mix\(/g, chrome: 111, edge: 111, firefox: 113, ios_saf: 16.2, safari: 16.2},
-    {name: ':has()', pattern: /:has\(/g, chrome: 105, edge: 105, firefox: 121, ios_saf: 15.4, safari: 15.4},
-    {name: ':is(), :where()', pattern: /:(is|where)\(/g, chrome: 88, edge: 88, firefox: 78, ios_saf: 14, safari: 14},
-    {name: '1dvh', pattern: /\d[dls]v[hw]\b/g, chrome: 108, edge: 108, firefox: 101, ios_saf: 15.4, safari: 15.4},
+const {api, css, html, javascript} = mdn;
+
+// Newer syntax has no name to look up: how it looks in a script or a style,
+// and where MDN's table has it.
+const SCRIPT_SYNTAX = [
+    {name: 'a?.b', pattern: /\?\.\D/g, entry: javascript.operators.optional_chaining},
+    {name: 'a ?? b', pattern: /\?\?(?!=)/g, entry: javascript.operators.nullish_coalescing},
+    {name: 'a ||= b', pattern: /(\|\||&&|\?\?)=/g, entry: javascript.operators.logical_or_assignment},
+    {name: 'import()', pattern: /\bimport\(/g, entry: javascript.operators.import},
+    {name: '1_000', pattern: /\b\d+_\d/g, entry: javascript.grammar.numeric_separators},
+    {name: '1n', pattern: /\b\d+n\b/g, entry: javascript.builtins.BigInt},
+    {name: 'class A { b = 1 }', pattern: /\bclass( \w+)?( extends [\w.]+)?\s*\{\s*(static )?[\w$#]+\s*[=;]/g, entry: javascript.classes.public_class_fields},
+    {name: 'a.#b', pattern: /\.#\w/g, entry: javascript.classes.private_class_fields},
+    {name: '/(?<=a)/', pattern: /\(\?<[=!]/g, entry: javascript.regular_expressions.lookbehind_assertion},
+    {name: '/(?<a>b)/', pattern: /\(\?<\w/g, entry: javascript.regular_expressions.named_capturing_group},
+    {name: '/\\p{L}/', pattern: /\\p\{/gi, entry: javascript.regular_expressions.unicode_character_class_escape},
+    {name: '/a/s', pattern: /\/[gimuy]*s[gimuy]*(?=[\s,;.)\]])/g, entry: javascript.builtins.RegExp.dotAll},
+];
+const STYLE_SYNTAX = [
+    {name: 'gap out of a grid', pattern: /\{(?![^{}]*display: ?(inline-)?grid)[^{}]*[\s;{]((row|column)-)?gap:/g, entry: css.properties.gap.flex_context},
+    {name: 'gap out of a grid', pattern: /style="(?![^"]*display: ?(inline-)?grid)[^"]*[\s;"]((row|column)-)?gap:/g, entry: css.properties.gap.flex_context},
+    {name: '1dvh', pattern: /\d[dls]v([bhiw]|min|max)\b/g, entry: css.types.length.viewport_percentage_units_dynamic},
+    {name: 'rgb(0 0 0)', pattern: /\b(rgb|hsl)a?\([^,()]+\)/g, entry: css.types.color.rgb.space_separated_parameters},
+    {name: ':not(a, b)', pattern: /:not\([^()]*,/g, entry: css.selectors.not.selector_list},
+    {name: 'a { &:hover {} }', pattern: /&/g, entry: css.selectors.nesting},
+    {name: '@media (width < 600px)', pattern: /@media[^{]*[<>]/g, entry: css['at-rules'].media.range_syntax},
 ];
 
-// Nothing in `text`, a page, a script or a style, is newer than the browsers
-// of .browserslistrc. No browser of the browser suite is as old, so the text
-// itself is searched for the features one of them lacks.
-function assert_opens_in_oldest_browsers(text)
+// text.matchAll( does not say whose method it is, so all of that name count;
+// the language's own go first: a browser's Cache has a matchAll() too.
+const entries_by_method = new Map([...entries_by_method_from_types({...api, ...javascript.builtins.Intl}), ...entries_by_method_from_types(javascript.builtins)]);
+const entry_by_css_function = entry_by_css_function_from_types(css.types);
+
+// Nothing in the page is newer than the browsers of .browserslistrc, by the
+// table MDN keeps of what each browser knows since when. No browser of the
+// browser suite is as old, so the page is read as text. `checked` names what
+// may be newer there: harmless where it is missing, or behind a check.
+function assert_opens_in_oldest_browsers(page, {checked = [], oldest_versions = read_oldest_versions()} = {})
 {
-    const oldest_versions = read_oldest_versions();
     const newer = [];
-    for (const feature of FEATURES) {
-        const browsers = Object.keys(oldest_versions).filter(v => oldest_versions[v] < feature[v]);
-        if (browsers.length) {
-            for (const {index} of text.matchAll(feature.pattern)) {
-                const line = text.slice(0, index).split('\n').length;
-                newer.push(`line ${line}: ${feature.name} is newer than the oldest ${browsers.join(', ')}`);
-            }
+    for (const {index, name, entries} of features_from_page(page)) {
+        const browsers = Object.keys(oldest_versions).filter(v => !entries.some(vv => is_known(vv, v, oldest_versions[v])));
+        if (browsers.length && !checked.includes(name)) {
+            const line = page.slice(0, index).split('\n').length;
+            newer.push(`line ${line}: ${name} is newer than the oldest ${browsers.join(', ')}`);
         }
     }
     assert.deepStrictEqual(newer, []);
 }
 
-// {chrome: 69, …}: each browser of FEATURES has its line, `chrome >= 69`, and
-// no other line stands there, for it would hold nothing.
+// {chrome: 69, …}: each browser of the check has its line, `chrome >= 69`,
+// and no other line stands there, for it would hold nothing.
 function read_oldest_versions()
 {
     const out = {};
@@ -71,6 +65,156 @@ function read_oldest_versions()
         out[browser] = Number(version);
     }
     assert.deepStrictEqual(Object.keys(out).sort(), ['chrome', 'edge', 'firefox', 'ios_saf', 'safari']);
+    return out;
+}
+
+// That version of the browser has the feature, whole or in part, under its
+// own name and with nothing to turn on.
+function is_known(entry, browser, version)
+{
+    const {support} = entry.__compat;
+    const spans = [].concat((browser === 'ios_saf') ? support.safari_ios : support[browser]).filter(v => !v.flags && !v.prefix && !v.alternative_name);
+    return spans.some(v => (version_from_mdn(v.version_added) <= version) && !(version_from_mdn(v.version_removed) <= version));
+}
+
+// '13.1', '≤79', false where there is none: NaN, which is before nothing.
+function version_from_mdn(value)
+{
+    return Number.parseFloat(String(value).replace('≤', ''));
+}
+
+// What the page uses and the table has, in the page's order.
+function features_from_page(page)
+{
+    const script = blank_except(page, /(?<=<script>)[\s\S]*?(?=<\/script>)/g).replace(/\/\*[\s\S]*?\*\/|(?<![:'"\\])\/\/.*/g, blank);
+    const style = blank_except(page, /(?<=<style>)[\s\S]*?(?=<\/style>)|style="[^"]*"/g).replace(/\/\*[\s\S]*?\*\//g, blank);
+    const out = [];
+
+    function add(index, name, entries) {
+        const entries_known = entries.filter(v => v && v.__compat);
+        if (entries_known.length) {
+            out.push({index, name, entries: entries_known});
+        }
+    }
+
+    function add_declaration(index, property, value) {
+        const words = css.properties[property] || {};
+        add(index, property, [words]);
+        for (const [word] of value.matchAll(/(?<![\w(#.-])[a-z][a-z-]*(?![\w(-])/g)) {
+            add(index, `${property}: ${word}`, [words[word]]);
+        }
+    }
+
+    // <dialog>, <input inputmode
+    for (const {index, 1: tag, 2: rest} of page.matchAll(/<([a-z]\w*)((?:\s+[a-z-]+(?:="[^"]*")?)*)/g)) {
+        const attributes = html.elements[tag] || {};
+        add(index, `<${tag}>`, [attributes]);
+        for (const name of rest.replace(/="[^"]*"/g, '').split(/\s+/)) {
+            add(index, `<${tag} ${name}>`, [attributes[name] || html.global_attributes[name]]);
+        }
+    }
+
+    for (const {name, pattern, entry} of SCRIPT_SYNTAX) {
+        for (const {index} of script.matchAll(pattern)) {
+            out.push({index, name, entries: [entry]});
+        }
+    }
+    // text.matchAll(, Object.fromEntries(
+    for (const {index, 1: type, 2: method} of script.matchAll(/(?:\b([A-Z]\w*))?\.(\w+)(?=\()/g)) {
+        const methods = javascript.builtins[type] || api[type] || {};
+        const entry = methods[method] || methods[`${method}_static`];
+        if (entry) {
+            add(index, `${type}.${method}()`, [entry]);
+        }
+        else {
+            add(index, `${method}()`, entries_by_method.get(method) || []);
+        }
+    }
+    // structuredClone(, new ResizeObserver(, globalThis
+    for (const {index, 0: name} of script.matchAll(/(?<![\w$.'"-])(\w+(?=\()|globalThis\b|[A-Z]\w*(?=\.\w))/g)) {
+        add(index, name, [javascript.builtins[name] || api[name] || api.Window[name]]);
+    }
+    // addEventListener('pointerdown'
+    for (const {index, 1: name} of script.matchAll(/addEventListener\('(\w+)'/g)) {
+        add(index, `${name} event`, entries_by_method.get(`${name}_event`) || []);
+    }
+    // element.style.overflowWrap = 'anywhere'
+    for (const {index, 1: key, 2: value} of script.matchAll(/\.style\.(\w+) = '([^']*)'/g)) {
+        add_declaration(index, key.replace(/[A-Z]/g, v => `-${v.toLowerCase()}`), value);
+    }
+
+    for (const {name, pattern, entry} of STYLE_SYNTAX) {
+        for (const {index} of style.matchAll(pattern)) {
+            out.push({index, name, entries: [entry]});
+        }
+    }
+    // position: sticky
+    for (const {index, 1: property, 2: value} of style.matchAll(/([\w-]+)\s*:\s*([^;{}"']+)(?=[;}"'])/g)) {
+        add_declaration(index, property, value);
+    }
+    // max(, 1lh, @container, (prefers-reduced-motion, :focus-visible
+    for (const {index, 1: name} of style.matchAll(/(?<![\w-])([a-z][a-z-]*)\(/g)) {
+        add(index, `${name}()`, [entry_by_css_function.get(name)]);
+    }
+    for (const {index, 1: name} of style.matchAll(/\d([a-z]+)\b/g)) {
+        add(index, `1${name}`, [css.types.length[name]]);
+    }
+    for (const {index, 1: name} of style.matchAll(/@([a-z-]+)/g)) {
+        add(index, `@${name}`, [css['at-rules'][name]]);
+    }
+    for (const {index, 1: name} of style.matchAll(/\(([a-z-]+)(?=[:)])/g)) {
+        add(index, `@media (${name})`, [css['at-rules'].media[name]]);
+    }
+    for (const {index, 0: selector, 1: name} of style.replace(/style="[^"]*"/g, blank).matchAll(/::?([a-z][a-z-]*)(?=[^{};]*\{)/g)) {
+        add(index, selector, [css.selectors[name]]);
+    }
+
+    out.sort((a, b) => a.index - b.index);
+    return out;
+}
+
+// The parts the pattern finds, the rest blanked: a place in the text stays a
+// place in the page.
+function blank_except(page, pattern)
+{
+    let end = 0;
+
+    const parts = [];
+    for (const {index, 0: part} of page.matchAll(pattern)) {
+        parts.push(blank(page.slice(end, index)), part);
+        end = index + part.length;
+    }
+    parts.push(blank(page.slice(end)));
+    return parts.join('');
+}
+
+function blank(text)
+{
+    return text.replace(/\S/g, ' ');
+}
+
+function entries_by_method_from_types(types)
+{
+    const out = new Map();
+    for (const methods of Object.values(types)) {
+        for (const [method, entry] of Object.entries(methods)) {
+            out.set(method, [...(out.get(method) || []), entry]);
+        }
+    }
+    return out;
+}
+
+// A function stands at any depth of the table: color.color-mix, clamp.
+function entry_by_css_function_from_types(types)
+{
+    const out = new Map();
+    for (const [name, entry] of Object.entries(types)) {
+        if (name !== '__compat') {
+            for (const [name2, entry2] of [[name, entry], ...entry_by_css_function_from_types(entry)]) {
+                out.set(name2, out.get(name2) || entry2);
+            }
+        }
+    }
     return out;
 }
 

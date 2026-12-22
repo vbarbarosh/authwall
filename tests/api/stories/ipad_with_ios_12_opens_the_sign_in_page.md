@@ -28,8 +28,12 @@ and a call Safari 12 lacks stands behind a check.
 Safari 12 among them.
 No browser of the browser suite is as old,
 so the test reads the page as text,
+looks each tag, style and call of it up in MDN's table
+of what each browser knows since when,
 and names each line with something one of them does not know.
 Such a line is written another way:
 `a && a.b` for `a?.b`, a margin for a gap in a flex row.
+What is newer and does no harm, `:focus-visible` for one,
+stands in the test's own list with the reason.
 The letters of an avatar, where `Intl.Segmenter` is missing:
 `tests/playwright/profile-initials-keep-a-letter-whole.spec.js`.

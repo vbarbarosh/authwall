@@ -111,9 +111,18 @@ for it:
 
 No browser of the browser suite is that old:
 `tests/api/stories/ipad_with_ios_12_opens_the_sign_in_page.test.js`
-reads the page as text, and names each line with something newer than
-the browsers of the file. To leave an old browser behind, raise its
-version there: the test then lets in what the new one brought.
+reads the page as text, looks each tag, style and call of it up in MDN's
+table of what each browser knows since when, and names each line with
+something newer than the browsers of the file. To leave an old browser
+behind, raise its version there: the test then lets in what the new one
+brought. What is newer and does no harm stands in the test's `CHECKED`,
+with the reason.
+
+Two things pass unseen. The table is a package,
+`@mdn/browser-compat-data`: update it with the others, for it knows
+nothing newer than itself. And an old call used in a new way, as
+`scrollIntoView({block: 'nearest'})`, is an old name to it: open the page
+in the old browser after such a change.
 
 ## Primary Expectations
 

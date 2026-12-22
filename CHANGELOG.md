@@ -1569,6 +1569,9 @@
   and the CI tests install no compiler any more. A dependency whose
   install script has no decision in `allowScripts` stops the image
   build, where it ran with a warning.
+- `@mdn/browser-compat-data` 8.1.14, for the tests alone: MDN's table of
+  what each browser knows since when. The sign-in page is checked against
+  it for the oldest browsers `.browserslistrc` names.
 
 ## 1.17.3
 
