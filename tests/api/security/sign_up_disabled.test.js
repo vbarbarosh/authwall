@@ -34,7 +34,7 @@ describe('signup disabled', function () {
 
     it('guards the shared user creation function', async function () {
         config.sign_up.enabled = false;
-        await assert.rejects(users_create({password: 'unused-password', seed: true}), /Registration is closed/);
+        await assert.rejects(users_create({password_hash: 'unused-hash', seed: true}), /Registration is closed/);
         assert.deepStrictEqual(await db('users'), []);
     });
 

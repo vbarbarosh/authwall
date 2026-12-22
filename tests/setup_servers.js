@@ -453,7 +453,7 @@ async function add_user(params = {})
     const email = params.email ?? null;
     const email_normalized = normalize_email(email);
 
-    const user = await users_create({password});
+    const user = await users_create({password_hash: password ? await bcrypt.hash(password, config.bcrypt_rounds) : null});
     const now = new Date();
     const base = {user_id: user.id, created_at: now, updated_at: now, verified_at: now};
     const rows = [];

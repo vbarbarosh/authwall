@@ -21,7 +21,7 @@ describe('Two removals at once keep a way in | stories', function () {
     });
 
     async function xena_with_github_and_x() {
-        const user = await users_create({password: null});
+        const user = await users_create();
         const now = new Date();
         const base = {user_id: user.id, created_at: now, updated_at: now, verified_at: now};
         await db('user_identities').insert([
@@ -32,7 +32,7 @@ describe('Two removals at once keep a way in | stories', function () {
     }
 
     async function gil_with_github_and_address() {
-        const user = await users_create({password: null});
+        const user = await users_create();
         const now = new Date();
         const base = {user_id: user.id, created_at: now, updated_at: now, verified_at: now};
         await db('user_identities').insert([

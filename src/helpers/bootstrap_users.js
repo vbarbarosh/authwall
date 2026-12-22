@@ -1,6 +1,7 @@
 const IdentityTaken = require('./errors/classes/IdentityTaken');
 const als = require('./als');
 const assign_primary_email = require('./assign_primary_email');
+const bcrypt = require('bcrypt');
 const config = require('../../config');
 const const_user_identity = require('./const/const_user_identity');
 const db = require('../../db');
@@ -150,9 +151,10 @@ async function seed_emails_release(identities, user_id)
 // An identity another user took first rolls the user back: null.
 async function seed_user_create(params, identities)
 {
+    const password_hash = params.password_hash || (params.password ? await bcrypt.hash(params.password, config.bcrypt_rounds) : null);
     try {
         return await db.transaction(async function () {
-            const user = await users_create(params, {seed: true});
+            const user = await users_create({password_hash, display_name: params.display_name}, {seed: true});
             await user_identities_insert(user.id, identities);
             const total = await user_identities_count(user.id);
             if (total < identities.length) {

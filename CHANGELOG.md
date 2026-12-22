@@ -1052,6 +1052,11 @@
   every notice of a sign-in or a new password went to the Gmail, none to
   the address just chosen. The profile's heading and `bin/activity-summary`
   name the account by its primary address too.
+- People signing up hold no one else up. Each password was hashed inside
+  the sign-up's database transaction, and SQLite has one connection: with
+  twenty sign-ups at once every page waited 3.5 seconds, the app's own
+  too. The hash is made before the transaction now. On PostgreSQL and
+  MySQL each sign-up held one of ten connections as long.
 - A page under the cookie domain sends JSON to an app on another of its
   domains, with the person's cookies. Authwall answers the browser's
   question before it, a CORS preflight, itself: yes to a page that shares

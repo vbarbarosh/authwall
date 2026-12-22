@@ -202,13 +202,14 @@ async function sign_up_post(req, res)
         }
     }
 
+    const password_hash = await bcrypt.hash(password, config.bcrypt_rounds);
     try {
         const now = new Date();
         let user;
         let ident;
         let user_removed = null;
         await db.transaction(async function () {
-            user = await users_create({password});
+            user = await users_create({password_hash});
             // After the transaction's first write: one that reads before
             // it writes cannot wait for SQLite's lock.
             if (email_normalized) {
