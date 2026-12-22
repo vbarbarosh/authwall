@@ -16,7 +16,8 @@ No token is made. When she starts her removal again and confirms it, it goes
 through, once.
 
 - A page that showed no ask approves none either: an ask that arrived after
-  the page was drawn is refused the same way.
+  the page was drawn is refused the same way. The page names its ask as
+  it opens: on a slow line, a password typed at once confirms it.
 - "Sign in again with Google" carries the ask too: the return from Google
   approves the one shown when Ann left, and no other. A link to Google that
   names no ask, one sent to Ann from elsewhere, approves none.

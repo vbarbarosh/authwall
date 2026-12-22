@@ -1513,7 +1513,11 @@ function showView(name, pushState = true, demo = false)
         pat_dismiss_created();
     }
     if (ACCOUNT_VIEWS.has(name) || (name === 'email-verify-req')) {
-        api_status().then(function (status) {
+        // The confirm view is opened by a status just read, which names
+        // what waits. Drawn by the next one, its form stood with no ask
+        // till that came, and a password typed meanwhile was refused.
+        const status_read = (name === 'confirm') ? Promise.resolve(_status) : api_status();
+        status_read.then(function (status) {
             if (status.authenticated) {
                 render_user_data(status);
             }

@@ -221,6 +221,8 @@
   `confirmation_uid`, the `uid` of the status answer's `confirmation`,
   with the password or the code, and add it to the "Sign in again"
   links, as the shipped page's `render_confirm` and `confirm_submit` do.
+  Draw the confirm view as it opens, as its `showView` does: a password
+  typed before the next status answer names what waits is refused.
 - A theme's `spa.html` made from an earlier page reads every refused post
   as "The request did not go through (HTTP 400), try again", with the
   refusal's status, and asks nothing about an account that would be

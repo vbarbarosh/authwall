@@ -45,4 +45,26 @@ test.describe('the confirm page names what waits', function () {
         }
     });
 
+    // confirmation_approves_the_action_shown.md: a proof goes with the
+    // ask the page shows, so it shows the ask before one can be typed.
+    test('as it opens: on a slow line, a password typed at once confirms it', async function ({page}) {
+        const {email} = await sign_up_with_primary(page, {primary: false});
+        await page.goto('/auth/email-change/request');
+        await expect(page.locator('body')).not.toHaveClass(/loading/);
+        // Slow from here on: a status on its way as the change is asked
+        // for would draw what waits before the confirm page opens.
+        await page.route('**/auth/status', async function (route) {
+            await new Promise(v => setTimeout(v, 1000));
+            await route.continue();
+        });
+        await page.getByTestId('email-change-email').fill(`new-${email}`);
+        await page.getByTestId('email-change-submit').click();
+
+        await expect(page.getByTestId('confirm-view')).toBeVisible();
+        expect(await page.getByTestId('confirm-reason').textContent()).toBe(`Your account has no verified primary address to approve the change to new-${email}: confirm it is you to continue`);
+        await page.getByTestId('confirm-password').fill('pass1234');
+        await page.getByTestId('confirm-password-submit').click();
+        await page.waitForURL(v => v.pathname === '/auth/email-change/request');
+    });
+
 });
