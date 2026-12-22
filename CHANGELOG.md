@@ -944,6 +944,11 @@
   and Safari 12; in newer browsers nothing moved.
 - A long email address wraps where the code from the email is asked for, in
   Safari 15 and older too: there it ran out of the card, its end cut off.
+- The documentation site works in the oldest browsers `.browserslistrc`
+  names too. On an iPad with iOS 12 the search found nothing, the theme
+  switch did nothing, the menu's rows stood in two lines, and with the
+  iPad on its side the single page went back to its top at every scroll.
+  In newer browsers nothing moved.
 - On MySQL, the start after one stopped in the middle of the migrations,
   killed by a probe or its host gone, comes up: it takes back what the
   migration it stopped in made, releases the lock the stopped start left,

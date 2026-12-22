@@ -121,10 +121,14 @@ with the reason.
 
 Two things pass unseen. The table is a package,
 `@mdn/browser-compat-data`: update it with the others, for it knows
-nothing newer than itself. And an old call used in a new way, as
-`scrollIntoView({block: 'nearest'})`, is an old name to it: open the page
-in the old browser after such a change. What goes wrong there gets its line
-in the test's tables, as `overflow-wrap` has.
+nothing newer than itself. And an old call used in a new way is an old name
+to it: open the page in the old browser after such a change. What goes
+wrong there gets its line in the test's tables, as `overflow-wrap` and
+`scrollIntoView({block: 'nearest'})` have.
+
+The documentation site opens in the same browsers:
+`tests/playwright/docs-oldest-browsers.spec.js` reads its built pages, its
+style and its scripts the same way, with a `CHECKED` of its own.
 
 ## Primary Expectations
 

@@ -39,6 +39,7 @@ describe('iPad with iOS 12 opens the sign-in page | stories', function () {
             '<script>',
             'const uid = user?.uid; // text.matchAll() is no call here',
             "const cleaned = text.replaceAll(' ', '');",
+            "row.scrollIntoView({block: 'nearest'}); page.scrollIntoView({block: 'start'});",
             '</script>',
             '<dialog open>Saved</dialog>',
         ].join('\n');
@@ -51,8 +52,9 @@ describe('iPad with iOS 12 opens the sign-in page | stories', function () {
             'line 3: overflow-wrap: anywhere is newer than the oldest chrome, edge, firefox, ios_saf, safari',
             'line 6: a?.b is newer than the oldest chrome, edge, firefox, ios_saf, safari',
             'line 7: replaceAll() is newer than the oldest chrome, edge, firefox, ios_saf, safari',
-            'line 9: <dialog> is newer than the oldest firefox, ios_saf, safari',
-            'line 9: <dialog open> is newer than the oldest firefox, ios_saf, safari',
+            "line 8: scrollIntoView({block: 'nearest'}) is newer than the oldest ios_saf, safari",
+            'line 10: <dialog> is newer than the oldest firefox, ios_saf, safari',
+            'line 10: <dialog open> is newer than the oldest firefox, ios_saf, safari',
         ];
         assert.throws(() => assert_opens_in_oldest_browsers(page, {oldest_versions}), {actual: newer});
     });

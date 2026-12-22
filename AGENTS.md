@@ -52,9 +52,9 @@ Apply:
   may span lines (FLOW-05 is for pipelines: `map`, `filter`, `reduce`,
   `replace`); `src/routes/*.js` export their table as `routes`, the shape
   `express_routes` takes (FILE-24); migrations export `up` and `down`;
-  the SPA is written for the browsers of `.browserslistrc`, Safari 12 the
-  oldest: its script is ES2019, its gaps stand in grids
-  (`notes/ui-contract.md`, Oldest Browser).
+  the SPA and the docs site are written for the browsers of
+  `.browserslistrc`, Safari 12 the oldest: their scripts are ES2019, their
+  gaps stand in grids (`notes/ui-contract.md`, Oldest Browser).
 - **PROJ**: the layout, `bin/` verbs, `data/`, `config/`, the README.
 - **GIT**: every commit title.
 - **LOG**: `src/services/logger/` and every `logger.write`.

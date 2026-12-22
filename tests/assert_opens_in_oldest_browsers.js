@@ -20,6 +20,9 @@ const SCRIPT_SYNTAX = [
     {name: '/(?<a>b)/', pattern: /\(\?<\w/g, entry: javascript.regular_expressions.named_capturing_group},
     {name: '/\\p{L}/', pattern: /\\p\{/gi, entry: javascript.regular_expressions.unicode_character_class_escape},
     {name: '/a/s', pattern: /\/[gimuy]*s[gimuy]*(?=[\s,;.)\]])/g, entry: javascript.builtins.RegExp.dotAll},
+    // An object says true to a browser that knows none here: the row goes to
+    // the top, and the page with it.
+    {name: "scrollIntoView({block: 'nearest'})", pattern: /\.scrollIntoView\(\{[^}]*block: '(?!start')/g, entry: api.Element.scrollIntoView.options_parameter},
 ];
 const STYLE_SYNTAX = [
     {name: 'gap out of a grid', pattern: /\{(?![^{}]*display: ?(inline-)?grid)[^{}]*[\s;{]((row|column)-)?gap:/g, entry: css.properties.gap.flex_context},

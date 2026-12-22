@@ -51,7 +51,7 @@ function parse_expr(expr)
     const ends = expr.endsWith('$') && (expr.length > lead_marks.length);
     const starts = lead_marks.includes('^');
     const substr = expr.slice(lead_marks.length, ends ? -1 : expr.length);
-    if (lead_marks.replaceAll('^', '').length % 2) { // not
+    if (lead_marks.replace(/\^/g, '').length % 2) { // not
         if (starts && ends) {
             return s => !s.startsWith(substr) && !s.endsWith(substr);
         }

@@ -115,7 +115,7 @@
                 }
             }
             if (current_sidebar_link) {
-                current_sidebar_link.scrollIntoView({block: 'nearest'});
+                scroll_list_to(current_sidebar_link.closest('.sidebar'), current_sidebar_link);
             }
         }
 
@@ -398,12 +398,12 @@
         });
 
         // The links and group titles Tab can reach: none inside a closed
-        // group.
+        // group, none a search has hidden.
         sidebar.addEventListener('keydown', function (event) {
             if ((event.key !== 'Tab') || !is_open()) {
                 return;
             }
-            const targets = Array.from(sidebar.querySelectorAll('a[href], summary')).filter(v => v.checkVisibility());
+            const targets = Array.from(sidebar.querySelectorAll('a[href], summary')).filter(v => !v.closest('[hidden], details:not([open]) > :not(summary)'));
             const first = targets[0];
             const last = targets[targets.length - 1];
             if (event.shiftKey && (document.activeElement === first)) {
@@ -422,7 +422,9 @@
             }
         });
 
-        narrow.addEventListener('change', function () {
+        // The change event by its older name: a media query has no
+        // addEventListener in Safari before 14.
+        narrow.addListener(function () {
             if (!narrow.matches && is_open()) {
                 set_open(false);
             }
@@ -502,11 +504,12 @@
     // What Tab or Shift+Tab focuses in the article lands below the sticky
     // header, where scroll-margin puts what a browser scrolls to itself.
     // Firefox leaves a focused code block, a <pre> that scrolls sideways,
-    // where it is, under the header too.
+    // where it is, under the header too. matches() throws on a selector the
+    // browser does not know.
     function setup_focus_below_header() {
         const header = document.querySelector('.site-header');
         const content = document.querySelector('.content');
-        if (!header || !content) {
+        if (!header || !content || !CSS.supports('selector(:focus-visible)')) {
             return;
         }
 
@@ -740,7 +743,7 @@
                 row.setAttribute('aria-selected', String(i === active));
             });
             if (rows[active]) {
-                rows[active].scrollIntoView({block: 'nearest'});
+                scroll_list_to(panel, rows[active]);
                 input.setAttribute('aria-activedescendant', rows[active].id);
             }
         }
@@ -848,7 +851,7 @@
         }
         const last = parts[parts.length - 1];
         const lead_marks = last.match(/^[!^]*/)[0];
-        if (lead_marks.replaceAll('^', '').length % 2) {
+        if (lead_marks.replace(/\^/g, '').length % 2) {
             return [];
         }
         const is_anchored_at_end = last.endsWith('$') && (last.length > lead_marks.length);
@@ -906,7 +909,7 @@
         let first_hit_index = 0;
 
         const text = text_nodes.map(v => v.nodeValue).join('');
-        const hits = Array.from(text.matchAll(re), v => ({begin: v.index, end: v.index + v[0].length}));
+        const hits = match_all(text, re).map(v => ({begin: v.index, end: v.index + v[0].length}));
         for (const text_node of text_nodes) {
             const node_end = node_begin + text_node.nodeValue.length;
             while ((first_hit_index < hits.length) && (hits[first_hit_index].end <= node_begin)) {
@@ -984,13 +987,41 @@
 
         const re = new RegExp(terms.map(escape_regexp).join('|'), 'gi');
         const parts = [];
-        for (const match of text.matchAll(re)) {
+        for (const match of match_all(text, re)) {
             parts.push(escape_html(text.slice(last, match.index)));
             parts.push(`<mark class="search-hit">${escape_html(match[0])}</mark>`);
             last = match.index + match[0].length;
         }
         parts.push(escape_html(text.slice(last)));
         return parts.join('');
+    }
+
+    // Every match of a global regexp in the text, in order: matchAll, for the
+    // browsers without it. The regexp takes at least one letter: exec would
+    // find an empty match for ever.
+    function match_all(text, re) {
+        let match;
+
+        const out = [];
+        while ((match = re.exec(text))) {
+            out.push(match);
+        }
+        return out;
+    }
+
+    // Scrolls the list just far enough to show the whole row, and nothing
+    // else: scrollIntoView moves the page too, in Safari before 14 always, to
+    // put the row at its top.
+    function scroll_list_to(list, row) {
+        const list_top = list.getBoundingClientRect().top + list.clientTop;
+        const list_bottom = list_top + list.clientHeight;
+        const {top, bottom} = row.getBoundingClientRect();
+        if (top < list_top) {
+            list.scrollTop -= list_top - top;
+        }
+        else if (bottom > list_bottom) {
+            list.scrollTop += bottom - list_bottom;
+        }
     }
 
     // Tells a screen reader the text once the page has been still for 0.6 s;
@@ -1010,9 +1041,9 @@
             return zero;
         }
         if (n === 1) {
-            return singular.replaceAll('#', String(n));
+            return singular.replace(/#/g, String(n));
         }
-        return many.replaceAll('#', String(n));
+        return many.replace(/#/g, String(n));
     }
 
     function escape_regexp(value)

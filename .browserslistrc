@@ -1,6 +1,7 @@
-# The oldest browsers the sign-in pages open in, in the words of Browserslist.
-# tests/assert_opens_in_oldest_browsers.js holds the page to them: raise a
-# version here, and it lets in what that version brought.
+# The oldest browsers the sign-in pages and the documentation site open in,
+# in the words of Browserslist. tests/assert_opens_in_oldest_browsers.js
+# holds the pages to them: raise a version here, and it lets in what that
+# version brought.
 
 chrome >= 69
 edge >= 79
