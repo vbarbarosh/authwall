@@ -41,8 +41,11 @@ Two copies that both find a table missing both make it.
 The start now waits on either, every second,
 as it waits for the database to answer.
 PostgreSQL refuses the second of two creates at once in its catalog,
-the name of the table's row type or of its id's sequence taken:
-the start takes either answer for the other copy's table.
+the name of the table's row type or of its id's sequence taken,
+or says that row type already exists,
+when the first create ends between the second's look at the table's name
+and its look at the type's:
+the start takes each answer for the other copy's table.
 Any other error of a migration stops it as before.
 On MySQL every start first takes a lock by name, as `bin/migrate` and
 `bin/migrate-rollback` do, which MySQL ends with its connection: two

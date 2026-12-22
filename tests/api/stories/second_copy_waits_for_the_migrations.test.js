@@ -29,8 +29,8 @@ describe('Second copy waits for the migrations | stories', function () {
         const timer = setTimeout(lock_release, 2000, file);
         await using _ = {[Symbol.asyncDispose]: async () => clearTimeout(timer)};
         const run = await run_authwall(['src/index.js'], `sqlite://${file}`);
-        assert.ok(run.healthy, run.output.slice(-600));
-        assert.ok(run.output.includes('⏳ Another copy is applying migrations (attempt 1/60)'), run.output.slice(-600));
+        assert.ok(run.healthy, format_run_output(run));
+        assert.ok(run.output.includes('⏳ Another copy is applying migrations (attempt 1/60)'), format_run_output(run));
     });
 
     // On the suite's own engine: a database of its own, empty, made on a
@@ -42,8 +42,27 @@ describe('Second copy waits for the migrations | stories', function () {
             runs.push(run_authwall(['src/index.js'], database.url));
         }
         for (const run of await Promise.all(runs)) {
-            assert.ok(run.healthy, run.output.slice(-600));
+            assert.ok(run.healthy, format_run_output(run));
         }
+    });
+
+    // On PostgreSQL a create that comes just after another copy's may find
+    // the row type of its table made and the table not: now and then in the
+    // race above, every time with a type of that name made beforehand.
+    it('waits while PostgreSQL says the row type of knex\'s table already exists', async function () {
+        if (config.knexvars.custom.name !== 'postgres') {
+            this.skip();
+        }
+        await using database = await make_empty_database();
+        const db = db_from_knexvars({...config.knexvars, connection: database.url});
+        await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
+        await db.raw('CREATE TYPE knex_migrations AS ENUM ()');
+        const [run] = await Promise.all([
+            run_authwall(['src/index.js'], database.url),
+            new Promise(v => setTimeout(v, 2000)).then(() => db.raw('DROP TYPE knex_migrations')),
+        ]);
+        assert.ok(run.healthy, format_run_output(run));
+        assert.ok(/Another copy is applying migrations \(attempt 1\/60\) - .* type .*knex_migrations.* already exists/.test(run.output), format_run_output(run));
     });
 
     // On the suite's own engine: knex makes its lock table's row when it
@@ -53,8 +72,8 @@ describe('Second copy waits for the migrations | stories', function () {
         await using database = await make_empty_database();
         await knex_tables_make_with_two_lock_rows(database.url);
         const run = await run_authwall(['-e', START_WITHOUT_DELAYS], database.url);
-        assert.ok(run.healthy, run.output.slice(-600));
-        assert.ok(run.output.includes('🔧 knex_migrations_lock had 2 rows, made by two copies at once: kept the first'), run.output.slice(-600));
+        assert.ok(run.healthy, format_run_output(run));
+        assert.ok(run.output.includes('🔧 knex_migrations_lock had 2 rows, made by two copies at once: kept the first'), format_run_output(run));
     });
 
     it('a lock held past the wait stops the start, naming it and how to release it', async function () {
@@ -62,9 +81,9 @@ describe('Second copy waits for the migrations | stories', function () {
         const file = path.join(dir.path, 'db.sqlite3');
         knex_tables_make_locked(file);
         const run = await run_authwall(['-e', START_WITHOUT_DELAYS], `sqlite://${file}`);
-        assert.ok(!run.healthy && run.code !== 0, run.output.slice(-600));
-        assert.ok(run.output.includes('⏳ Another copy is applying migrations (attempt 59/60)'), run.output.slice(-600));
-        assert.ok(run.output.includes('The migrations lock is still held after 60 s: another copy is applying migrations, or one stopped in the middle of them; once no other copy is starting, release it with UPDATE knex_migrations_lock SET is_locked = 0'), run.output.slice(-600));
+        assert.ok(!run.healthy && run.code !== 0, format_run_output(run));
+        assert.ok(run.output.includes('⏳ Another copy is applying migrations (attempt 59/60)'), format_run_output(run));
+        assert.ok(run.output.includes('The migrations lock is still held after 60 s: another copy is applying migrations, or one stopped in the middle of them; once no other copy is starting, release it with UPDATE knex_migrations_lock SET is_locked = 0'), format_run_output(run));
     });
 
     // On MySQL the start waits for the lock by name a copy at work holds:
@@ -80,12 +99,21 @@ describe('Second copy waits for the migrations | stories', function () {
         await using _ = {[Symbol.asyncDispose]: () => db.client.destroyRawConnection(connection).then(() => db.destroy())};
         await db.first(db.raw('GET_LOCK(?, 0) AS taken', [`authwall_migrations:${EMPTY_DATABASE}`])).connection(connection);
         const run = await run_authwall(['-e', START_WITHOUT_DELAYS], database.url);
-        assert.ok(!run.healthy && (run.code !== 0), run.output.slice(-600));
-        assert.ok(run.output.includes(`⏳ Another copy is applying migrations (attempt 59/60) - The lock by name authwall_migrations:${EMPTY_DATABASE} is held`), run.output.slice(-600));
-        assert.ok(run.output.includes(`The migrations lock is still held after 60 s: another copy is applying migrations, so start this one again once that one is up; with no other copy running, MySQL still keeps the connection of one that went down: SELECT IS_USED_LOCK('authwall_migrations:${EMPTY_DATABASE}') gives its id, and KILL with that id ends it`), run.output.slice(-600));
+        assert.ok(!run.healthy && (run.code !== 0), format_run_output(run));
+        assert.ok(run.output.includes(`⏳ Another copy is applying migrations (attempt 59/60) - The lock by name authwall_migrations:${EMPTY_DATABASE} is held`), format_run_output(run));
+        assert.ok(run.output.includes(`The migrations lock is still held after 60 s: another copy is applying migrations, so start this one again once that one is up; with no other copy running, MySQL still keeps the connection of one that went down: SELECT IS_USED_LOCK('authwall_migrations:${EMPTY_DATABASE}') gives its id, and KILL with that id ends it`), format_run_output(run));
     });
 
 });
+
+// For an assertion's message: the last 600 characters of a run's log, and
+// all it wrote to stderr, where a start that fails prints its error. The
+// last 600 of both together were that error's stack and fields alone, the
+// statement and the database's words cut off.
+function format_run_output(run)
+{
+    return `${run.stdout.slice(-600)}\n${run.stderr}`;
+}
 
 // MySQL, and not a node of a Galera cluster, such as Percona XtraDB
 // Cluster or MariaDB Galera Cluster: there a start takes no lock by name.
@@ -188,13 +216,16 @@ async function run_authwall(args, authwall_db)
     const env = {AUTHWALL_DB: authwall_db, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port)};
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     return new Promise(function (resolve) {
-        const chunks = [];
+        const stdout_chunks = [];
+        const stderr_chunks = [];
         let healthy = false;
         const child = child_process.spawn(process.execPath, args, {cwd: ROOT, env: {...clean_env, ...env}});
-        child.stdout.on('data', v => chunks.push(v));
-        child.stderr.on('data', v => chunks.push(v));
+        child.stdout.on('data', v => stdout_chunks.push(v));
+        child.stderr.on('data', v => stderr_chunks.push(v));
         child.on('close', function (code, signal) {
-            resolve({code: code ?? signal, healthy, output: Buffer.concat(chunks).toString()});
+            const stdout = Buffer.concat(stdout_chunks).toString();
+            const stderr = Buffer.concat(stderr_chunks).toString();
+            resolve({code: code ?? signal, healthy, output: `${stdout}${stderr}`, stdout, stderr});
         });
         wait_for_ready();
         async function wait_for_ready() {

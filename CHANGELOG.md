@@ -1260,8 +1260,9 @@
   typed again.
 - Two copies started together on an empty PostgreSQL database both come
   up. When their creates of knex's migrations table met at once, the
-  second was refused the name of the table's id sequence and stopped its
-  start; it now waits for the other copy, as when it finds the table made.
+  second was refused the name of the table's id sequence, or told
+  `type "knex_migrations" already exists`, and stopped its start; it now
+  waits for the other copy, as when it finds the table made.
 - A sign-in link goes to the address the account holds, whatever spelling
   was typed: `MOCHA@` asked for `mocha@`'s link, and the link went to
   `MOCHA@`, which a mail host may keep as another mailbox. An address no

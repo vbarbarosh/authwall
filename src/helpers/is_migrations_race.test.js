@@ -33,6 +33,7 @@ describe('is_migrations_race', function () {
         const errors = [
             knex_error(MYSQL_LOCK_TABLE, 'Tabelle \'knex_migrations_lock\' bereits vorhanden', {code: 'ER_TABLE_EXISTS_ERROR'}),
             knex_error(PG_TABLE, 'Relation »knex_migrations« existiert bereits', {code: '42P07', schema: undefined}),
+            knex_error(PG_TABLE, 'Typ »knex_migrations« existiert bereits', {code: '42710', schema: undefined}),
         ];
         for (const error of errors) {
             assert.strictEqual(is_migrations_race(error), true, error.message);
@@ -50,9 +51,22 @@ describe('is_migrations_race', function () {
         }
     });
 
+    // As a start stopped by it printed it: the other create ended between
+    // this one's look at the table's name and its look at the row type's.
+    it('takes the row type PostgreSQL finds made by the other create, on knex\'s own create, for a race', function () {
+        const errors = [
+            knex_error(PG_TABLE, 'type "knex_migrations" already exists', {code: '42710', schema: undefined, table: undefined, constraint: undefined, file: 'pg_type.c', line: '435', routine: 'TypeCreate'}),
+            knex_error(PG_LOCK_TABLE, 'type "knex_migrations_lock" already exists', {code: '42710', schema: undefined, table: undefined, constraint: undefined, file: 'pg_type.c', line: '435', routine: 'TypeCreate'}),
+        ];
+        for (const error of errors) {
+            assert.strictEqual(is_migrations_race(error), true, error.message);
+        }
+    });
+
     it('takes no other error for a race', function () {
         const errors = [
             knex_error('create table "users" ("id" serial primary key)', 'relation "users" already exists', {code: '42P07'}),
+            knex_error('create table "users" ("id" serial primary key)', 'type "users" already exists', {code: '42710'}),
             knex_error('create table "users" ("id" serial primary key)', 'duplicate key value violates unique constraint "pg_class_relname_nsp_index"', {code: '23505', schema: 'pg_catalog', table: 'pg_class'}),
             knex_error(PG_TABLE, 'permission denied for schema public', {code: '42501'}),
             knex_error('insert into "knex_migrations_lock" ("is_locked") values (0)', 'duplicate key value violates unique constraint "knex_migrations_lock_pkey"', {code: '23505', schema: 'public', table: 'knex_migrations_lock'}),
