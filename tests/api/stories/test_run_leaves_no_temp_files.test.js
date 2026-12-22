@@ -25,6 +25,11 @@ describe('Test run leaves no temporary files | stories', function () {
 
     this.timeout(60000);
 
+    it('makes a folder every user enters: run as root, the suite starts Authwall as nobody', async function () {
+        const {mode} = await fs.stat(os.tmpdir());
+        assert.strictEqual(mode & 0o005, 0o005, `the mode of ${os.tmpdir()} is ${(mode & 0o777).toString(8)}`);
+    });
+
     it('leaves nothing after an API run whose spec does not load', async function () {
         const run = await run_mocha('mocha.api.js', LOADS_NOT);
         assert.match(run.output, /This spec does not load/);
