@@ -14,10 +14,10 @@ account is linked.
 ## Expected
 
 Step 1 links nothing. The Google account does not return Mocha's primary
-address, so Authwall asks for proof that this is the owner: it mails a code to
-`mocha@authwall.test` and accepts that code or the account's password. The
-attacker has neither. At step 3 the attacker's Google account is not linked to
-Mocha's, so it never signs in as Mocha, before or after the reset.
+address, so Authwall asks for proof that this is the owner: the code it mails
+to `mocha@authwall.test`. The attacker does not have it. At step 3 the
+attacker's Google account is not linked to Mocha's, so it never signs in as
+Mocha, before or after the reset.
 
 A Google account that returns Mocha's primary address, verified by Google,
 links at once, as before.
@@ -53,9 +53,10 @@ primary and is not inferred from anything else.
   GitHub `verified`, Microsoft `xms_edov` and X `confirmed_email`. Facebook
   sends none, so a Facebook connect always asks.
 - Any other provider account waits for the owner: a code mailed to the
-  primary, or the current password. The profile says why: *"The Google account
-  you are connecting (me@gmail.com) does not use your primary address
-  (mocha@work.test): confirm it is you to connect it"*.
+  primary; the password is not enough
+  (`password_alone_connects_no_account.md`). The profile says why: *"The
+  Google account you are connecting (me@gmail.com) does not use your primary
+  address (mocha@work.test): confirm it is you to connect it"*.
 - An account with no primary confirms with its password. An account with
   neither confirms by signing in again with a provider it already has.
 - After confirming, the owner goes through the provider once more

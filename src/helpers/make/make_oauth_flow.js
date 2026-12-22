@@ -200,12 +200,16 @@ async function callback_get(oauth_provider, req, res)
         // (AW-108).
         // The answer "not mine" outlives the confirmation: its uid goes with
         // the way back, and no second ask follows.
+        // The password alone confirms no connect where the primary address
+        // gets a code: whoever found it out connected an account of their
+        // own, and went on signing in with it after the owner's reset.
         const asked = {
             next: urlmod(oauth_provider.route_authorize, oauth_not_mine ? {connect: 1, not_mine: oauth_not_mine.uid} : {connect: 1}),
             reason: 'provider_connect',
             provider: oauth_provider.user_identity_type,
             subject: sub,
             provider_emails,
+            is_password_refused: await is_confirm_code_mailable(req.session.user_id),
         };
         if (!await returns_primary_email(req.session.user_id, oauth_provider, verified_emails) && !await spend_confirmation(req, asked)) {
             req.session.confirmation = confirmation_from_asked(asked);
@@ -228,8 +232,8 @@ async function callback_get(oauth_provider, req, res)
                 await send_confirm_code(req);
             }
             catch (error) {
-                // No primary, no mailer, or a code already on its way: the
-                // confirmation page offers the password.
+                // No primary or no mailer: the confirmation page offers
+                // the password. Or a code already on its way.
                 if (!(error instanceof UserFriendlyError)) {
                     throw error;
                 }
@@ -330,6 +334,7 @@ async function callback_get(oauth_provider, req, res)
                     email: provider_emails[0] ?? '',
                     date: format_date_pretty_24(new Date()),
                     ip: req.session.ip ?? 'n/a',
+                    profile_link: config.public_url + config.pages.profile,
                     reset_link: config.public_url + urlmod(config.pages.password_reset_request, {email: email_and_name.email}),
                 },
             });
@@ -625,6 +630,16 @@ async function confirm_with_provider(oauth_provider, req, res, ident, shown_uid)
     // An action that wants a second way to confirm (account removal) comes
     // back to the confirmation page for it.
     res.redirect(enough ? (confirmation_from_session(req.session)?.next ?? config.pages.profile) : config.pages.confirm);
+}
+
+// Whether the owner can be asked for a code: it goes to the primary
+// address (send_confirm_code).
+async function is_confirm_code_mailable(user_id)
+{
+    if (!config.mailer.enabled) {
+        return false;
+    }
+    return Boolean(await db('user_identities').where({user_id, type: const_user_identity.email}).whereNotNull('primary_at').first('id'));
 }
 
 // A provider account vouches for the owner only when it returns the account's

@@ -513,7 +513,7 @@ describe('websocket proxy', function () {
                         const asked = await this.http_get_json('/auth/status');
                         await google_return(this, asked.ask_not_mine.href);
                         const {confirmation} = await this.http_get_json('/auth/status');
-                        await this.confirm({password: 'beas-pass'});
+                        await this.confirm();
                         assert.strictEqual(await closes_within(ws, 500), false);
                         await google_return(this, confirmation.next);
                         assert.deepStrictEqual(await db('users').where({uid: ws.user_uid}), []);

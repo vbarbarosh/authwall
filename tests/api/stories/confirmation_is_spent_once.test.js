@@ -77,7 +77,7 @@ describe('Confirmation covers the action that asked for it, once | stories', fun
         await this.sign_in({username: 'ann', email: 'ann@authwall.test', password: 'anns-pass'});
 
         await connect_google(this, 'ann-google', 'ann@gmail.test');
-        await this.confirm({password: 'anns-pass'});
+        await this.confirm();
         await connect_google(this, 'ann-google', 'ann@gmail.test');
         assert.deepStrictEqual(await google_subs(), ['ann-google']);
         assert.strictEqual((await this.http_get_json('/auth/status')).confirmed, false);

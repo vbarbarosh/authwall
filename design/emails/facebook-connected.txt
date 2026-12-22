@@ -7,7 +7,10 @@ Your Facebook account ({{email}}) was connected to your account on
 
 If you made this change, no action is needed.
 
-If you did not connect a Facebook account, reset your password immediately:
+If you did not connect a Facebook account, disconnect it on your profile:
+{{profile_link}}
+
+Then reset your password, which signs out every device:
 {{reset_link}}
 
 — Authwall

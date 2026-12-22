@@ -123,6 +123,7 @@ relevant to its message.
 | `{{ua}}`              | The browser, as the sessions page names it     |
 | `{{label}}`           | A personal access token's label                |
 | `{{tokens_link}}`     | The personal access tokens page URL            |
+| `{{profile_link}}`    | The profile page URL                           |
 
 ## Customizing the templates
 

@@ -145,7 +145,7 @@ describe('A proof of the mailbox asks before it removes an account | stories', f
         const {confirmation} = await this.http_get_json('/auth/status');
         assert.partialDeepStrictEqual(confirmation, {reason: 'provider_connect', subject: 'ann-google'});
         assert.deepStrictEqual((await db('users').orderBy('id')).map(v => v.uid), [ann.uid, bea]);
-        await this.confirm({password: 'beas-pass'});
+        await this.confirm();
         await google_sign_in(this, confirmation.next);
 
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {authenticated: true, user_uid: bea, error: null, ask_not_mine: null});

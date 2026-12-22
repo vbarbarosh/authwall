@@ -5,6 +5,7 @@ const assert_confirmation_shown = require('../helpers/assert/assert_confirmation
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const bcrypt = require('bcrypt');
 const config = require('../../config');
+const confirmation_from_session = require('../helpers/confirmation_from_session');
 const const_auth_event = require('../helpers/const/const_auth_event');
 const consume_one_time_token = require('../helpers/consume_one_time_token');
 const csrf_middleware = require('../helpers/middleware/csrf_middleware');
@@ -52,6 +53,11 @@ async function confirm_post(req, res)
         throw new BadRequest('Missing fields');
     }
     await assert_confirmation_shown(req, req.body.confirmation_uid ?? null, method);
+    // Told before it is compared: the answer says nothing of the
+    // password.
+    if ((method === 'password') && confirmation_from_session(req.session)?.is_password_refused) {
+        throw new Forbidden('Your password is not enough to connect an account: confirm with the code sent to your primary address');
+    }
 
     const user = await db('users').where({id: user_id}).first();
     if ((method === 'password') && (user.password_hash === null)) {

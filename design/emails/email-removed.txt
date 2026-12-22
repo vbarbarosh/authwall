@@ -8,7 +8,8 @@ address {{ip}}. Sign-in links, codes and password resets no longer come here.
 If you made this change, no action is needed.
 
 If you did not, someone may be using your signed-in session. Sign in, add
-the address back and change your password:
+the address back, disconnect any account you did not connect, and change
+your password:
 {{sign_in_link}}
 
 — Authwall

@@ -279,6 +279,8 @@ account is killed, with every magic link to an address of the account and
 every code mailed to confirm it is the owner, every session is deleted, and
 every personal access token is revoked. Changing the password from the profile
 does the same, except that the session it was made from stays signed in.
+Provider accounts stay connected, for the password alone
+[connects none](#linking-a-provider-account).
 Changing the account's email or removing it kills them too, so a link
 delivered to an address the account no longer has cannot finish a recovery,
 and a second change link cannot undo the first. Reset links, magic
@@ -302,17 +304,23 @@ with. Connecting a provider account (Google, GitHub, …) from the profile links
 it at once only when the provider returns that primary address and verifies
 the addresses it returns; Facebook does not, so a Facebook connect always
 asks. Otherwise nothing is linked until the owner confirms it is them, with a
-code mailed to the primary address or the account's password: a signed-in
-session alone is not enough. Five wrong answers within 15 minutes, codes and
-passwords together, lock the confirmation for the account; a wrong current
-password at the password change and profile forms counts among them, so a
-signed-in session cannot try passwords there either. Each try is counted
-before its answer is compared, so no more than five are compared however
-many arrive at once. An account with no password may also confirm by signing
-in again with a provider account it has linked; one with a password confirms
-with it. Google, GitHub, Discord and X answer at once where the browser is
-still signed in to them, so their click proves the browser, not the person;
-Microsoft and Facebook are asked for a new sign-in.
+code mailed to the primary address: a signed-in session alone is not enough,
+nor is the password. Whoever found that out could connect an account of
+their own, and went on signing in with it after the owner's reset. The
+password confirms where no code can come: with no mailer, or no primary
+address. Someone who lost that mailbox removes the address with the password
+first, where the account can do without it; the address hears of it by mail.
+
+Five wrong answers within 15 minutes, codes and passwords together, lock the
+confirmation for the account; a wrong current password at the password change
+and profile forms counts among them, so a signed-in session cannot try
+passwords there either. Each try is counted before its answer is compared, so
+no more than five are compared however many arrive at once. An account with
+no password may also confirm by signing in again with a provider account it
+has linked; one with a password may not. Google, GitHub, Discord and X answer
+at once where the browser is still signed in to them, so their click proves
+the browser, not the person; Microsoft and Facebook are asked for a new
+sign-in.
 
 A connect starts with a plain link, with no CSRF token, so another site can
 start one in a signed-in browser. It links at once only a provider account that
@@ -326,10 +334,11 @@ account without a primary confirms it is the owner before asking. A new
 request ends the one before it, its approval and its link refused: a change
 to a mistyped address is taken back by asking again for the right one.
 
-The same confirmation is asked before the other actions that a signed-in
-session alone must not take: adding an address, removing a verified one,
-disconnecting a provider, creating a personal access token, setting a first
-password and removing the account. A confirmation covers the one action that
+A confirmation, by the code or the password, is asked before the other
+actions that a signed-in session alone must not take: adding an address,
+removing a verified one, disconnecting a provider, creating a personal
+access token, setting a first password and removing the account. A
+confirmation covers the one action that
 asked for it, in the session that made it, within ten minutes; that action
 spends it, and the next one asks again. An action is told its own refusals
 first, an email change to an address asked for within the last minute say:

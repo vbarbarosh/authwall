@@ -2642,7 +2642,9 @@ function render_confirm(s) {
   // A code needs the mailer; can_change_email says whether it is on. A
   // linked provider confirms an account with no password only (AW-123).
   const can_mail_code = !s.actions || (s.actions.can_change_email !== false);
-  const ways = {password: Boolean(s.has_password), code: Boolean(primary && can_mail_code), provider: (linked.length > 0) && !s.has_password};
+  // A password connects no account where a code can be mailed.
+  const can_use_password = Boolean(s.has_password) && !(c && c.is_password_refused);
+  const ways = {password: can_use_password, code: Boolean(primary && can_mail_code), provider: (linked.length > 0) && !s.has_password};
   const step = (c && (c.factors > 1)) ? CONFIRM_STEPS.find(v => ways[v] && !given.includes(v)) : null;
   const shown = {};
   for (const way of CONFIRM_STEPS) {

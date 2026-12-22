@@ -9,7 +9,8 @@ Mocha has a password and the primary address `mocha@authwall.test`.
 
 1. Mocha asks for a code. Authwall mails a 6-digit code to the primary
    address, valid for 10 minutes. Mocha types it in.
-2. Or Mocha types the account's password instead.
+2. Or Mocha types the account's password instead, but not to link a provider
+   account (`password_alone_connects_no_account.md`).
 3. Or, for an account with no password, a sign-in again with a provider
    account already linked to it ("Sign in again with Google"). An account
    with a password confirms with it instead: a provider still signed in in

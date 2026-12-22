@@ -251,6 +251,10 @@
   there with no "Connect anyway" and no "Change anyway": copy the
   `p-not-mine` button, the `ask` word of the email change in `LINKS`,
   and the `not_mine` lines of `refresh_link_view`.
+- A theme's `spa.html` made from an earlier page still offers the
+  password where only the mailed code connects an account, and is
+  answered so. Copy `can_use_password` and `ways` of the shipped
+  `render_confirm`.
 - A theme's `spa.html` made from an earlier page does not say which
   address its Remove button stands by: an account with two is told to
   reload the page, and keeps both. Copy the shipped page's
@@ -499,6 +503,15 @@
   named: a browser that comes back from the provider signed in to another
   account is asked again, and nothing is linked. Whichever account came
   back was linked on the owner's confirmation.
+- Connecting a provider account that does not give the account's primary
+  address takes the code mailed to that address: the password no longer
+  confirms it. Someone who had found out the password could connect an
+  account of their own, and went on signing in with it after the owner
+  reset the password, as the mail about the connect said to. That mail
+  now says to disconnect the account first. One connected before stays:
+  where a password leaked, look through the connected accounts on the
+  profile. With no mailer, or no primary address, the password confirms
+  as before.
 - Removing an account that confirms in two ways counts each for ten
   minutes from when it was given: a password given eleven minutes before
   the code is asked for again. The ten minutes ran from the later of the

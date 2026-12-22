@@ -45,6 +45,25 @@ test.describe('the confirm page names what waits', function () {
         }
     });
 
+    // tests/api/stories/password_alone_connects_no_account.md
+    test('a connect the password does not confirm asks for the code alone, at 320 px too', async function ({page}) {
+        const {email} = await sign_up_with_primary(page);
+        const github = {reason: 'provider_connect', provider: 'oauth_github', provider_emails: [`${'w'.repeat(240)}@home.test`]};
+
+        await open_confirm_page(page, github);
+        await expect(page.getByTestId('confirm-code-submit')).toBeVisible();
+        await expect(page.getByTestId('confirm-password')).toBeVisible();
+
+        for (const width of [1280, 320]) {
+            await page.setViewportSize({width, height: 700});
+            await open_confirm_page(page, {...github, is_password_refused: true});
+            await expect(page.getByTestId('confirm-reason')).toHaveText(`The GitHub account you are connecting (${github.provider_emails[0]}) does not use your primary address (${email}): confirm it is you to connect it`);
+            await expect(page.getByTestId('confirm-code-submit')).toBeVisible();
+            await expect(page.getByTestId('confirm-password')).toBeHidden();
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        }
+    });
+
     // confirmation_approves_the_action_shown.md: a proof goes with the
     // ask the page shows, so it shows the ask before one can be typed.
     test('as it opens: on a slow line, a password typed at once confirms it', async function ({page}) {
