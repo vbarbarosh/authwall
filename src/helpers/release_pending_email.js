@@ -1,19 +1,21 @@
 const AccountWouldBeRemoved = require('./errors/classes/AccountWouldBeRemoved');
-const config = require('../../config');
 const const_auth_event = require('./const/const_auth_event');
 const db = require('../../db');
-const fs = require('fs/promises');
-const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
 const insert_auth_event = require('./insert_auth_event');
 const pending_email_find_to_release = require('./pending_email_find_to_release');
 const users_remove = require('./models/users_remove');
 
-// Whether a pending address of another account let go of it for this claim:
-// which one does, and why, is pending_email_find_to_release. Called where the
-// claim takes the address, past everything that can refuse it: a claim
-// refused on the way there has taken nothing (AW-125). In a transaction it
+// Lets a pending address of another account go for this claim, when it
+// yields to it: which one does, and why, is pending_email_find_to_release.
+// Called where the claim takes the address, past everything that can refuse
+// it, in the claim's transaction: a claim refused on the way there, or that
+// fails before it commits, has taken nothing (AW-125). In the transaction it
 // comes after the first write: one that reads before it writes cannot wait
 // for SQLite's lock.
+// Returns the account the release removed, or null. Its uploads folder is
+// the caller's to delete once the claim's transaction commits
+// (user_uploads_remove): one rolled back brings the account back, and its
+// photo has to be there.
 // With keep_account, a release that would leave the account nothing to sign
 // in with is refused, and nothing is changed: a sign-in by link, by code or
 // with a provider asks first whose the account is, for it may be the
@@ -23,14 +25,14 @@ async function release_pending_email(req, email_normalized, {user_id = null, pro
 {
     const pending_email = await pending_email_find_to_release(email_normalized, {user_id, proof, seed, now});
     if (!pending_email) {
-        return false;
+        return null;
     }
     if (keep_account && pending_email.removes_account) {
         throw new AccountWouldBeRemoved();
     }
 
     const {ident, reason} = pending_email;
-    const user_removed = await db.transaction(async function () {
+    return db.transaction(async function () {
         await db('user_identities').where({id: ident.id}).whereNull('verified_at').delete();
         await db('email_verify_tokens').where({user_id: ident.user_id, email_normalized}).delete();
         await insert_auth_event({
@@ -42,12 +44,6 @@ async function release_pending_email(req, email_normalized, {user_id = null, pro
         });
         return user_remove_if_no_identity_left(req, ident.user_id);
     });
-    if (user_removed) {
-        // The files go with the rows. An outer transaction that is rolled
-        // back after this brings the rows back and not a picture.
-        await fs.rm(fs_path_resolve(config.uploads_dir, user_removed.slug), {recursive: true, force: true});
-    }
-    return true;
 }
 
 // An account the move leaves with no username, no provider and no other

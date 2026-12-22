@@ -47,6 +47,7 @@ const send_confirm_code = require('../send_confirm_code');
 const send_email_nothrow = require('../send_email_nothrow');
 const spend_confirmation = require('../spend_confirmation');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
+const user_uploads_remove = require('../user_uploads_remove');
 const users_create = require('../models/users_create');
 const ws_lease_check_when_done = require('../ws_lease_check_when_done');
 
@@ -237,25 +238,72 @@ async function callback_get(oauth_provider, req, res)
         }
         delete req.session.confirmation;
 
-        const now = new Date();
+        // The provider, then every address it verified, its primary first
+        // (docs/oauth-providers.md), unless another account holds it. One
+        // taken from a pending account may remove the account, and its
+        // sockets close as this is done. All in one transaction: a connect
+        // that fails halfway leaves nothing, and the next one adds them all,
+        // where it was answered "already connected" with the addresses left
+        // out (AW-125).
+        ws_lease_check_when_done(res);
+        let users_removed;
         try {
-            await db('user_identities').insert({
-                uid: random_uid_user_identity(),
-                user_id: req.session.user_id,
-                type: oauth_provider.user_identity_type,
-                value: sub,
-                value_normalized: sub,
-                created_at: now,
-                updated_at: now,
-                verified_at: now,
-                provider_emails: provider_emails_json,
-                provider_unconfirmed_emails: provider_unconfirmed_emails_json,
+            users_removed = await db.transaction(async function () {
+                const now = new Date();
+                await db('user_identities').insert({
+                    uid: random_uid_user_identity(),
+                    user_id: req.session.user_id,
+                    type: oauth_provider.user_identity_type,
+                    value: sub,
+                    value_normalized: sub,
+                    created_at: now,
+                    updated_at: now,
+                    verified_at: now,
+                    provider_emails: provider_emails_json,
+                    provider_unconfirmed_emails: provider_unconfirmed_emails_json,
+                });
+                await insert_auth_event({
+                    req,
+                    ident: {
+                        type: oauth_provider.user_identity_type,
+                        value: sub,
+                        value_normalized: sub,
+                    },
+                    event_type: const_auth_event.identity_added,
+                });
+                const out = [];
+                for (const verified_email of verified_emails) {
+                    const not_mine = not_mine_emails.includes(verified_email.email_normalized);
+                    out.push(await release_pending_email(req, verified_email.email_normalized, {user_id: req.session.user_id, proof: true, keep_account: !not_mine}));
+                    await db('user_identities').insert({
+                        uid: random_uid_user_identity(),
+                        user_id: req.session.user_id,
+                        type: const_user_identity.email,
+                        value: verified_email.email,
+                        value_normalized: verified_email.email_normalized,
+                        created_at: now,
+                        updated_at: now,
+                        verified_at: now,
+                    }).onConflict(['type', 'value_normalized']).ignore();
+                    // The same address, still pending on this account, is the
+                    // one the provider vouches for: it counts now (AW-51).
+                    await db('user_identities')
+                        .where({user_id: req.session.user_id, type: const_user_identity.email, value_normalized: verified_email.email_normalized})
+                        .whereNull('verified_at')
+                        .update({verified_at: now, updated_at: now});
+                }
+                if (verified_emails.length) {
+                    await assign_primary_email(req.session.user_id);
+                }
+                return out;
             });
         }
         catch (error) {
             // Another browser connected it a moment before, to this account
-            // or to another: the answer is the one it would get second.
-            if (!is_unique_violation(error)) {
+            // or to another: the answer is the one it would get second. On
+            // MySQL the other's addresses, added while this one waits on its
+            // provider, may end it in a deadlock instead.
+            if (!is_unique_violation(error) && !is_deadlock(error)) {
                 throw error;
             }
             const linked = await provider_identity_find_committed(oauth_provider, sub);
@@ -264,44 +312,8 @@ async function callback_get(oauth_provider, req, res)
             }
             return;
         }
-
-        await insert_auth_event({
-            req,
-            ident: {
-                type: oauth_provider.user_identity_type,
-                value: sub,
-                value_normalized: sub,
-            },
-            event_type: const_auth_event.identity_added,
-        });
-
-        // Also add every address the provider verified, its primary first
-        // (docs/oauth-providers.md), unless another account holds it. One
-        // taken from a pending account may remove the account, and its
-        // sockets close as this is done.
-        ws_lease_check_when_done(res);
-        for (const verified_email of verified_emails) {
-            const not_mine = not_mine_emails.includes(verified_email.email_normalized);
-            await release_pending_email(req, verified_email.email_normalized, {user_id: req.session.user_id, proof: true, keep_account: !not_mine});
-            await db('user_identities').insert({
-                uid: random_uid_user_identity(),
-                user_id: req.session.user_id,
-                type: const_user_identity.email,
-                value: verified_email.email,
-                value_normalized: verified_email.email_normalized,
-                created_at: now,
-                updated_at: now,
-                verified_at: now,
-            }).onConflict(['type', 'value_normalized']).ignore();
-            // The same address, still pending on this account, is the one the
-            // provider vouches for: it counts now (AW-51).
-            await db('user_identities')
-                .where({user_id: req.session.user_id, type: const_user_identity.email, value_normalized: verified_email.email_normalized})
-                .whereNull('verified_at')
-                .update({verified_at: now, updated_at: now});
-        }
-        if (verified_emails.length) {
-            await assign_primary_email(req.session.user_id);
+        for (const user_removed of users_removed) {
+            await user_uploads_remove(user_removed);
         }
 
         redirect(req, res, '/auth/profile');
@@ -351,21 +363,27 @@ async function callback_get(oauth_provider, req, res)
             params: oauth_return_url ? {return: oauth_return_url} : {},
             message: oauth_provider.error_account_would_be_removed,
         });
-        // The provider's word proves its addresses; its pending one claims only (AW-82).
-        for (const verified_email of verified_emails) {
-            const not_mine = not_mine_emails.includes(verified_email.email_normalized);
-            await release_pending_email(req, verified_email.email_normalized, {proof: true, keep_account: !not_mine});
-        }
-        if (!verified_emails.length && pending_emails[0]) {
-            await release_pending_email(req, pending_emails[0].email_normalized);
-        }
+        let users_removed = [];
         try {
-            await db.transaction(async function () {
+            users_removed = await db.transaction(async function () {
                 const now = new Date();
                 const display_name = display_name_from_provider(user_info.name);
                 const avatar_url = avatar_url_from_provider(user_info.avatar);
                 const user = await users_create({display_name, avatar_url});
                 user_id = user.id;
+                // After the transaction's first write: one that reads before
+                // it writes cannot wait for SQLite's lock. In it: a sign-up
+                // that fails halfway takes no address (AW-125). The
+                // provider's word proves its addresses; its pending one
+                // claims only (AW-82).
+                const out = [];
+                for (const verified_email of verified_emails) {
+                    const not_mine = not_mine_emails.includes(verified_email.email_normalized);
+                    out.push(await release_pending_email(req, verified_email.email_normalized, {proof: true, keep_account: !not_mine}));
+                }
+                if (!verified_emails.length && pending_emails[0]) {
+                    out.push(await release_pending_email(req, pending_emails[0].email_normalized));
+                }
                 await db('user_identities').insert({
                     uid: random_uid_user_identity(),
                     user_id,
@@ -410,6 +428,7 @@ async function callback_get(oauth_provider, req, res)
                         verified_at: null,
                     }).onConflict(['type', 'value_normalized']).ignore();
                 }
+                return out;
             });
         }
         catch (error) {
@@ -425,6 +444,9 @@ async function callback_get(oauth_provider, req, res)
                 throw error;
             }
             user_id = ident.user_id;
+        }
+        for (const user_removed of users_removed) {
+            await user_uploads_remove(user_removed);
         }
     }
 

@@ -9,6 +9,7 @@ const normalize_email = require('./normalize/normalize_email');
 const normalize_username = require('./normalize/normalize_username');
 const random_uid_user_identity = require('./random/random_uid_user_identity');
 const release_pending_email = require('./release_pending_email');
+const user_uploads_remove = require('./user_uploads_remove');
 const users_create = require('./models/users_create');
 
 async function bootstrap_users()
@@ -139,7 +140,8 @@ async function seed_emails_release(identities, user_id)
     for (const identity of identities) {
         if (identity.type === const_user_identity.email) {
             // No request at startup: the auth event has no session, IP or agent.
-            await release_pending_email({}, identity.value_normalized, {user_id, seed: true});
+            const user_removed = await release_pending_email({}, identity.value_normalized, {user_id, seed: true});
+            await user_uploads_remove(user_removed);
         }
     }
 }

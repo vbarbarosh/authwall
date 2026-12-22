@@ -967,6 +967,20 @@
   left as before. A table or a column of another app with one of
   Authwall's names stops the start and stays, as before, but in one case
   the deployment guide names.
+- A claim of an address that fails on the way, the database refusing a
+  step of it, takes nothing from the account that held the address
+  unconfirmed: the account keeps it, and its photo. A sign-up with a
+  provider, an add, an email change and a "Not my account" let the
+  address go before the claim was made: one that failed, or a change
+  whose link a recovery had ended a moment before, left the address with
+  nobody, and removed the account with nothing else to sign in with.
+  A sign-in by code or link deleted the photo of the account it removed
+  before it was done: one that failed kept the account and lost its
+  photo. A connect of a provider that failed after the provider was added
+  was answered "already connected" the next time, its addresses never
+  added; a "Not my account" spent its link first, and read "Invalid or
+  expired verification link" the next time. Each now goes through whole,
+  or leaves everything as it was.
 - "Resend code" a minute after a confirmation code sends a new one, and
   an email change asked again for the same address a minute later goes
   out. Each waited for the whole life of the first and a minute more,

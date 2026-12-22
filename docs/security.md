@@ -395,6 +395,8 @@ change take nothing. An account the move leaves with no username, no provider
 and no address is removed in that step, its sessions, tokens and picture with
 it. A confirmed address never moves; each release is in the auth log, and so
 is each account removed, with its uid and the reason `no_identity_left`.
+A claim that fails on the way takes nothing either: the step is all or
+nothing, and the picture of an account it removed goes once it is done.
 
 A sign-in asks before it removes an account: the account may be the person's
 own, signed up where nobody had to confirm the address. The page of a magic

@@ -82,15 +82,16 @@ describe('A recovery ends the links and codes mailed before it | stories', funct
         assert.strictEqual((await this.http_get_json('/auth/status')).authenticated, true);
     });
 
-    // From now on the first thing the request writes ends every open email
-    // change, as a recovery landing at that moment does.
-    async function end_changes_at_the_next_write() {
+    // From now on a link of an email change is found ended where the click
+    // spends it, as it is when a recovery lands between the click and the
+    // change: the spend takes no row.
+    async function end_changes_at_the_spend() {
         if (config.knexvars.custom.name === 'sqlite') {
-            await db.raw('CREATE TRIGGER aw71_end AFTER INSERT ON auth_events BEGIN UPDATE email_change_tokens SET used_at = created_at WHERE used_at IS NULL; END');
+            await db.raw('CREATE TRIGGER aw71_end BEFORE UPDATE ON email_change_tokens WHEN OLD.used_at IS NULL AND NEW.used_at IS NOT NULL BEGIN SELECT RAISE(IGNORE); END');
             return;
         }
-        await db.raw('CREATE FUNCTION aw71_end() RETURNS TRIGGER AS $$ BEGIN UPDATE email_change_tokens SET used_at = created_at WHERE used_at IS NULL; RETURN NEW; END $$ LANGUAGE plpgsql');
-        await db.raw('CREATE TRIGGER aw71_end AFTER INSERT ON auth_events FOR EACH ROW EXECUTE FUNCTION aw71_end()');
+        await db.raw('CREATE FUNCTION aw71_end() RETURNS TRIGGER AS $$ BEGIN IF OLD.used_at IS NULL AND NEW.used_at IS NOT NULL THEN RETURN NULL; END IF; RETURN NEW; END $$ LANGUAGE plpgsql');
+        await db.raw('CREATE TRIGGER aw71_end BEFORE UPDATE ON email_change_tokens FOR EACH ROW EXECUTE FUNCTION aw71_end()');
     }
 
     async function end_changes_no_more() {
@@ -98,7 +99,7 @@ describe('A recovery ends the links and codes mailed before it | stories', funct
             await db.raw('DROP TRIGGER aw71_end');
             return;
         }
-        await db.raw('DROP TRIGGER aw71_end ON auth_events');
+        await db.raw('DROP TRIGGER aw71_end ON email_change_tokens');
         await db.raw('DROP FUNCTION aw71_end()');
     }
 
@@ -111,12 +112,8 @@ describe('A recovery ends the links and codes mailed before it | stories', funct
         await this.http_post_json(config.pages.email_change_request, {email: 'ann@new.test'});
         await this.approve_email_change();
         const {token} = this.sent_emails.find(v => v.to === 'ann@new.test').placeholders;
-        // Mallory's account holds Ann's new address, never confirmed: Ann's
-        // link takes it back, and that is the first thing the click writes.
-        const {user_id: mallory_id} = await this.add_user({username: 'mallory', email: 'ann@new.test', password: 'mallorys-pass', verified: false});
-        await db('user_identities').where({user_id: mallory_id, type: 'email'}).update({created_at: new Date(0)});
 
-        await end_changes_at_the_next_write();
+        await end_changes_at_the_spend();
         await this.open_link(urlmod(config.pages.email_change_confirm, {token}));
         await end_changes_no_more();
 

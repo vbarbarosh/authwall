@@ -46,6 +46,7 @@ const require_confirmation = require('../helpers/require_confirmation');
 const reserve_confirmation_try = require('../helpers/reserve_confirmation_try');
 const restart_session = require('../helpers/session/restart_session');
 const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
+const user_uploads_remove = require('../helpers/user_uploads_remove');
 const users_create = require('../helpers/models/users_create');
 
 const SECOND = 1000;
@@ -205,12 +206,13 @@ async function sign_up_post(req, res)
         const now = new Date();
         let user;
         let ident;
+        let user_removed = null;
         await db.transaction(async function () {
             user = await users_create({password});
             // After the transaction's first write: one that reads before
             // it writes cannot wait for SQLite's lock.
             if (email_normalized) {
-                await release_pending_email(req, email_normalized, {now});
+                user_removed = await release_pending_email(req, email_normalized, {now});
             }
             const insert = [];
             if (email_normalized) {
@@ -240,6 +242,7 @@ async function sign_up_post(req, res)
             await db('user_identities').insert(insert);
             ident = await db('user_identities').where({uid: insert[0].uid}).first();
         });
+        await user_uploads_remove(user_removed);
 
         // With AUTHWALL_CONFIRM_EMAIL off, the welcome asks to confirm nothing.
         if (!email_normalized || !config.confirm_email.enabled) {

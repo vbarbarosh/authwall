@@ -29,6 +29,7 @@ const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
 const save_session = require('../helpers/session/save_session');
 const spend_attempt = require('../helpers/spend_attempt');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
+const user_uploads_remove = require('../helpers/user_uploads_remove');
 
 const SECOND = 1000;
 
@@ -135,11 +136,15 @@ async function email_verify_open_post(req, res)
     if (elsewhere && await has_other_way_in(record) && req.body.not_mine) {
         // "Not my account": whoever reads the mailbox says the account that
         // added the address is someone else's, so the address leaves it and
-        // is free to sign up with (AW-82).
-        if (!await consume_one_time_token('email_verify_tokens', record.id, now)) {
-            throw new Unauthorized('Invalid or expired verification link');
-        }
-        await release_pending_email(req, record.email_normalized, {user_id: req.session?.user_id ?? null, proof: true, now});
+        // is free to sign up with (AW-82). The link is spent with the
+        // release, or not at all: one that fails is opened again (AW-125).
+        const user_removed = await db.transaction(async function () {
+            if (!await consume_one_time_token('email_verify_tokens', record.id, now)) {
+                throw new Unauthorized('Invalid or expired verification link');
+            }
+            return release_pending_email(req, record.email_normalized, {user_id: req.session?.user_id ?? null, proof: true, now});
+        });
+        await user_uploads_remove(user_removed);
         res.redirect(config.pages.sign_up);
         return;
     }

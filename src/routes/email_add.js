@@ -21,6 +21,7 @@ const pending_email_find_to_release = require('../helpers/pending_email_find_to_
 const random_uid_user_identity = require('../helpers/random/random_uid_user_identity');
 const release_pending_email = require('../helpers/release_pending_email');
 const require_confirmation = require('../helpers/require_confirmation');
+const user_uploads_remove = require('../helpers/user_uploads_remove');
 
 const SECOND = 1000;
 const MINUTE = 60*SECOND;
@@ -78,15 +79,20 @@ async function email_add_post(req, res)
         await require_confirmation(req, {reason: 'email_add', next: config.pages.profile, message: 'Confirm it is you before adding an email', email: String(email).trim(), request_key: email_normalized});
     }
 
+    let user_removed;
+
     const now = new Date();
     const uid = random_uid_user_identity();
-    // Here and not before: an add that is asked to confirm, or told to wait,
-    // has taken nothing from the other account (AW-125). Not in the
-    // transaction below: one that reads before it writes cannot wait for
-    // SQLite's lock.
-    await release_pending_email(req, email_normalized, {user_id, now});
     try {
-        await db.transaction(async function () {
+        user_removed = await db.transaction(async function () {
+            // The account's row is the transaction's first write: the release
+            // reads before it writes, and a transaction that reads first
+            // cannot wait for SQLite's lock.
+            await db('users').where({id: user_id}).update({updated_at: now});
+            // Here and not before: an add that is asked to confirm, or told
+            // to wait, has taken nothing from the other account, and one that
+            // fails below takes nothing either (AW-125).
+            const out = await release_pending_email(req, email_normalized, {user_id, now});
             await db('user_identities').insert({
                 uid,
                 user_id,
@@ -97,6 +103,7 @@ async function email_add_post(req, res)
                 updated_at: now,
                 verified_at: null,
             });
+            return out;
         });
     }
     catch (error) {
@@ -109,6 +116,7 @@ async function email_add_post(req, res)
         await assert_email_unheld(req, email_normalized, user_id);
         throw error;
     }
+    await user_uploads_remove(user_removed);
     const {token, code} = await create_email_verify_token(user_id, email_normalized, now);
 
     const ident = await db('user_identities').where({uid}).first();

@@ -33,6 +33,7 @@ const require_confirmation = require('../helpers/require_confirmation');
 const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
 const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
+const user_uploads_remove = require('../helpers/user_uploads_remove');
 
 const ERROR_CHANGE_WOULD_REMOVE_ACCOUNT = 'An account already uses this address and never confirmed it. Yours? Sign in to it with its password. Not yours? Change anyway: that one is removed.';
 const SECOND = 1000;
@@ -256,11 +257,10 @@ async function email_change_confirm_open_post(req, res)
     if (!not_mine && await is_account_removed_by_change(email_change, now)) {
         throw new AccountWouldBeRemoved(ERROR_CHANGE_WOULD_REMOVE_ACCOUNT);
     }
-    await release_pending_email(req, email_change.email_normalized, {user_id: email_change.user_id, proof: true, keep_account: !not_mine, now});
-    await assert_email_change_unheld(email_change);
 
+    let user_removed;
     try {
-        await email_change_commit_past_deadlock(email_change, ident, now);
+        user_removed = await email_change_commit_past_deadlock(req, email_change, ident, {not_mine, now});
     }
     catch (error) {
         // The same link opened a moment before in another browser, or the
@@ -276,6 +276,7 @@ async function email_change_confirm_open_post(req, res)
         await assert_email_change_unheld(email_change);
         throw error;
     }
+    await user_uploads_remove(user_removed);
     // After the commit, as a password change: the notice to the old address
     // neither holds the transaction open while it is delivered nor undoes the
     // change when it fails, and the browser is told of a change made (M-06).
@@ -310,28 +311,33 @@ async function assert_email_change_unheld(email_change)
 // MySQL 5.7 answers two changes to one address confirmed at once with a
 // deadlock, where the others stop the second with the unique index. The one
 // rolled back runs once more: it waits for the other, and meets its address.
-async function email_change_commit_past_deadlock(email_change, ident, now)
+async function email_change_commit_past_deadlock(req, email_change, ident, {not_mine, now})
 {
     try {
-        await email_change_commit(email_change, ident, now);
+        return await email_change_commit(req, email_change, ident, {not_mine, now});
     }
     catch (error) {
         if (!is_deadlock(error)) {
             throw error;
         }
-        await email_change_commit(email_change, ident, now);
+        return email_change_commit(req, email_change, ident, {not_mine, now});
     }
 }
 
-// The link spent and the address swapped, in one transaction.
-async function email_change_commit(email_change, ident, now)
+// The link spent, the address let go by an account that holds it pending,
+// and the address swapped, in one transaction: a change refused or failing
+// on the way takes nothing from that account (AW-125). The account the
+// release removed, or null.
+async function email_change_commit(req, email_change, ident, {not_mine, now})
 {
-    await db.transaction(async function () {
+    return db.transaction(async function () {
         // Spent only if nothing ended it since it was read: a recovery that
         // landed in between ended the link, and the change with it (AW-71).
         if (!await consume_one_time_token('email_change_tokens', email_change.id, now)) {
             throw new Unauthorized('Invalid or expired email change link');
         }
+        const user_removed = await release_pending_email(req, email_change.email_normalized, {user_id: email_change.user_id, proof: true, keep_account: !not_mine, now});
+        await assert_email_change_unheld(email_change);
 
         await db('user_identities').where({id: ident.id}).del();
 
@@ -354,6 +360,7 @@ async function email_change_commit(email_change, ident, now)
             primary_at: ident.primary_at,
         });
         await assign_primary_email(email_change.user_id);
+        return user_removed;
     });
 }
 

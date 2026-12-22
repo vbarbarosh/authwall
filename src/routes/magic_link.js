@@ -32,6 +32,7 @@ const release_pending_email = require('../helpers/release_pending_email');
 const save_session = require('../helpers/session/save_session');
 const spend_attempt = require('../helpers/spend_attempt');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
+const user_uploads_remove = require('../helpers/user_uploads_remove');
 const users_create = require('../helpers/models/users_create');
 
 const SECOND = 1000;
@@ -332,13 +333,15 @@ async function prove_mailbox_once(req, magic_link, now, {not_mine})
     if (rows.some(v => v.used_at)) {
         return null;
     }
-    return db.transaction(async function () {
+    let user_removed = null;
+
+    const out = await db.transaction(async function () {
         const consumed = await db('magic_links').whereIn('id', rows.map(v => v.id)).whereNull('used_at').update({used_at: now, updated_at: now});
         if (!consumed) {
             return null;
         }
         if (config.sign_up.enabled) {
-            await release_pending_email(req, magic_link.email_normalized, {proof: true, keep_account: !not_mine, now});
+            user_removed = await release_pending_email(req, magic_link.email_normalized, {proof: true, keep_account: !not_mine, now});
         }
         const ident = await find_email_identity_for_sign_in(magic_link.email_normalized);
         if (ident) {
@@ -350,6 +353,8 @@ async function prove_mailbox_once(req, magic_link, now, {not_mine})
         await assign_primary_email(user.id);
         return {user, ident: fresh_ident, created: true};
     });
+    await user_uploads_remove(user_removed);
+    return out;
 }
 
 // Whether the proof of this link or code would remove an account: the one
