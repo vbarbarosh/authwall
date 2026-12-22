@@ -1,0 +1,32 @@
+# iPad with iOS 12 opens the sign-in page
+
+Ann opens the app on an old iPad.
+It stays at iOS 12, the last release for it,
+and every browser on it is Safari 12 inside.
+Authwall sends her to its sign-in page.
+
+## Expected
+
+The page opens, laid out as on a new iPad,
+and she signs in; so do her profile, her sessions and the other views.
+
+## Why
+
+Every page of Authwall is one file, `spa.html`, with one script.
+A word of newer JavaScript, such as `?.` or `??`,
+stops the whole script, not its line:
+the page stayed at its logo, with no word of why.
+Under the logo's cover the spaces were gone too:
+Safari before 14.1 sets a `gap` in a grid alone, not in a flex row,
+so icons, fields and buttons touched.
+
+The page is written for Safari 12 now:
+its script is ES2019, its gaps stand in grids,
+and a call Safari 12 lacks stands behind a check.
+
+No browser of the browser suite is as old as Safari 12,
+so the test reads the page as text.
+A line it names is written another way:
+`a && a.b` for `a?.b`, a margin for a gap in a flex row.
+The letters of an avatar, where `Intl.Segmenter` is missing:
+`tests/playwright/profile-initials-keep-a-letter-whole.spec.js`.

@@ -31,4 +31,21 @@ test.describe('profile initials', function () {
         }
     });
 
+    // Safari before 14.1, an iPad's with iOS 12: the profile opens there too.
+    test('are shown by a browser with no Intl.Segmenter', async function ({page}) {
+        await page.addInitScript(() => delete Intl.Segmenter);
+        await account_sign_up(page);
+        await page.goto('/auth/profile');
+        await expect(page.locator('#preloader')).toHaveCount(0);
+        for (const [name, shown] of [
+            ['Анна 🙂', 'А🙂'],
+            ['Wolfgang Amadeus Mozart', 'WA'],
+        ]) {
+            await page.locator('#p-name').fill(name);
+            await page.locator('#p-save').click();
+            await expect(page.locator('#p-display-name')).toHaveText(name);
+            await expect(page.locator('#p-avatar')).toHaveText(shown);
+        }
+    });
+
 });

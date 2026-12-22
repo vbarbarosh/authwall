@@ -208,6 +208,9 @@
 - An app behind Authwall with a Sentry of its own no longer gets
   Authwall's `Sentry-Trace` and `Baggage`: its trace starts at the app,
   where it continued Authwall's.
+- A theme's `spa.html` made from an earlier page stays at the logo on an
+  iPhone or iPad before iOS 13.4: make the theme again from this
+  release's page, which opens from iOS 12 on.
 - A theme's `spa.html` made from an earlier page confirms nothing while
   an action waits, and answers "Nothing was confirmed: another action is
   now waiting, check what it is before you confirm". Post
@@ -932,6 +935,12 @@
 
 ### Fixed
 
+- The sign-in pages open on an iPhone or iPad with iOS 12. Before iOS
+  13.4 they stayed at the logo: `?.` and `??`, newer JavaScript than its
+  Safari knows, stopped the page's whole script. Before iOS 14.5 icons,
+  fields and buttons touched: its Safari sets a gap in a grid alone. The
+  pages are written for Safari 12 now, and a test keeps them so; in newer
+  browsers nothing moved.
 - On MySQL, the start after one stopped in the middle of the migrations,
   killed by a probe or its host gone, comes up: it takes back what the
   migration it stopped in made, releases the lock the stopped start left,

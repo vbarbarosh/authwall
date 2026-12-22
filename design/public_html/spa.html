@@ -9,6 +9,8 @@
   <meta name="authwall-version" content="1.17.3">
   <title>Authwall</title>
   <style>
+    /* Written for Safari 12 (iOS 12): a gap in a grid alone, no inset. */
+
     /* ── Reset & Base ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -73,7 +75,6 @@
       color: #c7d2fe;
       padding: 0 20px;
       align-items: center;
-      gap: 6px;
       height: 46px;
       font-size: 12px;
       font-weight: 500;
@@ -82,11 +83,11 @@
       box-shadow: inset 0 -1px 0 rgba(165,180,252,.14);
     }
     .demo-bar strong { color: #a5b4fc; font-size: 13px; }
-    .demo-bar .sep { opacity: .3; margin: 0 4px; }
-    .demo-bar-nav { display: flex; gap: 2px; margin-left: 12px; flex-wrap: wrap; }
+    .demo-bar .sep { opacity: .3; margin: 0 4px 0 10px; }
+    .demo-bar-nav { display: flex; margin: -1px -1px -1px 17px; flex-wrap: wrap; }
     .demo-btn {
       background: transparent; border: none; color: #a5b4fc;
-      font: inherit; font-size: 11px; padding: 3px 9px; border-radius: 5px;
+      font: inherit; font-size: 11px; margin: 1px; padding: 3px 9px; border-radius: 5px;
       cursor: pointer; transition: background var(--transition), color var(--transition);
       white-space: nowrap;
     }
@@ -95,7 +96,7 @@
     .demo-spacer { flex: 1; }
     .demo-tag {
       font-size: 10px; background: rgba(165,180,252,.18); color: #a5b4fc;
-      padding: 2px 7px; border-radius: 20px; letter-spacing: .03em;
+      margin-left: 12px; padding: 2px 7px; border-radius: 20px; letter-spacing: .03em;
     }
 
     /* ── Viewport ── */
@@ -124,11 +125,11 @@
 
     /* ── Brand ── */
     .brand {
-      display: inline-flex; align-items: center; gap: 10px;
+      display: inline-flex; align-items: center;
       margin-bottom: 24px; text-decoration: none;
     }
     .brand-icon {
-      width: 40px; height: 40px; border-radius: 11px;
+      width: 40px; height: 40px; border-radius: 11px; margin-right: 10px;
       background: linear-gradient(135deg, var(--primary), var(--accent-2));
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
       box-shadow: 0 6px 16px -4px rgba(79,70,229,.55), inset 0 1px 0 rgba(255,255,255,.22);
@@ -140,11 +141,11 @@
     .page-title { font-size: 23px; font-weight: 700; letter-spacing: -.025em; color: var(--text); margin-bottom: 6px; }
     .page-sub { font-size: 14px; color: var(--text-muted); line-height: 1.55; margin-bottom: 4px; }
     .page-sub strong { color: var(--text-2); font-weight: 600; }
-    #ml-sent-email, #mc-email-display, #cf-reason { overflow-wrap: anywhere; }
+    #ml-sent-email, #mc-email-display, #cf-reason { overflow-wrap: break-word; }
 
     /* ── Forms ── */
-    .form { display: flex; flex-direction: column; gap: 16px; }
-    .field { display: flex; flex-direction: column; gap: 6px; }
+    .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
     .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
     label { font-size: 13px; font-weight: 550; color: var(--text-2); }
@@ -179,7 +180,7 @@
 
     /* ── Buttons ── */
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      display: inline-flex; align-items: center; justify-content: center;
       height: 40px; padding: 0 16px; border-radius: var(--radius-sm); border: none;
       font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
       transition: background var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition);
@@ -213,6 +214,11 @@
     .btn-sm { height: 32px; font-size: 13px; padding: 0 12px; }
     .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
 
+    .btn svg,
+    .btn .spinner {
+      margin-right: 8px;
+    }
+
     .btn-google { background: var(--surface); color: #374151; border: 1px solid var(--border); font-weight: 550; }
     .btn-google:hover:not(:disabled) { background: #f9fafb; border-color: var(--border-2); box-shadow: 0 2px 8px -2px rgba(16,22,40,.12); }
 
@@ -244,22 +250,30 @@
 
     /* ── Divider ── */
     .divider {
-      display: flex; align-items: center; gap: 12px;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
       font-size: 12px; color: var(--text-subtle); font-weight: 500;
     }
-    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .divider::before, .divider::after { content: ''; height: 1px; background: var(--border); }
 
     /* ── Alert ── */
     .alert {
       border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13px;
-      display: flex; gap: 10px; align-items: flex-start; line-height: 1.5;
+      display: flex; align-items: flex-start; line-height: 1.5;
       border: 1px solid transparent; border-left-width: 3px;
     }
     .alert svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
 
+    .alert > svg {
+      margin-right: 10px;
+    }
+
+    .alert-stack {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
+    }
+
     /* An address or a word longer than the row breaks inside the alert. */
     .alert > span {
-      min-width: 0; overflow-wrap: anywhere;
+      min-width: 0; overflow-wrap: break-word;
     }
 
     .alert-info    { background: #eff4ff; color: #1d4ed8; border-color: #c7dafe; border-left-color: #3b82f6; }
@@ -279,7 +293,12 @@
     button.text-link { background: none; border: 0; padding: 0; font-family: inherit; font-size: inherit; }
 
     /* ── OTP ── */
-    .otp-group { display: flex; gap: 8px; justify-content: center; }
+    .otp-group { display: flex; justify-content: center; }
+
+    .otp-input + .otp-input {
+      margin-left: 8px;
+    }
+
     .otp-input {
       width: 48px !important; height: 56px !important; text-align: center;
       font-size: 22px !important; font-weight: 700; letter-spacing: -.02em;
@@ -298,11 +317,11 @@
 
     /* ── Profile ── */
     .avatar-upload {
-      display: flex; align-items: center; gap: 16px; padding: 16px;
+      display: flex; align-items: center; padding: 16px;
       background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
     }
     .avatar {
-      width: 56px; height: 56px; border-radius: 50%;
+      width: 56px; height: 56px; border-radius: 50%; margin-right: 16px;
       background: linear-gradient(135deg, var(--primary), var(--accent-2));
       display: flex; align-items: center; justify-content: center;
       font-size: 20px; font-weight: 700; color: #fff; flex-shrink: 0; overflow: hidden;
@@ -324,18 +343,18 @@
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
 
-    .avatar-actions { display: flex; flex-direction: column; gap: 6px; }
+    .avatar-actions { display: grid; gap: 6px; }
 
     /* ── Sessions ── */
     .session-item {
       padding: 14px 16px; background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: var(--radius-sm); display: flex; align-items: center; gap: 12px;
+      border-radius: var(--radius-sm); display: flex; align-items: center;
       transition: border-color var(--transition), background var(--transition);
     }
     .session-item:hover { border-color: var(--border-2); background: var(--surface-3); }
     .session-item + .session-item { margin-top: 8px; }
     .session-icon {
-      width: 36px; height: 36px; background: var(--primary-soft); border-radius: 9px;
+      width: 36px; height: 36px; background: var(--primary-soft); border-radius: 9px; margin-right: 12px;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--primary);
       align-self: flex-start;
     }
@@ -350,7 +369,7 @@
     /* An IPv6 address is one long word: it breaks rather than leave the row. */
     .session-meta {
       font-size: 11px; color: var(--text-muted); margin-top: 2px;
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
     }
 
     .session-badge {
@@ -360,14 +379,14 @@
 
     /* ── Connections ── */
     .connection-item {
-      display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+      display: flex; align-items: center; padding: 12px 14px;
       border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2);
       transition: border-color var(--transition), background var(--transition);
     }
     .connection-item:hover { border-color: var(--border-2); background: var(--surface-3); }
     .connection-item + .connection-item { margin-top: 8px; }
     .connection-logo {
-      width: 32px; height: 32px; border-radius: 8px;
+      width: 32px; height: 32px; border-radius: 8px; margin-right: 12px;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
       align-self: flex-start;
     }
@@ -384,7 +403,7 @@
        where a person looks for a typo, and a phone shows no tooltip. */
     .connection-value {
       font-size: 12px; color: var(--text-muted);
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
     }
 
     .connection-status { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; flex-shrink: 0; }
@@ -398,16 +417,26 @@
        actions fit beside it they stay there, at the right; when they would
        cut it, they go to a line of their own under it, and wrap there. The
        gap is as small as inside the actions, for each opens with a badge or
-       a button that has its own padding. A text wider than the row wraps
-       (a connection's value) or ends in an ellipsis (a name, a label). The
-       logo stays at the top, beside the label. */
+       a button that has its own padding: half of it a margin on each side of
+       an item, for Safari before 14.1 knows gap in a grid alone. A text wider
+       than the row wraps (a connection's value) or ends in an ellipsis (a
+       name, a label). The logo stays at the top, beside the label. */
     .item-body {
-      flex: 1; min-width: 0;
-      display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+      flex: 1; min-width: 0; margin: -2px;
+      display: flex; flex-wrap: wrap; align-items: center;
     }
 
     .item-actions {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+      display: flex; flex-wrap: wrap; align-items: center;
+    }
+
+    .item-body > *,
+    .item-actions > * {
+      margin: 2px;
+    }
+
+    .item-body > .item-actions {
+      margin: 0;
     }
 
     /* ── Misc ── */
@@ -427,12 +456,15 @@
     .mt-16 { margin-top: 16px; }
     .mt-20 { margin-top: 20px; }
     .mt-24 { margin-top: 24px; }
-    .gap-8 { gap: 8px; }
+
+    .stack {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
+    }
+
     .text-center { text-align: center; }
     .text-sm { font-size: 13px; }
     .text-muted { color: var(--text-muted); }
     .flex { display: flex; }
-    .flex-col { flex-direction: column; }
     .items-center { align-items: center; }
     .justify-between { justify-content: space-between; }
     .w-full { width: 100%; }
@@ -455,7 +487,7 @@
 
     /* ── Preloader ── */
     #preloader {
-      position: fixed; inset: 0; z-index: 9999;
+      position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9999;
       background: var(--bg);
       background-image:
         radial-gradient(900px 480px at 50% -10%, rgba(79,70,229,.11), transparent 70%),
@@ -465,10 +497,10 @@
     }
     #preloader.ready { opacity: 0; pointer-events: none; }
     .preloader-logo {
-      display: flex; flex-direction: column; align-items: center; gap: 16px;
+      display: flex; flex-direction: column; align-items: center;
     }
     .preloader-icon {
-      width: 56px; height: 56px; border-radius: 16px;
+      width: 56px; height: 56px; border-radius: 16px; margin-bottom: 16px;
       background: linear-gradient(135deg, var(--primary), var(--accent-2));
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 10px 26px -8px rgba(79,70,229,.6), inset 0 1px 0 rgba(255,255,255,.22);
@@ -791,7 +823,7 @@
         <p class="page-sub mt-8">If <strong id="ml-sent-email">your email</strong> can sign in, we've sent it a sign-in email. It expires in <strong>10 minutes</strong>.</p>
         <p class="page-sub mt-8" data-testid="magic-notice-cooldown">Asking again within a minute sends nothing new.</p>
         <p class="page-sub mt-8" data-magic-mode="code" data-testid="magic-notice-browser">The code works only in a browser that asked for it.</p>
-        <div class="flex flex-col gap-8 mt-20">
+        <div class="stack mt-20">
           <button class="btn btn-primary" onclick="showView('magic-confirm')" data-magic-mode="code" data-testid="magic-notice-code">Enter the code</button>
           <button class="btn btn-ghost" onclick="showView('magic-req')" data-testid="magic-notice-retry">Send a new email</button>
         </div>
@@ -1063,15 +1095,15 @@
         </div>
 
         <div id="pat-section" class="form" style="display:none">
-          <div id="pat-created" class="alert alert-success" style="display:none;flex-direction:column;align-items:stretch;gap:10px">
-            <div style="display:flex;align-items:center;gap:8px">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <div id="pat-created" class="alert alert-success alert-stack" style="display:none">
+            <div style="display:flex;align-items:center">
+              <svg style="margin-right:8px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
               <span role="status"><strong>Token created.</strong> Copy it now — it will not be shown again.</span>
             </div>
             <div style="position:relative">
               <code id="pat-token" style="display:block;font-family:var(--mono);font-size:12px;white-space:nowrap;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 40px 8px 8px;color:var(--text)"></code>
               <button id="pat-copy" type="button" title="Copy token" aria-label="Copy token" class="btn btn-ghost btn-sm" style="position:absolute;top:4px;right:4px;width:28px;height:28px;padding:0;color:var(--text-muted)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin:0"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               </button>
             </div>
             <div>
@@ -1079,14 +1111,14 @@
               <div style="position:relative">
                 <code id="pat-curl" style="display:block;font-family:var(--mono);font-size:12px;overflow-wrap:normal;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 40px 8px 8px;color:var(--text)"></code>
                 <button id="pat-copy-snippet" type="button" title="Copy snippet" aria-label="Copy snippet" class="btn btn-ghost btn-sm" style="position:absolute;top:4px;right:4px;width:28px;height:28px;padding:0;color:var(--text-muted)">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin:0"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 </button>
               </div>
             </div>
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              <span id="pat-copy-feedback" class="text-sm" role="status"></span>
-              <span style="flex:1"></span>
-              <button id="pat-dismiss" type="button" class="btn btn-ghost btn-sm">Dismiss</button>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;margin:-5px">
+              <span id="pat-copy-feedback" class="text-sm" role="status" style="margin:5px"></span>
+              <span style="flex:1;margin:5px"></span>
+              <button id="pat-dismiss" type="button" class="btn btn-ghost btn-sm" style="margin:5px">Dismiss</button>
             </div>
           </div>
 
@@ -1148,7 +1180,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           <span id="so-error-msg"></span>
         </div>
-        <div class="flex flex-col gap-8 mt-20">
+        <div class="stack mt-20">
           <button id="so-submit" class="btn btn-danger" data-testid="signout-submit">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             Sign out
@@ -1348,6 +1380,9 @@
 </footer>
 
 <script>
+// Written for Safari 12 (iOS 12), in ES2019: one word of newer JavaScript
+// stops the whole script, and the page stays at its logo.
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // ROUTING
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -1373,7 +1408,10 @@ const ROUTES = {
   '/auth/email-change/sent':     'email-change-sent',
   '/auth/email-change/success':  'email-change-success',
 };
-const PATH_FOR = Object.fromEntries(Object.entries(ROUTES).map(([p, v]) => [v, p]));
+const PATH_FOR = {};
+for (const [path, view] of Object.entries(ROUTES)) {
+    PATH_FOR[view] = path;
+}
 
 // The page of each mailed link: the link opens it and changes nothing; only
 // its button acts, posting the token to the link's path plus /open, so a mail
@@ -1482,11 +1520,12 @@ function showView(name, pushState = true, demo = false)
 // Back or Forward within the page: an account view turns to sign-in with
 // nobody signed in, unless the demo bar showed it.
 window.addEventListener('popstate', function (event) {
-    const name = event.state?.view || viewFromPath(window.location.pathname);
+    const state = event.state || {};
+    const name = state.view || viewFromPath(window.location.pathname);
     window.scrollTo(0, 0);
     renderView(name);
     sync_sign_in_form();
-    if (ACCOUNT_VIEWS.has(name) && !event.state?.demo) {
+    if (ACCOUNT_VIEWS.has(name) && !state.demo) {
         api_status().then(v => refresh_account_view(name, v));
     }
 });
@@ -1527,7 +1566,7 @@ function render_confirm_email_status(status) {
   const resend_copy = document.getElementById('ev-resend-copy');
   if (_confirm_email_timer) clearInterval(_confirm_email_timer);
   if (!expires || !resend_copy) return;
-  if (!status.confirm_email?.expires_at) {
+  if (!status.confirm_email || !status.confirm_email.expires_at) {
     expires.textContent = "We've sent verification instructions to your email address. They expire shortly.";
     render_resend_copy('now');
     return;
@@ -1628,7 +1667,7 @@ async function post_and_status(path, make_request)
 // page or a gateway's JSON came from something between.
 async function answer_from_response(response)
 {
-    const content_type = response.headers.get('content-type') ?? '';
+    const content_type = response.headers.get('content-type') || '';
     if ((response.type === 'opaqueredirect') || !content_type.startsWith('application/json')) {
         return null;
     }
@@ -1650,13 +1689,13 @@ async function http_post_urlencoded(path, fields)
             body: new URLSearchParams({...fields, _csrf: csrf}),
         };
     });
-    if (status?.flows) {
+    if (status && status.flows) {
         apply_flows(status.flows, status.actions);
     }
     if (status) {
         render_confirm_email_status(status);
     }
-    return {...landing_of(answer, error), ask_not_mine: answer.ask_not_mine ?? null};
+    return {...landing_of(answer, error), ask_not_mine: answer.ask_not_mine || null};
 }
 
 async function http_post_multipart(path, form_data)
@@ -1673,8 +1712,9 @@ async function http_post_multipart(path, form_data)
 // either, and the page goes nowhere.
 function landing_of(answer, error)
 {
-    if (error || (typeof answer.next === 'string')) {
-        return {final_url: answer.next ?? null, error};
+    const next = (typeof answer.next === 'string') ? answer.next : null;
+    if (error || (next !== null)) {
+        return {final_url: next, error};
     }
     return {final_url: null, error: 'The request did not go through, try again'};
 }
@@ -1687,7 +1727,7 @@ async function http_post_json(path, fields)
             body: JSON.stringify({...fields, _csrf: csrf}),
         };
     });
-    if (status?.flows) {
+    if (status && status.flows) {
         apply_flows(status.flows, status.actions);
     }
     return {data: error ? null : answer, error};
@@ -1728,7 +1768,7 @@ function fields_in_error_mark(err_id, msg_id, selector)
 
 function fields_in_error_clear(err_id)
 {
-  for (const field of _fields_in_error_by_id.get(err_id) ?? []) {
+  for (const field of _fields_in_error_by_id.get(err_id) || []) {
     field.removeAttribute('aria-invalid');
     field.removeAttribute('aria-describedby');
   }
@@ -1795,21 +1835,33 @@ function password_strength(pw) {
   return 'strong';
 }
 
-// The first letter of the first two words, as a person sees each: an emoji or
-// a flag spans several UTF-16 units, and its first unit alone is a broken
-// character; a letter typed with its accent apart lost the accent.
+// The first letter of a word as a person sees it: an emoji or a flag spans
+// several UTF-16 units, and its first unit alone is a broken character; a
+// letter typed with its accent apart lost the accent. Safari before 14.1 has
+// no Intl.Segmenter: the first code point there, an emoji whole, half a flag.
+function first_letter(word)
+{
+    if (!Intl.Segmenter) {
+        return [...word][0];
+    }
+    return [...new Intl.Segmenter().segment(word)][0].segment;
+}
+
+// The first letters of the first two words.
 function initials(name, fallback)
 {
-    const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
+    const words = (name || '').trim().split(/\s+/).filter(Boolean);
     if (!words.length) {
         return fallback || '?';
     }
-    const graphemes = new Intl.Segmenter();
-    return words.slice(0, 2).map(v => [...graphemes.segment(v)][0].segment).join('').toUpperCase();
+    return words.slice(0, 2).map(first_letter).join('').toUpperCase();
 }
 
 function escape_html(value) {
-  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+  if ((value === null) || (value === undefined)) {
+    return '';
+  }
+  return String(value).replace(/[&<>"']/g, ch => ({
     '&': '&amp;',
     '<': '&lt;',
     '>': '&gt;',
@@ -1870,10 +1922,10 @@ function apply_flows(flows, actions = {})
   const has_twitter  = !!flows.twitter;
   const has_discord  = !!flows.discord;
   const has_oauth    = has_google || has_github || has_microsoft || has_facebook || has_twitter || has_discord;
-  const magic_mode   = flows.magic_link?.mode ?? 'link_and_code';
+  const magic_mode   = (flows.magic_link && flows.magic_link.mode) || 'link_and_code';
   const has_code     = has_magic && magic_mode !== 'link';
   const confirm_email = flows.confirm_email || {};
-  const confirm_email_mode = confirm_email.mode ?? 'link_and_code';
+  const confirm_email_mode = confirm_email.mode || 'link_and_code';
   const confirm_email_has_code = !!flows.confirm_email && confirm_email_mode !== 'link';
 
   show('[data-flow="google"]',     has_google);
@@ -1964,7 +2016,7 @@ function render_password_form(s)
         return;
     }
     const has_password = Boolean(s.has_password);
-    const can_change_password = s.actions?.can_change_password !== false;
+    const can_change_password = !s.actions || (s.actions.can_change_password !== false);
     title.textContent = has_password ? 'Change password' : 'Set a password';
     document.getElementById('p-curpass-field').style.display = has_password ? '' : 'none';
     document.getElementById('p-chpw-form').style.display = can_change_password ? 'contents' : 'none';
@@ -1985,7 +2037,7 @@ function refresh_avatar(status)
     avatar.innerHTML = `<img src="${escape_html(status.avatar_url)}" alt="">`;
   }
   else if (avatar) {
-    avatar.innerHTML = `<span>${escape_html(initials(status.display_name ?? '', '?'))}</span>`;
+    avatar.innerHTML = `<span>${escape_html(initials(status.display_name, '?'))}</span>`;
   }
   document.getElementById('p-avatar-remove').style.display = status.avatar_url ? '' : 'none';
 }
@@ -2002,12 +2054,14 @@ function render_user_data(s) {
     }
     // A connect ended at the ask about an account that would be removed:
     // this link goes through the provider once more as "not mine".
-    document.getElementById('p-not-mine').style.display = s.ask_not_mine?.href ? '' : 'none';
-    if (s.ask_not_mine?.href) {
-      document.getElementById('p-not-mine').href = s.ask_not_mine.href;
+    const not_mine_href = s.ask_not_mine && s.ask_not_mine.href;
+    document.getElementById('p-not-mine').style.display = not_mine_href ? '' : 'none';
+    if (not_mine_href) {
+      document.getElementById('p-not-mine').href = not_mine_href;
     }
   }
 
+  const actions = s.actions || {};
   const display = s.display_name || '';
   refresh_avatar(s);
   if (document.getElementById('p-display-name'))
@@ -2016,7 +2070,7 @@ function render_user_data(s) {
   if (uid_el && s.providers) {
     const email = s.providers.find(p => p.type === 'email');
     const user = s.providers.find(p => p.type === 'username');
-    uid_el.textContent = email?.value || user?.value || '';
+    uid_el.textContent = (email && email.value) || (user && user.value) || '';
   }
   const name_input = document.getElementById('p-name');
   if (name_input) name_input.value = display;
@@ -2060,7 +2114,10 @@ function render_user_data(s) {
     if (flows.discord && !providers.find(p => p.type === 'oauth_discord')) {
       items.push({type: 'oauth_discord', value: null, linked: false});
     }
-    items.sort((a, b) => (TYPE_ORDER[a.type] ?? 99) - (TYPE_ORDER[b.type] ?? 99));
+    function order_of(item) {
+      return (item.type in TYPE_ORDER) ? TYPE_ORDER[item.type] : 99;
+    }
+    items.sort((a, b) => order_of(a) - order_of(b));
 
     conn_el.innerHTML = items.map(p => {
       const meta = PROVIDER_META[p.type] || { label: p.type, icon: '', bg: '#e0e7ff' };
@@ -2093,12 +2150,12 @@ function render_user_data(s) {
       let action = '';
       if (p.type === 'email' && !p.verified_at) {
         // A verification is mailed: no mailer, no route to ask for one (can_change_email says whether it is on).
-        action = s.actions?.can_change_email ? `<button class="btn btn-ghost btn-sm" style="color:var(--primary);flex-shrink:0" onclick="showView('email-verify-req')">Verify →</button>` : '';
+        action = actions.can_change_email ? `<button class="btn btn-ghost btn-sm" style="color:var(--primary);flex-shrink:0" onclick="showView('email-verify-req')">Verify →</button>` : '';
       }
       // A change replaces the primary address, or the only address of an
       // account without one (routes/email_change.js).
       const replaced = providers.find(v => v.type === 'email' && v.primary_at) || providers.find(v => v.type === 'email');
-      if (replaced && (p.uid === replaced.uid) && s.actions?.can_change_email) {
+      if (replaced && (p.uid === replaced.uid) && actions.can_change_email) {
         action += `<button class="btn btn-ghost btn-sm" style="color:var(--primary);flex-shrink:0" onclick="showView('email-change-req')" data-testid="email-change-open">Change</button>`;
       }
       if (p.type === 'email' && providers.length > 1) {
@@ -2113,7 +2170,7 @@ function render_user_data(s) {
           oauth_discord: '/auth/discord/disconnect',
         }[p.type];
         // A provider that is off has no disconnect route (create_app.js).
-        action = s.flows?.[p.type.slice('oauth_'.length)] ? `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex-shrink:0" onclick="handle_disconnect('${endpoint}', {reason: 'provider_disconnect', disconnect: '${p.type}'})">Disconnect</button>` : '';
+        action = flows[p.type.slice('oauth_'.length)] ? `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex-shrink:0" onclick="handle_disconnect('${endpoint}', {reason: 'provider_disconnect', disconnect: '${p.type}'})">Disconnect</button>` : '';
       }
 
       return `<div class="connection-item">
@@ -2133,12 +2190,12 @@ function render_user_data(s) {
 
     const add_email_el = document.getElementById('p-add-email');
     if (add_email_el) {
-      add_email_el.style.display = (!email_identity && s.actions?.can_change_email) ? '' : 'none';
+      add_email_el.style.display = (!email_identity && actions.can_change_email) ? '' : 'none';
     }
   }
 
   // Personal access tokens
-  const pat_enabled = !!s.actions?.can_manage_personal_access_tokens;
+  const pat_enabled = !!actions.can_manage_personal_access_tokens;
   const pat_link = document.getElementById('p-pat-link');
   if (pat_link) pat_link.style.display = pat_enabled ? '' : 'none';
 
@@ -2163,7 +2220,7 @@ function render_user_data(s) {
       const is_exp = is_expired(token);
       const status_label = is_exp ? 'Expired' : 'Active';
       const status_cls = is_exp ? 'unlinked' : 'linked';
-      const prefix_chip = `<code style="font-family:var(--mono);font-size:11px;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:1px 6px;color:var(--text-2)">${escape_html(token.token_prefix)}</code>`;
+      const prefix_chip = `<code style="margin:4px;font-family:var(--mono);font-size:11px;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:1px 6px;color:var(--text-2)">${escape_html(token.token_prefix)}</code>`;
       const used_text = token.last_used_at
         ? 'used ' + fmt_date(token.last_used_at) + (token.last_used_ip ? ' from ' + token.last_used_ip : '')
         : 'never used';
@@ -2193,8 +2250,8 @@ function render_user_data(s) {
         <div class="item-body">
           <div class="session-info">
             <div class="session-ua" title="${escape_html(token.label)}">${escape_html(token.label)}</div>
-            <div class="session-meta" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;white-space:normal;margin-top:4px">
-              ${prefix_chip}<span>${escape_html(used_text)} · ${expires_html}</span>
+            <div class="session-meta" style="display:flex;align-items:center;flex-wrap:wrap;white-space:normal;margin:0 -4px -4px">
+              ${prefix_chip}<span style="min-width:0;margin:4px">${escape_html(used_text)} · ${expires_html}</span>
             </div>
           </div>
           <div class="item-actions">
@@ -2267,8 +2324,8 @@ function render_user_data(s) {
   // Sign-out page
   const so_el = document.getElementById('so-user-display');
   if (so_el) {
-    const uname = s.providers?.find(p => p.type === 'username');
-    so_el.textContent = display || uname?.value || 'your account';
+    const uname = (s.providers || []).find(v => v.type === 'username');
+    so_el.textContent = display || (uname && uname.value) || 'your account';
   }
 
   // Demo badge
@@ -2523,12 +2580,17 @@ function render_confirm(s) {
   // offered again. Two-step actions offer only the next one.
   const given = s.confirmed_with || [];
   // A provider that is off has no route to sign in again with (create_app.js).
-  const linked = (s.providers || []).map(v => v.type).filter(v => CONFIRM_PROVIDER_ROUTES[v] && s.flows?.[v.slice('oauth_'.length)]);
+  const flows = s.flows || {};
+  const linked = (s.providers || []).map(v => v.type).filter(v => CONFIRM_PROVIDER_ROUTES[v] && flows[v.slice('oauth_'.length)]);
   // A code needs the mailer; can_change_email says whether it is on. A
   // linked provider confirms an account with no password only (AW-123).
-  const ways = {password: Boolean(s.has_password), code: Boolean(primary && s.actions?.can_change_email !== false), provider: (linked.length > 0) && !s.has_password};
+  const can_mail_code = !s.actions || (s.actions.can_change_email !== false);
+  const ways = {password: Boolean(s.has_password), code: Boolean(primary && can_mail_code), provider: (linked.length > 0) && !s.has_password};
   const step = (c && (c.factors > 1)) ? CONFIRM_STEPS.find(v => ways[v] && !given.includes(v)) : null;
-  const shown = Object.fromEntries(CONFIRM_STEPS.map(v => [v, step ? (step === v) : (ways[v] && !given.includes(v))]));
+  const shown = {};
+  for (const way of CONFIRM_STEPS) {
+    shown[way] = step ? (step === way) : (ways[way] && !given.includes(way));
+  }
   if (c && (c.reason === 'email_change') && c.email) {
     reason.textContent = `Your account has no verified primary address to approve the change to ${c.email}: confirm it is you to continue`;
   } else if (c && (c.reason === 'email_change')) {
@@ -2647,7 +2709,9 @@ document.getElementById('ecr-submit').addEventListener('click', async () => {
   if (error) {
     const s = await api_status().catch(() => null);
     // An account without a primary confirms it is the owner, then comes back here.
-    if (s?.confirmation && (s.confirmation.reason === 'email_change')) return showView('confirm');
+    if (s && s.confirmation && (s.confirmation.reason === 'email_change')) {
+      return showView('confirm');
+    }
     return show_error('ecr-error-msg', 'ecr-error', error);
   }
   navigate_after(final_url);
@@ -2659,7 +2723,7 @@ document.getElementById('ecr-submit').addEventListener('click', async () => {
 async function refresh_link_view()
 {
     const link = LINKS[window.location.pathname];
-    const token = new URLSearchParams(window.location.search).get('token') ?? '';
+    const token = new URLSearchParams(window.location.search).get('token') || '';
     const submit = document.getElementById('lk-submit');
     document.getElementById('lk-title').textContent = link.title;
     document.getElementById('lk-sign-in').href = `/auth/sign-in?${new URLSearchParams({return: window.location.pathname + window.location.search})}`;
@@ -2690,12 +2754,12 @@ async function refresh_link_view()
             // and the sign-in brings the person back here. The magic link's
             // ask about an account that would be removed has its own words,
             // and its sign-in does not come back: the password is the way in.
-            submit.textContent = link.ask?.sign_in ?? 'Sign in to confirm';
+            submit.textContent = (link.ask && link.ask.sign_in) || 'Sign in to confirm';
             submit.dataset.signIn = link.ask ? `/auth/sign-in${return_search()}` : document.getElementById('lk-sign-in').href;
             submit.disabled = false;
             // Or the account that added the address is someone else's: the
             // address is freed for whoever reads the mailbox (AW-82).
-            document.getElementById('lk-not-mine').textContent = link.ask?.not_mine ?? 'Not my account';
+            document.getElementById('lk-not-mine').textContent = (link.ask && link.ask.not_mine) || 'Not my account';
             document.getElementById('lk-not-mine').style.display = answer.not_mine ? '' : 'none';
         }
         else if (answer.not_mine) {
@@ -2717,7 +2781,7 @@ function render_link_text(link, email)
         return;
     }
     const strong = document.createElement('strong');
-    strong.style.overflowWrap = 'anywhere';
+    strong.style.overflowWrap = 'break-word';
     strong.textContent = email;
     text.append(link.before, strong, link.after);
 }
@@ -2728,7 +2792,7 @@ document.getElementById('lk-submit').addEventListener('click', async function ()
         return;
     }
     hide_error('lk-error');
-    const token = new URLSearchParams(window.location.search).get('token') ?? '';
+    const token = new URLSearchParams(window.location.search).get('token') || '';
     set_loading('lk-submit', true);
     const {final_url, error} = await http_post_urlencoded(`${window.location.pathname}/open` + return_search(), {token});
     if (error) {
@@ -2742,7 +2806,7 @@ document.getElementById('lk-submit').addEventListener('click', async function ()
 
 document.getElementById('lk-not-mine').addEventListener('click', async function () {
     hide_error('lk-error');
-    const token = new URLSearchParams(window.location.search).get('token') ?? '';
+    const token = new URLSearchParams(window.location.search).get('token') || '';
     set_loading('lk-not-mine', true);
     const {final_url, error} = await http_post_urlencoded(`${window.location.pathname}/open` + return_search(), {token, not_mine: '1'});
     if (error) {
@@ -2837,7 +2901,7 @@ document.getElementById('p-chpw').addEventListener('click', async () => {
   hide_error('p-chpw-error');
   hide_ok('p-chpw-ok');
   // A first password has no current one to give (M-13).
-  const has_password = Boolean(_status?.has_password);
+  const has_password = Boolean(_status && _status.has_password);
   const current_password = document.getElementById('p-curpass').value;
   const password = document.getElementById('p-newpass').value;
   const password_confirm = document.getElementById('p-newpass2').value;
@@ -2992,7 +3056,7 @@ document.getElementById('pat-create').addEventListener('click', async () => {
   }
   if (error) return show_error('pat-error-msg', 'pat-error', error);
 
-  const token = data?.token || '';
+  const token = (data && data.token) || '';
   const token_box = document.getElementById('pat-created');
   const token_value = document.getElementById('pat-token');
   const curl_value = document.getElementById('pat-curl');
@@ -3054,7 +3118,7 @@ document.getElementById('sess-revoke-all').addEventListener('click', async () =>
 // adding it sends the link, as the profile's "Add email" does.
 function refresh_email_verify_request(s)
 {
-    const adding = s.authenticated && !s.providers?.some(v => v.type === 'email');
+    const adding = s.authenticated && !(s.providers || []).some(v => v.type === 'email');
     for (const el of document.querySelectorAll('[data-view="email-verify-req"] [data-ev-state]')) {
         el.style.display = ((el.dataset.evState === 'add') === adding) ? '' : 'none';
     }
@@ -3119,7 +3183,8 @@ document.getElementById('ev-resend-copy').addEventListener('click', async event 
 document.getElementById('ev-code-submit').addEventListener('click', async () => {
   hide_error('ev-code-error');
   const code = read_email_code();
-  const expected = _status?.flows?.confirm_email?.code_length || 6;
+  const confirm_email = (_status && _status.flows && _status.flows.confirm_email) || {};
+  const expected = confirm_email.code_length || 6;
   if (code.length < expected) {
     return show_error('ev-code-error-msg', 'ev-code-error', `Please enter all ${expected} digits of the code`, '#ev-code-otp .otp-input, #ev-code');
   }
@@ -3185,7 +3250,10 @@ function session_storage()
 }
 
 document.getElementById('si-form').addEventListener('submit', function () {
-    session_storage()?.setItem(SIGN_IN_USERNAME, document.getElementById('si-user').value);
+    const storage = session_storage();
+    if (storage) {
+        storage.setItem(SIGN_IN_USERNAME, document.getElementById('si-user').value);
+    }
 });
 
 // Every other form posts from its button's handler: Enter in a field clicks
@@ -3275,20 +3343,23 @@ document.addEventListener('DOMContentLoaded', async () => {
   sync_sign_in_form();
   const si_csrf = document.getElementById('si-csrf');
   if (si_csrf) si_csrf.value = status.csrf_token || '';
+  const storage = session_storage();
   if (status.error && viewFromPath(window.location.pathname) === 'sign-in') {
     show_error('si-error-msg', 'si-error', status.error);
     // A provider's sign-in ended at the ask about an account that would be
     // removed: this link goes through the provider once more as "not mine".
-    if (status.ask_not_mine?.href) {
+    if (status.ask_not_mine && status.ask_not_mine.href) {
       document.getElementById('si-not-mine').href = status.ask_not_mine.href;
       document.getElementById('si-not-mine').style.display = '';
     }
     const si_user = document.getElementById('si-user');
-    if (!si_user.value) {
-      si_user.value = session_storage()?.getItem(SIGN_IN_USERNAME) ?? '';
+    if (!si_user.value && storage) {
+      si_user.value = storage.getItem(SIGN_IN_USERNAME) || '';
     }
   }
-  session_storage()?.removeItem(SIGN_IN_USERNAME);
+  if (storage) {
+    storage.removeItem(SIGN_IN_USERNAME);
+  }
   render_user_data(status);
   refresh_account_view(initial, status);
 

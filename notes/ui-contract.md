@@ -95,6 +95,22 @@ The following `data-testid` values are the supported Playwright contract:
 - `profile-error`
 - `profile-not-mine`
 
+## Oldest Browser
+
+The page is written for Safari 12, the browser of iOS 12:
+
+- its script is ES2019: a word of newer JavaScript, `?.` or `??`, stops the
+  whole script there, and the page stays at its logo
+- a call Safari 12 lacks stands behind a check, as `Intl.Segmenter` does
+- a `gap` stands in a grid; a flex row spaces its items with margins; a
+  `<button>` is no grid there, so its icon has a margin
+- `top`, `right`, `bottom` and `left`, not `inset`;
+  `overflow-wrap: break-word`, not `anywhere`
+
+No browser of the browser suite is that old:
+`tests/api/stories/ipad_with_ios_12_opens_the_sign_in_page.test.js`
+reads the page as text.
+
 ## Primary Expectations
 
 - The sign-in route exposes the sign-in form and an entry button for each provider that is on.

@@ -128,6 +128,7 @@ docker run --rm -p 127.0.0.1:3000:3000 \
 * If no mailer is configured, **email-based flows are disabled automatically**
 * First user is created via sign-up (no bootstrap user required)
 * Data is stored inside the container unless a volume is mounted
+* The sign-in pages open in Safari 12, the browser of iOS 12, and newer ones
 
 ## Philosophy
 
