@@ -336,7 +336,9 @@ and forwards the upgrade to the upstream with `Connection: Upgrade` alone: the
 client's `Keep-Alive`, `Proxy-Connection` and the headers its `Connection`
 names stay with Authwall, as on HTTP. Any other upgrade, as `h2c` from
 Java's HttpClient or `curl --http2`, is answered as a plain HTTP request, as
-when disabled.
+when disabled. So is a gateway's question about a WebSocket at
+`/auth/sidecar`: the socket is that gateway's, and Authwall only says
+whether the person may pass.
 
 ### Authenticating a WebSocket upgrade
 

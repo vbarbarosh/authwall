@@ -45,11 +45,13 @@ Authwall's core guarantee: the upstream app can trust the `X-Auth-User` header.
   a WebSocket's or another: Authwall would decide on the first request
   alone, nothing would check the page's `Origin`, an open socket would
   outlive a sign-out, and after an upgrade to `h2c` the app would read
-  what no gateway looked at. Both drop, by their names, the headers the
-  proxy drops before the app. Caddy drops every other `X-Auth-…` and
-  `X-Forwarded-…` header a client sends as well, by their prefixes, as
-  the proxy does; nginx cannot drop by a prefix: it drops the names an
-  app or another gateway uses, as `X-Forwarded-User` and
+  what no gateway looked at. A gateway of your own that passes WebSockets
+  on has the `Origin` and the sign-out to see to itself: Authwall's
+  answer is about the person alone. Both recipes drop, by their names,
+  the headers the proxy drops before the app. Caddy drops every other
+  `X-Auth-…` and `X-Forwarded-…` header a client sends as well, by their
+  prefixes, as the proxy does; nginx cannot drop by a prefix: it drops
+  the names an app or another gateway uses, as `X-Forwarded-User` and
   `X-Auth-Request-Email`, and behind it the app takes the user from
   `X-Auth-User` alone.
 

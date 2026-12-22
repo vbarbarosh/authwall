@@ -1069,10 +1069,12 @@ function signed_by_authwall(value)
 // Upgrade, as h2c from Java's HttpClient and curl --http2, is answered as the
 // plain request it also is (RFC 9110, 7.8), as with WebSockets off: it went to
 // the WebSocket handler, which closed a token's request unanswered and
-// refused an anonymous one on a public path.
+// refused an anonymous one on a public path. A gateway's question about a
+// WebSocket is none either: Caddy asks it at /auth/sidecar with the headers of
+// the request it decides on, its Upgrade too, and got 404 for every one.
 function is_websocket_upgrade(req)
 {
-    return (req.method === 'GET') && (String(req.headers.upgrade ?? '').toLowerCase() === 'websocket');
+    return (req.method === 'GET') && (String(req.headers.upgrade ?? '').toLowerCase() === 'websocket') && !/^\/auth\/sidecar\/?(\?|$)/i.test(req.url);
 }
 
 // The headers of the person's own connection to Authwall stay with it and

@@ -965,6 +965,12 @@
 
 ### Fixed
 
+- With `AUTHWALL_WEBSOCKETS` on, `/auth/sidecar` answers a gateway's
+  question about a WebSocket as about any other request. It answered
+  `404`, so a gateway that passes WebSockets on, as the Caddy sidecar
+  example of 1.17.3 does, refused every one, a signed-in person's too.
+  The page's `Origin` stays the gateway's to check, as with the setting
+  off.
 - The sign-in pages open on an iPhone or iPad with iOS 12. Before iOS
   13.4 they stayed at the logo: `?.` and `??`, newer JavaScript than its
   Safari knows, stopped the page's whole script. Before iOS 14.5 icons,
