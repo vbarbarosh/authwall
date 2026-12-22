@@ -1,6 +1,6 @@
 require('./tests/test_run_refused_in_production');
+require('./tests/test_run_leaves_no_temp_files');
 
-const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const {defineConfig, devices} = require('@playwright/test');
@@ -15,7 +15,6 @@ const {defineConfig, devices} = require('@playwright/test');
 if (!process.env.AUTHWALL_DB) {
     const file = path.join(os.tmpdir(), `authwall-e2e-${process.pid}.sqlite3`);
     process.env.AUTHWALL_DB = `sqlite://${file}`;
-    process.on('exit', () => fs.rmSync(file, {force: true}));
 }
 
 // see https://playwright.dev/docs/test-configuration
@@ -93,7 +92,7 @@ module.exports = defineConfig({
         reuseExistingServer: false,
         // A stop the server answers, so start_server.js removes the run's
         // folder for photos: the app's own stop ends within 10 seconds
-        // (express_run); past 15 the server is killed, the folder left.
+        // (express_run); past 15 the server is killed.
         gracefulShutdown: {signal: 'SIGTERM', timeout: 15000},
         stdout: 'pipe',
         stderr: 'pipe',

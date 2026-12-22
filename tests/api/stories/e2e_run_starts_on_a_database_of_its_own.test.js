@@ -16,8 +16,9 @@ describe('E2e run starts on a database of its own | stories', function () {
         const second = await e2e_config_load({});
         assert.notStrictEqual(first.file, second.file);
         for (const run of [first, second]) {
-            assert.strictEqual(path.dirname(run.file), os.tmpdir());
-            await assert.rejects(fs.access(run.file), {code: 'ENOENT'});
+            const run_dir = path.dirname(run.file);
+            assert.strictEqual(path.dirname(run_dir), os.tmpdir());
+            await assert.rejects(fs.access(run_dir), {code: 'ENOENT'});
         }
     });
 

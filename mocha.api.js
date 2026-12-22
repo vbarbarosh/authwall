@@ -1,4 +1,5 @@
 require('./tests/test_run_refused_in_production');
+require('./tests/test_run_leaves_no_temp_files');
 
 // A per-run database: the suite must never touch data/db.sqlite3 (the
 // developer's working copy) or the database .env names, so it reads no .env.
@@ -32,7 +33,7 @@ const db = db_from_knexvars(config.knexvars);
 const original_run = Runnable.prototype.run;
 const test_files_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'authwall-test-files-'));
 
-// The run's own folders for the files the app writes, removed after it:
+// The run's own folders for the files the app writes, gone with the run:
 // the configuration names data/'s, where each photo a test saved stayed,
 // and where records_prune deleted the day logs older than a year. Set
 // before the tests load a route: routes/profile.js gives multer its folder
@@ -157,10 +158,6 @@ module.exports = {
         },
         afterAll: async function () {
             await db.destroy();
-            if (process.env.AUTHWALL_DB === `sqlite://${test_db_file}`) {
-                await require('fs/promises').rm(test_db_file, {force: true});
-            }
-            await fs.promises.rm(test_files_dir, {recursive: true, force: true});
             assert_nothing_new_in_data_dir(data_entries_before);
         },
         beforeEach: function () {

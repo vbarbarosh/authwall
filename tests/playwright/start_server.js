@@ -46,8 +46,7 @@ async function main()
     // the configuration names data/'s, the developer's. Set before the app is
     // required: routes/profile.js gives multer its folder once, when it is
     // first required. The day log stays in data/logs, where it is read after
-    // a run. The stop is a SIGTERM (gracefulShutdown in playwright.config.js):
-    // a SIGKILL would leave the folder behind.
+    // a run. The stop is a SIGTERM (gracefulShutdown in playwright.config.js).
     const files_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'authwall-e2e-files-'));
     process.once('exit', () => fs.rmSync(files_dir, {recursive: true, force: true}));
     config.uploads_dir = path.join(files_dir, 'uploads');
