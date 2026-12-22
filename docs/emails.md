@@ -14,9 +14,10 @@ silently drops every message — fine for local development, but it means
 confirmation and password-reset emails never arrive, so it is not safe for
 production.
 
-Security notices go only to a **verified** address, all but one: the notice
-that the account's address was changed goes to the old address, confirmed or
-not. A message that confirms an address goes to it before it is verified, and
+Security notices go only to the account's primary address, always a
+**verified** one. Two go to the address they are about: a verified address
+removed from the account, and an address changed, confirmed or not. A
+message that confirms an address goes to it before it is verified, and
 greets no one by name: the account's display name goes only to an address the
 account confirmed, as an unconfirmed one may be a stranger's.
 

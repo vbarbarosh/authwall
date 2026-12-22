@@ -137,6 +137,7 @@ async function attach_user_emails(events)
     const identities = await db('user_identities')
         .where({type: const_user_identity.email})
         .whereIn('user_id', user_ids)
+        .orderByRaw('primary_at IS NULL ASC')
         .orderBy('id', 'asc');
     const emails = {};
     for (const ident of identities) {

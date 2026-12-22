@@ -1026,6 +1026,12 @@
   oldest, most often the primary, and another became the primary. With
   `AUTHWALL_CONFIRM_EMAIL_REQUIRED=true` none could be removed: only the
   last verified one cannot.
+- Mail to an account goes to its primary address, the one the profile
+  marks. After an email change it went to an older address of the account,
+  if it had one: with a Google account connected under a Gmail address,
+  every notice of a sign-in or a new password went to the Gmail, none to
+  the address just chosen. The profile's heading and `bin/activity-summary`
+  name the account by its primary address too.
 - A page under the cookie domain sends JSON to an app on another of its
   domains, with the person's cookies. Authwall answers the browser's
   question before it, a CORS preflight, itself: yes to a page that shares

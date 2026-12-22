@@ -2075,7 +2075,7 @@ function render_user_data(s) {
     document.getElementById('p-display-name').textContent = display || '(no name)';
   const uid_el = document.getElementById('p-uid');
   if (uid_el && s.providers) {
-    const email = s.providers.find(p => p.type === 'email');
+    const email = s.providers.find(p => p.type === 'email' && p.primary_at) || s.providers.find(p => p.type === 'email');
     const user = s.providers.find(p => p.type === 'username');
     uid_el.textContent = (email && email.value) || (user && user.value) || '';
   }
