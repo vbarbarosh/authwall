@@ -79,6 +79,10 @@
   another spelling, as `ann@googlemail.com` beside a denied
   `ann@gmail.com`. Take the entry out of the deny list, or allow the
   addresses meant in `AUTHWALL_ALLOWED_EMAILS`.
+- No entry of `AUTHWALL_DENIED_EMAILS` denies one `+tag` alone any more:
+  with `ann+ci@corp.test` denied, `ann@corp.test` is refused too, and
+  where it is the only address allowed, the start stops, naming both. To
+  let Ann in, take the entry out.
 - A database Authwall cannot write now stops the start, naming what to
   fix and never a password: a SQLite file or its folder Authwall cannot
   write, a MySQL or PostgreSQL user without write grants, or a read-only
