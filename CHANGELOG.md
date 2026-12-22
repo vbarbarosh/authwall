@@ -1167,6 +1167,23 @@
   on the profile: it signs out and opens sign-in, which comes back to that
   page. Nothing on either page did it: only Back to profile, Sign out and
   signing in again got through.
+- A person who mistyped the address at sign-up, held where a confirmed one
+  is required, puts it right: "Check your email" and "Verify your email"
+  name the address, with "Wrong address? Change it" under it, and Change on
+  the profile opens the same form. The right address takes the wrong one's
+  place and gets its link; the letter at the wrong one does nothing any
+  more. An account made by email alone could not be saved: Remove answered
+  "it is your only sign-in method", an add "Email already connected",
+  Change "Email verification required", and no page named the address. A
+  theme copied from an earlier `spa.html` keeps its pages until it takes
+  the new ones.
+- A verification link of an address its account no longer has is refused as
+  expired. One mailed at the very moment the address was removed stayed
+  open, and gave the account to whoever read that mailbox, with a new
+  password to set.
+- Two addresses added to one account at the same moment, from two browsers,
+  leave it one: the other browser reads "Email already connected". Both
+  were added.
 - A profile photo over the 5 MB limit is answered "This photo is too
   large: up to 5 MB" where "Invalid image" is, and Sentry receives nothing.
   It was answered "An error occurred [req_…]", and every such photo reached

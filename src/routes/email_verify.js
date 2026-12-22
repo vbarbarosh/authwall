@@ -298,6 +298,15 @@ async function find_email_verify_to_open(token, now)
     if (!record) {
         return {error: 'Invalid or expired verification link', record: null};
     }
+    // An address that left the account takes its links along, one that was
+    // being mailed at that moment too: opened elsewhere, it would hand the
+    // account over to whoever reads a mailbox it no longer names.
+    const ident = await db('user_identities')
+        .where({user_id: record.user_id, type: const_user_identity.email, value_normalized: record.email_normalized})
+        .first('id');
+    if (!ident) {
+        return {error: 'Invalid or expired verification link', record: null};
+    }
     return {error: null, record};
 }
 

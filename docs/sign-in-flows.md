@@ -216,3 +216,7 @@ When [`AUTHWALL_RATE_LIMITING`](config.md#authwall_rate_limiting) is enabled
 Independently of the flow used to sign in, Authwall can require a user to
 confirm an email address before reaching the upstream app. See
 [`AUTHWALL_CONFIRM_EMAIL`](config.md#authwall_confirm_email).
+
+The page that holds them names the address the email went to. **Change it**
+under it puts a mistyped one right: the new address takes its place, and
+the email goes there ([security](security.md#linking-a-provider-account)).

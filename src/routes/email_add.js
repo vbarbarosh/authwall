@@ -18,9 +18,11 @@ const is_unique_violation = require('../helpers/is_unique_violation');
 const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
 const normalize_email = require('../helpers/normalize/normalize_email');
 const pending_email_find_to_release = require('../helpers/pending_email_find_to_release');
+const pending_email_find_to_replace = require('../helpers/pending_email_find_to_replace');
 const random_uid_user_identity = require('../helpers/random/random_uid_user_identity');
 const release_pending_email = require('../helpers/release_pending_email');
 const require_confirmation = require('../helpers/require_confirmation');
+const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
 const user_uploads_remove = require('../helpers/user_uploads_remove');
 
 const SECOND = 1000;
@@ -34,6 +36,10 @@ const routes = [
 ];
 
 // POST /auth/email/add
+// From a user held at the verify step by the one address they gave, not
+// confirmed, the new address takes its place: a mistyped one belongs to a
+// stranger, who could open its letter, confirm it on the account, and have a
+// password reset mailed to it.
 async function email_add_post(req, res)
 {
     const {email} = req.body;
@@ -48,7 +54,8 @@ async function email_add_post(req, res)
     await authorize_email(email_normalized);
 
     const user_id = req.session.user_id;
-    await assert_no_email_yet(req, user_id);
+    const replaced_ident = await pending_email_find_to_replace(req);
+    await assert_no_other_email(req, user_id, replaced_ident);
     await assert_email_unheld(req, email_normalized, user_id);
 
     // Same cooldown as a resend: an add/remove loop must not mail the
@@ -63,6 +70,17 @@ async function email_add_post(req, res)
             custom: {reason: 'verification_email_already_sent'},
         });
         throw new TooManyRequests('Verification email already sent, please wait');
+    }
+
+    const now = new Date();
+    // The same mailbox again, the form sent as it opened: nothing takes its
+    // place, and it is mailed another letter, as Resend does. The spelling
+    // is the one typed now.
+    if (replaced_ident?.value_normalized === email_normalized) {
+        await db('user_identities').where({id: replaced_ident.id}).update({value: email, updated_at: now});
+        const {token, code} = await create_email_verify_token(user_id, email_normalized, now);
+        await complete_email_verify_request(req, res, user_id, {...replaced_ident, value: email}, token, code);
+        return;
     }
 
     // A confirmed address is a way in and the way back: a password reset
@@ -81,7 +99,6 @@ async function email_add_post(req, res)
 
     let user_removed;
 
-    const now = new Date();
     const uid = random_uid_user_identity();
     try {
         user_removed = await db.transaction(async function () {
@@ -89,6 +106,17 @@ async function email_add_post(req, res)
             // reads before it writes, and a transaction that reads first
             // cannot wait for SQLite's lock.
             await db('users').where({id: user_id}).update({updated_at: now});
+            if (replaced_ident) {
+                // Before the address goes: a sign-in link is found by it.
+                await revoke_pending_tokens(user_id);
+                await db('user_identities').where({id: replaced_ident.id}).whereNull('verified_at').delete();
+            }
+            // Asked with the account's row locked: its other browser may
+            // have added an address meanwhile, or the one to replace may
+            // have been confirmed. Then this add takes nothing.
+            if (await db('user_identities').where({user_id, type: const_user_identity.email}).first('id')) {
+                throw new Conflict('Email already connected');
+            }
             // Here and not before: an add that is asked to confirm, or told
             // to wait, has taken nothing from the other account, and one that
             // fails below takes nothing either (AW-125).
@@ -109,16 +137,24 @@ async function email_add_post(req, res)
     catch (error) {
         // Added a moment before, from this account's other browser or by
         // another account: the answer is the one it would get second.
-        if (!is_unique_violation(error)) {
+        if (!is_unique_violation(error) && !(error instanceof Conflict)) {
             throw error;
         }
-        await assert_no_email_yet(req, user_id);
+        await assert_no_other_email(req, user_id, replaced_ident);
         await assert_email_unheld(req, email_normalized, user_id);
         throw error;
     }
     await user_uploads_remove(user_removed);
     const {token, code} = await create_email_verify_token(user_id, email_normalized, now);
 
+    if (replaced_ident) {
+        await insert_auth_event({
+            req,
+            ident: replaced_ident,
+            event_type: const_auth_event.identity_removed,
+            custom: {reason: 'pending_email_replaced'},
+        });
+    }
     const ident = await db('user_identities').where({uid}).first();
     await insert_auth_event({
         req,
@@ -128,10 +164,12 @@ async function email_add_post(req, res)
     await complete_email_verify_request(req, res, user_id, ident, token, code);
 }
 
-// The form adds an account's first address; one with an address changes it.
-async function assert_no_email_yet(req, user_id)
+// The form adds an account's first address, or puts the right one in place of
+// `replaced_ident` while nobody confirmed it; any other address is changed.
+async function assert_no_other_email(req, user_id, replaced_ident)
 {
-    const current_email_ident = await db('user_identities').where({user_id, type: const_user_identity.email}).first();
+    const email_idents = await db('user_identities').where({user_id, type: const_user_identity.email});
+    const current_email_ident = email_idents.find(v => v.verified_at || (v.id !== replaced_ident?.id));
     if (current_email_ident) {
         await insert_auth_event({
             req,
@@ -148,7 +186,7 @@ async function assert_no_email_yet(req, user_id)
 // A pending address that yields to this add is not held against it.
 async function assert_email_unheld(req, email_normalized, user_id)
 {
-    const existing_ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).first();
+    const existing_ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).whereNot({user_id}).first();
     if (existing_ident && !await pending_email_find_to_release(email_normalized, {user_id})) {
         await insert_auth_event({
             req,

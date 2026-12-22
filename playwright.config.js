@@ -132,5 +132,29 @@ module.exports = defineConfig({
         stdout: 'pipe',
         stderr: 'pipe',
         env: {DOCS_PORT: '3100'},
+    }, {
+        // The app once more, on the same database, as a mailer and the email
+        // flow make it by default: a confirmed address is required, and an
+        // account without one is held at the verify step.
+        command: 'node tests/playwright/start_server.js',
+        url: 'http://127.0.0.1:3200',
+        reuseExistingServer: false,
+        gracefulShutdown: {signal: 'SIGTERM', timeout: 15000},
+        stdout: 'pipe',
+        stderr: 'pipe',
+        env: {
+            PORT: '3200',
+            LISTEN: '127.0.0.1',
+            AUTHWALL_LOGGER: 'daily',
+            AUTHWALL_DB: process.env.AUTHWALL_DB,
+            AUTHWALL_PUBLIC_URL: 'http://localhost:3200',
+            AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:0',
+            AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'true',
+            AUTHWALL_SENTRY_DSN: '',
+            AUTHWALL_SECRET: require('crypto').randomBytes(32).toString('hex'),
+            AUTHWALL_RATE_LIMITING: '0',
+            AUTHWALL_MAILER: 'fake',
+            AUTHWALL_FLOWS: 'username,email',
+        },
     }],
 });

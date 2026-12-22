@@ -1,5 +1,7 @@
 const assert = require('assert');
 const config = require('../../../config');
+const const_user_identity = require('../../../src/helpers/const/const_user_identity');
+const create_email_verify_token = require('../../../src/helpers/create_email_verify_token');
 const db = require('../../../db');
 
 // See address_taken_at_the_same_moment_is_told_in_words.md.
@@ -13,6 +15,48 @@ describe('Address taken at the same moment is told in words | stories', function
         const errors = await requests_send_at_once(this, browsers);
         assert.deepStrictEqual(errors.sort(), ['Email already connected', null].sort());
         assert_no_failed_insert(this);
+    });
+
+    it('adds one of the two addresses Ann typed, and tells the other browser one is connected [concurrent]', async function () {
+        await this.add_user({username: 'ann', password: 'anns-pass'});
+        const browsers = [await add_start(this, 'ann', 'ann@authwall.test'), await add_start(this, 'ann', 'ann-work@authwall.test')];
+        const errors = await requests_send_at_once(this, browsers);
+        assert.deepStrictEqual(errors.sort(), ['Email already connected', null].sort());
+        assert.strictEqual((await account_emails()).length, 1);
+    });
+
+    it('puts one of Dana\'s two right addresses in place of the typo that holds her, and tells the other browser one is connected [concurrent]', async function () {
+        config.confirm_email.required = true;
+        await this.add_user({username: 'dana', email: 'dana@exmaple.test', password: 'danas-pass', verified: false});
+        const browsers = [await add_start(this, 'dana', 'dana@example.test'), await add_start(this, 'dana', 'dana-work@example.test')];
+        const errors = await requests_send_at_once(this, browsers);
+        assert.deepStrictEqual(errors.sort(), ['Email already connected', null].sort());
+        const emails = await account_emails();
+        assert.strictEqual(emails.length, 1);
+        assert.notStrictEqual(emails[0], 'dana@exmaple.test');
+        // The one mailed is the one that stayed, its link still open.
+        assert.deepStrictEqual(await db('email_verify_tokens').whereNull('used_at').pluck('email_normalized'), emails);
+    });
+
+    it('leaves Dana one address when its letter is opened as she replaces it [concurrent]', async function () {
+        config.confirm_email.required = true;
+        const {user_id} = await this.add_user({username: 'dana', email: 'dana@exmaple.test', password: 'danas-pass', verified: false});
+        const {token} = await create_email_verify_token(user_id, 'dana@exmaple.test');
+        const replacing = await add_start(this, 'dana', 'dana@example.test');
+        const opening = await add_start(this, 'dana', null);
+        opening.post = [`${config.pages.email_verify_confirm}/open`, {token, _csrf: opening.post[1]._csrf}];
+        const errors = await requests_send_at_once(this, [replacing, opening]);
+
+        const idents = await db('user_identities').where({type: const_user_identity.email});
+        assert.strictEqual(idents.length, 1);
+        if (idents[0].verified_at) {
+            assert.strictEqual(idents[0].value, 'dana@exmaple.test');
+            assert.deepStrictEqual(errors, ['Email already connected', null]);
+        }
+        else {
+            assert.strictEqual(idents[0].value, 'dana@example.test');
+            assert.deepStrictEqual(errors, [null, 'Invalid or expired verification link']);
+        }
     });
 
     it('gives the address to Ann or to Bob, and tells the other it is registered [concurrent]', async function () {
@@ -39,6 +83,11 @@ describe('Address taken at the same moment is told in words | stories', function
     });
 
 });
+
+function account_emails()
+{
+    return db('user_identities').where({type: const_user_identity.email}).pluck('value');
+}
 
 // The person signed in on a browser of their own, confirmed it is them, and
 // about to add `email` on the profile.

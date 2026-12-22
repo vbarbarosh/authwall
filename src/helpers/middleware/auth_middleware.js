@@ -4,7 +4,8 @@ const account_access_refusal = require('../account_access_refusal');
 const email_verification_required = require('../email_verification_required');
 
 // What a user held at email verification may still do: verify, fix a
-// mistyped address (remove it, add the right one), or leave.
+// mistyped address (add the right one, which takes its place, or remove it),
+// or leave.
 const EMAIL_VERIFICATION_ALLOWED_PATHS = new Set([
     '/auth/email-verify/request',
     '/auth/email-verify/confirm',

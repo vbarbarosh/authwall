@@ -146,6 +146,8 @@
        on the first of several like elements alone. */
     #ml-sent-email,
     #mc-email-display,
+    #ev-send-copy,
+    #ev-expires-copy,
     #cf-reason {
         word-wrap: break-word;
     }
@@ -1205,13 +1207,18 @@
       <div class="card-header">
         <a class="brand" href="/auth"><div class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><span class="brand-name">authwall</span></a>
         <h1 class="page-title" data-ev-state="send">Verify your email</h1>
-        <p class="page-sub mt-4" data-ev-state="send">We'll send a one-time verification link to your email address.</p>
+        <div data-ev-state="send">
+          <p class="page-sub mt-4" id="ev-send-copy">We'll send a one-time verification link to your email address.</p>
+          <p class="page-sub mt-8" data-held-email style="display:none">Wrong address? <button type="button" class="text-link" data-testid="email-verify-change-address" onclick="show_address_change()">Change it</button></p>
+        </div>
         <h1 class="page-title" data-ev-state="add" style="display:none">Add your email</h1>
         <p class="page-sub mt-4" data-ev-state="add" style="display:none">This account has no email address yet. Add one, and we'll send a link to confirm it.</p>
+        <h1 class="page-title" data-ev-state="change" style="display:none">Change your address</h1>
+        <p class="page-sub mt-4" data-ev-state="change" style="display:none">Put the address right, and we'll send a new <span data-confirm-email-word>link</span> there.</p>
       </div>
       <div class="card-body">
         <form id="ev-form" class="form" method="post" action="/auth/email/add" novalidate>
-          <div class="field" data-ev-state="add" style="display:none">
+          <div class="field" data-ev-state="add change" style="display:none">
             <label for="ev-add-email">Email address</label>
             <input type="email" id="ev-add-email" data-testid="email-verify-add-email" placeholder="you@example.com" autocomplete="email">
           </div>
@@ -1224,9 +1231,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             Send verification email
           </button>
-          <button id="ev-add-submit" type="submit" class="btn btn-primary mt-4" data-ev-state="add" data-testid="email-verify-add-submit" style="display:none">
+          <button id="ev-add-submit" type="submit" class="btn btn-primary mt-4" data-ev-state="add change" data-testid="email-verify-add-submit" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-            Add and send the link
+            <span data-ev-state="add">Add and send the link</span>
+            <span data-ev-state="change" style="display:none">Send the <span data-confirm-email-word>link</span> there</span>
           </button>
         </form>
       </div>
@@ -1246,6 +1254,7 @@
         </div>
         <h1 class="page-title">Check your email</h1>
         <p class="page-sub mt-8" id="ev-expires-copy">We've sent verification instructions to your email address. They expire shortly.</p>
+        <p class="page-sub mt-8" data-held-email style="display:none">Wrong address? <button type="button" class="text-link" data-testid="email-verify-sent-change-address" onclick="show_address_change()">Change it</button></p>
         <form id="ev-code-form" class="form mt-20" data-confirm-email-mode="code" method="post" action="/auth/email-verify/confirm" novalidate>
           <label for="ev-code" id="ev-code-label">Verification code</label>
           <div id="ev-code-otp" class="otp-group mt-8" role="group" aria-labelledby="ev-code-label"></div>
@@ -1536,6 +1545,9 @@ window.addEventListener('popstate', function (event) {
     window.scrollTo(0, 0);
     renderView(name);
     sync_sign_in_form();
+    if ((name === 'email-verify-req') && _status) {
+        refresh_email_verify_request(_status);
+    }
     if (ACCOUNT_VIEWS.has(name) && !state.demo) {
         api_status().then(v => refresh_account_view(name, v));
     }
@@ -1576,20 +1588,48 @@ function render_confirm_email_status(status) {
   const expires = document.getElementById('ev-expires-copy');
   const resend_copy = document.getElementById('ev-resend-copy');
   if (_confirm_email_timer) clearInterval(_confirm_email_timer);
+  refresh_held_email(status);
   if (!expires || !resend_copy) return;
+  const sent_to = render_held_email(status, 'email-verify-sent-email');
   if (!status.confirm_email || !status.confirm_email.expires_at) {
-    expires.textContent = "We've sent verification instructions to your email address. They expire shortly.";
+    expires.innerHTML = `We've sent verification instructions to ${sent_to}. They expire shortly.`;
     render_resend_copy('now');
     return;
   }
+  // The countdown alone is drawn every second: the address stays as it is,
+  // so a person can select it.
+  expires.innerHTML = `We've sent verification instructions to ${sent_to}. They expire in <strong id="ev-expires-countdown"></strong>.`;
   function update_countdowns() {
-    expires.innerHTML = `We've sent verification instructions to your email address. They expire in <strong>${format_countdown(status.confirm_email.expires_at)}</strong>.`;
+    document.getElementById('ev-expires-countdown').textContent = format_countdown(status.confirm_email.expires_at);
     const resend_text = format_countdown(status.confirm_email.resend_available_at);
     render_resend_copy(resend_text);
   }
 
   update_countdowns();
   _confirm_email_timer = setInterval(update_countdowns, 1000);
+}
+
+// The address the letter goes to, whole, so a typo in it is seen: the one
+// /auth/status says the account is held by, unconfirmed.
+function render_held_email(status, testid)
+{
+    return status.held_email ? `<strong data-testid="${testid}">${escape_html(status.held_email)}</strong>` : 'your email address';
+}
+
+// "Wrong address? Change it" under the address, on both verify pages: only
+// where the right one can take its place.
+function refresh_held_email(status)
+{
+    for (const el of document.querySelectorAll('[data-held-email]')) {
+        el.style.display = status.held_email ? '' : 'none';
+    }
+}
+
+// What a confirmation letter holds, as the page calls it: a code where it
+// carries no link.
+function confirm_email_word(flows)
+{
+    return (flows.confirm_email && (flows.confirm_email.mode === 'code')) ? 'code' : 'link';
 }
 
 function render_resend_copy(resend_text) {
@@ -1957,6 +1997,9 @@ function apply_flows(flows, actions = {})
   show('[data-magic-mode="code"]', has_code);
   show('[data-confirm-email-mode="code"]', confirm_email_has_code);
   setup_email_code_input(confirm_email.code_length || 6);
+  for (const el of document.querySelectorAll('[data-confirm-email-word]')) {
+    el.textContent = confirm_email_word(flows);
+  }
 
   // Sign-in username/email label adapts to allowed identifier types
   let has_password_sign_up = false;
@@ -2167,7 +2210,10 @@ function render_user_data(s) {
       // account without one (routes/email_change.js).
       const replaced = providers.find(v => v.type === 'email' && v.primary_at) || providers.find(v => v.type === 'email');
       if (replaced && (p.uid === replaced.uid) && actions.can_change_email) {
-        action += `<button class="btn btn-ghost btn-sm" style="color:var(--primary);flex-shrink:0" onclick="showView('email-change-req')" data-testid="email-change-open">Change</button>`;
+        // Held by this very address, the account has nobody at it to approve
+        // a change: the right one takes its place.
+        const change = s.held_email ? 'show_address_change()' : "showView('email-change-req')";
+        action += `<button class="btn btn-ghost btn-sm" style="color:var(--primary);flex-shrink:0" onclick="${change}" data-testid="email-change-open">Change</button>`;
       }
       if (p.type === 'email' && providers.length > 1) {
         action += `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex-shrink:0" data-uid="${escape_html(p.uid)}" data-email="${escape_html(p.value)}" onclick="handle_email_remove(this)">Remove</button>`;
@@ -3136,16 +3182,48 @@ document.getElementById('sess-revoke-all').addEventListener('click', async () =>
 // ── Email Verify — Request ───────────────────────────────────────────────────
 // An account with no address at all, a username sign-up or one from before the
 // email flow, has nothing to send a link to: the page asks for an address, and
-// adding it sends the link, as the profile's "Add email" does.
+// adding it sends the link, as the profile's "Add email" does. One held by an
+// address nobody confirmed puts the right one in its place with the same form.
 function refresh_email_verify_request(s)
 {
-    const adding = s.authenticated && !(s.providers || []).some(v => v.type === 'email');
+    const state = email_verify_state(s);
     for (const el of document.querySelectorAll('[data-view="email-verify-req"] [data-ev-state]')) {
-        el.style.display = ((el.dataset.evState === 'add') === adding) ? '' : 'none';
+        el.style.display = el.dataset.evState.split(' ').includes(state) ? '' : 'none';
     }
-    if (!adding) {
+    refresh_held_email(s);
+    document.getElementById('ev-send-copy').innerHTML = `We'll send a one-time verification ${s.held_email ? confirm_email_word(s.flows) : 'link'} to ${render_held_email(s, 'email-verify-email')}.`;
+    if ((state === 'change') && !document.getElementById('ev-add-email').value) {
+        document.getElementById('ev-add-email').value = s.held_email;
+    }
+    if (state === 'send') {
         render_sign_in_again('ev-sign-in-again', null);
     }
+}
+
+// What the verify page does for the account: `add` asks for its first
+// address, `change` for the right one, as the page's own address says with
+// change=1, and `send` mails the one it has.
+function email_verify_state(s)
+{
+    if (s.authenticated && !(s.providers || []).some(v => v.type === 'email')) {
+        return 'add';
+    }
+    return (s.held_email && new URLSearchParams(window.location.search).has('change')) ? 'change' : 'send';
+}
+
+// Opens the form for the right address, holding the present one. It has an
+// address of its own, with the page's return: a reload, Back and Forward, and
+// the way back from "Sign in again" find the form again.
+function show_address_change()
+{
+    const search = new URLSearchParams(return_search());
+    search.set('change', '1');
+    history.pushState({view: 'email-verify-req'}, '', `${PATH_FOR['email-verify-req']}?${search}`);
+    hide_error('ev-error');
+    render_sign_in_again('ev-sign-in-again', null);
+    document.getElementById('ev-add-email').value = _status.held_email;
+    refresh_email_verify_request(_status);
+    showView('email-verify-req', false);
 }
 
 document.getElementById('ev-add-submit').addEventListener('click', async function () {

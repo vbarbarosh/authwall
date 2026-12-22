@@ -360,10 +360,18 @@ takes the other off the account, the password removes the address, and the
 removal then asks for the way that is left. The address that was removed is
 told by mail. An unverified
 address is removed without asking: it is no way in, and removing it is how a
-typo is fixed. A user held at the verify step adds the right address without
-asking within ten minutes of signing in, since the confirmation is shut to
-them; after that, they sign in again first, with the **Sign in again**
-button the page shows under that answer.
+typo is fixed.
+
+A user held at the verify step puts a mistyped address right there: the
+page names the address, and **Change it** under it takes the right one. The
+right address takes the wrong one's place in one step, and every link and
+code still out for the account ends: the mistyped mailbox is a stranger's,
+and its letter could otherwise confirm it on the account. An address that
+is refused, for the access rules or an account that has it, changes
+nothing. The confirmation is shut to a held user, so a sign-in of the last
+ten minutes stands for it, for a first address too; after that, they sign
+in again first, with the **Sign in again** button the page shows under that
+answer.
 
 A provider is not disconnected and an address is not removed when nothing
 that remains could sign the owner in under the flows that are on. A provider

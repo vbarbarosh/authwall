@@ -13,6 +13,7 @@ const has_email_access_rules = require('../helpers/has_email_access_rules');
 const is_optional_auth_path = require('../helpers/is_optional_auth_path');
 const is_public_path = require('../helpers/is_public_path');
 const is_recently_confirmed = require('../helpers/is_recently_confirmed');
+const pending_email_find_to_replace = require('../helpers/pending_email_find_to_replace');
 const pkg = require('../../package.json');
 const random_base62 = require('../helpers/random/random_base62');
 const recent_confirmation_kinds = require('../helpers/recent_confirmation_kinds');
@@ -148,6 +149,12 @@ async function status_get(req, res)
     const optional = {};
     if (confirm_email) {
         optional.confirm_email = confirm_email;
+    }
+    // The address the account is held at the verify step by: the page names
+    // it, and offers to put the right one in its place (routes/email_add.js).
+    const held_ident = bearer ? null : await pending_email_find_to_replace(req);
+    if (held_ident) {
+        optional.held_email = held_ident.value;
     }
     if (config.personal_access_tokens.enabled) {
         // Revoked tokens are hidden from this payload — revocation already lives

@@ -33,9 +33,12 @@ The UI contract does not cover:
 - `/auth/sign-out` renders the sign-out view for an authenticated user
 - `/auth/magic-link` renders the magic-link request view
 - `/auth/magic-link/sent` renders the magic-link sent view
-- `/auth/email-verify` renders the verify request view: for an account with an
-  address to confirm it sends the link; for one with no address at all it asks
-  for one and adds it, the link going to it
+- `/auth/email-verify` renders the verify request view: for an account with
+  an address to confirm it sends the link; for one with no address at all
+  it asks for one and adds it, the link going to it; with `?change=1`, for
+  one held by an unconfirmed address, it holds that address in the form for
+  the right one
+- `/auth/email-verify/sent` renders the verify sent view
 
 Unauthenticated navigation to authenticated routes may redirect to the sign-in
 route. Playwright should assert the user-visible outcome, not the internal
@@ -88,9 +91,13 @@ The following `data-testid` values are the supported Playwright contract:
 - `magic-confirm-submit`
 - `magic-confirm-error`
 - `magic-confirm-not-mine`
+- `email-verify-email`
+- `email-verify-change-address`
 - `email-verify-add-email`
 - `email-verify-add-submit`
 - `email-verify-sign-in-again`
+- `email-verify-sent-email`
+- `email-verify-sent-change-address`
 - `profile-add-email-sign-in-again`
 - `profile-error`
 - `profile-not-mine`
@@ -167,6 +174,12 @@ style and its scripts the same way, with a `CHECKED` of its own.
 - The sign-out route is reachable after sign-in and can end the current session.
 - An account with no email address, held where a confirmed one is required, is
   asked on the verify view for an address; adding it sends the link there.
+- An account held by one unconfirmed address, which `/auth/status` names as
+  `held_email`, sees that address on both verify views, with Change it
+  under it; Change it, and Change on the profile, open the verify view's
+  form with the address in it. The right one takes its place, and the link
+  goes there. With no `held_email` the views name no address and offer no
+  change.
 - An add refused for a sign-in too old, on an account held at verification,
   offers Sign in again under the answer, on the verify view and the profile:
   it signs out and opens sign-in, which comes back to that view.
@@ -188,6 +201,10 @@ style and its scripts the same way, with a `CHECKED` of its own.
   a group named by the words above it.
 
 ## Test Organization
+
+The suite runs two servers of the app on one database: port 3000 requires
+no confirmed address and holds nobody, port 3200 requires one, as a mailer
+and the email flow do by default.
 
 The Playwright suite in `tests/playwright/` holds a spec file for each flow
 or part of the page, named for what it checks. The smoke of the two states:
