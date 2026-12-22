@@ -1,4 +1,5 @@
 const pkg = require('../../package.json');
+const sign_up_apart = require('./sign_up_apart');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 const {test, expect} = require('@playwright/test');
 
@@ -142,13 +143,14 @@ test.describe('auth spa anonymous', function () {
         await expect(page.getByTestId('signin-view')).toBeVisible();
     });
 
-    test('failed sign-in stays on sign-in and shows an error', async function ({page}) {
+    test('failed sign-in stays on sign-in and shows an error', async function ({page, request}) {
+        const {username} = await sign_up_apart(request);
         await page.goto('/auth/sign-in');
 
         await expect(page.getByTestId('signin-view')).toBeVisible();
         await expect(page.getByTestId('signin-csrf')).toHaveValue(/.+/);
 
-        await page.getByTestId('signin-username').fill('foo');
+        await page.getByTestId('signin-username').fill(username);
         await page.getByTestId('signin-password').fill('wrong-password');
         await page.getByTestId('signin-submit').click();
 
@@ -170,12 +172,13 @@ test.describe('auth spa anonymous', function () {
     });
 
     test('compatibility: (chromium) MySQL 8.0 accessed over http://172.17.0.1:36060', async function ({page, request}) {
+        const {username} = await sign_up_apart(request);
         await page.goto('/auth/sign-in');
 
         await expect(page.getByTestId('signin-view')).toBeVisible();
         await expect(page.getByTestId('signin-csrf')).toHaveValue(/.+/);
 
-        await page.getByTestId('signin-username').fill('foo');
+        await page.getByTestId('signin-username').fill(username);
         await page.getByTestId('signin-password').fill('wrong-password');
         await page.getByTestId('signin-submit').click();
 

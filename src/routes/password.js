@@ -11,6 +11,7 @@ const assert_sign_up_enabled = require('../helpers/assert/assert_sign_up_enabled
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const authorize_email = require('../helpers/authorize_email');
 const bcrypt = require('bcrypt');
+const browser_marks_end_others = require('../helpers/browser_marks_end_others');
 const complete_password_change = require('../actions/complete_password_change');
 const complete_password_reset_confirm = require('../actions/complete_password_reset_confirm');
 const complete_password_reset_request = require('../actions/complete_password_reset_request');
@@ -35,6 +36,10 @@ const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_mid
 const normalize_email = require('../helpers/normalize/normalize_email');
 const normalize_username = require('../helpers/normalize/normalize_username');
 const password_compare = require('../helpers/password_compare');
+const password_tries_remove = require('../helpers/password_tries_remove');
+const password_try_fail = require('../helpers/password_try_fail');
+const password_try_release = require('../helpers/password_try_release');
+const password_try_reserve = require('../helpers/password_try_reserve');
 const pending_email_find_to_release = require('../helpers/pending_email_find_to_release');
 const plural = require('@vbarbarosh/node-helpers/src/plural');
 const random_hex = require('@vbarbarosh/node-helpers/src/random_hex');
@@ -115,6 +120,9 @@ async function sign_in_post(req, res)
         ident = await db('user_identities').where({type: const_user_identity.username, value_normalized: username_normalized}).first();
     }
 
+    // Ten passwords an hour for the name typed, from any address (AW-07).
+    const tried = await password_try_reserve(req, ident_unsafe);
+
     const user = ident ? await db('users').where({id: ident.user_id}).first() : null;
 
     // In one time for every name, so that it tells nobody which names have
@@ -123,6 +131,7 @@ async function sign_in_post(req, res)
 
     if (!user || !ok) {
         await insert_auth_event_sign_in_failure({req, ident: ident ?? ident_unsafe, custom: {reason: !user ? 'user_not_found' : 'invalid_password'}});
+        await password_try_fail(tried);
         throw new Unauthorized('Invalid username or password');
     }
 
@@ -132,9 +141,13 @@ async function sign_in_post(req, res)
     const refusal = await account_email_refusal(user);
     if (refusal) {
         await insert_auth_event_sign_in_failure({req, ident, user, custom: refusal});
+        await password_try_fail(tried);
         throw new Unauthorized('Invalid username or password');
     }
 
+    // Only now, the access rules passed too: a try given back sooner would
+    // tell whoever guessed it that the password was right.
+    await password_try_release(tried);
     await complete_sign_in(req, res, user, ident);
 }
 
@@ -356,10 +369,10 @@ async function password_reset_confirm_post(req, res)
     // One transaction settles the recovery: the link is claimed, then the new
     // password is written, every other link still out for this account is
     // killed, and every credential minted under the old password goes with
-    // it. Nothing observes the new password beside a surviving old
-    // credential, a second reset link an attacker already holds cannot undo
-    // the recovery, and of two requests racing on one link only the one that
-    // claims it gets to set a password.
+    // it, the marks of other browsers too. Nothing observes the new password
+    // beside a surviving old credential, a second reset link an attacker
+    // already holds cannot undo the recovery, and of two requests racing on
+    // one link only the one that claims it gets to set a password.
     const password_hash = await bcrypt.hash(password, config.bcrypt_rounds);
     await db.transaction(async function () {
         const now = new Date();
@@ -371,6 +384,8 @@ async function password_reset_confirm_post(req, res)
         await revoke_pending_tokens(user_id);
         await db('sessions').where({user_id}).del();
         await db('personal_access_tokens').where({user_id}).whereNull('revoked_at').update({revoked_at: now, updated_at: now});
+        await browser_marks_end_others(req, user_id);
+        await password_tries_remove(user_id);
     });
 
     await complete_password_reset_confirm(req, res, reset.user_id, reset.token_hash);

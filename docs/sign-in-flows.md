@@ -197,6 +197,12 @@ user picks.
 
 ## Rate limiting
 
+Password sign-in is also limited per name typed, from any address and
+whatever `AUTHWALL_RATE_LIMITING` says: 10 passwords an hour, then the
+name's password is refused until the first of them is an hour old, on
+every browser that never signed in to the account
+([Security](security.md#rate-limiting)).
+
 When [`AUTHWALL_RATE_LIMITING`](config.md#authwall_rate_limiting) is enabled
 (the default), the entry points of these flows are rate-limited per client IP:
 

@@ -3,7 +3,9 @@
 Ann's Authwall sits behind a proxy that writes each IPv4 client into
 `X-Forwarded-For` as an IPv4-mapped IPv6 address in hex, as Node's URL
 writes it: 198.51.100.66 is `::ffff:c633:6442`. Mallory, at that
-address, guesses Ann's password.
+address, guesses passwords, at a name after another: ten at one name
+would stop it from any address, Ann's own too
+([password_guesses_at_one_name_stop_at_ten_an_hour](password_guesses_at_one_name_stop_at_ten_an_hour.md)).
 
 ## Expected
 

@@ -19,20 +19,20 @@ describe('IPv6 network guesses are stopped at the limit | stories', function () 
         await using authwall = await start_authwall();
         const errors = [];
         for (let i = 1; i <= 11; i++) {
-            errors.push(await sign_in_guess(authwall, `2001:db8:1:2::${i.toString(16)}`));
+            errors.push(await sign_in_guess(authwall, `2001:db8:1:2::${i.toString(16)}`, `user-${i}`));
         }
         assert.deepStrictEqual(errors, [...Array(10).fill(WRONG), TOO_MANY]);
-        assert.strictEqual(await sign_in_guess(authwall, '2001:db8:1:3::1'), WRONG);
+        assert.strictEqual(await sign_in_guess(authwall, '2001:db8:1:3::1', 'user-12'), WRONG);
     });
 
     it('stops the eleventh guess from one address written with ports', async function () {
         await using authwall = await start_authwall();
         const errors = [];
         for (let i = 1; i <= 11; i++) {
-            errors.push(await sign_in_guess(authwall, `198.51.100.9:${1000 + i}`));
+            errors.push(await sign_in_guess(authwall, `198.51.100.9:${1000 + i}`, `user-${i}`));
         }
         assert.deepStrictEqual(errors, [...Array(10).fill(WRONG), TOO_MANY]);
-        assert.strictEqual(await sign_in_guess(authwall, '198.51.100.10:1000'), WRONG);
+        assert.strictEqual(await sign_in_guess(authwall, '198.51.100.10:1000', 'user-12'), WRONG);
     });
 
 });
@@ -67,9 +67,11 @@ async function start_authwall()
     };
 }
 
-// One wrong password for Ann from this address, as a proxy in front would
-// write it; the words the sign-in page then shows.
-async function sign_in_guess(authwall, address)
+// One wrong password for `username` from this address, as a proxy in front
+// would write it; the words the sign-in page then shows. Each guess is at a
+// name of its own, so that only the limit of the address can stop it: ten
+// wrong passwords for one name stop its sign-in from any address.
+async function sign_in_guess(authwall, address, username)
 {
     const headers = {'X-Forwarded-For': address};
     const status = await fetch(`${authwall.url}/auth/status`, {headers});
@@ -78,7 +80,7 @@ async function sign_in_guess(authwall, address)
     await fetch(`${authwall.url}/auth/sign-in`, {
         method: 'POST',
         headers: {...headers, 'Content-Type': 'application/json', Cookie: cookie},
-        body: JSON.stringify({username: 'ann', password: 'not-her-password', _csrf: csrf_token}),
+        body: JSON.stringify({username, password: 'not-her-password', _csrf: csrf_token}),
         redirect: 'manual',
     });
     const after = await fetch(`${authwall.url}/auth/status`, {headers: {...headers, Cookie: cookie}});

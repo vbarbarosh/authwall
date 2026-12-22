@@ -90,6 +90,8 @@ async function wait_for_emails(sent_emails, count, timeout_ms = 500)
 // Children before parents: every other table references users.
 const tables_in_delete_order = [
     'auth_events',
+    'password_tries',
+    'browser_marks',
     'sessions',
     'confirm_codes',
     'personal_access_tokens',

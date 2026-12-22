@@ -19,12 +19,12 @@ describe('Mapped IPv4 in hex counts as its own client | stories', function () {
         await using authwall = await start_authwall();
         const errors = [];
         for (let i = 1; i <= 11; i++) {
-            errors.push((await sign_in_from(authwall, '::ffff:c633:6442', 'not-her-password')).error);
+            errors.push((await sign_in_from(authwall, '::ffff:c633:6442', `user-${i}`, 'not-her-password')).error);
         }
         assert.deepStrictEqual(errors, [...Array(10).fill(WRONG), TOO_MANY]);
-        assert.strictEqual((await sign_in_from(authwall, '0:0:0:0:0:ffff:198.51.100.66', 'not-her-password')).error, TOO_MANY);
+        assert.strictEqual((await sign_in_from(authwall, '0:0:0:0:0:ffff:198.51.100.66', 'user-12', 'not-her-password')).error, TOO_MANY);
 
-        const ann = await sign_in_from(authwall, '::ffff:c633:6401', 'pass1234');
+        const ann = await sign_in_from(authwall, '::ffff:c633:6401', 'ann', 'pass1234');
         assert.strictEqual(ann.error, null);
         assert.strictEqual(ann.authenticated, true);
         assert.deepStrictEqual(ann.sessions.map(v => v.ip), ['198.51.100.1']);
@@ -62,9 +62,11 @@ async function start_authwall()
     };
 }
 
-// One sign-in for Ann from this address, as a proxy in front would write
-// it; her status after it.
-async function sign_in_from(authwall, address, password)
+// One sign-in as `username` from this address, as a proxy in front would
+// write it; the status after it. Mallory tries one name after another, so
+// that only the limit of the address can stop him: ten wrong passwords for
+// one name stop its sign-in from any address.
+async function sign_in_from(authwall, address, username, password)
 {
     const headers = {'X-Forwarded-For': address};
     const status = await fetch(`${authwall.url}/auth/status`, {headers});
@@ -73,7 +75,7 @@ async function sign_in_from(authwall, address, password)
     const sign_in = await fetch(`${authwall.url}/auth/sign-in`, {
         method: 'POST',
         headers: {...headers, 'Content-Type': 'application/json', Cookie: cookie},
-        body: JSON.stringify({username: 'ann', password, _csrf: csrf_token}),
+        body: JSON.stringify({username, password, _csrf: csrf_token}),
         redirect: 'manual',
     });
     // A sign-in starts a new session, under a cookie of its own.

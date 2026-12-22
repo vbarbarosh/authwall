@@ -1,5 +1,6 @@
 const EmailNotAuthorized = require('../helpers/errors/classes/EmailNotAuthorized');
 const account_email_refusal = require('../helpers/account_email_refusal');
+const browser_mark_give = require('../helpers/browser_mark_give');
 const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');
 const const_email = require('../helpers/const/const_email');
@@ -23,6 +24,7 @@ async function complete_sign_in(req, res, user, ident, auth_event_custom)
 
     const replaced_session_uid = req.session.uid;
     await replace_session(req, user);
+    await browser_mark_give(req, user);
     await insert_auth_event({
         req,
         user,

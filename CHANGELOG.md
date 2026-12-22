@@ -271,6 +271,26 @@
   AUTHWALL_UPSTREAM_URL points at Authwall itself`, naming the setting
   only: the answer printed its value to the visitor, and its log line
   too, a password the URL held included. Sentry hears of it.
+- Password sign-in takes 10 passwords an hour for a name, from any
+  address: the eleventh is refused uncompared, the right one too, with
+  "Too many requests, please try again later". Only each address was
+  limited, so a thousand addresses could try 40,000 passwords an hour on
+  one account. A name no account holds is answered the same; a right
+  password, a reset or a change gives the tries back. The count is kept
+  in the database's new `password_tries` table: a password sent while ten
+  are still being compared waits for them, up to 10 seconds, and is
+  refused once ten have failed. The count holds with
+  `AUTHWALL_RATE_LIMITING=0`, and a refused try is logged as
+  `[password_try_refused]`.
+- A browser that signed in to an account before keeps signing in while
+  others' guesses hold its names: every sign-in leaves the browser the
+  cookie `authwall.sid.mark`, kept 400 days and through a sign-out, and
+  the limit of passwords per name and the address's budget of sign-in
+  codes never refuse it; its password or code is checked all the same.
+  A stranger's ten wrong codes for an address held its owner's own
+  browsers for an hour. A new password ends the marks of the account's
+  other browsers. The database keeps the tokens' hashes in the new
+  `browser_marks` table.
 - `AUTHWALL_UNSET_HEADERS` removes a client's header in any spelling:
   `Remote-User` removes `Remote_User` too, over HTTP and WebSockets.
   `AUTHWALL_SET_HEADERS` replaces a client's `X_Team` like `X-Team`.

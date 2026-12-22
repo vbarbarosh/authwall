@@ -164,6 +164,42 @@ none of them.
 
 ## Rate limiting
 
+Password sign-in is counted **per name typed**, in the database, whatever
+address the tries come from: 10 passwords an hour. The eleventh is refused
+without being compared, the right password too, with the answer of the
+per-IP limit, "Too many requests, please try again later", until the first
+of the ten is an hour old. A name is counted as typed, normalized as
+sign-in reads it, whether an account holds it or not, so the answer tells
+nobody which names have an account; every spelling that reaches an account
+counts as one, and an account's username and address each count their own
+ten. A right password gives its try back, and a new password, by a reset or
+a change, takes back every try counted against the account's names. A try
+counts from before its password is compared, so no more than ten are
+compared at a time: one that comes while ten are still being compared waits
+for them, up to 10 seconds, and goes on as soon as a right one gives its try
+back; it is refused once ten have failed. The count holds across processes
+and restarts, does not depend on `AUTHWALL_RATE_LIMITING`, and the hourly
+pass that applies the [retention](config.md#retention) deletes the tries
+over an hour old. A refused try is logged as `[password_try_refused]`, with
+the account the name belongs to, if any, and the client IP.
+
+A browser that signed in to the account before is not held. Every sign-in,
+by any way in, marks the browser with the cookie `authwall.sid.mark` (the
+session cookie's name and `.mark`): HttpOnly, Secure and SameSite as the
+session cookie is, sent to Authwall's own pages on that host alone, kept 400
+days from the last sign-in, and left by a sign-out. It holds a random token
+for each account the browser signed in to, up to 10; the database keeps
+only the token's hash. A marked browser's tries count with the others, but
+the limit never refuses it, and its password is still checked: a copied mark
+lets no wrong password in. Such a try is logged as `[password_try_spared]`.
+A new password, by a reset or a change, ends the account's marks but the
+one of the browser that set it; removing the account ends them all, and an
+account keeps its 20 most recently used. The address's budget of sign-in
+codes below spares a marked browser the same way. A stranger can spend a
+name's ten and keep its password refused for up to an hour on every browser
+that never signed in to the account; a sign-in link or code, where the
+flows offer them, and a password reset still let the owner in.
+
 When [`AUTHWALL_RATE_LIMITING`](config.md#authwall_rate_limiting) is enabled
 (the default), the sensitive entry points are throttled **per client IP**.
 An IPv6 client is its whole `/64` network, which one person holds, and an
@@ -197,7 +233,8 @@ load-balancer throttling.
 Wrong one-time codes are also counted **per address**, in the database, across
 all of the address's codes: 10 wrong sign-in codes, or 10 wrong verification
 codes, per hour. After that every code for the address is refused, the right
-one too, until the wrong guesses are an hour old; under
+one too, until the wrong guesses are an hour old, except a sign-in code typed
+in a browser that signed in to the account before; under
 `AUTHWALL_MAGIC_LINK=code` the email has no link, and the address signs in by
 mail again only then. This budget holds across
 processes and restarts and does not depend on `AUTHWALL_RATE_LIMITING`. The

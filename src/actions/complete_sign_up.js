@@ -1,4 +1,5 @@
 const allowed_return_url = require('../helpers/allowed_return_url');
+const browser_mark_give = require('../helpers/browser_mark_give');
 const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');
 const const_email = require('../helpers/const/const_email');
@@ -22,6 +23,7 @@ async function complete_sign_up(req, res, user, token, ident, auth_event_custom 
 {
     const replaced_session_uid = req.session.uid;
     await replace_session(req, user);
+    await browser_mark_give(req, user);
     await insert_auth_event({
         req,
         user,

@@ -10,6 +10,7 @@ async function users_remove(user_id)
     await db('password_reset_tokens').where({user_id}).del();
     await db('personal_access_tokens').where({user_id}).del();
     await db('sessions').where({user_id}).del();
+    await db('browser_marks').where({user_id}).del();
     await db('user_identities').where({user_id}).del();
     await db('auth_events').where({user_id}).update({user_id: null});
     await db('users').where({id: user_id}).del();

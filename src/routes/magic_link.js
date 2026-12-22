@@ -22,7 +22,7 @@ const csrf_middleware = require('../helpers/middleware/csrf_middleware');
 const date_add_minutes = require('@vbarbarosh/node-helpers/src/date_add_minutes');
 const db = require('../../db');
 const insert_auth_event = require('../helpers/insert_auth_event');
-const is_code_budget_spent = require('../helpers/is_code_budget_spent');
+const is_sign_in_code_budget_spent = require('../helpers/is_sign_in_code_budget_spent');
 const is_unique_violation = require('../helpers/is_unique_violation');
 const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
 const normalize_email = require('../helpers/normalize/normalize_email');
@@ -177,7 +177,7 @@ async function magic_link_confirm_post(req, res)
 
     const now = new Date();
     const wrong_codes = req.app.locals.wrong_codes;
-    if (wrong_codes.is_blocked(req.ip) || await is_code_budget_spent(const_auth_event.sign_in, email_normalized, now)) {
+    if (wrong_codes.is_blocked(req.ip) || await is_sign_in_code_budget_spent(req, email_normalized, now)) {
         throw new TooManyAttempts();
     }
 

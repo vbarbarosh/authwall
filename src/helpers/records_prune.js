@@ -1,4 +1,6 @@
 const config = require('../../config');
+const const_browser_mark = require('./const/const_browser_mark');
+const const_password_try = require('./const/const_password_try');
 const db = require('../../db');
 const fs = require('fs');
 const path = require('path');
@@ -24,8 +26,10 @@ const ENDED_RECORDS = [
 
 // Deletes what has outlived config.retention (M-10): the records that ended
 // ended_days ago, and the sign-in history and the day log files older than
-// history_days. A period of 0 keeps its records forever. Returns how many
-// went, by table, and log_files for the day files.
+// history_days. A period of 0 keeps its records forever. The sign-in tries
+// over an hour old and the browser marks no sign-in renewed for 400 days
+// count for nothing and go whatever the retention. Returns how many went, by
+// table, and log_files for the day files.
 async function records_prune(now)
 {
     const out = {};
@@ -35,6 +39,8 @@ async function records_prune(now)
     }
     out.auth_events = history_days ? await rows_delete_before('auth_events', ['created_at'], days_before(now, history_days)) : 0;
     out.log_files = history_days ? await day_logs_delete_before(days_before(now, history_days)) : 0;
+    out.password_tries = await rows_delete_before('password_tries', ['created_at'], new Date(now.getTime() - const_password_try.window_ms));
+    out.browser_marks = await rows_delete_before('browser_marks', ['used_at'], days_before(now, const_browser_mark.days));
     return out;
 }
 
