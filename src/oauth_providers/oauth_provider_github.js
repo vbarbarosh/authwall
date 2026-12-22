@@ -16,9 +16,15 @@ const oauth_provider_github = {
     error_account_would_be_removed: 'An account already uses this address and never confirmed it. Yours? Sign in with its password, then connect GitHub from your profile. Not yours? Start a new account: that one is removed.',
     error_already_connected: 'A GitHub account is already connected; disconnect it first',
     error_last_auth_method: 'Cannot disconnect GitHub: it is your only sign-in method',
+    error_secret_refused: 'Nobody signs in with GitHub: it refuses AUTHWALL_GITHUB_CLIENT_ID and AUTHWALL_GITHUB_CLIENT_SECRET',
     route_authorize: '/auth/github',
     route_callback: '/auth/github/callback',
     route_disconnect: '/auth/github/disconnect',
+    // Its answers to a made-up code (oauth_secret_check); 'Not Found' is an
+    // app that is gone.
+    // https://docs.github.com/en/apps/oauth-apps/maintaining-oauth-apps/troubleshooting-oauth-app-access-token-request-errors
+    secret_refused_words: ['incorrect_client_credentials', 'Not Found'],
+    secret_accepted_words: ['bad_verification_code'],
     build_authorization_url,
     exchange_code_for_tokens,
     fetch_user_info,
@@ -37,7 +43,7 @@ function build_authorization_url(state, code_challenge, code_challenge_method)
     });
 }
 
-async function exchange_code_for_tokens(code, code_verifier)
+async function exchange_code_for_tokens(code, code_verifier, options)
 {
     const tokens = await http_post_json('https://github.com/login/oauth/access_token', {
         client_id: config.flows.github.client_id,
@@ -45,7 +51,7 @@ async function exchange_code_for_tokens(code, code_verifier)
         redirect_uri: config.flows.github.redirect_url,
         code,
         code_verifier,
-    });
+    }, options);
 
     return tokens;
 }

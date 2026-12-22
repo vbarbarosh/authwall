@@ -15,9 +15,15 @@ const oauth_provider_google = {
     error_account_would_be_removed: 'An account already uses this address and never confirmed it. Yours? Sign in with its password, then connect Google from your profile. Not yours? Start a new account: that one is removed.',
     error_already_connected: 'A Google account is already connected; disconnect it first',
     error_last_auth_method: 'Cannot disconnect Google: it is your only sign-in method',
+    error_secret_refused: 'Nobody signs in with Google: it refuses AUTHWALL_GOOGLE_CLIENT_ID and AUTHWALL_GOOGLE_CLIENT_SECRET',
     route_authorize: '/auth/google',
     route_callback: '/auth/google/callback',
     route_disconnect: '/auth/google/disconnect',
+    // Its answers to a made-up code (oauth_secret_check). An app it has
+    // switched off, disabled_client, is not on its page:
+    // https://developers.google.com/identity/protocols/oauth2/web-server
+    secret_refused_words: ['invalid_client', 'deleted_client', 'disabled_client'],
+    secret_accepted_words: ['invalid_grant'],
     build_authorization_url,
     exchange_code_for_tokens,
     fetch_user_info,
@@ -38,7 +44,7 @@ function build_authorization_url(state, code_challenge, code_challenge_method)
     });
 }
 
-async function exchange_code_for_tokens(code, code_verifier)
+async function exchange_code_for_tokens(code, code_verifier, options)
 {
     const tokens = await http_post_urlencoded('https://oauth2.googleapis.com/token', {
         client_id: config.flows.google.client_id,
@@ -47,7 +53,7 @@ async function exchange_code_for_tokens(code, code_verifier)
         grant_type: 'authorization_code',
         code,
         code_verifier,
-    });
+    }, options);
 
     return tokens;
 }

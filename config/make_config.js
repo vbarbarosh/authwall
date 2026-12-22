@@ -220,6 +220,9 @@ function make_config(input = {})
         // their own database (assert_database_not_for_tests); no variable
         // or setting does.
         test_database_allowed: false,
+        // The e2e harness turns it off, in-process: the keys of its run are
+        // made up, and no service is asked about them.
+        service_keys_checked: true,
         bcrypt_rounds: make(settings.bcrypt_rounds, {type: 'int', min: 4, max: 31, default: 12, before: strict_int('AUTHWALL_BCRYPT_ROUNDS', {min: 4, max: 31})}),
 
         cookie: make(settings.cookie, {

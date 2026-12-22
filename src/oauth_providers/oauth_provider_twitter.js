@@ -15,9 +15,14 @@ const oauth_provider_twitter = {
     error_account_would_be_removed: 'An account already uses this address and never confirmed it. Yours? Sign in with its password, then connect X from your profile. Not yours? Start a new account: that one is removed.',
     error_already_connected: 'An X account is already connected; disconnect it first',
     error_last_auth_method: 'Cannot disconnect X: it is your only sign-in method',
+    error_secret_refused: 'Nobody signs in with X: it refuses AUTHWALL_TWITTER_CLIENT_ID and AUTHWALL_TWITTER_CLIENT_SECRET',
     route_authorize: '/auth/twitter',
     route_callback: '/auth/twitter/callback',
     route_disconnect: '/auth/twitter/disconnect',
+    // Its answers to a made-up code (oauth_secret_check): a wrong ID, a wrong
+    // secret; a wrong code.
+    secret_refused_words: ['invalid_client', 'unauthorized_client'],
+    secret_accepted_words: ['invalid_request'],
     build_authorization_url,
     exchange_code_for_tokens,
     fetch_user_info,
@@ -36,7 +41,7 @@ function build_authorization_url(state, code_challenge, code_challenge_method)
     });
 }
 
-async function exchange_code_for_tokens(code, code_verifier)
+async function exchange_code_for_tokens(code, code_verifier, options)
 {
     // X requires HTTP Basic auth for confidential clients (`client_secret_basic`).
     // Body-only credentials (`client_secret_post`) are rejected with 401 + WWW-Authenticate: Basic.
@@ -48,6 +53,7 @@ async function exchange_code_for_tokens(code, code_verifier)
         code,
         code_verifier,
     }, {
+        ...options,
         headers: {Authorization: `Basic ${basic}`},
     });
 

@@ -45,12 +45,7 @@ const log_value_from_string = require('./helpers/log_value_from_string');
 const make_body_parser = require('./helpers/middleware/make_body_parser');
 const make_failure_counter = require('./helpers/middleware/make_failure_counter');
 const make_oauth_flow = require('./helpers/make/make_oauth_flow');
-const oauth_provider_discord = require('./oauth_providers/oauth_provider_discord');
-const oauth_provider_facebook = require('./oauth_providers/oauth_provider_facebook');
-const oauth_provider_github = require('./oauth_providers/oauth_provider_github');
-const oauth_provider_google = require('./oauth_providers/oauth_provider_google');
-const oauth_provider_microsoft = require('./oauth_providers/oauth_provider_microsoft');
-const oauth_provider_twitter = require('./oauth_providers/oauth_provider_twitter');
+const oauth_providers_enabled = require('./helpers/oauth_providers_enabled');
 const personal_access_token_from_authorization = require('./helpers/personal_access_token_from_authorization');
 const pkg = require('../package.json');
 const proxyaddr = require('proxy-addr');
@@ -358,23 +353,8 @@ async function create_app()
     if (config.flows.magic_link.enabled) {
         express_routes(app, require('./routes/magic_link'));
     }
-    if (config.flows.github.enabled) {
-        express_routes(app, make_oauth_flow(oauth_provider_github));
-    }
-    if (config.flows.google.enabled) {
-        express_routes(app, make_oauth_flow(oauth_provider_google));
-    }
-    if (config.flows.microsoft.enabled) {
-        express_routes(app, make_oauth_flow(oauth_provider_microsoft));
-    }
-    if (config.flows.facebook.enabled) {
-        express_routes(app, make_oauth_flow(oauth_provider_facebook));
-    }
-    if (config.flows.twitter.enabled) {
-        express_routes(app, make_oauth_flow(oauth_provider_twitter));
-    }
-    if (config.flows.discord.enabled) {
-        express_routes(app, make_oauth_flow(oauth_provider_discord));
+    for (const oauth_provider of oauth_providers_enabled()) {
+        express_routes(app, make_oauth_flow(oauth_provider));
     }
     if (config.flows.password.enabled) {
         express_routes(app, require('./routes/password'));

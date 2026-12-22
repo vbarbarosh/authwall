@@ -15,13 +15,19 @@ const oauth_provider_facebook = {
     error_account_would_be_removed: 'An account already uses this address and never confirmed it. Yours? Sign in with its password, then connect Facebook from your profile. Not yours? Start a new account: that one is removed.',
     error_already_connected: 'A Facebook account is already connected; disconnect it first',
     error_last_auth_method: 'Cannot disconnect Facebook: it is your only sign-in method',
+    error_secret_refused: 'Nobody signs in with Facebook: it refuses AUTHWALL_FACEBOOK_CLIENT_ID and AUTHWALL_FACEBOOK_CLIENT_SECRET',
     route_authorize: '/auth/facebook',
     route_callback: '/auth/facebook/callback',
     route_disconnect: '/auth/facebook/disconnect',
     // At a confirmation, the person signs in again (AW-123).
     reauthenticate_params: {auth_type: 'reauthenticate'},
+    // Its answers to a request for the app's own token (oauth_secret_check).
+    // Its codes do not tell: 1 is a wrong secret, and any trouble of its own.
+    secret_refused_words: ['Error validating client secret.', 'Invalid Client ID'],
+    secret_accepted_words: [],
     build_authorization_url,
     exchange_code_for_tokens,
+    fetch_app_tokens,
     fetch_user_info,
 };
 
@@ -52,6 +58,17 @@ async function exchange_code_for_tokens(code, code_verifier)
     });
 
     return tokens;
+}
+
+// The app's own token, which Facebook gives for the ID and secret alone.
+// https://developers.facebook.com/docs/facebook-login/guides/access-tokens
+function fetch_app_tokens(options)
+{
+    return http_post_urlencoded('https://graph.facebook.com/v22.0/oauth/access_token', {
+        client_id: config.flows.facebook.client_id,
+        client_secret: config.flows.facebook.client_secret,
+        grant_type: 'client_credentials',
+    }, options);
 }
 
 // Facebook returns "the primary email on the profile" and never says whether

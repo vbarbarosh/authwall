@@ -23,6 +23,9 @@ async function main()
     // The suites' own database, marked just now: the app refuses it to every
     // start but the harnesses' (bootstrap_database).
     config.test_database_allowed = true;
+    // The providers of this run are made up: Google and the others are not
+    // asked about them.
+    config.service_keys_checked = false;
 
     const upstream = await create_echo_server();
 

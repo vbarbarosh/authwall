@@ -87,6 +87,23 @@ For example, with `AUTHWALL_PUBLIC_URL=https://myapp.test`, Google's redirect
 URL is `https://myapp.test/auth/google/callback`. For local development it is
 typically `http://localhost:3000/auth/google/callback`.
 
+At the start and once a day Authwall asks each provider that is on whether
+it takes the client ID and secret, by the request a sign-in makes, with a
+code made up for it. A new secret it refuses stops the start: `Nobody signs
+in with Google: it refuses AUTHWALL_GOOGLE_CLIENT_ID and
+AUTHWALL_GOOGLE_CLIENT_SECRET: invalid_client: Unauthorized`. A secret that
+worked once never does. Replaced since, or its app deleted, it is the same
+error in the log and in [Sentry](config.md#sentry), and Authwall starts for
+those who sign in another way. The database keeps a SHA-256 hash of each
+secret that worked, never the secret.
+
+A secret that works is a line in the log, `[oauth_secret_accepted]`. A
+provider that does not answer in five seconds is one too,
+`[oauth_secret_unanswered]`: the start goes on, and it is asked again the
+next day and at the next start. Microsoft is not asked: it says nothing of a
+secret without a code of its own. Its secret expires, on a day
+[the portal shows](#microsoft).
+
 ---
 
 ## Google
@@ -243,8 +260,8 @@ while any access rule is active.
 
 ## Troubleshooting
 
-- **Provider not offered on the sign-in page** — one of the three variables is
-  missing. Authwall logs a warning naming the provider at startup.
+- **Provider not offered on the sign-in page** — none of its three variables
+  is set, or `AUTHWALL_FLOWS` leaves it out.
 - **"redirect_uri mismatch" from the provider** — the URL registered with the
   provider does not exactly match `AUTHWALL_<PROVIDER>_REDIRECT_URL` (scheme,
   host, port, and path must all match).

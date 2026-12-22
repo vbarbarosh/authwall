@@ -15,9 +15,13 @@ const oauth_provider_discord = {
     error_account_would_be_removed: 'An account already uses this address and never confirmed it. Yours? Sign in with its password, then connect Discord from your profile. Not yours? Start a new account: that one is removed.',
     error_already_connected: 'A Discord account is already connected; disconnect it first',
     error_last_auth_method: 'Cannot disconnect Discord: it is your only sign-in method',
+    error_secret_refused: 'Nobody signs in with Discord: it refuses AUTHWALL_DISCORD_CLIENT_ID and AUTHWALL_DISCORD_CLIENT_SECRET',
     route_authorize: '/auth/discord',
     route_callback: '/auth/discord/callback',
     route_disconnect: '/auth/discord/disconnect',
+    // Its answers to a made-up code (oauth_secret_check).
+    secret_refused_words: ['invalid_client'],
+    secret_accepted_words: ['invalid_grant'],
     build_authorization_url,
     exchange_code_for_tokens,
     fetch_user_info,
@@ -37,7 +41,7 @@ function build_authorization_url(state, code_challenge, code_challenge_method)
     });
 }
 
-async function exchange_code_for_tokens(code, code_verifier)
+async function exchange_code_for_tokens(code, code_verifier, options)
 {
     const tokens = await http_post_urlencoded('https://discord.com/api/oauth2/token', {
         client_id: config.flows.discord.client_id,
@@ -46,7 +50,7 @@ async function exchange_code_for_tokens(code, code_verifier)
         grant_type: 'authorization_code',
         code,
         code_verifier,
-    });
+    }, options);
 
     return tokens;
 }

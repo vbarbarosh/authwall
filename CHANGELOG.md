@@ -41,6 +41,9 @@
   stops the first start of this version, naming its variable. No mail left
   with it before either. Make a new key, or unset the mail service's
   variables to run with no mail.
+- So does a client ID or secret that Google, GitHub, Facebook, X or
+  Discord refuses. Nobody signed in with it before either. Make a new
+  secret, or unset the provider's three variables.
 - A URL setting that is not an `http://` or `https://` URL now stops the
   start, naming the variable to fix: `AUTHWALL_PUBLIC_URL`,
   `AUTHWALL_UPSTREAM_URL` and each provider's `…_REDIRECT_URL`, and a
@@ -832,6 +835,11 @@
   an error in the log and in Sentry, and the start goes on
   ([AUTHWALL_MAILER](docs/config.md#authwall_mailer)). Before, only the
   first mail that did not leave told either.
+- Google, GitHub, Facebook, X and Discord are asked the same way whether
+  they take the client ID and secret, and the same stops the start or
+  does not ([Enabling a provider](docs/oauth-providers.md#enabling-a-provider)).
+  Microsoft is not asked: it says nothing of a secret without a code of
+  its own.
 - The profile offers "Remove photo" while a photo is set: a click takes
   the photo away at once and the initials come back. The stored file is
   removed, so its address no longer serves it. A photo could be replaced

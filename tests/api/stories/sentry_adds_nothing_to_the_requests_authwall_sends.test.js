@@ -113,10 +113,11 @@ describe('Sentry adds nothing to the requests Authwall sends | stories', functio
             finally {
                 await authwall.stop();
             }
-            // Her token, then who it stands for
+            // At the start, whether it takes Authwall's secret; then her
+            // token, and who it stands for
             const asked = await authwall.google_requests();
-            assert.strictEqual(asked.length, 2);
-            assert.deepStrictEqual(asked.map(trace_headers), [{}, {}]);
+            assert.strictEqual(asked.length, 3);
+            assert.deepStrictEqual(asked.map(trace_headers), [{}, {}, {}]);
         });
     }
 
