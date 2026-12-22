@@ -191,6 +191,56 @@ describe('Start stopped mid-migration comes up next time | stories', function ()
         assert.strictEqual(await migrations_count(database.url), files.length);
     });
 
+    // The administrator gave Authwall's user no ALTER: the start makes
+    // a table and may not add its keys. A supervisor starts it again,
+    // and it stops on the missing right, not on the table the first one
+    // made. Only MySQL leaves a migration half made.
+    it('a start refused a right in the middle of a migration comes up once it is granted', async function () {
+        if (!await is_plain_mysql()) {
+            this.skip();
+        }
+        await using database = await make_empty_database();
+        await using user = await make_user_without_alter(database.url);
+        const files = await fs.readdir(path.join(ROOT, 'db/migrations')).then(v => v.filter(vv => vv.endsWith('.js')));
+        for (const nth of ['first', 'second']) {
+            const refused = await run_authwall(['src/index.js'], user.url);
+            assert.ok(!refused.healthy && (refused.code !== 0), `${nth}: ${refused.output.slice(-600)}`);
+            assert.ok(refused.output.includes('ALTER command denied to user'), `${nth}: ${refused.output.slice(-600)}`);
+        }
+
+        await user.grant_all();
+        const run = await run_authwall(['src/index.js'], user.url);
+        assert.ok(run.healthy, run.output.slice(-600));
+        assert.ok(run.output.includes('20260313193224_users.js taken back, released'), run.output.slice(-600));
+        assert.strictEqual(await migrations_count(database.url), files.length);
+    });
+
+    // An upgrade: the table the migration changes holds an account, and
+    // a trigger of the administrator refuses the UPDATE between its new
+    // columns.
+    it('an upgrade refused in the middle of a migration comes up once what refused it is gone, the account kept', async function () {
+        if (!await is_plain_mysql()) {
+            this.skip();
+        }
+        await using database = await make_empty_database();
+        const files = await fs.readdir(path.join(ROOT, 'db/migrations')).then(v => v.filter(vv => vv.endsWith('.js')));
+        await earlier_version_database_make(database.url, '20260929120000_user_identities__primary_at.js');
+        await account_with_two_addresses_make(database.url);
+        await sql_run(database.url, 'CREATE TRIGGER no_change BEFORE UPDATE ON user_identities FOR EACH ROW SIGNAL SQLSTATE \'45000\' SET MESSAGE_TEXT = \'No change before 22:00\'');
+        const refused = await run_authwall(['src/index.js'], database.url);
+        assert.ok(!refused.healthy && (refused.code !== 0), refused.output.slice(-600));
+        assert.ok(refused.output.includes('No change before 22:00'), refused.output.slice(-600));
+
+        await sql_run(database.url, 'DROP TRIGGER no_change');
+        const run = await run_authwall(['src/index.js'], database.url);
+        assert.ok(run.healthy, run.output.slice(-600));
+        assert.strictEqual(await migrations_count(database.url), files.length);
+        assert.deepStrictEqual(await addresses_read(database.url), [
+            {value: 'ann@acme.test', is_primary: true},
+            {value: 'ann@gmail.test', is_primary: false},
+        ]);
+    });
+
     // The newest migration, whichever it is, can run again after a start
     // stopped at any statement of its own, as db/migrations/README.md asks
     // of every migration: one written without it fails here on MySQL. There
@@ -228,16 +278,20 @@ describe('Start stopped mid-migration comes up next time | stories', function ()
         }
     });
 
-    // Nothing was released, so no migration takes anything back: a table
-    // of the same name as one of ours stops the start, as it always did.
-    it('a table of another app, empty, is left alone and stops the start', async function () {
+    // Nothing was released, so no migration takes anything back: a
+    // table of the same name as one of ours stops the start, as it
+    // always did, and the start after it: what was there before a start
+    // is not its own.
+    it('a table of another app, empty, is left alone and stops every start', async function () {
         await using database = await make_empty_database();
         await table_of_another_app_make(database.url);
 
-        const run = await run_authwall(['src/index.js'], database.url);
-        assert.ok(!run.healthy && (run.code !== 0), run.output.slice(-600));
-        assert.ok(run.output.includes(TABLE_EXISTS_WORDS[config.knexvars.custom.name]), run.output.slice(-600));
-        assert.deepStrictEqual(await users_columns_read(database.url), ['id', 'name']);
+        for (const nth of ['first', 'second']) {
+            const run = await run_authwall(['src/index.js'], database.url);
+            assert.ok(!run.healthy && (run.code !== 0), `${nth}: ${run.output.slice(-600)}`);
+            assert.ok(run.output.includes(TABLE_EXISTS_WORDS[config.knexvars.custom.name]), `${nth}: ${run.output.slice(-600)}`);
+            assert.deepStrictEqual(await users_columns_read(database.url), ['id', 'name']);
+        }
     });
 
     // Percona XtraDB Cluster refuses GET_LOCK in its default strict mode,
@@ -348,6 +402,45 @@ async function table_pointing_at_users_drop(url)
     await db.schema.dropTable('pointing_at_users');
 }
 
+// The database as an earlier version left it: every migration before
+// file.
+async function earlier_version_database_make(url, file)
+{
+    const db = db_from_knexvars(knexvars_from_url(url));
+    await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
+    while (await db.migrate.list().then(v => v[1][0].file) !== file) {
+        await db.migrate.up();
+    }
+}
+
+async function account_with_two_addresses_make(url)
+{
+    const db = db_from_knexvars(knexvars_from_url(url));
+    await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
+    const now = new Date();
+    const dates = {created_at: now, updated_at: now};
+    const [user_id] = await db('users').insert({uid: 'awuser_ann', slug: 'ann', ...dates});
+    await db('user_identities').insert([
+        {uid: 'awident_ann1', user_id, type: 'email', value: 'ann@acme.test', value_normalized: 'ann@acme.test', verified_at: now, ...dates},
+        {uid: 'awident_ann2', user_id, type: 'email', value: 'ann@gmail.test', value_normalized: 'ann@gmail.test', verified_at: now, ...dates},
+    ]);
+}
+
+async function addresses_read(url)
+{
+    const db = db_from_knexvars(knexvars_from_url(url));
+    await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
+    const rows = await db('user_identities').where({type: 'email'}).orderBy('id');
+    return rows.map(v => ({value: v.value, is_primary: v.primary_at !== null}));
+}
+
+async function sql_run(url, sql)
+{
+    const db = db_from_knexvars(knexvars_from_url(url));
+    await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
+    await db.raw(sql);
+}
+
 async function users_columns_read(url)
 {
     const db = db_from_knexvars(knexvars_from_url(url));
@@ -393,6 +486,28 @@ async function make_empty_database()
         url: url.href,
         [Symbol.asyncDispose]: async function () {
             await db.raw(drop_sql, [EMPTY_DATABASE]);
+            await db.destroy();
+        },
+    };
+}
+
+// A user of this MySQL database with every right a start uses but
+// ALTER, until grant_all, dropped when disposed.
+async function make_user_without_alter(database_url)
+{
+    const db = db_from_knexvars(config.knexvars);
+    const url = new URL(database_url);
+    const database = url.pathname.slice(1);
+    url.username = 'authwall_no_alter';
+    url.password = 'no-alter-S3CRET-pw';
+    await db.raw('DROP USER IF EXISTS ??@\'%\'', [url.username]);
+    await db.raw('CREATE USER ??@\'%\' IDENTIFIED BY ?', [url.username, url.password]);
+    await db.raw('GRANT CREATE, DROP, SELECT, INSERT, UPDATE, DELETE ON ??.* TO ??@\'%\'', [database, url.username]);
+    return {
+        url: url.href,
+        grant_all: () => db.raw('GRANT ALL ON ??.* TO ??@\'%\'', [database, url.username]),
+        [Symbol.asyncDispose]: async function () {
+            await db.raw('DROP USER IF EXISTS ??@\'%\'', [url.username]);
             await db.destroy();
         },
     };

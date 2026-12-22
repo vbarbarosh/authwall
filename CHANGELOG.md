@@ -1034,6 +1034,12 @@
   left as before. A table or a column of another app with one of
   Authwall's names stops the start and stays, as before, but in one case
   the deployment guide names.
+- On MySQL, the start after one the database refused in the middle of a
+  migration comes up once the cause is put right: a user without the
+  `ALTER` right granted it, a full disk given room. Every start stopped on
+  what the refused one had made, "Table 'users' already exists", until
+  someone dropped it by hand. What a start of an earlier version left so,
+  the deployment guide says how to have taken back.
 - A claim of an address that fails on the way, the database refusing a
   step of it, takes nothing from the account that held the address
   unconfirmed: the account keeps it, and its photo. A sign-up with a

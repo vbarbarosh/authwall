@@ -95,7 +95,9 @@ Authwall supports SQLite (default), MySQL, and PostgreSQL, selected by
 - **MySQL / PostgreSQL** — set `AUTHWALL_DB` to a `mysql://` or `postgres://`
   URI. Use this when you want managed backups, or when running more than one
   Authwall instance against shared state. Each copy opens up to 10
-  connections: see [`AUTHWALL_DB`](config.md#authwall_db).
+  connections: see [`AUTHWALL_DB`](config.md#authwall_db). Give its user
+  every right on that database (`GRANT ALL ON authwall.*` on MySQL):
+  Authwall makes and changes its tables itself.
 
 A PostgreSQL database must be in UTF8. One in LATIN1 cannot keep a name in
 Cyrillic or with an emoji, one in SQL_ASCII counts a column's length in
@@ -122,16 +124,18 @@ for the database to accept connections before serving traffic.
 A copy started while another applies them waits for it, up to a minute.
 A migrations lock still held then, by a copy still at work, stops the
 start, saying what holds it and what to do.
-A start stopped in the middle of the migrations, killed by a probe or its
-host gone, leaves nothing to do by hand: the next start applies the
-migration it stopped in again, whole. On MySQL, which commits each step of
+A start stopped in the middle of the migrations, killed by a probe, its
+host gone, or refused a step by the database, for want of a right or of
+room on its disk, leaves nothing to undo by hand: once the cause is put
+right, the next start applies the migration it stopped in again, whole.
+On MySQL, which commits each step of
 a migration at once, the next start first takes back what that migration
 made, then releases the stopped start's lock, and writes
 `[migrations_lock_released]` naming the migration it took back, if any.
 Until the release the lock stays set, so a start stopped again meanwhile
 leaves the same work to the next one. A table or a column of another app
 with the name of one of Authwall's stops the start, as before, and stays:
-a table that holds rows always, anything else but in the last case below.
+a table that holds rows always, anything else but in one case below.
 
 On MySQL, each start holds a lock by name while it applies the migrations,
 and so do `bin/migrate` and `bin/migrate-rollback --yes`, which take back
@@ -142,6 +146,12 @@ stop at once. Some cases still need a look:
 - A long `ALTER TABLE` of a killed start goes on running on the server.
   The next start may stop on what it finds half done, with the lock still
   set; the one after takes the migration back.
+- A start of an earlier version that the database refused a step, or one
+  whose lock was released by hand, left a part of a migration that nothing
+  tells from another app's table or column. Every start stops on it,
+  "Table 'users' already exists" or "Duplicate column name". Once you know
+  it is Authwall's, run `UPDATE knex_migrations_lock SET is_locked = 1`:
+  the next start takes it back.
 - A copy whose host went down holds the lock by name until MySQL finds its
   connection gone. A start that waited a minute stops, saying how to find
   that connection (`IS_USED_LOCK`) and end it (`KILL`).

@@ -20,7 +20,10 @@ A migration can run again after a run of it stopped at any statement.
 MySQL commits each statement at once, so a run stopped between two
 statements of a migration, or after its last one but before knex records
 it, leaves the migration half applied and still pending, and knex's lock
-set: the first statement committed the lock too. The next run, the start,
+set: the first statement committed the lock too. A run MySQL refuses a
+statement leaves the same: knex frees its lock then, and
+`src/helpers/migrations_run_in_turn.js` sets it again, unless the part was
+there before that run. The next run, the start,
 `bin/migrate` or `bin/migrate-rollback --yes`, holds the lock by name of
 the migrations and finds knex's lock set: the first pending migration is the
 one the stopped run was in (`src/helpers/migrations_lock_left_release.js`).

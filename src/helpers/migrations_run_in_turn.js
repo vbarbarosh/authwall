@@ -1,4 +1,5 @@
 const migrations_lock_left_release = require('./migrations_lock_left_release');
+const path = require('path');
 
 // Every run that applies or rolls back the migrations holds the lock by name
 // of the migrations while it works: the start (bootstrap_database.js),
@@ -27,11 +28,66 @@ async function migrations_run_in_turn(db, log, fn)
     try {
         await migrations_lock_by_name_get(db, connection);
         await migrations_lock_left_release(db, log);
-        return await fn();
+        const in_part_before = await migrations_in_part_list(db);
+        try {
+            return await fn();
+        }
+        catch (error) {
+            await migrations_lock_left_set(db, connection, in_part_before);
+            throw error;
+        }
     }
     finally {
         await db.client.destroyRawConnection(connection);
     }
+}
+
+// A migration refused partway, for want of the ALTER grant or of room
+// on the disk, leaves what it made till then, and knex frees its lock:
+// every later run stopped on that part, "Table 'users' already exists".
+// The lock is set again, as a run stopped there leaves it, and the next
+// run takes the part back (migrations_lock_left_release.js). A part
+// that was there before this run may be another app's, and marks
+// nothing. With MySQL gone, knex could not free its lock, and it is
+// still set: the connection of the lock by name says so at once, where
+// the pool waits a minute for one.
+async function migrations_lock_left_set(db, connection, in_part_before)
+{
+    if (!await is_mysql_answering(db, connection)) {
+        return;
+    }
+    const in_part = await migrations_in_part_list(db);
+    if (in_part.some(v => !in_part_before.includes(v))) {
+        await db(`${db.client.config.migrations.tableName}_lock`).update({is_locked: 1});
+    }
+}
+
+async function is_mysql_answering(db, connection)
+{
+    return await db.raw('DO 0').connection(connection).then(() => true, () => false);
+}
+
+// The pending migrations a part of which is in the database, by file.
+async function migrations_in_part_list(db)
+{
+    const out = [];
+    for (const {directory, file} of await db.migrate.list().then(v => v[1])) {
+        const {is_made_in_part} = require(path.resolve(directory, file));
+        if ((is_made_in_part !== undefined) && await is_made_in_part(db).catch(no_table_yet)) {
+            out.push(file);
+        }
+    }
+    return out;
+}
+
+// A column of a table that an earlier pending migration makes: MySQL
+// answers that there is no such table, and so no part of it is there.
+function no_table_yet(error)
+{
+    if (error.code === 'ER_NO_SUCH_TABLE') {
+        return false;
+    }
+    throw error;
 }
 
 // A node of a Galera cluster, Percona XtraDB Cluster or MariaDB Galera
