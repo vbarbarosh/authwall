@@ -466,6 +466,11 @@ naming a confirmation link, is redacted the same way. The request log applies
 the same redaction to its request line and to `Referer`. A secret written
 into a path, `/reset/<token>`, is not hidden.
 
+The error of a failing database query names the query, with placeholders,
+and the database's reason. No value of it is in Sentry, in the log or in
+what a start that it stopped prints: where MySQL quotes the address a
+unique index refused, the error says `[Filtered]`.
+
 Sentry is told, and nobody else: no request Authwall sends carries the
 SDK's `Sentry-Trace` or `Baggage`, which name Authwall's version, its
 Sentry environment and the public key of its DSN. The app behind, a

@@ -178,6 +178,25 @@ describe('sentry', function () {
         });
     });
 
+    // MySQL names the value a unique index refused; its error says the same
+    // without it (db_from_knexvars.js). What another span says stays.
+    it('drops why a query failed from its span, and from no other', function () {
+        const query = sanitize_sentry_span({
+            name: 'insert `user_identities`',
+            attributes: {
+                'db.system.name': 'mysql',
+                'sentry.status.message': 'Duplicate entry \'email-ann@authwall.test\' for key \'user_identities.uid\'',
+            },
+        });
+        const request = sanitize_sentry_span({
+            name: 'POST https://oauth2.googleapis.com/token',
+            attributes: {'sentry.status.message': 'connect ECONNREFUSED'},
+        });
+
+        assert.deepStrictEqual(query.attributes, {'db.system.name': 'mysql'});
+        assert.deepStrictEqual(request.attributes, {'sentry.status.message': 'connect ECONNREFUSED'});
+    });
+
     it('leaves a span without attributes as it is', function () {
         const span = {name: 'select `users`'};
 

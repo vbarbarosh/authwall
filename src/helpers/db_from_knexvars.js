@@ -4,6 +4,10 @@ const knex = require('knex');
 // What a folder answers when no file can be made in it: it is another
 // user's, it is not there, or it is read-only.
 const FOLDER_REFUSAL_CODES = ['EACCES', 'ENOENT', 'EPERM', 'EROFS'];
+// The value in "Duplicate entry 'email-ann@corp.test' for key 'users.uid'",
+// whatever language the server says it in: the key's name is the last thing
+// quoted, and all that is quoted before it is the value.
+const MYSQL_DUPLICATE_VALUE = /'.*'(?=[^']*'[^']*'[^']*$)/s;
 
 // A knex instance for these settings. A SQLite file that does not exist yet
 // is made here first, readable by its owner only: SQLite would make it with
@@ -21,14 +25,39 @@ function db_from_knexvars(knexvars)
     if (knexvars.connection?.filename) {
         sqlite_file_create(knexvars.connection.filename);
     }
-    switch (knexvars.client) {
+    const db = knex({...knexvars, pool: {...knexvars.pool, ...pool_callbacks(knexvars.client)}});
+    db.on('query-error', query_error_values_remove);
+    return db;
+}
+
+function pool_callbacks(client)
+{
+    switch (client) {
     case 'mysql2':
-        return knex({...knexvars, pool: {...knexvars.pool, afterCreate: mysql_text_as_sent}});
+        return {afterCreate: mysql_text_as_sent};
     case 'pg':
-        return knex({...knexvars, pool: {...knexvars.pool, afterCreate: postgres_dates_and_strings_standard}});
+        return {afterCreate: postgres_dates_and_strings_standard};
     default:
-        return knex({...knexvars, pool: {...knexvars.pool, validate: is_connection_outside_transaction}});
+        return {validate: is_connection_outside_transaction};
     }
+}
+
+// The query stands in a failing query's error with its placeholders
+// (compileSqlOnError in knexfile.js), and its values stood there all the
+// same: MySQL quotes the one a unique index refused, an address or a
+// provider's id, mysql2 keeps the whole query with every value in it, a
+// password's hash too, and PostgreSQL names the row in its details. The log
+// and Sentry got the first, and the output of a start it stopped got all.
+function query_error_values_remove(error)
+{
+    if (error.code === 'ER_DUP_ENTRY') {
+        const message = error.sqlMessage.replace(MYSQL_DUPLICATE_VALUE, '[Filtered]');
+        error.message = error.message.replace(error.sqlMessage, () => message);
+        error.stack = error.stack.replace(error.sqlMessage, () => message);
+    }
+    delete error.sqlMessage;
+    delete error.sql;
+    delete error.detail;
 }
 
 // A file that cannot be made stops the start on a line that names the

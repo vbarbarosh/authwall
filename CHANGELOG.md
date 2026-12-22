@@ -262,6 +262,11 @@
 
 ### Security
 
+- On MySQL and PostgreSQL too, a failing query's error carries no value.
+  MySQL quotes the one a unique index refused, an address, a username or
+  a provider's id, and the log and Sentry got it, Sentry's traces too. A
+  start that a query stopped printed all: on MySQL the query with its
+  values, a seed user's password hash among them, on PostgreSQL the row.
 - A request that loops back to Authwall is answered `508 Loop Detected:
   AUTHWALL_UPSTREAM_URL points at Authwall itself`, naming the setting
   only: the answer printed its value to the visitor, and its log line

@@ -182,7 +182,7 @@ describe('Start stopped mid-migration comes up next time | stories', function ()
         const failed = await run_authwall(['src/index.js'], database.url);
         assert.ok(!failed.healthy && (failed.code !== 0), failed.output.slice(-600));
         // MySQL 5.7 and 8 word the refusal apart: the statement is the same.
-        assert.ok(failed.output.includes('sql: \'drop table `users`\''), failed.output.slice(-600));
+        assert.ok(failed.output.includes('drop table `users` - '), failed.output.slice(-600));
         assert.deepStrictEqual(await lock_rows_read(database.url), [1]);
 
         await table_pointing_at_users_drop(database.url);

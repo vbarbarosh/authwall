@@ -222,6 +222,11 @@ function sanitize_sentry_span(span)
     if (!attributes || typeof attributes !== 'object') {
         return span;
     }
+    // Why a query failed, in the database's own words, which may quote a
+    // value; its error says it without (db_from_knexvars.js).
+    if (attributes['db.system.name']) {
+        delete attributes['sentry.status.message'];
+    }
     for (const key of ['url.full', 'http.url']) {
         if (typeof attributes[key] === 'string') {
             attributes[key] = urlxxx(attributes[key]);
