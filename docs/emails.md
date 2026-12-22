@@ -110,6 +110,7 @@ relevant to its message.
 | `{{display_name}}`    | The display name, at a verified address only   |
 | `{{link}}`            | A magic-link sign-in URL                       |
 | `{{code}}`            | A one-time code the user types into a page     |
+| `{{action}}`          | What the code confirms: `set a password`       |
 | `{{confirm_link}}`    | An email-confirmation URL                      |
 | `{{approve_link}}`    | The URL that approves an email change          |
 | `{{reset_link}}`      | A password-reset URL                           |

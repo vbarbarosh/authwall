@@ -695,6 +695,13 @@
   action waits ten minutes, where it waited as long as the session
   lived, and a mailed code confirms only in the browser that asked for
   it, where it confirmed any browser signed in to the account.
+- The mail with a code to confirm it is you names the action: "asked to
+  connect a GitHub account", "asked to create a personal access token".
+  Every one said "asked to confirm it is you", so someone whose session was
+  in other hands could not tell what was done there. The code confirms that
+  action alone: another one asked for within the same minute takes a new
+  code once the minute is over. A customized `confirm-code.txt` names the
+  action with `{{action}}`.
 - A confirmation to add or change an address, or to set a first
   password, covers that address or that password. It covered any request
   of its kind, so someone holding a copy of a session cookie waited for

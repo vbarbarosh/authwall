@@ -2,6 +2,8 @@ const Forbidden = require('./errors/classes/Forbidden');
 const TooManyRequests = require('./errors/classes/TooManyRequests');
 const bcrypt = require('bcrypt');
 const config = require('../../config');
+const confirmation_from_session = require('./confirmation_from_session');
+const confirmation_words_from_asked = require('./confirmation_words_from_asked');
 const const_auth_event = require('./const/const_auth_event');
 const const_email = require('./const/const_email');
 const const_user_identity = require('./const/const_user_identity');
@@ -17,7 +19,8 @@ const CODE_MINUTES = 10;
 const RESEND_COOLDOWN_MS = 60*1000;
 
 // Mails a code to the signed-in account's primary address, for the owner to
-// confirm it is them (see routes/confirm.js).
+// confirm it is them (see routes/confirm.js). The mail names the action that
+// waits, so an owner whose session is in other hands reads what they ask for.
 async function send_confirm_code(req)
 {
     const user_id = req.session.user_id;
@@ -45,9 +48,14 @@ async function send_confirm_code(req)
         updated_at: now,
         expires_at: date_add_minutes(new Date(now), CODE_MINUTES),
     });
+
     // The code is typed in this browser only (routes/confirm.js, AW-88).
     const {id} = await db('confirm_codes').where({user_id, code_hash}).first('id');
     req.session.confirm_code_id = id;
+
+    // And for the action its mail names alone (assert_code_mailed_for_action).
+    const confirmation_words = confirmation_words_from_asked(confirmation_from_session(req.session));
+    req.session.confirm_code_words = confirmation_words;
     await save_session(req);
     await insert_auth_event({req, ident: primary, event_type: const_auth_event.identity_confirmation_requested});
 
@@ -59,6 +67,7 @@ async function send_confirm_code(req)
         to: {name: user.display_name, email: primary.value},
         placeholders: {
             display_name: user.display_name,
+            action: confirmation_words,
             code,
             expires_minutes: CODE_MINUTES,
             reset_link: config.public_url + urlmod(config.pages.password_reset_request, {email: primary.value}),

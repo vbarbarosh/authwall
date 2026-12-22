@@ -353,8 +353,10 @@ it. The session keeps one waiting
 action, and a proof counts for the one the page showed above it: when
 another tab, or someone else holding the session, has put another action in
 its place by then, nothing is confirmed and the page shows the action that
-waits now. An action waits ten minutes, and a mailed code confirms only in
-the browser that asked for it. A confirmation to add or change an address,
+waits now. An action waits ten minutes. A mailed code confirms only in
+the browser that asked for it, and only the action its mail names. An action
+asked for within a minute of another gets no mail of its own: it takes a new
+code once that minute is over. A confirmation to add or change an address,
 or to set a first password, covers that address or that password, and the
 page names the address above the proof. A confirmation is spent by the
 browser that gave it: a browser gets a key of its own when it signs in, and

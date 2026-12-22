@@ -1,6 +1,7 @@
 const BadRequest = require('../helpers/errors/classes/BadRequest');
 const Forbidden = require('../helpers/errors/classes/Forbidden');
 const Unauthorized = require('../helpers/errors/classes/Unauthorized');
+const assert_code_mailed_for_action = require('../helpers/assert/assert_code_mailed_for_action');
 const assert_confirmation_shown = require('../helpers/assert/assert_confirmation_shown');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const bcrypt = require('bcrypt');
@@ -62,6 +63,9 @@ async function confirm_post(req, res)
     const user = await db('users').where({id: user_id}).first();
     if ((method === 'password') && (user.password_hash === null)) {
         throw new Forbidden('Your account has no password: confirm with a code sent to your primary address');
+    }
+    if (method === 'code') {
+        await assert_code_mailed_for_action(req);
     }
 
     const now = new Date();
