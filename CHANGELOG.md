@@ -1211,6 +1211,9 @@
   large: up to 5 MB" where "Invalid image" is, and Sentry receives nothing.
   It was answered "An error occurred [req_…]", and every such photo reached
   Sentry as an exception, `MulterError: File too large`.
+- A profile photo that does not load, such as one a provider kept at an
+  address that expired, or a file just chosen that is no picture, shows the
+  initials, as with no photo. It showed a broken image.
 - The initials in the avatar of a profile with no photo keep each letter
   whole: a name whose word starts with an emoji or a flag showed half of
   it, a broken character ("А�" for "Анна 🙂"), and a letter typed with its
