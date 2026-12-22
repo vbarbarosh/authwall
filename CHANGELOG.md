@@ -1215,6 +1215,12 @@
   Change "Email verification required", and no page named the address. A
   theme copied from an earlier `spa.html` keeps its pages until it takes
   the new ones.
+- A password reset link that is used, past its time or cut short says so as
+  its page opens, "Invalid or expired reset link", with a button to ask for
+  a new one. The page showed the form, and the person typed a new password
+  twice before they read "Reset token already used", with nothing pointing
+  to a new link. A theme copied from an earlier `spa.html` keeps its page
+  until it takes the new one.
 - A verification link of an address its account no longer has is refused as
   expired. One mailed at the very moment the address was removed stayed
   open, and gave the account to whoever read that mailbox, with a new

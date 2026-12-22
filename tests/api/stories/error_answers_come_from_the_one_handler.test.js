@@ -19,6 +19,7 @@ const ALLOWED = {
     'src/routes/email_change.js': 3,
     'src/routes/email_verify.js': 4,
     'src/routes/magic_link.js': 2,
+    'src/routes/password.js': 1,
     // The sidecar's decision, read by nginx or Caddy: a bodiless 401 or 403
     'src/routes/status.js': 5,
     // A person sent to confirm their address first, a way on

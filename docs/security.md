@@ -166,7 +166,9 @@ approval of an email change and the new address's confirmation) open a page
 that names the address and change nothing. Only the page's button acts: a
 `POST` to the link's path plus `/open`, with the token and the CSRF token. A
 mail filter that fetches every link in a message before it is read spends
-none of them.
+none of them. A password reset link opens the form for a new password the
+same way: its page only asks whether the link still works, and the answer
+names no account.
 
 ## Rate limiting
 

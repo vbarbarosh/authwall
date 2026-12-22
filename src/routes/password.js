@@ -67,6 +67,7 @@ const routes = [
         {req: 'POST /auth/password-reset/request', prepend: [password_reset_limiter], fn: password_reset_request_post},
         {req: 'POST /auth/password-reset/confirm', fn: password_reset_confirm_post},
     ]},
+    {req: `GET ${config.pages.password_reset_confirm}/open`, fn: password_reset_open_get},
     {prepend: [auth_middleware], routes: [
         // {req: 'GET /auth/change-password', fn: change_password_get},
         {prepend: [csrf_middleware], routes: [
@@ -329,6 +330,33 @@ async function password_reset_request_post(req, res)
     });
 
     redirect(req, res, config.pages.password_reset_notice);
+}
+
+// GET /auth/password-reset/confirm/open (query)
+// Would the link set a new password now? The page asks before it draws its
+// form; this changes nothing (UIM-14).
+async function password_reset_open_get(req, res)
+{
+    res.send({error: await password_reset_link_refusal(req.query.token, new Date()), email: null});
+}
+
+// Why the reset link sets no password now, or null when it does. A link used,
+// past its time or never sent reads alike: which one it is tells nobody here
+// anything, and its owner asks for a new one all the same.
+async function password_reset_link_refusal(token, now)
+{
+    if (!config.mailer.enabled) {
+        return 'Password reset is disabled';
+    }
+    if ((typeof token !== 'string') || !token) {
+        return 'Missing token';
+    }
+    const reset = await db('password_reset_tokens')
+        .whereNull('used_at')
+        .where('token_hash', crypto_hash_sha256(token).toString('base64url'))
+        .where('expires_at', '>', now)
+        .first('id');
+    return reset ? null : 'Invalid or expired reset link';
 }
 
 // POST /auth/password-reset/confirm

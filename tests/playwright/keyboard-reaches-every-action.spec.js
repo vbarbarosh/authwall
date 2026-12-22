@@ -9,7 +9,7 @@ const {test, expect} = require('@playwright/test');
 // sent nothing but the sign-in.
 
 // The views of a visitor and of a signed-in account, as each is opened.
-const VIEWS_SIGNED_OUT = ['/auth/sign-in', '/auth/sign-up', '/auth/password-reset', '/auth/password-reset/sent', '/auth/password-reset/confirm?token=t', '/auth/magic-link', '/auth/magic-link/sent', '/auth/magic-link/confirm', '/auth/email-verify/sent', '/auth/email-verify/confirm?token=t'];
+const VIEWS_SIGNED_OUT = ['/auth/sign-in', '/auth/sign-up', '/auth/password-reset', '/auth/password-reset/sent', '/auth/password-reset/confirm?token=t', '/auth/password-reset/confirm?token=works', '/auth/magic-link', '/auth/magic-link/sent', '/auth/magic-link/confirm', '/auth/email-verify/sent', '/auth/email-verify/confirm?token=t'];
 const VIEWS_SIGNED_IN = ['/auth/profile', '/auth/sessions', '/auth/personal-access-tokens', '/auth/sign-out', '/auth/confirm', '/auth/email-verify', '/auth/email-verify/success', '/auth/email-change/request', '/auth/email-change/approve/sent', '/auth/email-change/sent', '/auth/email-change/success'];
 
 // Each form of the page: where it is, what is typed, the field Enter is
@@ -20,7 +20,7 @@ const VIEWS_SIGNED_IN = ['/auth/profile', '/auth/sessions', '/auth/personal-acce
 const FORMS = [
     {name: 'sign-up', path: '/auth/sign-up', account: null, fields: {'#su-email': 'enter@authwall.test', '#su-user': 'enter', '#su-pass': 'pass1234', '#su-pass2': 'pass1234'}, enter: '#su-pass2', post: '/auth/sign-up'},
     {name: 'forgot password', path: '/auth/password-reset', account: null, fields: {'#pr-email': 'someone@authwall.test'}, enter: '#pr-email', post: '/auth/password-reset/request'},
-    {name: 'new password', path: '/auth/password-reset/confirm?token=t', account: null, fields: {'#rc-pass': 'pass5678', '#rc-pass2': 'pass5678'}, enter: '#rc-pass2', post: '/auth/password-reset/confirm'},
+    {name: 'new password', path: '/auth/password-reset/confirm?token=works', account: null, fields: {'#rc-pass': 'pass5678', '#rc-pass2': 'pass5678'}, enter: '#rc-pass2', post: '/auth/password-reset/confirm'},
     {name: 'magic link', path: '/auth/magic-link', account: null, fields: {'#ml-email': 'someone@authwall.test'}, enter: '#ml-email', post: '/auth/magic-link/request'},
     {name: 'magic code', path: '/auth/magic-link/confirm', account: null, code: '[data-view="magic-confirm"] .otp-input', post: '/auth/magic-link/confirm'},
     {name: 'confirm by code', path: '/auth/confirm', account: 'primary', code: '#cf-code .otp-input', post: '/auth/confirm'},
@@ -175,8 +175,11 @@ test.describe('a form sent with no script', function () {
 });
 
 // Opens a page and waits for it to be drawn: the preloader faded and gone.
+// A reset link whose token is "works" is answered as one that does, so its
+// page draws the form; any other is dead, and its page says so.
 async function page_open(page, path)
 {
+    await page.route(v => (v.pathname === '/auth/password-reset/confirm/open') && (v.searchParams.get('token') === 'works'), v => v.fulfill({json: {error: null, email: null}}));
     await page.goto(path);
     await expect(page.locator('#preloader')).toHaveCount(0);
 }

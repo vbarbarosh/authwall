@@ -29,3 +29,5 @@ flows that are on, and the form token. A provider sign-in starts at
 
 Nothing signs in, confirms or changes on a GET: a mailed link opens a page
 whose button posts, so a mail scanner that opens the link spends nothing.
+Each of those pages, the reset's too, first asks `GET <its path>/open`
+whether the link still works, and says so when it does not.

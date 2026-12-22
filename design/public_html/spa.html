@@ -762,9 +762,16 @@
       <div class="card-header">
         <a class="brand" href="/auth"><div class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><span class="brand-name">authwall</span></a>
         <h1 class="page-title">Set new password</h1>
-        <p class="page-sub mt-4">Choose a new password for your account.</p>
+        <p class="page-sub mt-4" id="rc-text">Choose a new password for your account.</p>
       </div>
       <div class="card-body">
+        <div id="rc-dead" class="form" style="display:none" data-testid="reset-link-dead">
+          <div class="alert alert-error" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="rc-dead-msg" data-testid="reset-link-error"></span>
+          </div>
+          <a class="btn btn-primary mt-4" href="/auth/password-reset" onclick="showView('pw-reset-req'); return false;" data-password-reset data-testid="reset-link-ask">Ask for a new link</a>
+        </div>
         <form id="rc-form" class="form" method="post" action="/auth/password-reset/confirm" novalidate>
           <div class="field">
             <label for="rc-pass">New password</label>
@@ -1521,6 +1528,9 @@ function showView(name, pushState = true, demo = false)
     if (name === 'personal-access-tokens') {
         pat_dismiss_created();
     }
+    if (name === 'pw-reset-confirm') {
+        render_reset_link(null);
+    }
     if (ACCOUNT_VIEWS.has(name) || (name === 'email-verify-req')) {
         // The confirm view is opened by a status just read, which names
         // what waits. Drawn by the next one, its form stood with no ask
@@ -1538,7 +1548,8 @@ function showView(name, pushState = true, demo = false)
 }
 
 // Back or Forward within the page: an account view turns to sign-in with
-// nobody signed in, unless the demo bar showed it.
+// nobody signed in, and the reset's link is asked again, for the password it
+// just set used it up; not in a view the demo bar showed.
 window.addEventListener('popstate', function (event) {
     const state = event.state || {};
     const name = state.view || viewFromPath(window.location.pathname);
@@ -1550,6 +1561,9 @@ window.addEventListener('popstate', function (event) {
     }
     if (ACCOUNT_VIEWS.has(name) && !state.demo) {
         api_status().then(v => refresh_account_view(name, v));
+    }
+    if ((name === 'pw-reset-confirm') && !state.demo) {
+        refresh_reset_link();
     }
 });
 
@@ -2531,10 +2545,41 @@ document.getElementById('rc-submit').addEventListener('click', async () => {
   }
   set_loading('rc-submit', true);
   const { final_url, error } = await http_post_urlencoded('/auth/password-reset/confirm', { token, password, password_confirm });
+  if (error) {
+    show_error('rc-error-msg', 'rc-error', error);
+
+    // The link may have run out while the form stood open.
+    await refresh_reset_link();
+    set_loading('rc-submit', false);
+    return;
+  }
   set_loading('rc-submit', false);
-  if (error) return show_error('rc-error-msg', 'rc-error', error);
   navigate_after(final_url);
 });
+
+// The page asks the reset link before it draws the form: one used up, past
+// its time or cut short says so there, with the way to a new one, where the
+// person typed a new password twice first (UIM-14). A link that could not be
+// asked leaves the form: its post checks the link again.
+async function refresh_reset_link()
+{
+    const token = new URLSearchParams(window.location.search).get('token') || '';
+    try {
+        const response = await fetch(`${window.location.pathname}/open?${new URLSearchParams({token})}`);
+        render_reset_link(response.ok ? (await response.json()).error : null);
+    }
+    catch {
+        render_reset_link(null);
+    }
+}
+
+function render_reset_link(error)
+{
+    document.getElementById('rc-dead-msg').textContent = error || '';
+    document.getElementById('rc-dead').style.display = error ? '' : 'none';
+    document.getElementById('rc-text').style.display = error ? 'none' : '';
+    document.getElementById('rc-form').style.display = error ? 'none' : '';
+}
 
 // Password strength meter for reset confirm
 document.getElementById('rc-pass').addEventListener('input', function () {
@@ -3446,6 +3491,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // 2. Fetch status in parallel — update UI when it arrives
+  const reset_link_asked = (initial === 'pw-reset-confirm') ? refresh_reset_link() : null;
   const status = await api_status();
   render_version_link(status);
   if (status.flows) {
@@ -3474,6 +3520,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   render_user_data(status);
   refresh_account_view(initial, status);
+  await reset_link_asked;
 
   // 3. Everything is ready — dismiss the preloader
   const preloader = document.getElementById('preloader');
