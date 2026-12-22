@@ -47,6 +47,11 @@ test.describe('mailed link', function () {
         await expect(page.getByTestId('link-title')).toHaveText('Sign in');
         await expect(page.getByTestId('link-text')).toHaveText(`Sign in to your account as ${email}.`);
         await expect(page.getByTestId('link-submit')).toBeEnabled();
+
+        // Drawn, the page has its session. A status asked beside its first
+        // one starts another, and the browser keeps one of the two: its post
+        // was refused with "Invalid CSRF Token" on a busy machine.
+        await expect(page.locator('#preloader')).toHaveCount(0);
         expect((await db('magic_links').where({email_normalized: email}).first()).used_at).toBeNull();
         expect((await (await page.request.get('/auth/status')).json()).authenticated).toBe(false);
 
