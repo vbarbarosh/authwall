@@ -188,7 +188,9 @@ async function magic_link_confirm_post(req, res)
         .first();
     // A case- and accent-blind collation (MySQL) can match the row of another
     // address, "alice@acmé.test" for "alice@acme.test"; only an exact one counts.
-    const found = magic_link && (magic_link.email_normalized === email_normalized);
+    // A request made in link mode, before a restart that turned codes on,
+    // stored no code: none was sent to be guessed, and none typed is right.
+    const found = magic_link?.code_hash && (magic_link.email_normalized === email_normalized);
     if (!found || !await spend_attempt('magic_links', magic_link.id, config.flows.magic_link.max_attempts, now) || !await bcrypt.compare(code, magic_link.code_hash)) {
         wrong_codes.record_failure(req.ip);
         // A guess at a code that was sent counts against the address.

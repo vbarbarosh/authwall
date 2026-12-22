@@ -1224,6 +1224,12 @@
   `POST /auth/magic-link/confirm` now takes the address from the browser
   that asked when none is given,
   and a browser that asked for none is told so.
+- A code typed for a sign-in asked while `AUTHWALL_MAGIC_LINK` was `link`,
+  after a restart that turned codes on, reads "Invalid or expired code",
+  as any wrong one, and counts as one for the IP address that typed it.
+  It read "An error occurred": the mail had carried a link alone, and the
+  code was compared with nothing. Asked again a minute after that mail,
+  Authwall sends a code, and it signs in.
 - A profile form refused for its own reason shows its own error. After a
   "confirm it is you" left unanswered, such as for Disconnect, the next
   form refused for anything (a wrong current password, the last way in)

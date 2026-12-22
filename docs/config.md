@@ -1295,6 +1295,12 @@ How each value behaves:
 - `code` — emails contain only a one-time code that the user types into a browser that asked for it. The link is refused.
 - `link_and_code` — emails contain both.
 
+An email sent before a restart with another value works only as the new
+value allows. After `link` became `code`, its link reads "Sign-in by link
+is disabled", and a code typed for it "Invalid or expired code"; after
+`code` became `link`, its code reads "Sign-in by code is disabled". Asked
+again a minute after that email, Authwall sends one of the new kind.
+
 Any value outside the list above stops the start, naming the variable and the values it takes.
 
 > [!WARNING]
