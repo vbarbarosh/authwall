@@ -1,9 +1,11 @@
 const AccountWouldBeRemoved = require('../helpers/errors/classes/AccountWouldBeRemoved');
 const BadRequest = require('../helpers/errors/classes/BadRequest');
+const EmailNotAuthorized = require('../helpers/errors/classes/EmailNotAuthorized');
 const Forbidden = require('../helpers/errors/classes/Forbidden');
 const TooManyAttempts = require('../helpers/errors/classes/TooManyAttempts');
 const Unauthorized = require('../helpers/errors/classes/Unauthorized');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const account_email_refusal = require('../helpers/account_email_refusal');
 const assert_sign_up_enabled = require('../helpers/assert/assert_sign_up_enabled');
 const assign_primary_email = require('../helpers/assign_primary_email');
 const authorize_email = require('../helpers/authorize_email');
@@ -345,7 +347,16 @@ async function prove_mailbox_once(req, magic_link, now, {not_mine})
         }
         const ident = await find_email_identity_for_sign_in(magic_link.email_normalized);
         if (ident) {
-            return {user: await db('users').where({id: ident.user_id}).first(), ident, created: false};
+            const user = await db('users').where({id: ident.user_id}).first();
+            // The access rules see every address of the account (AW-28). One
+            // of them refused leaves the link or code unspent, as a refused
+            // address of its own does: the same one goes through once the
+            // rules let it.
+            const refusal = await account_email_refusal(user);
+            if (refusal) {
+                throw new EmailNotAuthorized(refusal.error);
+            }
+            return {user, ident, created: false};
         }
         const user = await users_create();
         const fresh_ident = {type: const_user_identity.email, value: magic_link.email, value_normalized: magic_link.email_normalized};

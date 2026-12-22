@@ -941,7 +941,8 @@ Every sign-in, by any method, also checks every verified address the account
 already holds, not only the one presented: an account that holds a denied
 address cannot sign in through another address or a linked provider. Email and
 password sign-in answers such a refusal as a wrong password, so it never
-confirms the password.
+confirms the password. A sign-in link or code refused this way stays
+unspent: the same one signs in once the rules let the account in.
 
 An account the rules come to refuse after a restart is refused with its
 sessions and tokens still stored: the browser is sent to the sign-in page,

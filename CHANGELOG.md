@@ -989,6 +989,11 @@
   made was written as its end. An email change's approval kept its end
   as its time too, and so did the reset link a verification hands over
   with an address. Each now keeps the time it was made.
+- A sign-in link or code to an address the access rules allow, for an
+  account that holds an address they deny, reads "Email is not allowed"
+  each time it is tried, and signs in once the rules let the account in.
+  The refusal spent it: tried again, it read "Invalid or expired code" or
+  "Invalid or expired magic link", and with the rule lifted it still did.
 - A form says what came of its own post. A refusal was kept for
   `/auth/status` and went to the first tab that read it: with the
   profile open in two tabs, the one that saved said "Profile saved." for
