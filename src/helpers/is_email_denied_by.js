@@ -1,15 +1,13 @@
 const email_without_tag = require('./email_without_tag');
 const mail_domain_from_domain = require('./mail_domain_from_domain');
 
-// Whether an address reaches the mailbox a denied address names: as written,
-// or without its +tag, which most mail hosts deliver to the same mailbox
-// (bad+1@corp.test is bad@corp.test). Both sides are compared as the mailbox
-// they reach, so another spelling of the same one is denied with it.
+// Whether an address reaches the mailbox a denied address names. Both are
+// compared as that mailbox, so an entry denies it whole, whichever of its
+// addresses it is written as: bad+work@corp.test denies bad@corp.test and
+// bad+1@corp.test, which most mail hosts deliver to the same one.
 function is_email_denied_by(email_normalized, denied_email)
 {
-    const mailbox_denied = mailbox_from_email(denied_email);
-    return (mailbox_from_email(email_normalized) === mailbox_denied)
-        || (mailbox_from_email(email_without_tag(email_normalized)) === mailbox_denied);
+    return mailbox_from_email(email_without_tag(email_normalized)) === mailbox_from_email(email_without_tag(denied_email));
 }
 
 // bad@googlemail.com and b.a.d+1@gmail.com. → bad@gmail.com: the domain in

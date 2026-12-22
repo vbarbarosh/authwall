@@ -769,8 +769,8 @@ function validate_email_access_rules(config, flows_off)
         throw new Error(`Email allow rules (${allow_rules.join(', ')}) need confirmed addresses: set AUTHWALL_CONFIRM_EMAIL_REQUIRED=true${disable}`);
     }
 
-    // An allowed address loses only to a denied address, its +tag or another
-    // spelling of the same mailbox; an allowed domain to a denied domain that
+    // An allowed address loses only to a denied address of the same mailbox,
+    // whatever its +tag or spelling; an allowed domain to a denied domain that
     // is it or holds it, as corp.test holds eng.corp.test (authorize_email).
     // When the deny lists take away every allowed entry, nobody can sign in.
     const access = config.access;

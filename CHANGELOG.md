@@ -532,8 +532,11 @@
 - A denied address is denied with its `+tag` variants at any domain: with
   `bad@corp.test` denied, `bad+1@corp.test` is refused at sign-up,
   sign-in, a magic link and a provider sign-in, and a session holding it
-  is turned away. Only Gmail's tags were seen through, so a denied person
-  got back in with a tag on the same mailbox. Allow lists stay exact.
+  is turned away. An address denied with a tag, `bad+work@corp.test`,
+  denies the same mailbox: `bad@corp.test` and every tag of it. Only
+  Gmail's tags were seen through, so a denied person got back in with
+  another tag on the same mailbox, or with none. People who share one
+  mailbox by its tags are denied together. Allow lists stay exact.
 - A denied domain denies the domains under it: with `evil.test` denied,
   `eve@mail.evil.test` is refused at sign-up, sign-in, a magic link and a
   provider sign-in, and a session holding it is turned away. A denied

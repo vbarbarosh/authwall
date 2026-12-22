@@ -37,10 +37,22 @@ describe('authorize_email', function () {
         }
     });
 
-    it('denies only the +tag a denied email names, not the address without it', async function () {
+    it('rejects the whole mailbox of a denied email written with a +tag', async function () {
         config.access.denied_emails = ['person+work@example.com'];
-        await assert.rejects(() => authorize_email('person+work@example.com'), /Email is not allowed/);
-        await assert.doesNotReject(() => authorize_email('person@example.com'));
+        for (const email of ['person+work@example.com', 'person@example.com', 'person+home@example.com', 'person@example.com.']) {
+            await assert.rejects(() => authorize_email(email), /Email is not allowed/, email);
+        }
+        for (const email of ['work@example.com', 'person1@example.com', 'person@example.org']) {
+            await assert.doesNotReject(() => authorize_email(email), email);
+        }
+    });
+
+    it('takes a + an email begins with for its name, not for a tag', async function () {
+        config.access.denied_emails = ['+15551234567@example.com'];
+        for (const email of ['+15551234567@example.com', '+15551234567+1@example.com']) {
+            await assert.rejects(() => authorize_email(email), /Email is not allowed/, email);
+        }
+        await assert.doesNotReject(() => authorize_email('+15557654321@example.com'));
     });
 
     it('rejects a +tag of a denied email even when the tagged address is allowed', async function () {

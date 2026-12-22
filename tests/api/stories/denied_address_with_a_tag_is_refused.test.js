@@ -38,6 +38,18 @@ describe('Denied address with a +tag is refused | stories', function () {
         assert.strictEqual((await this.http_get_json('/auth/status')).error, 'Email is not allowed');
     });
 
+    it('Bob, denied as bad+work@corp.test, signs up as bad@corp.test and is refused', async function () {
+        config.access.denied_emails = ['bad+work@corp.test'];
+        await this.http_post_json('/auth/sign-up', {email: 'bad@corp.test', password: 'pass-12345678', password_confirm: 'pass-12345678'}).catch(() => null);
+        assert.strictEqual((await this.http_get_json('/auth/status')).error, 'Email is not allowed');
+    });
+
+    it('Bob, denied as bad+work@corp.test, signs up as bad+home@corp.test and is refused', async function () {
+        config.access.denied_emails = ['bad+work@corp.test'];
+        await this.http_post_json('/auth/sign-up', {email: 'bad+home@corp.test', password: 'pass-12345678', password_confirm: 'pass-12345678'}).catch(() => null);
+        assert.strictEqual((await this.http_get_json('/auth/status')).error, 'Email is not allowed');
+    });
+
     it('Bob asks for a magic link to bad+x@corp.test and is refused, nothing mailed', async function () {
         await this.http_post_json('/auth/magic-link/request', {email: 'bad+x@corp.test'}).catch(() => null);
         const status = await this.http_get_json('/auth/status');
@@ -73,6 +85,12 @@ describe('Denied address with a +tag is refused | stories', function () {
 
     it('other+1@corp.test, not denied, signs up as before', async function () {
         await this.http_post_json('/auth/sign-up', {email: 'other+1@corp.test', password: 'pass-12345678', password_confirm: 'pass-12345678'}).catch(() => null);
+        assert.strictEqual((await this.http_get_json('/auth/status')).error, null);
+    });
+
+    it('+15557654321@corp.test signs up where +15551234567@corp.test is denied', async function () {
+        config.access.denied_emails = ['+15551234567@corp.test'];
+        await this.http_post_json('/auth/sign-up', {email: '+15557654321@corp.test', password: 'pass-12345678', password_confirm: 'pass-12345678'}).catch(() => null);
         assert.strictEqual((await this.http_get_json('/auth/status')).error, null);
     });
 

@@ -8,9 +8,9 @@ AUTHWALL_ALLOWED_DOMAINS=corp.test
 AUTHWALL_DENIED_DOMAINS=corp.test
 ```
 
-Or she allows `ann+ci@corp.test` beside a denied `ann@corp.test`, or her
-team's `eng.corp.test` beside a denied `corp.test`, or `ann@googlemail.com`
-beside a denied `ann@gmail.com`.
+Or she allows `ann+ci@corp.test` beside a denied `ann@corp.test`, or the
+other way round, or her team's `eng.corp.test` beside a denied `corp.test`,
+or `ann@googlemail.com` beside a denied `ann@gmail.com`.
 
 ## Expected
 
@@ -30,7 +30,6 @@ domain.
 The start checked each list alone and came up healthy: Bea from
 `corp.test` was told "Email domain is not allowed", and so was everyone,
 while the start summary listed both rules. The check follows
-`authorize_email`'s order: a denied address, as written, without its
-`+tag` or in another spelling of the same mailbox, then an allowed
-address, then a denied domain or a domain above it, then an allowed
-domain.
+`authorize_email`'s order: a denied address, with any `+tag` or none and
+in any spelling of the same mailbox, then an allowed address, then a
+denied domain or a domain above it, then an allowed domain.
