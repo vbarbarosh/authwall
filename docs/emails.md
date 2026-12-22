@@ -70,6 +70,7 @@ Templates are plain text; there is currently no HTML version.
 | `password-reset.txt`                  | A password reset is requested                                    |
 | `confirm-code.txt`                    | A code confirming the owner, sent to the primary address         |
 | `new-sign-in.txt`                     | A new sign-in to the account is detected                         |
+| `new-sign-in-from-new-browser.txt`    | In place of the above: the browser is new to the account         |
 | `password-changed-from-profile.txt`   | The password was changed from the profile page                   |
 | `password-changed-via-reset-link.txt` | The password was changed through a reset link                    |
 | `personal-access-token-created.txt`   | A personal access token was created                              |
@@ -134,7 +135,7 @@ and the blank line, and reuse only the placeholders already present.
   customized templates over `/app/design/emails`, or build a derived image that
   `COPY`s your versions over the originals.
 
-A mounted directory replaces the shipped one whole, so it holds all 33
+A mounted directory replaces the shipped one whole, so it holds all 34
 files, the templates of flows you never use too, each readable to the user
 the image runs as, 1000. With a mailer on, the start looks for each one and
 stops when any is missing or cannot be read, naming every such file, the

@@ -19,6 +19,7 @@ const const_email = {
 
     // notifications
     new_sign_in: 'new_sign_in',
+    new_sign_in_from_new_browser: 'new_sign_in_from_new_browser',
     google_connected: 'google_connected',
     google_disconnected: 'google_disconnected',
     github_connected: 'github_connected',

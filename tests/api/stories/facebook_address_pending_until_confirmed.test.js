@@ -76,7 +76,7 @@ describe('Facebook\'s address is pending until Authwall confirms it | stories', 
         allow_corp_test();
         await sign_in_via_facebook(this, {email: 'ann@corp.test'});
         await open_mailed_link(this);
-        this.client.cookies.clear();
+        await this.http_post_json('/auth/sign-out');
         this.sent_emails.splice(0);
 
         const status = await sign_in_via_facebook(this, {email: 'ann@corp.test'});

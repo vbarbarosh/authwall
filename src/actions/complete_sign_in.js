@@ -8,6 +8,7 @@ const format_date_pretty_24 = require('../helpers/format/format_date_pretty_24')
 const format_mail_user_agent = require('../helpers/format/format_mail_user_agent');
 const get_user_email_and_name = require('../helpers/models/get_user_email_and_name');
 const insert_auth_event = require('../helpers/insert_auth_event');
+const is_browser_new = require('../helpers/is_browser_new');
 const redirect = require('../helpers/redirect');
 const replace_session = require('../helpers/session/replace_session');
 const send_email_nothrow = require('../helpers/send_email_nothrow');
@@ -24,13 +25,15 @@ async function complete_sign_in(req, res, user, ident, auth_event_custom)
 
     const replaced_session_uid = req.session.uid;
     await replace_session(req, user);
+    // Asked before the mark, which makes the browser one of the account's.
+    const is_new_browser = await is_browser_new(req, user);
     await browser_mark_give(req, user);
     await insert_auth_event({
         req,
         user,
         ident,
         event_type: const_auth_event.sign_in,
-        custom: {...auth_event_custom, replaced_session_uid},
+        custom: {...auth_event_custom, replaced_session_uid, is_new_browser},
     });
 
     redirect(req, res);
@@ -39,8 +42,10 @@ async function complete_sign_in(req, res, user, ident, auth_event_custom)
     if (!email_and_name) {
         return;
     }
+    // A stranger's sign-in has a letter of its own: in the everyday one it
+    // was lost among the owner's.
     await send_email_nothrow({
-        name: const_email.new_sign_in,
+        name: is_new_browser ? const_email.new_sign_in_from_new_browser : const_email.new_sign_in,
         user,
         verified_only: true,
         placeholders: {

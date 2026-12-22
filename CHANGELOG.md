@@ -93,7 +93,8 @@
   mount the folder that holds it over `design/public_html`.
 - With a mailer on, a folder mounted over `design/emails` that lacks a
   template now stops the start, naming every file missing: copy in the
-  shipped ones it lacks, those of flows you never use too.
+  shipped ones it lacks, those of flows you never use too. One template
+  is new, `new-sign-in-from-new-browser.txt`.
 - A data folder Authwall cannot write now stops the start on a line that
   names it and the fix: on Linux, make `./data/authwall` and give it to the
   image's user 1000 before the first start, as the recipes now say.
@@ -291,6 +292,13 @@
   browsers for an hour. A new password ends the marks of the account's
   other browsers. The database keeps the tokens' hashes in the new
   `browser_marks` table.
+- A sign-in from a browser new to the account mails its owner "Was this
+  you?", with the link that sets a new password, in place of the everyday
+  "New sign-in to your account". Every sign-in mailed the same letter, so
+  a stranger's was one more among the owner's own. After the upgrade each
+  account's first sign-in has the everyday letter, and each of its other
+  browsers is asked about once
+  ([Sign-in from a new browser](docs/security.md#sign-in-from-a-new-browser)).
 - `AUTHWALL_UNSET_HEADERS` removes a client's header in any spelling:
   `Remote-User` removes `Remote_User` too, over HTTP and WebSockets.
   `AUTHWALL_SET_HEADERS` replaces a client's `X_Team` like `X-Team`.

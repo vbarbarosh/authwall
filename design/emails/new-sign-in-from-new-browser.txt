@@ -1,0 +1,20 @@
+Subject: Was this you? A new browser signed in to your account
+
+Hi {{display_name}},
+
+A browser that is new to your account signed in to it on {{date}}
+
+  IP address: {{ip}}
+  Browser:    {{ua}}
+
+If this was you, no action is needed. A private window, or a browser whose
+cookies were cleared, is new each time.
+
+If it was not you, set a new password now. It signs out every device and
+ends every access token:
+{{reset_link}}
+
+You can also review and revoke active sessions:
+{{sessions_link}}
+
+— Authwall

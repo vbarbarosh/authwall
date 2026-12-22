@@ -117,6 +117,7 @@ function make_config(input = {})
             [const_email.email_changed]: `${emails_dir}/email-changed.txt`,
 
             [const_email.new_sign_in]: `${emails_dir}/new-sign-in.txt`,
+            [const_email.new_sign_in_from_new_browser]: `${emails_dir}/new-sign-in-from-new-browser.txt`,
             [const_email.google_connected]: `${emails_dir}/google-connected.txt`,
             [const_email.google_disconnected]: `${emails_dir}/google-disconnected.txt`,
             [const_email.github_connected]: `${emails_dir}/github-connected.txt`,

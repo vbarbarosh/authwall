@@ -20,5 +20,5 @@ A missing template fails only on the first mail that needs it, maybe
 days later, and a person meets it, not the operator: the health check
 answers 200 either way. Every template is looked for, not only those of
 the flows on today: many mails go out whatever the flows (a new sign-in,
-a changed password, a removed address), and a folder that holds all 33
+a changed password, a removed address), and a folder that holds all 34
 is one an operator checks against the shipped one at a glance.

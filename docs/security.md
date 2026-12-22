@@ -244,6 +244,22 @@ removed account or a new sign-up. A sign-up with an address another sign-up
 mailed waits out the resend cooldown, as a resend does. A stranger can spend the budget and block code sign-in for an
 address for up to an hour; a link in the same mail still works.
 
+## Sign-in from a new browser
+
+Every sign-in mails the account, at an address it has confirmed. For a
+browser that signed in to the account before, by its mark
+([Rate limiting](#rate-limiting)), the mail is the everyday "New sign-in to
+your account". A browser that carries no mark of the account, while another
+one does, is new to it, and the mail asks "Was this you?": when it signed
+in, from what IP address and with what browser, and a link to set a new
+password. The password set by that link signs out every device and revokes
+every personal access token, so a stranger who had the old one is out.
+
+A new phone is asked about once. A private window, or a browser whose
+cookies were cleared, is new each time. An account no browser signed in to
+since Authwall keeps their marks has nothing to tell a new one from: its
+first sign-in mails the everyday letter.
+
 ## Password storage
 
 Passwords are hashed with **bcrypt** — never stored or logged in clear text.
@@ -485,7 +501,9 @@ changed for it.
 
 Authentication events — sign-in, sign-out, sign-up, password changes, password
 resets, email changes, provider connect/disconnect, session revocation — are
-recorded in the database with their outcome (success / failure / no-op). The
+recorded in the database with their outcome (success / failure / no-op). A
+sign-in's record says whether the browser was new to the account,
+`is_new_browser` in its `custom`. The
 `bin/activity-summary` [CLI tool](cli.md#operations-and-reporting) summarises
 them over a time window.
 
