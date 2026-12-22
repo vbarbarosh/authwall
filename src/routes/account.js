@@ -63,6 +63,8 @@ async function account_remove_post(req, res)
 
     await fs.rm(fs_path_resolve(config.uploads_dir, user.slug), {recursive: true, force: true});
     await destroy_session(req);
+    // As after a sign-out (complete_sign_out).
+    res.set('Clear-Site-Data', '"cache"');
     redirect(req, res, config.pages.sign_in);
 
     if (email_and_name) {

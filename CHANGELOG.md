@@ -576,6 +576,12 @@
   Each let a denied person back in with another address of the same
   mailbox or domain. Allow lists stay exact and stored addresses are
   unchanged: to keep one address under a denied domain, allow it.
+- After a sign-out, and once an account is removed, Back shows the sign-in
+  page: the answer says `Clear-Site-Data: "cache"`, so the browser drops its
+  copies of the site's pages. On a shared computer the next person pressed
+  Back and read the app's page from the browser's history. Over `https://`
+  only, and for the host that answered. Chrome holds the sign-out until its
+  cache is cleared, about a second when it is full.
 - A password change or reset ends a sign-in caught in the middle too: one
   that read the old password before the change committed, and saved its
   session after it, stayed signed in with the old password, 1 to 10 of 60

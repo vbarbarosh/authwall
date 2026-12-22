@@ -8,6 +8,8 @@ async function complete_sign_out(req, res)
 {
     await insert_auth_event({req, event_type: const_auth_event.sign_out});
     await destroy_session(req);
+    // The browser drops its copies of the site's pages: Back shows none of them.
+    res.set('Clear-Site-Data', '"cache"');
     redirect(req, res, config.pages.sign_in);
 }
 

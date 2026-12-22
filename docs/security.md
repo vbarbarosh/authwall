@@ -135,6 +135,12 @@ refusal as the pages' own posts do, writes none.
   not called back, and a WebSocket opened with the session closes at once on
   the instance that took the sign-out, within 30 seconds on another
   ([details](config.md#when-an-open-websocket-ends)).
+- Signing out, and removing the account, also tell the browser to drop its
+  copies of the site's pages (`Clear-Site-Data: "cache"`): Back shows the
+  sign-in page, not the page read before. Browsers do so over `https://`
+  only, and for the host that answered: a page read on another subdomain
+  stays in the browser's history. An app whose pages must never come back
+  sends them with `Cache-Control: no-store`.
 
 **Why server-side sessions, not stateless cookies?** This is a deliberate choice
 for an auth proxy. Server-side sessions buy *instant revocation*: revoking a
