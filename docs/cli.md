@@ -17,12 +17,25 @@ build stops at it.
 
 ## Running and development
 
-| Command         | What it does                                                                    |
-|-----------------|---------------------------------------------------------------------------------|
-| `bin/configure` | Install the dependencies and the Playwright browsers, after a `git pull`.       |
-| `bin/run`       | Start Authwall (`npm start`).                                                   |
-| `bin/watch`     | Start in watch mode — restarts on file changes, loads `.env` (`npm run watch`). |
-| `bin/test`      | Run the full test suite: unit, API, and end-to-end (`npm run test`).            |
+| Command         | What it does                                                                                       |
+|-----------------|----------------------------------------------------------------------------------------------------|
+| `bin/configure` | Install the dependencies and the Playwright browsers, and check commit titles, after a `git pull`. |
+| `bin/run`       | Start Authwall (`npm start`).                                                                      |
+| `bin/watch`     | Start in watch mode — restarts on file changes, loads `.env` (`npm run watch`).                    |
+| `bin/test`      | Run the full test suite: unit, API, and end-to-end (`npm run test`).                               |
+
+`bin/configure` points git at `.githooks/` (`core.hooksPath`): a
+commit whose title breaks the commit rules is refused, and told what to
+write. A title is `scope: what changes`, the scope one or two words, all
+lowercase, 72 characters at most, as
+`docs: the image tags a release pushes`. `git commit --no-verify`
+commits it as it is. Without `node` in the PATH, as a desktop git
+client may start it, or without the npm packages, as in a worktree
+where `npm install` has not run, the title is let through unchecked,
+and said so. A clone that runs hooks of its own, in `.git/hooks` or
+another `core.hooksPath`, keeps them, and `bin/configure` says titles
+are not checked there. git runs no `commit-msg` for a revert, a
+cherry-pick or a rebase's picks.
 
 The suites stop at once where `NODE_ENV` is `production`: there
 `AUTHWALL_DB` may name the empty database of an install, which a run

@@ -1,0 +1,28 @@
+#!/bin/sh
+
+# git's commit-msg hook, for bin/configure points core.hooksPath at this
+# folder: a commit whose title breaks the commit rules is refused, and
+# told what to write instead (commit-msg.js). `git commit --no-verify`
+# commits it as it is.
+#
+# POSIX sh, for git runs it wherever it is installed. Without node in
+# the PATH, as a desktop git client may start it, or without the npm
+# packages, as in a worktree where npm install has not run, the title is
+# let through unchecked, and said so: refused there, every commit would
+# be, a good title's too.
+
+set -o nounset -o errexit
+
+if ! command -v node >/dev/null 2>&1; then
+    echo 'node not found: the commit title was not checked' >&2
+    exit 0
+fi
+
+scriptdir=`dirname "$0"`
+
+if [ ! -f "$scriptdir/../node_modules/@vbarbarosh/node-helpers/src/cli.js" ]; then
+    echo 'npm packages not found: the commit title was not checked' >&2
+    exit 0
+fi
+
+exec node "$scriptdir/commit-msg.js" "$@"

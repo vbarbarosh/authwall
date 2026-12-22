@@ -8,7 +8,7 @@ Node.js 26, Express 5, knex over SQLite, MySQL or PostgreSQL, CommonJS.
 
 | Command | What it does |
 |---|---|
-| `bin/configure` | after `git pull`: `npm install` and the Playwright browsers |
+| `bin/configure` | after `git pull`: `npm install`, the Playwright browsers and the commit title check |
 | `bin/run` | run the app |
 | `bin/watch` | run it, restarting on changes |
 | `bin/test` | every suite: unit, api, e2e (`npm test`) |
