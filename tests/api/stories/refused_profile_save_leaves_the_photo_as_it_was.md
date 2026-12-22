@@ -17,6 +17,11 @@ nothing in `data/uploads`: no photo, no folder, no temporary file. A
 save that passes writes the new photo with the rest of it, and a photo
 removed takes its folder along.
 
+A good photo that cannot be written, on a full disk or into a folder of
+another owner, is the server's failure: Bea is told "An error occurred"
+with the request's id, and nothing of the save is kept. "Invalid image"
+is for a picture that cannot be read.
+
 ## Why
 
 The photo was written over the stored one as soon as it was decoded,

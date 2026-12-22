@@ -200,6 +200,19 @@ describe('A refused profile save leaves the photo as it was | stories', function
         assert.strictEqual(temp_uploads_count(), before);
     });
 
+    it('Bea saves her first photo and her name, and the photo cannot be written: the server\'s failure is told, not a bad photo, and nothing is saved', async function () {
+        await this.sign_in({username: 'bea', password: 'beas-pass-123'});
+        const {user_slug} = await this.http_get_json('/auth/status');
+        // A folder where the file goes stops root too, as a full disk does.
+        fs.mkdirSync(fs_path_resolve(config.uploads_dir, user_slug, 'avatar.webp'), {recursive: true});
+
+        const status = await profile_save(this, {display_name: 'Bea', avatar: new File([await photo_make('#ff0000')], 'red.jpg', {type: 'image/jpeg'})});
+
+        assert.match(status.error, /^An error occurred \[req_/);
+        assert.strictEqual(status.display_name, null);
+        assert.strictEqual(status.avatar_url, null);
+    });
+
     const photo_refusals = [
         {name: 'a file that is no image', error: 'Invalid image', avatar: new File([Buffer.from('not-a-real-png')], 'photo.png', {type: 'image/png'})},
         {name: 'a photo over the limit', error: 'This photo is too large: up to 5 MB', avatar: new File([Buffer.alloc(6*1024*1024, 1)], 'photo.jpg', {type: 'image/jpeg'})},
