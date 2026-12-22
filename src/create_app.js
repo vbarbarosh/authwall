@@ -11,6 +11,7 @@ const account_access_refusal = require('./helpers/account_access_refusal');
 const als = require('./helpers/als');
 const assert_email_templates_readable = require('./helpers/assert/assert_email_templates_readable');
 const authenticate_personal_access_token = require('./helpers/authenticate_personal_access_token');
+const client_ip_from_request = require('./helpers/client_ip_from_request');
 const compile_trust_proxy = require('./helpers/compile_trust_proxy');
 const config = require('../config');
 const const_cookie = require('./helpers/const/const_cookie');
@@ -48,7 +49,6 @@ const make_oauth_flow = require('./helpers/make/make_oauth_flow');
 const oauth_providers_enabled = require('./helpers/oauth_providers_enabled');
 const personal_access_token_from_authorization = require('./helpers/personal_access_token_from_authorization');
 const pkg = require('../package.json');
-const proxyaddr = require('proxy-addr');
 const random_base62 = require('./helpers/random/random_base62');
 const random_uid = require('./helpers/random/random_uid');
 const random_uid_session = require('./helpers/random/random_uid_session');
@@ -171,6 +171,15 @@ async function create_app()
     // on the shared proxy address. Configurable via AUTHWALL_TRUST_PROXY.
     const trust_proxy = compile_trust_proxy(config.trust_proxy);
     app.set('trust proxy', trust_proxy);
+    // Express's own req.ip gives the address as the socket has it, an IPv4
+    // client's as "::ffff:203.0.113.7" where the server listens on "::".
+    Object.defineProperty(app.request, 'ip', {
+        configurable: true,
+        enumerable: true,
+        get: function () {
+            return client_ip_from_request(this, trust_proxy);
+        },
+    });
     app.disable('x-powered-by');
 
     // Open WebSockets end with their credential (M-04). Every revocation is
@@ -686,9 +695,9 @@ function make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lea
         // during the awaits below must not end the process (AW-30).
         socket.on('error', ignore_socket_error);
 
-        // Same resolution Express applies to req.ip, so the bearer limiter
+        // The same address as req.ip on the HTTP path, so the bearer limiter
         // keys on the real client, not the proxy in front of every upgrade.
-        const ip = proxyaddr(req, trust_proxy);
+        const ip = client_ip_from_request(req, trust_proxy);
 
         try {
             if (!is_origin_form(req.url)) {

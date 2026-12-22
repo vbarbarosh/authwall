@@ -109,7 +109,7 @@ exception: `0` alone turns it off, and a word for off is rejected.
 
 Where the Authwall HTTP server binds.
 
-- `LISTEN` — bind address. Default: `127.0.0.1` when running from source; the published Docker image bakes in `LISTEN=0.0.0.0` so the container is reachable on every interface. Override to a specific address to bind to one interface. An empty value uses the default: `127.0.0.1` from source, and in the image its `0.0.0.0`, so a blank `LISTEN=` in an env file, or a Compose `LISTEN: ${LISTEN}` with nothing set, binds what an unset one binds.
+- `LISTEN` — bind address. Default: `127.0.0.1` when running from source; the published Docker image bakes in `LISTEN=::` so the container is reachable on every interface, over IPv6 and IPv4. Override to a specific address to bind to one interface; `0.0.0.0` is every interface over IPv4 alone. An empty value uses the default: `127.0.0.1` from source, and in the image its `::`, so a blank `LISTEN=` in an env file, or a Compose `LISTEN: ${LISTEN}` with nothing set, binds what an unset one binds. On a machine whose kernel has IPv6 off, `::` binds `0.0.0.0`.
 - `PORT` — TCP port. Type: integer in `[1, 65535]`. Default: `3000`. A non-numeric or out-of-range value refuses to start.
 
 These configure the local listener only; the externally visible URL is set separately via [AUTHWALL_PUBLIC_URL](#authwall_public_url).
@@ -117,7 +117,7 @@ These configure the local listener only; the externally visible URL is set separ
 Example:
 
 ```sh
-LISTEN=0.0.0.0
+LISTEN=::
 PORT=8000
 ```
 
@@ -643,13 +643,17 @@ spoofable.
   front of that, and so on).
 - A list such as `10.0.0.0/8, loopback` trusts only proxies at those addresses,
   however many sit in a row. Presets are `loopback`, `linklocal` and
-  `uniquelocal`.
+  `uniquelocal`. On a network with IPv6 a proxy may come from its IPv6
+  address: list that one too.
 - `any` trusts every hop, so the leftmost `X-Forwarded-For` entry is the
   client. It is safe only when the first proxy overwrites that header.
 
 `none`, `hops/N` and `any` stand alone, never in a list. Anything else stops
 startup. So do the values of the earlier form, each with its replacement:
 `false` and `0` are now `none`, a number `N` is `hops/N`, and `true` is `any`.
+
+An IPv4 client is always named by its IPv4 address: `::ffff:203.0.113.7`, as
+a server listening on IPv6 or some proxies write it, is `203.0.113.7`.
 
 The same value governs both HTTP requests and WebSocket upgrades. Deploy behind
 a proxy that **overwrites** `X-Forwarded-For` and set this to the proxies you

@@ -70,6 +70,17 @@ if docker exec "$name" sh -c 'command -v npm || command -v npx || test -e /usr/l
 fi
 echo "[no npm] none in the image"
 
+# The image listens on every address, IPv6 too: a network that reaches the
+# container by IPv6 (an IPv6 Kubernetes pod, a Compose network with
+# enable_ipv6) finds it at its IPv6 address, as [::1] inside shows. An older
+# Docker, or a machine with IPv6 off, gives the container no ::1 to ask.
+if docker exec "$name" grep -q '^00000000000000000000000000000001 ' /proc/net/if_inet6 > /dev/null 2>&1; then
+    docker exec "$name" wget -q -O /dev/null 'http://[::1]:3000/auth/health' > /dev/null 2>&1 || fail "[IPv6] the container does not answer on [::1]"
+    echo "[IPv6] /auth/health: OK on [::1]"
+else
+    echo "[IPv6] not checked: Docker gives the container no IPv6 loopback, [::1], on this machine"
+fi
+
 # The program is root's, and the service's user writes data/ alone: a
 # process taken over rewrites no code it runs (AW-53).
 theirs=`docker exec "$name" sh -c 'find /app -path /app/data -prune -o ! -type l \( -user node -o -group node -o -perm -002 \) -print | head -n 5'` || fail "[program files] the files were not listed"
@@ -113,7 +124,7 @@ docker exec "$name-read-only" node -e "$sqlite_spill" || fail "[read-only root] 
 echo "[read-only root] /auth/health and /auth/sign-in answer; SQLite's temporary files go to /app/data"
 
 # A blank LISTEN, as an env file's "LISTEN=" passes, binds the image's
-# 0.0.0.0 still: the container answers on its published port.
+# "::" still: the container answers on its published port.
 docker run -d --name "$name-blank-listen" -p 127.0.0.1::3000 -e LISTEN= "$image" > /dev/null
 blank_port=`docker port "$name-blank-listen" 3000 | head -n 1 | sed 's/.*://'`
 for i in `seq 60`; do

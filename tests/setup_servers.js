@@ -34,7 +34,10 @@ async function spin(ctx, _this, fn)
         const app = await create_app();
         const server = http.createServer(app);
         server.keepAliveTimeout = 1;
-        await promisify(cb => server.listen(0, '127.0.0.1', cb));
+        // The test's client is at 127.0.0.1 in both; "::" is what the image
+        // listens on, and answers an IPv4 client too.
+        const host = _this._runnable.title.includes('[listen=::]') ? '::' : '127.0.0.1';
+        await promisify(cb => server.listen(0, host, cb));
         config.public_url = `http://127.0.0.1:${server.address().port}`;
 
         // Wire the WebSocket upgrade handler the same way bin/serve does.

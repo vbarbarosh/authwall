@@ -34,7 +34,12 @@ RUN apk upgrade --no-cache \
 WORKDIR /app
 
 # node -e "require('https').get('https://example.com', v => console.log('OK', v.statusCode)).on('error', e => console.error(e))"
-ENV LISTEN=0.0.0.0 \
+#
+# LISTEN=:: is every address of the container, IPv6 and IPv4 at once: under
+# 0.0.0.0 it refused its own IPv6 one, and nobody reached it on an IPv6
+# network. Where the kernel has IPv6 off, Authwall opens 0.0.0.0 instead
+# (src/helpers/express/express_run.js).
+ENV LISTEN=:: \
     PORT=3000 \
     AUTHWALL_LOGGER=stdout \
     NODE_ENV=production \
@@ -84,7 +89,7 @@ LABEL org.opencontainers.image.title="vbarbarosh/authwall" \
       org.opencontainers.image.licenses="MIT"
 
 ENTRYPOINT ["/usr/bin/dumb-init", "--"]
-# A blank LISTEN, as an env file's "LISTEN=" passes, replaces the 0.0.0.0
+# A blank LISTEN, as an env file's "LISTEN=" passes, replaces the "::"
 # above; filled in again here, it binds what this image binds, where from
 # source a blank one binds 127.0.0.1. exec leaves node dumb-init's child.
-CMD ["sh", "-c", "LISTEN=${LISTEN:-0.0.0.0} exec node src/index.js"]
+CMD ["sh", "-c", "LISTEN=${LISTEN:-::} exec node src/index.js"]

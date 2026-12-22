@@ -10,6 +10,11 @@
   the same migration.
 - The image carries no `npm` or `npx`: a script that ran them inside the
   container runs `node` or the scripts of `bin/` instead.
+- The image listens on IPv6 too: on a network with IPv6 a container is now
+  reached at its IPv6 address, from outside too where that address is
+  public. A proxy there may come from an IPv6 address of its own: a list
+  in `AUTHWALL_TRUST_PROXY` names that one beside the IPv4 one. A `LISTEN`
+  you set stays as you set it: `LISTEN=0.0.0.0` is IPv4 alone, as before.
 - A stack copied from the repository's `docker-compose.yaml` or from a
   recipe with Postgres: give its database the `db` network the new ones
   have, which only Authwall joins, so the app cannot reach it.
@@ -569,7 +574,7 @@
   file; such a `spa.html` or template stops the start, naming it, and one
   made after the start is never mailed.
 - An empty `LISTEN`, as an env file's `LISTEN=` passes, binds the default:
-  127.0.0.1 from source, and the image's 0.0.0.0 in the image. It bound
+  127.0.0.1 from source, and the image's `::` in the image. It bound
   every interface, IPv4 and IPv6, and from source opened Authwall to the
   network past the proxy in front of it.
 - A header setting can no longer frame a request: a static
@@ -1319,6 +1324,16 @@
   answered `508 Loop Detected` at the first request. One visit went round
   until the process held thousands of open files, behind a health check
   that answered 200.
+- The Docker image answers on IPv6. It listened on IPv4 alone: on a
+  network with IPv6 (an IPv6 Kubernetes pod, a Compose network with
+  `enable_ipv6`) a proxy or a health check that came to the container's
+  IPv6 address got "connection refused", and nobody reached the sign-in
+  page. It listens on `::`, IPv6 and IPv4 at once, with `LISTEN` unset or
+  blank; where the kernel has IPv6 off, on `0.0.0.0` as before.
+- An IPv4 client is named by its IPv4 address in the audit log, at a
+  token's last use, in the log and to the app behind, as on the sessions
+  page. Where Authwall listened on `::`, or a proxy wrote it so in
+  `X-Forwarded-For`, they said `::ffff:203.0.113.7`.
 - A copy that starts while another applies the migrations waits for it,
   up to a minute, and comes up: two copies started together on an empty
   database both do. On MySQL the second stopped on "Migration table is

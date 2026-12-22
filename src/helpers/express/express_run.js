@@ -14,7 +14,10 @@ function express_run(app, port = 3000, host = 'localhost', ready = _ready)
     return new Promise(function (resolve, reject) {
         // Express 5 also calls its listen callback on error. Only the listening
         // event means address() is available and the app can announce readiness.
-        const server = app.listen(port, host);
+        // "::", every address of IPv6 and IPv4, is given to Node as no host:
+        // it opens the same "::", and 0.0.0.0 on a machine whose kernel has
+        // IPv6 off (ipv6.disable=1), where "::" by name is an EAFNOSUPPORT.
+        const server = (host === '::') ? app.listen(port) : app.listen(port, host);
         server.once('error', fail);
         server.once('listening', on_listening);
         server.once('close', function () {

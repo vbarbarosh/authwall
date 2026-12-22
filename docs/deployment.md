@@ -27,9 +27,11 @@ Authwall is published as `vbarbarosh/authwall` on Docker Hub. The image:
 - uses `dumb-init` as PID 1 for correct signal handling;
 - runs `node` and nothing else: it carries no `npm` or `npx`, so a script
   that ran `npm` inside the container runs `node` instead;
-- sets `NODE_ENV=production`, `LISTEN=0.0.0.0`, `PORT=3000`, and
+- sets `NODE_ENV=production`, `LISTEN=::`, `PORT=3000`, and
   `AUTHWALL_LOGGER=stdout` by default; a blank `LISTEN=` in an env file
-  keeps that `0.0.0.0`;
+  keeps that `::`;
+- answers on every address of the container, IPv6 and IPv4, so an IPv6
+  Kubernetes pod or a Compose network with `enable_ipv6` reaches it;
 - is tagged per release by its version (`:1.12.0`), its major version (`:1`)
   and its commit's first 12 hex digits (`:da2bc828c8f7`), as well as
   `:latest`;
