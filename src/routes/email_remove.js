@@ -1,3 +1,4 @@
+const BadRequest = require('../helpers/errors/classes/BadRequest');
 const access_refusal_from_identities = require('../helpers/access_refusal_from_identities');
 const assert_removal_allowed = require('../helpers/assert/assert_removal_allowed');
 const assign_primary_email = require('../helpers/assign_primary_email');
@@ -22,12 +23,13 @@ const routes = [
     {req: 'POST /auth/email/remove', fn: [auth_middleware, csrf_middleware, email_remove_post]},
 ];
 
-// POST /auth/email/remove
+// POST /auth/email/remove (uid)
 async function email_remove_post(req, res)
 {
     const user_id = req.session.user_id;
+    const uid = req.body.uid ?? null;
     const identities = await db('user_identities').where({user_id});
-    const ident = identities.find(v => v.type === const_user_identity.email);
+    const ident = find_email_to_remove(identities, uid);
 
     if (!ident) {
         await insert_auth_event({
@@ -46,7 +48,7 @@ async function email_remove_post(req, res)
     // one authorizes nothing, and a user held at the verify step fixes a typo
     // by removing it.
     if (ident.verified_at) {
-        await require_confirmation(req, {reason: 'email_remove', next: config.pages.profile, message: 'Confirm it is you before removing your email'});
+        await require_confirmation(req, {reason: 'email_remove', next: config.pages.profile, message: 'Confirm it is you before removing your email', email: ident.value, request_key: uid});
     }
 
     // Another removal of a way in may be in flight, from a second browser,
@@ -86,6 +88,21 @@ async function email_remove_post(req, res)
     }
 }
 
+// The address whose Remove button was pressed, by its uid; null when the
+// account holds it no more. A page left open since before the buttons named
+// theirs gives none: that can only mean an account's one address.
+function find_email_to_remove(identities, uid)
+{
+    const emails = identities.filter(v => v.type === const_user_identity.email);
+    if (uid !== null) {
+        return emails.find(v => v.uid === uid) ?? null;
+    }
+    if (emails.length > 1) {
+        throw new BadRequest('Your account has more than one address: reload the page, then remove the one you mean');
+    }
+    return emails[0] ?? null;
+}
+
 // Why removing the address `ident` would leave the account no way in, or
 // null.
 async function email_remove_refusal(user, identities, ident)
@@ -106,7 +123,8 @@ async function email_remove_refusal(user, identities, ident)
     // included, and could add nothing back (AW-106). Elsewhere an unverified
     // address authorizes nothing and stays removable: removing and re-adding
     // is how a typo is fixed.
-    const strands_the_account = (ident.verified_at && config.confirm_email.required)
+    const is_last_verified = ident.verified_at && !remaining.some(v => (v.type === const_user_identity.email) && v.verified_at);
+    const strands_the_account = (is_last_verified && config.confirm_email.required)
         || (has_email_access_rules() && Boolean(await access_refusal_from_identities(remaining)));
     if (strands_the_account) {
         return {reason: ident.verified_at ? 'last_verified_email' : 'last_email_under_access_rules', message: 'Cannot remove email: a verified email is required to sign in'};

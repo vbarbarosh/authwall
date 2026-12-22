@@ -236,6 +236,11 @@
   there with no "Connect anyway" and no "Change anyway": copy the
   `p-not-mine` button, the `ask` word of the email change in `LINKS`,
   and the `not_mine` lines of `refresh_link_view`.
+- A theme's `spa.html` made from an earlier page does not say which
+  address its Remove button stands by: an account with two is told to
+  reload the page, and keeps both. Copy the shipped page's
+  `handle_email_remove`, the Remove button that calls it, `fields` of
+  `handle_disconnect` and `email_remove` of `OWNER_ACTIONS`.
 - A database the test suites made, which holds their
   `test_database_mark` table, now stops the start: their next run
   empties it, and an e2e run leaves accounts with known passwords in
@@ -1015,6 +1020,12 @@
   the minute was over, it was asked again. A change asked in one tab
   keeps the confirmation another tab waits on: its code read "Nothing was
   confirmed: the action is no longer waiting, start it again".
+- Remove beside an address on the profile removes that address, and the
+  page that asks to confirm it says which. An account can hold several, as
+  after a GitHub sign-up with two verified ones: each button removed the
+  oldest, most often the primary, and another became the primary. With
+  `AUTHWALL_CONFIRM_EMAIL_REQUIRED=true` none could be removed: only the
+  last verified one cannot.
 - A page under the cookie domain sends JSON to an app on another of its
   domains, with the person's cookies. Authwall answers the browser's
   question before it, a CORS preflight, itself: yes to a page that shares

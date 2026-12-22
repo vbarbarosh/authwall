@@ -2166,7 +2166,7 @@ function render_user_data(s) {
         action += `<button class="btn btn-ghost btn-sm" style="color:var(--primary);flex-shrink:0" onclick="showView('email-change-req')" data-testid="email-change-open">Change</button>`;
       }
       if (p.type === 'email' && providers.length > 1) {
-        action += `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex-shrink:0" onclick="handle_disconnect('/auth/email/remove', {reason: 'email_remove'})">Remove</button>`;
+        action += `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex-shrink:0" data-uid="${escape_html(p.uid)}" data-email="${escape_html(p.value)}" onclick="handle_email_remove(this)">Remove</button>`;
       } else if ((p.type === 'oauth_google' || p.type === 'oauth_github' || p.type === 'oauth_microsoft' || p.type === 'oauth_facebook' || p.type === 'oauth_twitter' || p.type === 'oauth_discord') && providers.length > 1) {
         const endpoint = {
           oauth_google: '/auth/google/disconnect',
@@ -2540,7 +2540,7 @@ const OWNER_ACTIONS = {
     first_password: 'Setting a first password needs the owner: confirm it is you, then set it again',
     account_remove: 'Removing your account needs the owner: confirm it is you, then remove it again',
     email_add: 'Adding {email} needs the owner: confirm it is you, then add it again',
-    email_remove: 'Removing your email address needs the owner: confirm it is you, then remove it again',
+    email_remove: 'Removing {email} needs the owner: confirm it is you, then remove it again',
     provider_disconnect: 'Disconnecting {provider} needs the owner: confirm it is you, then disconnect it again',
 };
 
@@ -3009,13 +3009,21 @@ document.getElementById('p-remove').addEventListener('click', async () => {
 });
 
 // ── OAuth — Disconnect ───────────────────────────────────────────────────────
-async function handle_disconnect(endpoint, asked) {
-  const { error } = await http_post_urlencoded(endpoint, {});
+async function handle_disconnect(endpoint, asked, fields = {}) {
+  const { error } = await http_post_urlencoded(endpoint, fields);
   if (error && await confirm_if_asked(asked)) {
     return;
   }
   if (error) return alert(error);
   if (_status.authenticated) render_user_data(_status);
+}
+
+// Removes the address of the row the button is in: an account may hold more
+// than one.
+function handle_email_remove(button)
+{
+    const {uid, email} = button.dataset;
+    return handle_disconnect('/auth/email/remove', {reason: 'email_remove', email}, {uid});
 }
 
 // ── Personal access tokens ──────────────────────────────────────────────────
