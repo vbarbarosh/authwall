@@ -5,6 +5,7 @@ const db = require('../../../db');
 const fs_exists = require('@vbarbarosh/node-helpers/src/fs_exists');
 const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
 const nock = require('nock').default;
+const queries_refuse = require('../../queries_refuse');
 const random_uid_user_identity = require('../../../src/helpers/random/random_uid_user_identity');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
@@ -15,10 +16,6 @@ const WORK = {email: 'ann@work.test', primary: false, verified: true, visibility
 describe('A claim that fails halfway takes nothing | stories', function () {
 
     beforeEach(function () {
-        // A trigger made inside the test's transaction: MySQL would commit it.
-        if (config.knexvars.custom.name === 'mysql') {
-            this.skip();
-        }
         config.flows.password.min_password_length = 4;
         config.flows.github.enabled = true;
         config.flows.github.client_id = 'mocha_github_client_id';
@@ -36,9 +33,7 @@ describe('A claim that fails halfway takes nothing | stories', function () {
         await this.wait_for_emails(1);
         const {code} = this.sent_emails[0].placeholders;
 
-        await refuse('INSERT');
-        await this.http_post_json('/auth/magic-link/confirm', {email: 'vera@corp.test', code, not_mine: '1'});
-        await refuse_no_more();
+        await queries_refuse(is_address_added, () => this.http_post_json('/auth/magic-link/confirm', {email: 'vera@corp.test', code, not_mine: '1'}));
         const refused = await this.http_get_json('/auth/status');
         assert.strictEqual(refused.authenticated, false);
         assert.match(refused.error, /^An error occurred/);
@@ -60,9 +55,7 @@ describe('A claim that fails halfway takes nothing | stories', function () {
         await this.approve_email_change();
         const {token} = this.sent_emails.find(v => v.to === 'ann@corp.test').placeholders;
 
-        await refuse('INSERT');
-        await this.http_post_json(`${config.pages.email_change_confirm}/open`, {token, not_mine: '1'});
-        await refuse_no_more();
+        await queries_refuse(is_address_added, () => this.http_post_json(`${config.pages.email_change_confirm}/open`, {token, not_mine: '1'}));
         assert.match((await this.http_get_json('/auth/status')).error, /^An error occurred/);
         assert.ok(await db('users').where({id: sid.id}).first());
         assert.strictEqual(await holder_of('ann@corp.test'), sid.id);
@@ -74,6 +67,10 @@ describe('A claim that fails halfway takes nothing | stories', function () {
     });
 
     it('Ann\'s "Change anyway" on a link a recovery ended a moment before is refused: Sid\'s account stays', async function () {
+        // A trigger made inside the test's transaction: MySQL would commit it.
+        if (config.knexvars.custom.name === 'mysql') {
+            this.skip();
+        }
         config.confirm_email.required = true;
         const sid = await sign_up_and_wait(this, {email: 'ann@corp.test', password: 'sids-pass'});
         this.client.cookies.clear();
@@ -96,9 +93,7 @@ describe('A claim that fails halfway takes nothing | stories', function () {
         this.client.cookies.clear();
         await this.sign_in({username: 'bea', password: 'beas-pass'});
 
-        await refuse('INSERT');
-        await this.http_post_json('/auth/email/add', {email: 'pat@corp.test'});
-        await refuse_no_more();
+        await queries_refuse(is_address_added, () => this.http_post_json('/auth/email/add', {email: 'pat@corp.test'}));
         assert.match((await this.http_get_json('/auth/status')).error, /^An error occurred/);
         assert.strictEqual(await holder_of('pat@corp.test'), pat.id);
 
@@ -111,10 +106,8 @@ describe('A claim that fails halfway takes nothing | stories', function () {
         const pat = await sign_up_and_wait(this, {username: 'pat', email: 'ann@home.test', password: 'pats-pass'});
         this.client.cookies.clear();
 
-        await refuse('INSERT');
         mock_github([HOME]);
-        await github_callback(this, '/auth/github');
-        await refuse_no_more();
+        await queries_refuse(is_address_added, () => github_callback(this, '/auth/github'));
         const refused = await this.http_get_json('/auth/status');
         assert.strictEqual(refused.authenticated, false);
         assert.match(refused.error, /^An error occurred/);
@@ -129,10 +122,8 @@ describe('A claim that fails halfway takes nothing | stories', function () {
     it('Ann\'s connect of GitHub is refused halfway: nothing of it stays, and the same connect then adds GitHub and its addresses', async function () {
         await this.sign_in({email: 'ann@home.test', password: 'anns-pass'});
 
-        await refuse('INSERT', 'NEW.type = \'email\'');
         mock_github([HOME, WORK]);
-        await github_callback(this, '/auth/github?connect=1');
-        await refuse_no_more();
+        await queries_refuse(is_email_added, () => github_callback(this, '/auth/github?connect=1'));
         const refused = await this.http_get_json('/auth/status');
         assert.match(refused.error, /^An error occurred/);
         assert.deepStrictEqual(provider_types(refused), ['email']);
@@ -154,9 +145,7 @@ describe('A claim that fails halfway takes nothing | stories', function () {
         const token = new URL(this.sent_emails.find(v => v.placeholders?.link).placeholders.link).searchParams.get('token');
         this.client.cookies.clear();
 
-        await refuse('DELETE');
-        await this.http_post_json(`${config.pages.email_verify_confirm}/open`, {token, not_mine: '1'});
-        await refuse_no_more();
+        await queries_refuse(is_address_removed, () => this.http_post_json(`${config.pages.email_verify_confirm}/open`, {token, not_mine: '1'}));
         assert.match((await this.http_get_json('/auth/status')).error, /^An error occurred/);
         assert.strictEqual(await holder_of('vera@corp.test'), user_id);
 
@@ -167,26 +156,23 @@ describe('A claim that fails halfway takes nothing | stories', function () {
 
 });
 
-// The database refuses the step given of the claim, on user_identities, for
-// every row the condition holds for: the claim fails halfway.
-async function refuse(event, condition = 'TRUE')
+// The steps a claim is refused at, each on user_identities: the claim's own
+// new address, a provider's account or an email; an email alone; and the
+// removal of the old one.
+function is_address_added(query)
 {
-    if (config.knexvars.custom.name === 'sqlite') {
-        await db.raw(`CREATE TRIGGER aw125_refuse BEFORE ${event} ON user_identities FOR EACH ROW WHEN ${condition} BEGIN SELECT RAISE(ABORT, 'AW-125: refused'); END`);
-        return;
-    }
-    await db.raw(`CREATE FUNCTION aw125_refuse() RETURNS TRIGGER AS $$ BEGIN IF ${condition} THEN RAISE EXCEPTION 'AW-125: refused'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`);
-    await db.raw(`CREATE TRIGGER aw125_refuse BEFORE ${event} ON user_identities FOR EACH ROW EXECUTE FUNCTION aw125_refuse()`);
+    // "insert ignore" is MySQL's "on conflict do nothing"
+    return /^insert (ignore )?into .user_identities./.test(query.sql);
 }
 
-async function refuse_no_more()
+function is_email_added(query)
 {
-    if (config.knexvars.custom.name === 'sqlite') {
-        await db.raw('DROP TRIGGER aw125_refuse');
-        return;
-    }
-    await db.raw('DROP TRIGGER aw125_refuse ON user_identities');
-    await db.raw('DROP FUNCTION aw125_refuse()');
+    return is_address_added(query) && query.bindings.includes(const_user_identity.email);
+}
+
+function is_address_removed(query)
+{
+    return /^delete from .user_identities./.test(query.sql);
 }
 
 // From now on a link of an email change is found ended where the click
