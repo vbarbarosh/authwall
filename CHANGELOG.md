@@ -1413,6 +1413,11 @@
   showed success ("Profile saved.", the profile after a confirmation that
   failed), showed nothing, or stayed on "Please wait…". Sign-out says so
   too, rather than leaving you where you were.
+- Each form that takes a new password says how long it must be, "At least 8
+  characters" under the field, and a shorter one is told so before it is
+  sent. The strength bar stays red until the password is long enough: with
+  `AUTHWALL_PASSWORD_MIN=12` it called 10 characters strong, and the refusal
+  came after the password was typed twice (AW-63).
 - An account with no password, signed in by a link or a provider, sets its
   first one from the profile: the form is **Set a password**, with no
   current password asked; it always asked for one, and refused without it.

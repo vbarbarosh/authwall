@@ -95,8 +95,11 @@ test.describe('a screen reader is told', function () {
         await expect(page.getByRole('alert')).toHaveText('Please fill in all fields');
         for (const id of ['profile-current-password', 'profile-new-password']) {
             await expect(page.getByTestId(id)).toHaveAttribute('aria-invalid', 'true');
-            await expect(page.getByTestId(id)).toHaveAccessibleDescription('Please fill in all fields');
         }
+        await expect(page.getByTestId('profile-current-password')).toHaveAccessibleDescription('Please fill in all fields');
+
+        // The error first, then what the field says of itself.
+        await expect(page.getByTestId('profile-new-password')).toHaveAccessibleDescription('Please fill in all fields At least 8 characters');
         await expect(page.getByTestId('profile-new-password-confirm')).not.toHaveAttribute('aria-invalid');
 
         await page.getByTestId('profile-current-password').fill('pass1234');

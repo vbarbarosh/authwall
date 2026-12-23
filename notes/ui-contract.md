@@ -229,6 +229,10 @@ style and its scripts the same way, with a `CHECKED` of its own.
   marked invalid and described by the banner until it goes. A save's notice
   and a token copied are a status. Each code box is named "Digit 1 of 6", in
   a group named by the words above it.
+- A field that takes a new password says its least length under it, "At least
+  8 characters", the number `/auth/status` names, and is described by it. A
+  shorter one keeps the strength bar at its first third, and is refused with
+  "Password must be at least 8 characters" before it is sent.
 
 ## Test Organization
 

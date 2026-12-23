@@ -171,7 +171,7 @@ AUTHWALL_LOGGER=stdout
 
 Controls how Authwall accepts and stores passwords.
 
-- `AUTHWALL_PASSWORD_MIN` — minimum length for new passwords (sign-up, password change, password reset). Type: integer in `[4, 32]`. Default: `8`. Existing shorter hashes continue to work on sign-in; the limit is only enforced when a password is set. A new password is also at most 72 bytes, what bcrypt reads: 72 plain letters, fewer in other alphabets; a longer one is refused, a seed user's and `bin/password-hash`'s too.
+- `AUTHWALL_PASSWORD_MIN` — minimum length for new passwords (sign-up, password change, password reset). Type: integer in `[4, 32]`. Default: `8`. Existing shorter hashes continue to work on sign-in; the limit is only enforced when a password is set. The forms say it under the field. A new password is also at most 72 bytes, what bcrypt reads: 72 plain letters, fewer in other alphabets; a longer one is refused, a seed user's and `bin/password-hash`'s too.
 - `AUTHWALL_BCRYPT_ROUNDS` — bcrypt cost factor for new password hashes and magic-code hashes. Type: integer in `[4, 31]`. Default: `12`. Each step roughly doubles hashing time; raising this hardens hashes against offline attacks but slows every sign-in proportionally.
 
 > [!WARNING]

@@ -188,6 +188,8 @@
 
     .help-text { font-size: 12px; color: var(--text-muted); }
 
+    .help-text:empty { display: none; }
+
     /* ── Buttons ── */
     .btn {
       display: inline-flex; align-items: center; justify-content: center;
@@ -692,8 +694,9 @@
           </div>
           <div class="field">
             <label for="su-pass">Password</label>
-            <input type="password" id="su-pass" placeholder="Choose a strong password" autocomplete="new-password">
+            <input type="password" id="su-pass" placeholder="Choose a strong password" autocomplete="new-password" aria-describedby="su-pass-min" data-help="su-pass-min">
             <div class="strength-bar"><div class="strength-fill" id="su-strength"></div></div>
+            <div class="help-text" id="su-pass-min" data-password-min></div>
           </div>
           <div class="field">
             <label for="su-pass2">Confirm password</label>
@@ -776,8 +779,9 @@
         <form id="rc-form" class="form" method="post" action="/auth/password-reset/confirm" novalidate>
           <div class="field">
             <label for="rc-pass">New password</label>
-            <input type="password" id="rc-pass" placeholder="Choose a strong password" autocomplete="new-password">
+            <input type="password" id="rc-pass" placeholder="Choose a strong password" autocomplete="new-password" aria-describedby="rc-pass-min" data-help="rc-pass-min">
             <div class="strength-bar"><div class="strength-fill" id="rc-strength"></div></div>
+            <div class="help-text" id="rc-pass-min" data-password-min></div>
           </div>
           <div class="field">
             <label for="rc-pass2">Confirm new password</label>
@@ -1010,7 +1014,8 @@
           </div>
           <div class="field">
             <label for="p-newpass">New password</label>
-            <input type="password" id="p-newpass" placeholder="Choose a strong password" data-testid="profile-new-password">
+            <input type="password" id="p-newpass" placeholder="Choose a strong password" data-testid="profile-new-password" aria-describedby="p-newpass-min" data-help="p-newpass-min">
+            <div class="help-text" id="p-newpass-min" data-password-min></div>
           </div>
           <div class="field">
             <label for="p-newpass2">Confirm new password</label>
@@ -2031,7 +2036,8 @@ function navigate_after(final_url, told = {}) {
 // reader it is in error, and reads the error's words as its description,
 // until the error is hidden. The page's own checks name the fields they
 // found wrong; a refusal from Authwall, whose words may be about anything
-// (a limit, a link gone), names none.
+// (a limit, a link gone), names none. A field's own help text, `data-help`,
+// describes it all along.
 const _fields_in_error_by_id = new Map();
 
 function fields_in_error_mark(err_id, msg_id, selector)
@@ -2040,7 +2046,7 @@ function fields_in_error_mark(err_id, msg_id, selector)
   const fields = selector ? [...document.querySelectorAll(selector)] : [];
   for (const field of fields) {
     field.setAttribute('aria-invalid', 'true');
-    field.setAttribute('aria-describedby', msg_id);
+    field.setAttribute('aria-describedby', `${msg_id} ${field.dataset.help || ''}`.trim());
   }
   _fields_in_error_by_id.set(err_id, fields);
 }
@@ -2049,7 +2055,12 @@ function fields_in_error_clear(err_id)
 {
   for (const field of _fields_in_error_by_id.get(err_id) || []) {
     field.removeAttribute('aria-invalid');
-    field.removeAttribute('aria-describedby');
+    if (field.dataset.help) {
+      field.setAttribute('aria-describedby', field.dataset.help);
+    }
+    else {
+      field.removeAttribute('aria-describedby');
+    }
   }
   _fields_in_error_by_id.delete(err_id);
 }
@@ -2107,9 +2118,34 @@ function hide_ok(ok_id)
   }
 }
 
+// The least length Authwall takes for a new password, as /auth/status says.
+function password_min_length()
+{
+    const flows = (_status && _status.flows) || {};
+    return flows.password ? flows.password.min_password_length : 0;
+}
+
+// The minimum under each field a new password is typed in, before it is
+// typed (AW-63), and told to a password manager that makes one.
+function render_password_min()
+{
+    const min = password_min_length();
+    for (const help of document.querySelectorAll('[data-password-min]')) {
+        help.textContent = min ? `At least ${min} characters` : '';
+        document.querySelector(`[data-help="${help.id}"]`).minLength = min;
+    }
+}
+
+// What is wrong with a new password before it is sent, '' for nothing.
+function error_from_new_password(password)
+{
+    const min = password_min_length();
+    return (password.length < min) ? `Password must be at least ${min} characters` : '';
+}
+
 function password_strength(pw) {
   if (!pw) return '';
-  if (pw.length < 6) return 'weak';
+  if (pw.length < Math.max(6, password_min_length())) return 'weak';
   if (pw.length < 10) return 'fair';
   return 'strong';
 }
@@ -2191,6 +2227,8 @@ function apply_flows(flows, actions = {})
   function show(sel, visible) {
     document.querySelectorAll(sel).forEach(el => el.classList.toggle('flow-hidden', !visible));
   }
+
+  render_password_min();
 
   const has_password = !!flows.password;
   const has_magic    = !!flows.magic_link;
@@ -2719,6 +2757,9 @@ document.getElementById('su-submit').addEventListener('click', async () => {
   if (!password) {
     return show_error('su-error-msg', 'su-error', 'Please enter a password', '#su-pass');
   }
+  if (error_from_new_password(password)) {
+    return show_error('su-error-msg', 'su-error', error_from_new_password(password), '#su-pass');
+  }
   if (password !== password_confirm) {
     return show_error('su-error-msg', 'su-error', 'Passwords do not match', '#su-pass2');
   }
@@ -2765,6 +2806,9 @@ document.getElementById('rc-submit').addEventListener('click', async () => {
   if (!token) return show_error('rc-error-msg', 'rc-error', 'Missing reset token: please use the link from your email');
   if (!password) {
     return show_error('rc-error-msg', 'rc-error', 'Please enter a new password', '#rc-pass');
+  }
+  if (error_from_new_password(password)) {
+    return show_error('rc-error-msg', 'rc-error', error_from_new_password(password), '#rc-pass');
   }
   if (password !== password_confirm) {
     return show_error('rc-error-msg', 'rc-error', 'Passwords do not match', '#rc-pass2');
@@ -3340,6 +3384,9 @@ document.getElementById('p-chpw').addEventListener('click', async () => {
   if ((has_password && !current_password) || !password) {
     const empty_fields = [(has_password && !current_password) ? '#p-curpass' : '', password ? '' : '#p-newpass'];
     return show_error('p-chpw-error-msg', 'p-chpw-error', 'Please fill in all fields', empty_fields.filter(Boolean).join(', '));
+  }
+  if (error_from_new_password(password)) {
+    return show_error('p-chpw-error-msg', 'p-chpw-error', error_from_new_password(password), '#p-newpass');
   }
   if (password !== password_confirm) {
     return show_error('p-chpw-error-msg', 'p-chpw-error', 'New passwords do not match', '#p-newpass2');
