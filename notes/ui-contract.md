@@ -257,6 +257,10 @@ style and its scripts the same way, with a `CHECKED` of its own.
   marked invalid and described by the banner until it goes. A save's notice
   and a token copied are a status. Each code box is named "Digit 1 of 6", in
   a group named by the words above it.
+- A person who asked their system for less motion is carried nowhere: a view
+  opens in place, and a script that scrolls asks `prefers-reduced-motion`
+  before it says `smooth`, for a browser slides on that word whatever they
+  asked.
 - A field that takes a new password says its least length under it, "At least
   8 characters", the number `/auth/status` names, and is described by it. A
   shorter one keeps the strength bar at its first third, and is refused with

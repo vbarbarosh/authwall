@@ -3861,7 +3861,10 @@ document.getElementById('pat-create').addEventListener('click', async () => {
   if (curl_value) curl_value.textContent = `curl -H 'Authorization: Bearer ${token}' ${window.location.origin}/auth/status`;
   if (token_box) {
     token_box.style.display = '';
-    token_box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // A browser slides on 'smooth' for a person who asked for less motion too.
+    const is_motion_unwanted = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    token_box.scrollIntoView({behavior: is_motion_unwanted ? 'auto' : 'smooth', block: 'start'});
   }
   document.getElementById('pat-label').value = '';
 

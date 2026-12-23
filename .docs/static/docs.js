@@ -617,7 +617,10 @@
                 event.preventDefault();
                 const first = sections.find(function (section) { return !section.hidden; });
                 if (first) {
-                    first.scrollIntoView({behavior: 'smooth', block: 'start'});
+                    // A browser slides on 'smooth' for a person who asked for
+                    // less motion too.
+                    const is_motion_unwanted = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    first.scrollIntoView({behavior: is_motion_unwanted ? 'auto' : 'smooth', block: 'start'});
                 }
                 input.blur();
             }

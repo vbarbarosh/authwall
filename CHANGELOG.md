@@ -1282,6 +1282,9 @@
   the page. It was a pale halo, 1.32 to 1, that no eye could follow; in
   forced colours the fields, the buttons, the links and the
   documentation's search field showed no focus at all.
+- A person who asked their system for less motion is taken to a new access
+  token, and to the first match of the documentation's search, at once. The
+  page slid there for them too.
 - A screen reader is told each error as it shows, and which field it is
   about; each code box is "Digit 1 of 6", in a group named by the words
   above it, and "Upload photo" is a button. The light grey text reads 5.3
