@@ -30,7 +30,7 @@ describe('A form says what came of its own post | stories', function () {
         await this.sign_in({email: 'ann@authwall.test', password: 'anns-pass', verified: true});
 
         const saved = await post_as_the_page(this, '/auth/profile', {display_name: 'x'.repeat(101)});
-        assert.deepStrictEqual([saved.status, saved.headers['content-type'], saved.data], [400, 'application/json; charset=utf-8', {error: NAME_TOO_LONG, ask_not_mine: null}]);
+        assert.deepStrictEqual([saved.status, saved.headers['content-type'], saved.data], [400, 'application/json; charset=utf-8', {error: NAME_TOO_LONG, ask_not_mine: null, is_confirmation_asked: false}]);
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {error: null, display_name: null});
     });
 
@@ -46,12 +46,12 @@ describe('A form says what came of its own post | stories', function () {
         await this.sign_in({email: 'ann@authwall.test', password: 'anns-pass', verified: true});
 
         const refused = await post_as_the_page(this, '/auth/change-password', {current_password: 'wrong-pass', password: 'new-pass-123', password_confirm: 'new-pass-123'});
-        assert.deepStrictEqual([refused.status, refused.data], [401, {error: 'Current password is incorrect', ask_not_mine: null}]);
+        assert.deepStrictEqual([refused.status, refused.data], [401, {error: 'Current password is incorrect', ask_not_mine: null, is_confirmation_asked: false}]);
         assert.strictEqual((await this.http_get_json('/auth/status')).error, null);
 
         this.client.cookies.clear();
         const signed_out = await post_as_the_page(this, '/auth/profile', {display_name: 'Ann Lee'});
-        assert.deepStrictEqual([signed_out.status, signed_out.data], [401, {error: 'Authentication required', ask_not_mine: null}]);
+        assert.deepStrictEqual([signed_out.status, signed_out.data], [401, {error: 'Authentication required', ask_not_mine: null, is_confirmation_asked: false}]);
     });
 
     it('a code that would remove an account is told to its post with the ask beside it, and only there', async function () {
@@ -68,7 +68,7 @@ describe('A form says what came of its own post | stories', function () {
         const {code} = (await wait_for_email(this.sent_emails, const_email.magic_link)).placeholders;
 
         const asked = await post_as_the_page(this, '/auth/magic-link/confirm', {email: 'ann@corp.test', code});
-        assert.deepStrictEqual([asked.status, asked.data], [409, {error: ASK, ask_not_mine: {href: null}}]);
+        assert.deepStrictEqual([asked.status, asked.data], [409, {error: ASK, ask_not_mine: {href: null}, is_confirmation_asked: false}]);
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {authenticated: false, error: null, ask_not_mine: null});
     });
 
@@ -76,7 +76,7 @@ describe('A form says what came of its own post | stories', function () {
         await this.sign_in({email: 'ann@authwall.test', password: 'anns-pass', verified: true});
 
         const saved = await post_as_the_page(this, '/auth/profile', {display_name: 'x'.repeat(150000)});
-        assert.deepStrictEqual([saved.status, saved.data], [413, {error: FORM_TOO_LARGE, ask_not_mine: null}]);
+        assert.deepStrictEqual([saved.status, saved.data], [413, {error: FORM_TOO_LARGE, ask_not_mine: null, is_confirmation_asked: false}]);
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {error: null, display_name: null});
     });
 

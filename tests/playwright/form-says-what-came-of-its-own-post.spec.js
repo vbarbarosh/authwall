@@ -177,7 +177,7 @@ test.describe('a form says what came of its own post', function () {
             // Tokens are off on the e2e server: the page's JSON post is made
             // as the tokens view makes it.
             const created = await page.evaluate(() => http_post_json('/auth/personal-access-tokens', {label: 'ci', expires_days: '30'}));
-            expect(created).toEqual({data: null, error: answer.message});
+            expect(created).toEqual({data: null, error: answer.message, is_confirmation_asked: false});
         });
     }
 

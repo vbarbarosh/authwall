@@ -1,4 +1,4 @@
-const Unauthorized = require('./errors/classes/Unauthorized');
+const ConfirmationAsked = require('./errors/classes/ConfirmationAsked');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const confirmation_from_asked = require('./confirmation_from_asked');
 const save_session = require('./session/save_session');
@@ -29,7 +29,7 @@ async function require_confirmation(req, {reason, next, message, ...details})
             throw error;
         }
     }
-    throw new Unauthorized(message);
+    throw new ConfirmationAsked(message);
 }
 
 module.exports = require_confirmation;

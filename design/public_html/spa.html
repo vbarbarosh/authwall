@@ -1963,7 +1963,7 @@ async function http_post_urlencoded(path, fields)
     if (status) {
         render_confirm_email_status(status);
     }
-    return {...landing_of(answer, error), ask_not_mine: answer.ask_not_mine || null};
+    return {...landing_of(answer, error), ask_not_mine: answer.ask_not_mine || null, is_confirmation_asked: is_confirm_view_due(answer, status)};
 }
 
 async function http_post_multipart(path, form_data)
@@ -1973,6 +1973,15 @@ async function http_post_multipart(path, form_data)
         return {headers: ASK_LANDING, body: form_data};
     });
     return landing_of(answer, error);
+}
+
+// Whether a post was refused until the owner confirms it is them, as its own
+// answer says: an ask or a confirmation the session holds may be another
+// action's. The confirm view is drawn from the status read after the post;
+// with none read, the refusal shows itself (M-14).
+function is_confirm_view_due(answer, status)
+{
+    return Boolean(answer.is_confirmation_asked && status);
 }
 
 // Where a form's post lands. Authwall answers one that went through with
@@ -1998,7 +2007,7 @@ async function http_post_json(path, fields)
     if (status && status.flows) {
         apply_flows(status.flows, status.actions);
     }
-    return {data: error ? null : answer, error};
+    return {data: error ? null : answer, error, is_confirmation_asked: is_confirm_view_due(answer, status)};
 }
 
 // After a successful POST, go where it landed: a view of this page, or any
@@ -2449,7 +2458,7 @@ function render_user_data(s) {
         action += `<button class="btn btn-ghost btn-sm" style="color:var(--primary);flex-shrink:0" onclick="${change}" data-testid="email-change-open">Change</button>`;
       }
       if (p.type === 'email' && providers.length > 1) {
-        action += `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex-shrink:0" data-uid="${escape_html(p.uid)}" data-email="${escape_html(p.value)}" onclick="handle_email_remove(this)">Remove</button>`;
+        action += `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex-shrink:0" data-uid="${escape_html(p.uid)}" onclick="handle_email_remove(this)">Remove</button>`;
       } else if ((p.type === 'oauth_google' || p.type === 'oauth_github' || p.type === 'oauth_microsoft' || p.type === 'oauth_facebook' || p.type === 'oauth_twitter' || p.type === 'oauth_discord') && providers.length > 1) {
         const endpoint = {
           oauth_google: '/auth/google/disconnect',
@@ -2460,7 +2469,7 @@ function render_user_data(s) {
           oauth_discord: '/auth/discord/disconnect',
         }[p.type];
         // A provider that is off has no disconnect route (create_app.js).
-        action = flows[p.type.slice('oauth_'.length)] ? `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex-shrink:0" onclick="handle_disconnect('${endpoint}', {reason: 'provider_disconnect', disconnect: '${p.type}'})">Disconnect</button>` : '';
+        action = flows[p.type.slice('oauth_'.length)] ? `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex-shrink:0" onclick="handle_disconnect('${endpoint}')">Disconnect</button>` : '';
       }
 
       return `<div class="connection-item">
@@ -2895,25 +2904,6 @@ function confirm_steps_text(step, given)
     return `Second step: ${CONFIRM_STEP_WORDS[step]}, then remove your account again`;
 }
 
-// After a refused action: whether it was refused for want of a confirmation,
-// in which case the confirm view is shown instead of the error. `asked` is
-// the refused action, its reason and, for a disconnect, its provider: an ask
-// another action left open in the session is not what refused this one, and
-// its view would hide this one's own error.
-async function confirm_if_asked(asked)
-{
-    // Unreachable, nothing is known to be asked: the post's own error shows (M-14).
-    const s = await api_status().catch(() => null);
-    if (!s || s.confirmed || !s.confirmation || !OWNER_ACTIONS[s.confirmation.reason]) {
-        return false;
-    }
-    if (Object.entries(asked).some(([key, value]) => s.confirmation[key] !== value)) {
-        return false;
-    }
-    showView('confirm');
-    return true;
-}
-
 function render_confirm(s) {
   const primary = (s.providers || []).find(p => p.type === 'email' && p.primary_at);
   const c = s.confirmation;
@@ -3116,16 +3106,16 @@ document.getElementById('ecr-submit').addEventListener('click', async () => {
     return show_error('ecr-error-msg', 'ecr-error', 'Please enter the new email address', '#ecr-email');
   }
   set_loading('ecr-submit', true);
-  const { final_url, error } = await http_post_urlencoded('/auth/email-change/request', { email });
+  const { final_url, error, is_confirmation_asked } = await http_post_urlencoded('/auth/email-change/request', { email });
   set_loading('ecr-submit', false);
+
+  // An account without a primary confirms it is the owner, then comes back
+  // here.
+  if (is_confirmation_asked) {
+    showView('confirm');
+    return;
+  }
   if (error) {
-    const s = await api_status().catch(() => null);
-    // An account without a primary confirms it is the owner, then comes back
-    // here. Confirmed already, it was refused for something else: the wait
-    // of the address, say, told before the confirmation is spent.
-    if (s && s.confirmation && (s.confirmation.reason === 'email_change') && !s.confirmed) {
-      return showView('confirm');
-    }
     return show_error('ecr-error-msg', 'ecr-error', error);
   }
   navigate_after(final_url);
@@ -3329,9 +3319,10 @@ document.getElementById('p-chpw').addEventListener('click', async () => {
   }
   set_loading('p-chpw', true);
   const fields = has_password ? { current_password, password, password_confirm } : { password, password_confirm };
-  const { error } = await http_post_urlencoded('/auth/change-password', fields);
+  const { error, is_confirmation_asked } = await http_post_urlencoded('/auth/change-password', fields);
   set_loading('p-chpw', false);
-  if (error && await confirm_if_asked({reason: 'first_password'})) {
+  if (is_confirmation_asked) {
+    showView('confirm');
     return;
   }
   if (error) return show_error('p-chpw-error-msg', 'p-chpw-error', error);
@@ -3380,9 +3371,10 @@ document.getElementById('p-add-email-submit').addEventListener('click', async fu
         return;
     }
     set_loading('p-add-email-submit', true);
-    const {final_url, error} = await http_post_urlencoded('/auth/email/add', {email});
+    const {final_url, error, is_confirmation_asked} = await http_post_urlencoded('/auth/email/add', {email});
     set_loading('p-add-email-submit', false);
-    if (error && await confirm_if_asked({reason: 'email_add'})) {
+    if (is_confirmation_asked) {
+        showView('confirm');
         return;
     }
     if (error) {
@@ -3405,9 +3397,10 @@ document.getElementById('p-remove').addEventListener('click', async () => {
     return show_error('p-remove-error-msg', 'p-remove-error', 'Type DELETE to remove account', '#p-remove-confirm');
   }
   set_loading('p-remove', true);
-  const { final_url, error } = await http_post_urlencoded('/auth/account/remove', { confirmation });
+  const { final_url, error, is_confirmation_asked } = await http_post_urlencoded('/auth/account/remove', { confirmation });
   set_loading('p-remove', false);
-  if (error && await confirm_if_asked({reason: 'account_remove'})) {
+  if (is_confirmation_asked) {
+    showView('confirm');
     return;
   }
   if (error) return show_error('p-remove-error-msg', 'p-remove-error', error);
@@ -3415,9 +3408,10 @@ document.getElementById('p-remove').addEventListener('click', async () => {
 });
 
 // ── OAuth — Disconnect ───────────────────────────────────────────────────────
-async function handle_disconnect(endpoint, asked, fields = {}) {
-  const { error } = await http_post_urlencoded(endpoint, fields);
-  if (error && await confirm_if_asked(asked)) {
+async function handle_disconnect(endpoint, fields = {}) {
+  const { error, is_confirmation_asked } = await http_post_urlencoded(endpoint, fields);
+  if (is_confirmation_asked) {
+    showView('confirm');
     return;
   }
   if (error) return alert(error);
@@ -3428,8 +3422,7 @@ async function handle_disconnect(endpoint, asked, fields = {}) {
 // than one.
 function handle_email_remove(button)
 {
-    const {uid, email} = button.dataset;
-    return handle_disconnect('/auth/email/remove', {reason: 'email_remove', email}, {uid});
+    return handle_disconnect('/auth/email/remove', {uid: button.dataset.uid});
 }
 
 // ── Personal access tokens ──────────────────────────────────────────────────
@@ -3472,9 +3465,10 @@ document.getElementById('pat-create').addEventListener('click', async () => {
   }
 
   set_loading('pat-create', true);
-  const { data, error } = await http_post_json('/auth/personal-access-tokens', { label, expires_days });
+  const { data, error, is_confirmation_asked } = await http_post_json('/auth/personal-access-tokens', { label, expires_days });
   set_loading('pat-create', false);
-  if (error && await confirm_if_asked({reason: 'pat_create'})) {
+  if (is_confirmation_asked) {
+    showView('confirm');
     return;
   }
   if (error) return show_error('pat-error-msg', 'pat-error', error);
@@ -3591,10 +3585,11 @@ document.getElementById('ev-add-submit').addEventListener('click', async functio
         return;
     }
     set_loading('ev-add-submit', true);
-    const {final_url, error} = await http_post_urlencoded('/auth/email/add' + return_search(), {email});
+    const {final_url, error, is_confirmation_asked} = await http_post_urlencoded('/auth/email/add' + return_search(), {email});
     set_loading('ev-add-submit', false);
     // Not held at this step, an account confirms it is the owner first, as on the profile.
-    if (error && await confirm_if_asked({reason: 'email_add'})) {
+    if (is_confirmation_asked) {
+        showView('confirm');
         return;
     }
     if (error) {

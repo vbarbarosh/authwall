@@ -1382,6 +1382,15 @@
   "confirm it is you" left unanswered, such as for Disconnect, the next
   form refused for anything (a wrong current password, the last way in)
   opened that old ask instead.
+- An action that needs the owner opens "Confirm it is you" whatever was
+  confirmed before it. An address added with a typo, confirmed and then
+  corrected read "Confirm it is you before adding an email", with nowhere to
+  do so for ten minutes; so did another first password, a second address or
+  account to remove, and the account's removal left after its password. An
+  action refused for its own reason says it while the same one, asked
+  before, still waits: "Invalid email" was hidden behind the old ask. A
+  theme copied from an earlier `spa.html` keeps its page until it takes the
+  new one.
 - The documentation works from the keyboard: Enter and Space press the
   theme switch, the Copy buttons and the links, Shift+Tab goes back, and
   Space, the arrows and End scroll. Every key but Tab jumped into the

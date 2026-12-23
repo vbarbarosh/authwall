@@ -13,7 +13,9 @@ the log.
 A form of the page sends its post with `X-Authwall-Landing: ask`, and the
 post is answered in JSON: where the page goes next, `{"next": …}`, or
 its refusal, `{"error": …}` with the refusal's status. The form that
-sent it says it, and no other tab reads it. An answer of anything else,
+sent it says it, and no other tab reads it. A refusal with
+`"is_confirmation_asked": true` is of an action that needs the owner:
+the page opens "Confirm it is you" for it. An answer of anything else,
 such as a Wi-Fi portal's page, a redirect or a gateway's `502`, reads
 "The request did not go through, try again", never as done. A form the
 browser posts itself, with no script, is redirected, and the page it

@@ -1,3 +1,4 @@
+const ConfirmationAsked = require('./classes/ConfirmationAsked');
 const EmailNotAuthorized = require('./classes/EmailNotAuthorized');
 const HttpError = require('./classes/HttpError');
 const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
@@ -41,10 +42,11 @@ async function error_handler(error, req, res, next)
         }
 
         // A post of Authwall's page asks to be told what came of it, and is
-        // told its refusal itself: its status, {error}, and the ask about an
-        // account that would be removed beside it. Kept in the session for
-        // /auth/status, it went to whichever tab read it first, and the tab
-        // that posted said "Profile saved." for a change refused (M-14).
+        // told its refusal itself: its status, {error}, and beside it the ask
+        // about an account that would be removed, and whether the owner is to
+        // confirm it is them. Kept in the session for /auth/status, it went
+        // to whichever tab read it first, and the tab that posted said
+        // "Profile saved." for a change refused (M-14).
         if (is_landing_asked(req)) {
             if (res.headersSent || res.destroyed) {
                 res.destroy();
@@ -61,7 +63,7 @@ async function error_handler(error, req, res, next)
             }
             const status = (error instanceof HttpError) ? error.status : 500;
             const message = (error instanceof UserFriendlyError) ? error.message : `An error occurred [${req.uid}]`;
-            res.status(status).json({error: message, ask_not_mine});
+            res.status(status).json({error: message, ask_not_mine, is_confirmation_asked: error instanceof ConfirmationAsked});
             return;
         }
 

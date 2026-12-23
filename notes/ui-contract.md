@@ -160,6 +160,9 @@ style and its scripts the same way, with a `CHECKED` of its own.
   tab says nothing, and an answer that is not Authwall's is no success. One
   banner at a time: a success banner goes when the form posts again, stands
   three seconds, and never beside an error.
+- An action that needs the owner opens the confirm view when the answer of its
+  own post says that it waits for one, whatever was confirmed before. Refused
+  for anything else it says so where it stands, though an older ask waits.
 - Successful sign-in with `?return=` lands on that protected route.
 - A sign-up whose address must be confirmed, with `?return=`, lands on the
   verify sent view, which keeps the return; the right code lands on that route.
