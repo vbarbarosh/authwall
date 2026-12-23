@@ -68,6 +68,7 @@ test.describe('the keyboard reaches every action', function () {
             await page_open(page, '/auth/sign-in');
             await view_draw(page, path);
             await expect(page).toHaveURL(path);
+            await page.evaluate(focus_move_to_top);
             expect(await controls_unreached_find(page)).toEqual([]);
         });
     }
@@ -354,6 +355,17 @@ function page_controls_check()
     const clicks_on_other = [...document.querySelectorAll('[onclick]')].filter(v => !v.matches('a[href], button')).map(v => v.outerHTML);
     const forms_not_posted = [...document.forms].filter(v => (v.getAttribute('method') !== 'post') || !v.getAttribute('action')).map(v => v.id);
     return {clicks_on_other, forms_not_posted};
+}
+
+// In the page: the next Tab starts at its top, as on a page just opened. A
+// view drawn has the focus on its heading, and Firefox, once round, comes
+// back to the last field that had it, not to the first link.
+function focus_move_to_top()
+{
+    const top = document.createElement('span');
+    top.tabIndex = -1;
+    document.body.prepend(top);
+    top.focus();
 }
 
 // In the page: the number of the control that has the focus, or of the one

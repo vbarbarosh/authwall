@@ -145,6 +145,9 @@
 
     /* ── Headings ── */
     .page-title { font-size: 23px; font-weight: 700; letter-spacing: -.025em; color: var(--text); margin-bottom: 6px; }
+
+    /* The focus a change of view leaves there: no control, so no ring. */
+    .page-title:focus { outline: none; }
     .page-sub { font-size: 14px; color: var(--text-muted); line-height: 1.55; margin-bottom: 4px; }
     .page-sub strong { color: var(--text-2); font-weight: 600; }
 
@@ -592,14 +595,14 @@
   <span class="demo-tag" id="auth-badge">checking…</span>
 </div>
 
-<div class="viewport">
+<main class="viewport">
 
   <!-- ── 1. SIGN IN ── -->
   <div data-view="sign-in" data-testid="signin-view">
     <div class="card">
       <div class="card-header">
         <a class="brand" href="/auth"><div class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><span class="brand-name">authwall</span></a>
-        <h1 class="page-title">Welcome back</h1>
+        <h1 class="page-title" data-title="Sign in">Welcome back</h1>
         <p class="page-sub mt-4">Sign in to continue to your application.</p>
       </div>
       <div class="card-body">
@@ -998,7 +1001,7 @@
 
           <hr>
 
-          <div class="section-title">Connected identities</div>
+          <h2 class="section-title">Connected identities</h2>
           <div id="p-connections" data-testid="profile-connections">
             <div class="text-sm text-muted" style="padding:8px 0">Loading…</div>
           </div>
@@ -1018,7 +1021,7 @@
           <div data-flow="password" style="display:contents">
           <hr>
 
-          <div class="section-title" id="p-chpw-title" data-testid="profile-password-title">Change password</div>
+          <h2 class="section-title" id="p-chpw-title" data-testid="profile-password-title">Change password</h2>
           <p id="p-chpw-needs" class="text-sm text-muted" style="display:none" data-testid="profile-password-needs">A password needs a confirmed email address first.</p>
           <form id="p-chpw-form" method="post" action="/auth/change-password" novalidate style="display:contents">
           <div class="field" id="p-curpass-field">
@@ -1061,7 +1064,7 @@
           </div>
 
           <hr>
-          <div class="section-title">Danger zone</div>
+          <h2 class="section-title">Danger zone</h2>
           <form id="p-remove-form" method="post" action="/auth/account/remove" novalidate style="display:contents">
           <div class="field">
             <label for="p-remove-confirm">Delete account</label>
@@ -1092,10 +1095,10 @@
         <p class="page-sub mt-4">Manage where you're signed in. Revoke any session you don't recognize.</p>
       </div>
       <div class="card-body">
-        <div class="section-title">Current session</div>
+        <h2 class="section-title">Current session</h2>
         <div id="sessions-current"><div class="text-sm text-muted" style="padding:8px 0">Loading…</div></div>
 
-        <div class="section-title mt-20">Other sessions</div>
+        <h2 class="section-title mt-20">Other sessions</h2>
         <div id="sessions-others"><div class="text-sm text-muted" style="padding:8px 0">None</div></div>
 
         <div id="sess-error" class="alert alert-error mt-16" role="alert" style="display:none">
@@ -1160,17 +1163,17 @@
           </div>
 
           <div>
-            <div class="section-title">Active tokens</div>
+            <h2 class="section-title">Active tokens</h2>
             <div id="pat-active"><div class="text-sm text-muted" style="padding:8px 0">Loading…</div></div>
           </div>
 
           <div id="pat-inactive-section" style="display:none">
-            <div class="section-title">Expired</div>
+            <h2 class="section-title">Expired</h2>
             <div id="pat-inactive"></div>
           </div>
 
           <form id="pat-form" method="post" action="/auth/personal-access-tokens" novalidate style="display:contents">
-          <div class="section-title">Create token</div>
+          <h2 class="section-title">Create token</h2>
           <div class="field">
             <label for="pat-label">Label</label>
             <input type="text" id="pat-label" placeholder="My Laptop" autocomplete="off" maxlength="100">
@@ -1417,7 +1420,7 @@
     </div>
   </div>
 
-</div><!-- /viewport -->
+</main><!-- /viewport -->
 
 <footer class="app-footer">
   <a id="app-version-link" href="https://github.com/vbarbarosh/authwall" target="_blank" rel="noopener noreferrer" data-testid="version-link">authwall</a>
@@ -1635,6 +1638,30 @@ function turn_to_sign_in()
     sync_sign_in_form();
 }
 
+// The app's name, as the page's file has it.
+const APP_TITLE = document.title;
+
+// The heading the page goes by: the one of the view shown.
+let _heading = null;
+
+// A change of view is a new page to whoever hears it or goes by the
+// keyboard. Its heading names it in the tab, in a bookmark and in the
+// browser's history, which keeps the name: no address or token stands in it.
+// The focus goes to the heading too. Left on what was hidden with the view
+// before, the next Tab went on from that place in the file, to the footer and
+// out of the page (AW-196). The page as it opens is read from its top.
+function refresh_heading()
+{
+    const heading = [...document.querySelectorAll('[data-view].active h1')].find(v => v.style.display !== 'none') || null;
+    const words = heading && (heading.dataset.title || heading.textContent);
+    document.title = words ? `${words} - ${APP_TITLE}` : APP_TITLE;
+    if (heading && (heading !== _heading) && !document.body.classList.contains('loading')) {
+        heading.tabIndex = -1;
+        heading.focus({preventScroll: true});
+    }
+    _heading = heading;
+}
+
 function build_sign_in_action() {
   return '/auth/sign-in' + return_search();
 }
@@ -1652,6 +1679,7 @@ function renderView(name) {
   document.querySelectorAll('[data-view]').forEach(el => el.classList.remove('active'));
   const target = document.querySelector('[data-view="' + name + '"]');
   if (target) target.classList.add('active');
+  refresh_heading();
   document.querySelectorAll('.demo-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.goto === name);
   });
@@ -3686,6 +3714,7 @@ function refresh_email_verify_request(s)
     for (const el of document.querySelectorAll('[data-view="email-verify-req"] [data-ev-state]')) {
         el.style.display = el.dataset.evState.split(' ').includes(state) ? '' : 'none';
     }
+    refresh_heading();
     refresh_held_email(s);
     document.getElementById('ev-send-copy').innerHTML = `We'll send a one-time verification ${s.held_email ? confirm_email_word(s.flows) : 'link'} to ${render_held_email(s, 'email-verify-email')}.`;
     if ((state === 'change') && !document.getElementById('ev-add-email').value) {

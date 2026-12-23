@@ -155,6 +155,10 @@ style and its scripts the same way, with a `CHECKED` of its own.
 - An account view reached with nobody signed in, by Back, from the browser's
   cache or after a sign-out in another tab, resolves to the sign-in view too,
   with a return to it; the demo bar still shows every view.
+- A change of view moves the focus to the view's `h1`, with no ring, and
+  names the tab by it, as "Sign in - Authwall"; an `h1` whose words do not
+  say what the view is for has a `data-title`. A page as it opens leaves the
+  focus at its top. The views stand in one `main`, their parts under `h2`.
 - A form posted after its page's session ended goes through with the new
   session's token. From an account view it acts for the account the view
   shows: with another one signed in since, nothing changes and the view shows

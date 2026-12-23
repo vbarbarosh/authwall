@@ -1217,6 +1217,13 @@
   the minute was over, it was asked again. A change asked in one tab
   keeps the confirmation another tab waits on: its code read "Nothing was
   confirmed: the action is no longer waiting, start it again".
+- After a change of view the keyboard goes on in the new one: the focus
+  goes to its heading, which a screen reader says. It was left where the
+  view before had been: from "Back to sign in" the next Tab went to the
+  footer, out of the page, and only then to the form. Each view has its
+  name in the tab, a bookmark and the history, as "Sign in - Authwall"; all
+  were "Authwall". A screen reader finds the parts of the profile, the
+  sessions and the tokens by their headings, and the page's main part.
 - Remove beside an address on the profile removes that address, and the
   page that asks to confirm it says which. An account can hold several, as
   after a GitHub sign-up with two verified ones: each button removed the
