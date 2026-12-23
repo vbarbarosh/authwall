@@ -1219,6 +1219,11 @@
 - A mail's time, `{{date}}`, is in UTC and says so: "Nov 28, 2026 ·
   05:53 UTC". It was the server's own hour with no zone, so a reader in
   another zone read a new sign-in or a password change at the wrong hour.
+- The letter about a connected account that gives no address, as one of
+  X or Discord may, reads "Your X account was connected to your account".
+  It read "Your X account () was connected". In an operator's own
+  templates too, brackets around a placeholder alone, `({{email}})`, go
+  when its value is empty.
 - An account with no email address, held where a confirmed one is
   required, is asked on the confirmation page for one; adding it sends the
   link there. A username sign-up under the default flows, or an account

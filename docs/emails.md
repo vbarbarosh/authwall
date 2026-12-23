@@ -48,6 +48,9 @@ Sign in:
 - `{{placeholder}}` markers are replaced at send time (see the reference below).
 - If `display_name` is empty, the renderer tidies `Hi ,` down to `Hi,`. It is
   empty at an address the account has not confirmed.
+- Brackets that hold a placeholder and nothing else, as `({{email}})` does,
+  go when its value is empty. The address of a connected account is empty
+  when its provider gives none.
 
 > [!WARNING]
 > Rendering fails if a template references a placeholder that Authwall does not

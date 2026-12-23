@@ -26,9 +26,18 @@ function parse_email_template(template, placeholders = {})
     };
 }
 
+// Brackets that hold one placeholder and nothing else go with it when it
+// is empty, and one space stays where two words meet: a connected account
+// that gave no address read "Your X account () was connected". Judged on
+// the template, before the values are in it, so that a "()" of a person's
+// name or of the template's own words stays.
 function render(str, placeholders)
 {
-    return str.replace(/\{\{(\w+)}}/g, function (_, key) {
+    const text = str.replace(/( ?)\(\{\{(\w+)}}\)( ?)/g, function (match, before, key, after) {
+        const is_empty = (key in placeholders) && (String(placeholders[key] ?? '') === '');
+        return is_empty ? before && after : match;
+    });
+    return text.replace(/\{\{(\w+)}}/g, function (_, key) {
         if (!(key in placeholders)) {
             throw new Error(`Missing placeholder: ${key}`);
         }
