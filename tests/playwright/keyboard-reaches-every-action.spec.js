@@ -164,6 +164,10 @@ test.describe('the keyboard reaches every action', function () {
             held.release();
             await answered;
             expect(held.count).toBe(1);
+
+            // The tokens page reads its status once more: a test gone before
+            // its own answer to that failed the whole run, outside any test.
+            await page.unrouteAll({behavior: 'wait'});
         });
     }
 
