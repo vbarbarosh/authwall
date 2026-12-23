@@ -246,7 +246,9 @@ describe('Start stopped mid-migration comes up next time | stories', function ()
     // of every migration: one written without it fails here on MySQL. There
     // the start after it takes the migration back with its down, and that
     // start is stopped too at each statement of the down: the one after it
-    // must come up as well. Its statements alone, to stay fast.
+    // must come up as well. One that only changes rows is rolled back whole
+    // on MySQL too, exports no is_made_in_part, and its down is not run. Its
+    // statements alone, to stay fast.
     it('a start killed at any statement of the newest migration comes up at the next start', async function () {
         this.timeout(300000);
         if (await is_galera_node()) {
@@ -257,7 +259,9 @@ describe('Start stopped mid-migration comes up next time | stories', function ()
         const count = await newest_statements_count(newest);
         assert.ok(count > 0, `${newest} sent no statement`);
         const down_count = await newest_down_statements_count(newest, count);
-        assert.strictEqual(down_count !== null, config.knexvars.custom.name === 'mysql', `${newest}: its down ran ${down_count} statements`);
+        const {is_made_in_part} = require(path.join(ROOT, 'db/migrations', newest));
+        const is_taken_back = (config.knexvars.custom.name === 'mysql') && (is_made_in_part !== undefined);
+        assert.strictEqual(down_count !== null, is_taken_back, `${newest}: its down ran ${down_count} statements`);
         const down_kill_points = (down_count === null) ? 0 : (down_count + 1);
         for (let kill_at = 1; kill_at <= count + 1; ++kill_at) {
             for (let kill_down_at = 0; kill_down_at <= down_kill_points; ++kill_down_at) {

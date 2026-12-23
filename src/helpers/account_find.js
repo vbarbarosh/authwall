@@ -3,8 +3,7 @@ const const_user_identity = require('./const/const_user_identity');
 const db = require('../../db');
 const format_account = require('./format/format_account');
 const format_stored_text = require('./format/format_stored_text');
-const normalize_email = require('./normalize/normalize_email');
-const normalize_username = require('./normalize/normalize_username');
+const name_normalized_find = require('./name_normalized_find');
 
 // The account an operator names to a script of bin/, with its identities.
 // The name is an address, a username, each read as a sign-in reads it, or
@@ -31,7 +30,7 @@ async function account_find(name)
 async function users_find_named(name)
 {
     const type = name.includes('@') ? const_user_identity.email : const_user_identity.username;
-    const value_normalized = (type === const_user_identity.email) ? normalize_email(name) : normalize_username(name);
+    const value_normalized = await name_normalized_find(type, name);
     const out = await db('users').where({uid: name.trim()});
     if (!value_normalized) {
         return out;

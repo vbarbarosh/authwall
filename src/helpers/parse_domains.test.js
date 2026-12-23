@@ -11,6 +11,11 @@ describe('parse_domains', function () {
         assert.deepStrictEqual(parse_domains([' Evil.test', 'other.test ']), ['evil.test', 'other.test']);
     });
 
+    it('writes an accent typed as a character of its own into its letter', function () {
+        assert.deepStrictEqual(parse_domains('bu\u0308cher.test'), ['b\u00fccher.test']);
+        assert.deepStrictEqual(parse_domains(['bu\u0308cher.test']), ['b\u00fccher.test']);
+    });
+
     it('keeps an empty entry of a list, for the start to refuse', function () {
         assert.deepStrictEqual(parse_domains(['corp.test', ' ']), ['corp.test', '']);
     });

@@ -3,7 +3,7 @@ const const_email = require('../helpers/const/const_email');
 const const_user_identity = require('../helpers/const/const_user_identity');
 const crypto_hash_sha256 = require('@vbarbarosh/node-helpers/src/crypto_hash_sha256');
 const db = require('../../db');
-const normalize_email = require('../helpers/normalize/normalize_email');
+const name_normalized_find = require('../helpers/name_normalized_find');
 const report_error = require('../helpers/errors/report_error');
 const return_url_from_request = require('../helpers/return_url_from_request');
 const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
@@ -24,7 +24,7 @@ async function complete_magic_link_request(req, res, email, code, token)
     // With sign-up open every allowed address gets its mail: delivery reveals
     // nothing, so a failure reaches the browser and the error handler.
     if (config.sign_up.enabled) {
-        const ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: normalize_email(email)}).first();
+        const ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: await name_normalized_find(const_user_identity.email, email)}).first();
         await send_magic_link_email(ident?.value ?? email.trim(), code, token, return_url);
         res.redirect(urlmod(config.pages.magic_link_notice, {email}));
         return;
@@ -34,7 +34,7 @@ async function complete_magic_link_request(req, res, email, code, token)
     res.redirect(urlmod(config.pages.magic_link_notice, {email}));
 
     try {
-        const ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: normalize_email(email)}).whereNotNull('verified_at').first();
+        const ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: await name_normalized_find(const_user_identity.email, email)}).whereNotNull('verified_at').first();
         if (!ident) {
             return;
         }

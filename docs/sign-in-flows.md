@@ -72,6 +72,10 @@ Sign-in with a password, identified by a username, an email address, or both.
 In `auto` mode both are enabled when no OAuth provider is configured;
 `email` additionally needs a mailer.
 
+A username or an address is one name however its accents are typed: `José`
+with its `é` as one character, or as an `e` and an accent. A password is
+taken as typed.
+
 **Pages and routes:**
 
 | Path                           | Purpose                                                                               |

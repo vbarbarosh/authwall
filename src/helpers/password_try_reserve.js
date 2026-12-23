@@ -18,8 +18,11 @@ const POLL_MAX_MS = 60;
 // tries an hour, from whatever addresses they come (AW-07). The name is
 // counted as typed, normalized, whether an account holds it or not, so the
 // answer and its time tell nobody which names have an account; each name of
-// an account counts its own ten. Counted in the database, across processes
-// and restarts, whatever AUTHWALL_RATE_LIMITING says.
+// an account counts its own ten. A name an account holds in a Unicode
+// spelling of its own (name_normalized_find) counts with the composed one:
+// ten wrong passwords would tell that an account holds it so. Counted in the
+// database, across processes and restarts, whatever AUTHWALL_RATE_LIMITING
+// says. ident is the row of user_identities the name found, if any.
 //
 // The try is written before the password is compared, and counted with it,
 // so a burst is counted whole: no more than ten are ever compared at a time,
@@ -34,7 +37,7 @@ const POLL_MAX_MS = 60;
 // refused, and its tries count with the others (browser_mark_find). Returns
 // the try. The tries over an hour old go with the hourly pass of
 // records_prune.
-async function password_try_reserve(req, name)
+async function password_try_reserve(req, name, ident)
 {
     const wait_until = Date.now() + WAIT_MS;
     let mark;
@@ -45,7 +48,7 @@ async function password_try_reserve(req, name)
             return uid;
         }
         if (mark === undefined) {
-            mark = await browser_mark_find(req, name);
+            mark = await browser_mark_find(req, ident ?? name);
         }
         if (mark) {
             als.logger.write(`[password_try_spared] user_uid=${mark.user_uid} mark_uid=${mark.mark_uid} ip=${log_value_from_string(String(req.ip))}`);
@@ -59,10 +62,7 @@ async function password_try_reserve(req, name)
         await timers.setTimeout(random_int(POLL_MIN_MS, POLL_MAX_MS));
     }
 
-    const account = await db('user_identities')
-        .join('users', 'users.id', 'user_identities.user_id')
-        .where({'user_identities.type': name.type, 'user_identities.value_normalized': name.value_normalized})
-        .first('users.uid');
+    const account = await db('users').where({id: ident?.user_id ?? 0}).first('uid');
     als.logger.write(`[password_try_refused] user_uid=${account?.uid ?? null} ip=${log_value_from_string(String(req.ip))}`);
     throw new TooManyRequests();
 }

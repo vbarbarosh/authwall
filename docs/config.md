@@ -917,7 +917,7 @@ set to.
 ## Access rules
 
 Restricts which email addresses may sign in.
-All four variables are comma-separated lists. Comparison is case-insensitive (values are normalized to lowercase). Empty lists are ignored.
+All four variables are comma-separated lists. Comparison is case-insensitive (values are normalized to lowercase), and the same for both Unicode spellings of an accented letter, `é` as one character or as an `e` and an accent. Empty lists are ignored.
 A domain entry is a domain name alone, as `corp.test`: one that is not, as `@corp.test`, `*.corp.test`, `https://corp.test` or `corp.test;other.test`, stops the start, naming the variable and the entry, as an address that is not one does.
 
 The four lists are checked in a fixed priority order, where each higher-priority list can override the next:
@@ -996,18 +996,21 @@ Implementation:
 ```js
 async function authorize_email(email_normalized)
 {
-    const [_, domain] = email_normalized.split('@');
+    // The rules name an address in its composed spelling; an account may hold
+    // it in a Unicode spelling of its own (name_normalized_find).
+    const email = email_normalized.normalize('NFC');
+    const [_, domain] = email.split('@');
     const has_allowed_emails = config.access.allowed_emails.length > 0;
     const has_allowed_domains = config.access.allowed_domains.length > 0;
 
     // A denied address names a mailbox, and denies the addresses that reach
     // it: its +tag variants and its other spellings, bad+1@corp.test,
     // bad@corp.test. and bad@googlemail.com for bad@gmail.com.
-    if (config.access.denied_emails.some(v => is_email_denied_by(email_normalized, v))) {
+    if (config.access.denied_emails.some(v => is_email_denied_by(email, v))) {
         throw new EmailNotAuthorized('Email is not allowed');
     }
 
-    if (config.access.allowed_emails.includes(email_normalized)) {
+    if (config.access.allowed_emails.includes(email)) {
         return;
     }
 

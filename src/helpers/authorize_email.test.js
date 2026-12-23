@@ -23,6 +23,15 @@ describe('authorize_email', function () {
         );
     });
 
+    // An account from before may hold it so (name_normalized_find).
+    it('reads an email with its accents typed apart as the one a rule names', async function () {
+        config.access.denied_emails = ['zo\u00eb@example.com'];
+        await assert.rejects(() => authorize_email('zoe\u0308@example.com'), /Email is not allowed/);
+        config.access.denied_emails = [];
+        config.access.allowed_emails = ['zo\u00eb@example.com'];
+        await assert.doesNotReject(() => authorize_email('zoe\u0308@example.com'));
+    });
+
     it('rejects a +tag of a denied email, at any domain', async function () {
         config.access.denied_emails = ['person@example.com'];
         for (const email of ['person+1@example.com', 'person+a+b@example.com', 'person+@example.com']) {

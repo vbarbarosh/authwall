@@ -37,7 +37,9 @@ A start stopped again while it takes the migration back,
 before the drop or after it, before the lock is released,
 leaves the lock set: the start after it comes up.
 For the newest migration, the start after a stopped one is stopped
-at each statement of that migration's `down`, and the next comes up.
+at each statement of that migration's `down`, and the next comes up;
+one that only changes rows is rolled back whole, with nothing to take
+back.
 
 A start that fails while it takes the half-made migration back,
 here on a table that points at the half-made `users`,

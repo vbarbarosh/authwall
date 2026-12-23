@@ -61,4 +61,20 @@ describe('normalize_email shape', function () {
         }
     });
 
+    it('keys one address in two Unicode spellings alike', function () {
+        assert.strictEqual(normalize_email('U\u0308SER@Exa\u0308mple.de'), '\u00fcser@ex\u00e4mple.de');
+        assert.strictEqual(normalize_email('\u00fcser@ex\u00e4mple.de'), '\u00fcser@ex\u00e4mple.de');
+    });
+
+    it('rejects a character that the mark after it hides', function () {
+        assert.strictEqual(normalize_email('a<\u0338b@x.test'), null);
+        assert.strictEqual(normalize_email('a>\u0338b@x.test'), null);
+    });
+
+    // The size of the column that keeps the address as typed.
+    it('rejects more than 255 characters as typed, the spaces around it too', function () {
+        assert.strictEqual(normalize_email(`${' '.repeat(249)}a@test`), 'a@test');
+        assert.strictEqual(normalize_email(`${' '.repeat(250)}a@test`), null);
+    });
+
 });

@@ -32,6 +32,7 @@ const is_password_reset_mail_recent = require('../helpers/is_password_reset_mail
 const is_sign_up_mail_recent = require('../helpers/is_sign_up_mail_recent');
 const is_unique_violation = require('../helpers/is_unique_violation');
 const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
+const name_normalized_find = require('../helpers/name_normalized_find');
 const normalize_email = require('../helpers/normalize/normalize_email');
 const normalize_username = require('../helpers/normalize/normalize_username');
 const password_compare = require('../helpers/password_compare');
@@ -104,7 +105,7 @@ async function sign_in_post(req, res)
             throw new Unauthorized('Invalid username or password');
         }
         await authorize_email(email_normalized);
-        ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).first();
+        ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: await name_normalized_find(const_user_identity.email, username)}).first();
     }
     else {
         const username_normalized = normalize_username(username);
@@ -117,11 +118,11 @@ async function sign_in_post(req, res)
             await insert_auth_event_sign_in_failure({req, ident: ident_unsafe, custom: {reason: 'invalid_username'}});
             throw new Unauthorized('Invalid username or password');
         }
-        ident = await db('user_identities').where({type: const_user_identity.username, value_normalized: username_normalized}).first();
+        ident = await db('user_identities').where({type: const_user_identity.username, value_normalized: await name_normalized_find(const_user_identity.username, username)}).first();
     }
 
     // Ten passwords an hour for the name typed, from any address (AW-07).
-    const tried = await password_try_reserve(req, ident_unsafe);
+    const tried = await password_try_reserve(req, ident_unsafe, ident);
 
     const user = ident ? await db('users').where({id: ident.user_id}).first() : null;
 
@@ -286,7 +287,7 @@ async function password_reset_request_post(req, res)
     if (!email) {
         throw new BadRequest('Missing email');
     }
-    const email_normalized = normalize_email(email);
+    const email_normalized = await name_normalized_find(const_user_identity.email, email);
     if (!email_normalized) {
         throw new BadRequest('Invalid email');
     }

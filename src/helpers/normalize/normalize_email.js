@@ -6,10 +6,22 @@ const DOTLESS_DOMAINS = new Set(['gmail.com', 'googlemail.com']);
 // parsers, and none of those should ever see a comma, a bracket, or a quote.
 const SHAPE = /^[^\s@,;:<>"'()[\]\\\/]{1,64}@[^\s@,;:<>"'()[\]\\\/]{1,255}$/;
 
+// The characters SHAPE refuses that composing hides in another one: "<" and
+// the stroke U+0338 become "≮".
+const HIDDEN_BY_COMPOSING = /[<>]/;
+
+// The size of user_identities.value, which keeps the address as typed, the
+// spaces around it too.
+const MAX_LENGTH_TYPED = 255;
+
+// "zoë@corp.test" is one address, its ë typed in one character or as an e
+// and its mark: the address is the composed one (Unicode's NFC), as mail
+// itself asks for (RFC 6532), whichever is typed.
 function normalize_email(email)
 {
-    const s = String(email||'').trim().toLowerCase();
-    if (!s || s.length > 254 || !SHAPE.test(s) || has_control_chars(s)) {
+    const typed = String(email||'');
+    const s = typed.trim().toLowerCase().normalize('NFC');
+    if (!s || s.length > 254 || typed.length > MAX_LENGTH_TYPED || HIDDEN_BY_COMPOSING.test(typed) || !SHAPE.test(s) || has_control_chars(s)) {
         return null;
     }
     const at = s.lastIndexOf('@');

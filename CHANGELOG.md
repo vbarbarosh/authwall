@@ -264,6 +264,11 @@
   reload the page, and keeps both. Copy the shipped page's
   `handle_email_remove`, the Remove button that calls it, `fields` of
   `handle_disconnect` and `email_remove` of `OWNER_ACTIONS`.
+- A username or an address is one name in both Unicode spellings of its
+  accents, and the first start gives the ones stored before one spelling.
+  Where two accounts hold one name in two, both stay, each signing in with
+  its own, and the log names them: `[unicode_spelling_kept] user_uid=…
+  username="José" user_uid_same_name=…`. Look who made the second one.
 - A database the test suites made, which holds their
   `test_database_mark` table, now stops the start: their next run
   empties it, and an e2e run leaves accounts with known passwords in
@@ -276,6 +281,10 @@
 
 ### Security
 
+- An address in `AUTHWALL_DENIED_EMAILS` is denied in both Unicode spellings
+  of its accents. `zoë@corp.test`, denied with its `ë` as one character,
+  signed in once it was typed as an `e` and its mark. An allowed address or
+  domain is let in by both too.
 - On MySQL and PostgreSQL too, a failing query's error carries no value.
   MySQL quotes the one a unique index refused, an address, a username or
   a provider's id, and the log and Sentry got it, Sentry's traces too. A
@@ -1048,6 +1057,14 @@
 
 ### Fixed
 
+- José signs in however the `é` of his username is typed: as one character,
+  as keyboards send it, or as an `e` and an accent, as a name copied from
+  some systems has it. The other way he read "Invalid username or
+  password", and anyone could sign up by it, a second José to the eye. An
+  address the same, by a password, a link, a code or a reset.
+- A username or an address with 300 spaces around it is refused in words.
+  With MySQL or PostgreSQL a sign-up with it, or a sign-in link asked for
+  it, read "An error occurred".
 - With `AUTHWALL_WEBSOCKETS` on, `/auth/sidecar` answers a gateway's
   question about a WebSocket as about any other request. It answered
   `404`, so a gateway that passes WebSockets on, as the Caddy sidecar

@@ -25,6 +25,7 @@ const insert_auth_event = require('../helpers/insert_auth_event');
 const is_sign_in_code_budget_spent = require('../helpers/is_sign_in_code_budget_spent');
 const is_unique_violation = require('../helpers/is_unique_violation');
 const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
+const name_normalized_find = require('../helpers/name_normalized_find');
 const normalize_email = require('../helpers/normalize/normalize_email');
 const pending_email_find_to_release = require('../helpers/pending_email_find_to_release');
 const random_code = require('../helpers/random/random_code');
@@ -61,7 +62,7 @@ async function magic_link_request_post(req, res)
         throw new BadRequest('Missing email');
     }
 
-    const email_normalized = normalize_email(email);
+    const email_normalized = await name_normalized_find(const_user_identity.email, email);
     if (!email_normalized) {
         throw new BadRequest('Invalid email');
     }
@@ -169,7 +170,7 @@ async function magic_link_confirm_post(req, res)
         throw new Unauthorized('This browser asked for no code: ask for one here');
     }
 
-    const email_normalized = normalize_email(email);
+    const email_normalized = await name_normalized_find(const_user_identity.email, email);
     if (!email_normalized) {
         throw new BadRequest('Invalid email');
     }
@@ -195,7 +196,7 @@ async function magic_link_confirm_post(req, res)
         wrong_codes.record_failure(req.ip);
         // A guess at a code that was sent counts against the address.
         if (found) {
-            await insert_auth_event({req, user: null, ident: {type: const_user_identity.email, value: email, value_normalized: email_normalized}, event_type: const_auth_event.sign_in, event_status: const_auth_event_status.failure, custom: {method: 'magic_link_by_code', reason: 'wrong_code'}});
+            await insert_auth_event({req, user: null, ident: {type: const_user_identity.email, value: email, value_normalized: normalize_email(email)}, event_type: const_auth_event.sign_in, event_status: const_auth_event_status.failure, custom: {method: 'magic_link_by_code', reason: 'wrong_code'}});
         }
         throw new Unauthorized('Invalid or expired code');
     }
@@ -337,6 +338,10 @@ async function prove_mailbox_once(req, magic_link, now, {not_mine})
     if (rows.some(v => v.used_at)) {
         return null;
     }
+
+    // The account that held the address in a spelling of its own when the
+    // link was mailed may be gone since: a new one holds the composed one.
+    const email_normalized = await name_normalized_find(const_user_identity.email, magic_link.email_normalized);
     let user_removed = null;
 
     const out = await db.transaction(async function () {
@@ -345,9 +350,9 @@ async function prove_mailbox_once(req, magic_link, now, {not_mine})
             return null;
         }
         if (config.sign_up.enabled) {
-            user_removed = await release_pending_email(req, magic_link.email_normalized, {proof: true, keep_account: !not_mine, now});
+            user_removed = await release_pending_email(req, email_normalized, {proof: true, keep_account: !not_mine, now});
         }
-        const ident = await find_email_identity_for_sign_in(magic_link.email_normalized);
+        const ident = await find_email_identity_for_sign_in(email_normalized);
         if (ident) {
             const user = await db('users').where({id: ident.user_id}).first();
             // The access rules see every address of the account (AW-28). One
@@ -361,7 +366,7 @@ async function prove_mailbox_once(req, magic_link, now, {not_mine})
             return {user, ident, created: false};
         }
         const user = await users_create();
-        const fresh_ident = {type: const_user_identity.email, value: magic_link.email, value_normalized: magic_link.email_normalized};
+        const fresh_ident = {type: const_user_identity.email, value: magic_link.email, value_normalized: email_normalized};
         await db('user_identities').insert({...fresh_ident, uid: random_uid_user_identity(), user_id: user.id, created_at: now, updated_at: now, verified_at: now});
         await assign_primary_email(user.id);
         return {user, ident: fresh_ident, created: true};

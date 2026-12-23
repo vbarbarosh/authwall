@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+const als = require('../src/helpers/als');
 const cli = require('@vbarbarosh/node-helpers/src/cli');
 const config = require('../config');
 const db_from_knexvars = require('../src/helpers/db_from_knexvars');
@@ -22,7 +23,10 @@ async function main()
     await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
 
     console.log(`🗄️ ${format_database(config.knexvars)}`);
-    const [batch, files] = await migrations_run_in_turn(db, console.log, () => db.migrate.latest());
+
+    // A migration may write a line to the log, as at the start.
+    const logger = {write: console.log};
+    const [batch, files] = await als.run({logger}, () => migrations_run_in_turn(db, console.log, () => db.migrate.latest()));
     if (!files.length) {
         console.log('Already up to date');
         return;

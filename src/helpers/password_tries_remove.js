@@ -8,7 +8,8 @@ async function password_tries_remove(user_id)
 {
     const names = await db('user_identities').where({user_id}).whereIn('type', [const_user_identity.email, const_user_identity.username]);
     for (const name of names) {
-        await db('password_tries').where({identity_type: name.type, identity_value_normalized: name.value_normalized}).delete();
+        // Counted in the composed spelling, whichever the account holds.
+        await db('password_tries').where({identity_type: name.type, identity_value_normalized: name.value_normalized.normalize('NFC')}).delete();
     }
 }
 
