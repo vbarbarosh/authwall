@@ -121,9 +121,9 @@ test.describe('a change of view is a new page', function () {
     test('each view has its name in the tab, and one h1 in the page\'s main part', async function ({page}) {
         await sign_up_with_primary(page);
         await page_open(page, '/auth/profile');
-        expect(await page.evaluate(() => [...document.querySelectorAll('[data-view]')].map(v => v.dataset.view).filter(v => v !== 'link'))).toEqual(Object.keys(TITLES));
+        expect(await page.evaluate(() => Array.from(document.querySelectorAll('[data-view]')).map(v => v.dataset.view).filter(v => v !== 'link'))).toEqual(Object.keys(TITLES));
         for (const [view, title] of Object.entries(TITLES)) {
-            await page.evaluate(v => window.showView(v, true, true), view);
+            await page.evaluate(v => window.view_show(v, true, true), view);
             await expect(page).toHaveTitle(`${title} - Authwall`);
             await expect(page.getByRole('main').getByRole('heading', {level: 1})).toHaveCount(1);
         }

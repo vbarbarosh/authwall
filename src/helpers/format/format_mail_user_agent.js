@@ -18,7 +18,7 @@ const UA_SYSTEM_NAMES = [
 ];
 
 // The browser a notice names, as the sessions page names it: "Chrome on
-// Windows". The twin of parse_ua in design/public_html/spa.html, the same
+// Windows". The twin of browser_from_ua in design/public_html/spa.html, the same
 // rules in the same words: a change to one is a change to both, so the
 // account's owner reads one name in the mail and on the sessions page.
 // None of the browser's own text comes out: a browser names itself as it
@@ -31,9 +31,10 @@ function format_mail_user_agent(ua)
         return 'Unknown browser';
     }
     const ua_lowercase = String(ua).toLowerCase();
-    const browser = UA_BROWSER_NAMES.find(v => ua_lowercase.includes(v.needle))?.name ?? 'Browser';
-    const system = UA_SYSTEM_NAMES.find(v => ua_lowercase.includes(v.needle))?.name;
-    return system ? `${browser} on ${system}` : browser;
+    const browser = UA_BROWSER_NAMES.find(v => ua_lowercase.includes(v.needle));
+    const browser_name = browser ? browser.name : 'Browser';
+    const system = UA_SYSTEM_NAMES.find(v => ua_lowercase.includes(v.needle));
+    return system ? `${browser_name} on ${system.name}` : browser_name;
 }
 
 module.exports = format_mail_user_agent;

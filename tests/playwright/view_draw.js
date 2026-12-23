@@ -3,7 +3,7 @@
 // its address alone, it turns to another view.
 async function view_draw(page, path)
 {
-    await page.evaluate(v => showView(ROUTES[v], true, true), path);
+    await page.evaluate(v => view_show(ROUTES[v], true, true), path);
 }
 
 module.exports = view_draw;

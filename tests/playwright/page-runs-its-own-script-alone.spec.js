@@ -75,13 +75,13 @@ test.describe('the page runs its own script alone', function () {
         const label = await button.innerText();
 
         await page.evaluate(function () {
-            set_loading('ev-submit', true);
-            set_loading('ev-submit', true);
+            button_set_loading('ev-submit', true);
+            button_set_loading('ev-submit', true);
         });
         await expect(button).toHaveText('Please wait…');
         await expect(button).toBeDisabled();
 
-        await page.evaluate(() => set_loading('ev-submit', false));
+        await page.evaluate(() => button_set_loading('ev-submit', false));
         await expect(button).toBeEnabled();
         expect(await button.innerText()).toBe(label);
         expect(await page.evaluate(() => window.refused)).toEqual([]);

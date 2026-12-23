@@ -23,10 +23,10 @@ for (const width of [360, 1280]) {
             await page.locator('#p-save').click();
             await expect(page.locator('#p-display-name')).toHaveText(NAME);
 
-            const views = await page.evaluate(() => [...document.querySelectorAll('[data-view]')].map(v => v.dataset.view));
+            const views = await page.evaluate(() => Array.from(document.querySelectorAll('[data-view]')).map(v => v.dataset.view));
             const outside = [];
             for (const view of views) {
-                await page.evaluate(v => window.showView(v, true, true), view);
+                await page.evaluate(v => window.view_show(v, true, true), view);
                 await expect(page.locator(`[data-view="${view}"]`)).toBeVisible();
                 outside.push(...await page.evaluate(texts_find_outside));
             }
@@ -51,7 +51,7 @@ for (const width of [360, 1280]) {
                 await route.fulfill({response, json: status});
             });
             await page.route(v => v.pathname === '/auth/personal-access-tokens', async function (route) {
-                await (route.request().method() === 'POST' ? route.fulfill({json: {token: TOKEN}}) : route.fallback());
+                await ((route.request().method() === 'POST') ? route.fulfill({json: {token: TOKEN}}) : route.fallback());
             });
             await page.goto('/auth/personal-access-tokens');
             await page.locator('#pat-label').fill('backup');
@@ -70,7 +70,7 @@ function texts_find_outside()
 {
     const view = document.querySelector('[data-view].active');
     const card = view.querySelector('.card').getBoundingClientRect();
-    const buttons = [...view.querySelectorAll('button')].filter(v => v.getClientRects().length > 0);
+    const buttons = Array.from(view.querySelectorAll('button')).filter(v => v.getClientRects().length > 0);
     const texts = document.createTreeWalker(view, NodeFilter.SHOW_TEXT);
     const out = [];
     while (texts.nextNode()) {

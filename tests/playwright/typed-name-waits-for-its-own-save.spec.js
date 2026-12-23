@@ -57,7 +57,7 @@ test.describe('a name typed on the profile waits for its own save', function () 
 
     test('another page of the account and back: the name typed stays', async function ({page}) {
         await page.locator('#p-name').fill('Ann Lee');
-        await page.evaluate(() => showView('sessions'));
+        await page.evaluate(() => view_show('sessions'));
         await expect(page.getByTestId('sessions-view')).toBeVisible();
         const status_read = page.waitForResponse('**/auth/status');
         await page.goBack();

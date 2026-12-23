@@ -1605,26 +1605,26 @@ for (const el of document.querySelectorAll('[data-starts-hidden]')) {
 // ROUTING
 // ═══════════════════════════════════════════════════════════════════════════════
 const ROUTES = {
-  '/auth/sign-in':               'sign-in',
-  '/auth/sign-up':               'sign-up',
-  '/auth/password-reset':        'pw-reset-req',
-  '/auth/password-reset/sent':   'pw-reset-sent',
-  '/auth/password-reset/confirm':'pw-reset-confirm',
-  '/auth/magic-link':            'magic-req',
-  '/auth/magic-link/sent':       'magic-sent',
-  '/auth/magic-link/confirm':    'magic-confirm',
-  '/auth/profile':               'profile',
-  '/auth/confirm':               'confirm',
-  '/auth/sessions':              'sessions',
-  '/auth/personal-access-tokens':'personal-access-tokens',
-  '/auth/sign-out':              'sign-out',
-  '/auth/email-verify':          'email-verify-req',
-  '/auth/email-verify/sent':     'email-verify-sent',
-  '/auth/email-verify/success':  'email-verify-success',
-  '/auth/email-change/request':  'email-change-req',
-  '/auth/email-change/approve/sent': 'email-change-approve-sent',
-  '/auth/email-change/sent':     'email-change-sent',
-  '/auth/email-change/success':  'email-change-success',
+    '/auth/sign-in': 'sign-in',
+    '/auth/sign-up': 'sign-up',
+    '/auth/password-reset': 'pw-reset-req',
+    '/auth/password-reset/sent': 'pw-reset-sent',
+    '/auth/password-reset/confirm':'pw-reset-confirm',
+    '/auth/magic-link': 'magic-req',
+    '/auth/magic-link/sent': 'magic-sent',
+    '/auth/magic-link/confirm': 'magic-confirm',
+    '/auth/profile': 'profile',
+    '/auth/confirm': 'confirm',
+    '/auth/sessions': 'sessions',
+    '/auth/personal-access-tokens':'personal-access-tokens',
+    '/auth/sign-out': 'sign-out',
+    '/auth/email-verify': 'email-verify-req',
+    '/auth/email-verify/sent': 'email-verify-sent',
+    '/auth/email-verify/success': 'email-verify-success',
+    '/auth/email-change/request': 'email-change-req',
+    '/auth/email-change/approve/sent': 'email-change-approve-sent',
+    '/auth/email-change/sent': 'email-change-sent',
+    '/auth/email-change/success': 'email-change-success',
 };
 const PATH_FOR = {};
 for (const [path, view] of Object.entries(ROUTES)) {
@@ -1649,9 +1649,10 @@ const LINKS = {
 // The one the demo bar draws.
 const LINK_DRAWN = '/auth/email-verify/confirm';
 
-const DEMO_MODE = new URLSearchParams(window.location.search).get('demo') === '1' || ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const DEMO_MODE = (new URLSearchParams(window.location.search).get('demo') === '1') || ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
-function viewFromPath(pathname) {
+function view_from_path(pathname)
+{
     const path = pathname.split('?')[0];
     // The magic link shares its path with the code form, which has no token.
     const has_token = new URLSearchParams(window.location.search).has('token');
@@ -1662,9 +1663,10 @@ function viewFromPath(pathname) {
 }
 
 // The page a sign-in was asked for, as ?return=, or '': every way in carries it.
-function return_search() {
-  const ret = new URLSearchParams(window.location.search).get('return');
-  return ret ? '?' + new URLSearchParams({return: ret}) : '';
+function make_return_search()
+{
+    const ret = new URLSearchParams(window.location.search).get('return');
+    return ret ? `?${new URLSearchParams({return: ret})}` : '';
 }
 
 const RETURN_VIEWS = new Set(['sign-in', 'sign-up', 'magic-req', 'magic-sent', 'magic-confirm', 'email-verify-req', 'email-verify-sent']);
@@ -1733,12 +1735,12 @@ function first_view_settle(name, status)
     if (!opened) {
         // Sign-in takes whoever is signed in on to the return, or to their
         // profile (create_app.js).
-        window.location.replace(`${PATH_FOR['sign-in']}${return_search()}`);
+        window.location.replace(`${PATH_FOR['sign-in']}${make_return_search()}`);
         return false;
     }
     if (opened !== name) {
-        history.replaceState({view: opened}, '', `${PATH_FOR[opened]}${RETURN_VIEWS.has(opened) ? return_search() : ''}`);
-        renderView(opened);
+        history.replaceState({view: opened}, '', `${PATH_FOR[opened]}${RETURN_VIEWS.has(opened) ? make_return_search() : ''}`);
+        refresh_view(opened);
     }
     if (!history.state.demo) {
         refresh_account_view(opened, status);
@@ -1760,7 +1762,7 @@ const TOLD_EMAILS = {
 function entry_tell(told)
 {
     history.replaceState({...history.state, told}, '');
-    render_told(history.state);
+    refresh_told(history.state);
 }
 
 // What this history entry keeps of the post that opened it.
@@ -1769,7 +1771,7 @@ function entry_told()
     return (history.state && history.state.told) || {};
 }
 
-function render_told({view, told})
+function refresh_told({view, told})
 {
     if (!told || !TOLD_EMAILS[view]) {
         return;
@@ -1789,7 +1791,7 @@ const ACCOUNT_VIEWS = new Set(['profile', 'confirm', 'email-change-req', 'sessio
 
 // The views whose forms act for the account signed in: these, and the verify
 // step. The others act for a name typed there, or for a mailed link's.
-const OWN_ACCOUNT_VIEWS = new Set([...ACCOUNT_VIEWS, 'email-verify-req', 'email-verify-sent']);
+const OWN_ACCOUNT_VIEWS = new Set([...Array.from(ACCOUNT_VIEWS), 'email-verify-req', 'email-verify-sent']);
 
 // An account view as the session now stands: with nobody signed in, the
 // sign-in view, which comes back to it, as the server answers a visit of its
@@ -1800,23 +1802,23 @@ function refresh_account_view(name, status)
     if (status.authenticated || !ACCOUNT_VIEWS.has(name) || (window.location.pathname !== PATH_FOR[name])) {
         return;
     }
-    turn_to_sign_in();
+    view_turn_to_sign_in();
 }
 
 // The sign-in view in place of this one, coming back to it.
-function turn_to_sign_in()
+function view_turn_to_sign_in()
 {
     const search = new URLSearchParams({return: `${window.location.pathname}${window.location.search}`});
     history.replaceState({view: 'sign-in'}, '', `${PATH_FOR['sign-in']}?${search}`);
-    renderView('sign-in');
-    sync_sign_in_form();
+    refresh_view('sign-in');
+    refresh_sign_in_form();
 }
-
-// The app's name, as the page's file has it.
-const APP_TITLE = document.title;
 
 // The heading the page goes by: the one of the view shown.
 let _heading = null;
+
+// The app's name, as the page's file has it.
+const APP_TITLE = document.title;
 
 // A change of view is a new page to whoever hears it or goes by the
 // keyboard. Its heading names it in the tab, in a bookmark and in the
@@ -1826,7 +1828,7 @@ let _heading = null;
 // out of the page (AW-196). The page as it opens is read from its top.
 function refresh_heading()
 {
-    const heading = [...document.querySelectorAll('[data-view].active h1')].find(v => v.style.display !== 'none') || null;
+    const heading = Array.from(document.querySelectorAll('[data-view].active h1')).find(v => v.style.display !== 'none') || null;
     const words = heading && (heading.dataset.title || heading.textContent);
     document.title = words ? `${words} - ${APP_TITLE}` : APP_TITLE;
     if (heading && (heading !== _heading) && !document.body.classList.contains('loading')) {
@@ -1836,27 +1838,36 @@ function refresh_heading()
     _heading = heading;
 }
 
-function build_sign_in_action() {
-  return '/auth/sign-in' + return_search();
+function make_sign_in_action()
+{
+    return `/auth/sign-in${make_return_search()}`;
 }
 
-function sync_sign_in_form() {
-  const si_form = document.getElementById('si-form');
-  if (si_form) si_form.action = build_sign_in_action();
-  document.querySelectorAll('[data-view="sign-in"] a.btn[data-flow], [data-view="sign-up"] a.btn[data-flow]').forEach(a => {
-    a.href = a.pathname + return_search();
-  });
+function refresh_sign_in_form()
+{
+    const si_form = document.getElementById('si-form');
+    if (si_form) {
+        si_form.action = make_sign_in_action();
+    }
+    for (const a of document.querySelectorAll('[data-view="sign-in"] a.btn[data-flow], [data-view="sign-up"] a.btn[data-flow]')) {
+        a.href = a.pathname + make_return_search();
+    }
 }
 
-function renderView(name) {
-  view_secrets_clear();
-  document.querySelectorAll('[data-view]').forEach(el => el.classList.remove('active'));
-  const target = document.querySelector('[data-view="' + name + '"]');
-  if (target) target.classList.add('active');
-  refresh_heading();
-  document.querySelectorAll('.demo-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.goto === name);
-  });
+function refresh_view(name)
+{
+    view_secrets_clear();
+    for (const el of document.querySelectorAll('[data-view]')) {
+        el.classList.remove('active');
+    }
+    const target = document.querySelector(`[data-view="${name}"]`);
+    if (target) {
+        target.classList.add('active');
+    }
+    refresh_heading();
+    for (const btn of document.querySelectorAll('.demo-btn')) {
+        btn.classList.toggle('active', btn.dataset.goto === name);
+    }
 }
 
 // What the view being left had for its own time only goes with it: the
@@ -1878,31 +1889,31 @@ function view_secrets_clear()
 // shown as drawn, whoever is signed in (docs/themes.md), and its history
 // entry says so; any other account view turns to sign-in with nobody
 // signed in.
-function showView(name, pushState = true, demo = false)
+function view_show(name, is_pushed = true, demo = false)
 {
     // The view of a mailed link has the link's own address: the demo bar's
     // has one of them, with no token.
     const path = (name === 'link') ? LINK_DRAWN : PATH_FOR[name];
-    if (pushState && path && (window.location.pathname !== path)) {
-        history.pushState({view: name, demo}, '', `${path}${RETURN_VIEWS.has(name) ? return_search() : ''}`);
+    if (is_pushed && path && (window.location.pathname !== path)) {
+        history.pushState({view: name, demo}, '', `${path}${RETURN_VIEWS.has(name) ? make_return_search() : ''}`);
     }
     window.scrollTo(0, 0);
-    renderView(name);
-    sync_sign_in_form();
+    refresh_view(name);
+    refresh_sign_in_form();
     if (name === 'pw-reset-confirm') {
-        render_reset_link(null);
+        refresh_reset_link_error(null);
     }
     if (name === 'link') {
-        render_link_as_drawn();
+        refresh_link_as_drawn();
     }
     if (ACCOUNT_VIEWS.has(name) || (name === 'email-verify-req')) {
         // The confirm view is opened by a status just read, which names
         // what waits. Drawn by the next one, its form stood with no ask
         // till that came, and a password typed meanwhile was refused.
-        const status_read = (name === 'confirm') ? Promise.resolve(_status) : api_status();
+        const status_read = (name === 'confirm') ? Promise.resolve(_status) : status_load();
         status_read.then(function (status) {
             if (status.authenticated) {
-                render_user_data(status);
+                refresh_user_data(status);
             }
             if (!demo) {
                 refresh_account_view(name, status);
@@ -1916,13 +1927,13 @@ function showView(name, pushState = true, demo = false)
 // just set used it up; not in a view the demo bar showed.
 window.addEventListener('popstate', function (event) {
     const state = event.state || {};
-    const name = state.view || viewFromPath(window.location.pathname);
+    const name = state.view || view_from_path(window.location.pathname);
     window.scrollTo(0, 0);
-    renderView(name);
-    render_told(state);
-    sync_sign_in_form();
+    refresh_view(name);
+    refresh_told(state);
+    refresh_sign_in_form();
     if ((name === 'link') && state.demo) {
-        render_link_as_drawn();
+        refresh_link_as_drawn();
     }
     if ((name === 'link') && !state.demo) {
         refresh_link_view();
@@ -1931,7 +1942,7 @@ window.addEventListener('popstate', function (event) {
         refresh_email_verify_request(_status);
     }
     if (ACCOUNT_VIEWS.has(name) && !state.demo) {
-        api_status().then(v => refresh_account_view(name, v));
+        status_load().then(v => refresh_account_view(name, v));
     }
     if ((name === 'pw-reset-confirm') && !state.demo) {
         refresh_reset_link();
@@ -1984,7 +1995,7 @@ async function status_fetch()
 // told after a failure, or once it takes long.
 async function status_fetch_first()
 {
-    const slow_timer = setTimeout(render_preloader_word, STATUS_SLOW_MS);
+    const slow_timer = setTimeout(refresh_preloader_word, STATUS_SLOW_MS);
     for (let wait_ms = 1000; ; wait_ms = Math.min(2*wait_ms, STATUS_RETRY_MS)) {
         try {
             const status = await status_fetch();
@@ -1992,33 +2003,35 @@ async function status_fetch_first()
             return status;
         }
         catch {
-            render_preloader_word();
+            refresh_preloader_word();
             await new Promise(v => setTimeout(v, wait_ms));
         }
     }
 }
 
-function render_preloader_word()
+function refresh_preloader_word()
 {
     document.getElementById('preloader-word').textContent = 'Authwall does not answer yet. This page opens by itself once it does.';
 }
 
-async function api_status() {
-  _status = _status ? await status_fetch() : await status_fetch_first();
-  _csrf = _status.csrf_token;
-  // The sign-in form posts itself: its token follows every status answer, as
-  // a password reset changes it without a reload (AW-31).
-  const si_csrf = document.getElementById('si-csrf');
-  if (si_csrf) {
-    si_csrf.value = _csrf || '';
-  }
+async function status_load()
+{
+    _status = _status ? await status_fetch() : await status_fetch_first();
+    _csrf = _status.csrf_token;
 
-  const {user_uid} = _status;
-  if (user_uid && _account_uid && (user_uid !== _account_uid)) {
-    render_other_account(_status);
-  }
-  _account_uid = user_uid || _account_uid;
-  return _status;
+    // The sign-in form posts itself: its token follows every status answer, as
+    // a password reset changes it without a reload (AW-31).
+    const si_csrf = document.getElementById('si-csrf');
+    if (si_csrf) {
+        si_csrf.value = _csrf || '';
+    }
+
+    const {user_uid} = _status;
+    if (user_uid && _account_uid && (user_uid !== _account_uid)) {
+        refresh_own_account_views(_status);
+    }
+    _account_uid = user_uid || _account_uid;
+    return _status;
 }
 
 // Another account has signed in, in another tab, since this page was drawn:
@@ -2026,61 +2039,71 @@ async function api_status() {
 // what was typed, chosen or told for the first goes. A name saved on Ann's
 // page went to Bob's account, and read "Profile saved.". What a visitor
 // types in the other views, a sign-in say, stays.
-function render_other_account(status)
+function refresh_own_account_views(status)
 {
-    const views = [...OWN_ACCOUNT_VIEWS].map(v => `[data-view="${v}"]`).join(', ');
+    const views = Array.from(OWN_ACCOUNT_VIEWS, v => `[data-view="${v}"]`).join(', ');
     for (const view of document.querySelectorAll(views)) {
         for (const form of view.querySelectorAll('form')) {
             form.reset();
         }
         for (const error of view.querySelectorAll('.alert-error')) {
-            hide_error(error.id);
+            error_hide(error.id);
         }
     }
     document.getElementById('p-avatar-file').value = '';
     pat_dismiss_created();
-    render_confirm_email_status(status);
-    render_user_data(status);
+    refresh_confirm_email_status(status);
+    refresh_user_data(status);
 }
 
-function render_version_link(status) {
-  const link = document.getElementById('app-version-link');
-  if (!link || !status.version) return;
-  link.textContent = 'authwall v' + status.version;
-  link.href = 'https://github.com/vbarbarosh/authwall/releases/tag/v' + encodeURIComponent(status.version);
+function refresh_version_link(status)
+{
+    const link = document.getElementById('app-version-link');
+    if (!link || !status.version) {
+        return;
+    }
+    link.textContent = `authwall v${status.version}`;
+    link.href = `https://github.com/vbarbarosh/authwall/releases/tag/v${encodeURIComponent(status.version)}`;
 }
 
-function render_confirm_email_status(status) {
-  const expires = document.getElementById('ev-expires-copy');
-  const resend_copy = document.getElementById('ev-resend-copy');
-  if (_confirm_email_timer) clearInterval(_confirm_email_timer);
-  refresh_held_email(status);
-  if (!expires || !resend_copy) return;
-  const sent_to = render_held_email(status, 'email-verify-sent-email');
-  if (!status.confirm_email || !status.confirm_email.expires_at) {
-    expires.innerHTML = `We've sent verification instructions to ${sent_to}. They expire shortly.`;
-    render_resend_copy('now');
-    return;
-  }
-  // The countdown alone is drawn every second: the address stays as it is,
-  // so a person can select it.
-  expires.innerHTML = `We've sent verification instructions to ${sent_to}. They <span id="ev-expires-countdown"></span>.`;
-  function update_countdowns() {
-    const expires_text = format_countdown(status.confirm_email.expires_at);
-    document.getElementById('ev-expires-countdown').innerHTML = (expires_text === 'now') ? 'have expired' : `expire in <strong>${expires_text}</strong>`;
-    const resend_text = format_countdown(status.confirm_email.resend_available_at);
-    render_resend_copy(resend_text);
-  }
+function refresh_confirm_email_status(status)
+{
+    const expires = document.getElementById('ev-expires-copy');
+    const resend_copy = document.getElementById('ev-resend-copy');
+    if (_confirm_email_timer) {
+        clearInterval(_confirm_email_timer);
+    }
+    refresh_held_email(status);
+    if (!expires || !resend_copy) {
+        return;
+    }
+    const sent_to = render_held_email(status, 'email-verify-sent-email');
+    if (!status.confirm_email || !status.confirm_email.expires_at) {
+        expires.innerHTML = `We've sent verification instructions to ${sent_to}. They expire shortly.`;
+        refresh_resend_copy('now');
+        return;
+    }
 
-  update_countdowns();
-  _confirm_email_timer = setInterval(update_countdowns, 1000);
+    // The countdown alone is drawn every second: the address stays as it is,
+    // so a person can select it.
+    expires.innerHTML = `We've sent verification instructions to ${sent_to}. They <span id="ev-expires-countdown"></span>.`;
+
+    function refresh_countdowns() {
+        const expires_text = format_countdown(status.confirm_email.expires_at);
+        document.getElementById('ev-expires-countdown').innerHTML = (expires_text === 'now') ? 'have expired' : `expire in <strong>${expires_text}</strong>`;
+        const resend_text = format_countdown(status.confirm_email.resend_available_at);
+        refresh_resend_copy(resend_text);
+    }
+
+    refresh_countdowns();
+    _confirm_email_timer = setInterval(refresh_countdowns, 1000);
 }
 
 // The address the letter goes to, whole, so a typo in it is seen: the one
 // /auth/status says the account is held by, unconfirmed.
 function render_held_email(status, testid)
 {
-    return status.held_email ? `<strong data-testid="${testid}">${escape_html(status.held_email)}</strong>` : 'your email address';
+    return status.held_email ? `<strong data-testid="${testid}">${html_escape(status.held_email)}</strong>` : 'your email address';
 }
 
 // "Wrong address? Change it" under the address, on both verify pages: only
@@ -2094,46 +2117,55 @@ function refresh_held_email(status)
 
 // What a confirmation letter holds, as the page calls it: a code where it
 // carries no link.
-function confirm_email_word(flows)
+function confirm_email_word_of(flows)
 {
     return (flows.confirm_email && (flows.confirm_email.mode === 'code')) ? 'code' : 'link';
 }
 
-function render_resend_copy(resend_text) {
-  const el = document.getElementById('ev-resend-copy');
-  if (!el) return;
-  // Drawn again only when its words change: the countdown beside it runs
-  // every second, and a button drawn anew loses the keyboard's focus.
-  if (el.dataset.resendText === resend_text) {
-    return;
-  }
-  el.dataset.resendText = resend_text;
-  el.innerHTML = resend_text === 'now'
-    ? `Didn't get an email? Check your spam folder. Or <button type="button" class="text-link" data-action="email-verify-resend">request another email</button>.`
-    : `Didn't get an email? Check your spam folder. Or request another email in <strong id="ev-resend-countdown">${resend_text}</strong>.`;
+function refresh_resend_copy(resend_text)
+{
+    const el = document.getElementById('ev-resend-copy');
+    if (!el) {
+        return;
+    }
+
+    // Drawn again only when its words change: the countdown beside it runs
+    // every second, and a button drawn anew loses the keyboard's focus.
+    if (el.dataset.resendText === resend_text) {
+        return;
+    }
+    el.dataset.resendText = resend_text;
+    el.innerHTML = (resend_text === 'now')
+        ? `Didn't get an email? Check your spam folder. Or <button type="button" class="text-link" data-action="email-verify-resend">request another email</button>.`
+        : `Didn't get an email? Check your spam folder. Or request another email in <strong id="ev-resend-countdown">${resend_text}</strong>.`;
 }
 
-function format_countdown(value) {
-  if (!value) return 'now';
-  const ms = new Date(value).getTime() - Date.now();
-  if (ms <= 0) return 'now';
-  const seconds = Math.ceil(ms / 1000);
-  if (seconds >= 60) {
-    return plural(Math.ceil(seconds / 60), '# minute', '# minutes');
-  }
-  return plural(seconds, '# second', '# seconds');
+function format_countdown(value)
+{
+    if (!value) {
+        return 'now';
+    }
+    const ms = new Date(value).getTime() - Date.now();
+    if (ms <= 0) {
+        return 'now';
+    }
+    const seconds = Math.ceil(ms/1000);
+    if (seconds >= 60) {
+        return plural(Math.ceil(seconds/60), '# minute', '# minutes');
+    }
+    return plural(seconds, '# second', '# seconds');
 }
 
-function plural(n, singular, plural, zero) {
-  if (n === 0 && typeof zero === 'string') return zero;
-  if (n === 1) return singular.split('#').join(n);
-  return plural.split('#').join(n);
+function plural(n, singular, plural, zero)
+{
+    if ((n === 0) && (typeof zero === 'string')) {
+        return zero;
+    }
+    if (n === 1) {
+        return singular.split('#').join(n);
+    }
+    return plural.split('#').join(n);
 }
-
-// A post asks where it lands instead of following the redirect, and the page
-// goes there itself, once: a followed redirect loaded the landing twice, and
-// never reached a return on a subdomain (AW-32).
-const ASK_LANDING = { 'X-Authwall-Landing': 'ask' };
 
 // The button whose press is being answered: a post sent meanwhile is its own.
 let _button_pressed = null;
@@ -2141,11 +2173,19 @@ let _button_pressed = null;
 // Whether the last press sent a post.
 let _is_post_sent = false;
 
+// A post asks where it lands instead of following the redirect, and the page
+// goes there itself, once: a followed redirect loaded the landing twice, and
+// never reached a return on a subdomain (AW-32).
+const ASK_LANDING = {'X-Authwall-Landing': 'ask'};
+
+document.addEventListener('click', click_second_half_stop, true);
+
 // A double click is one press. Its first half has its answer before the
 // second comes: a revoked token's row was gone, the next one stood under the
 // pointer, and "Revoke" took that token too (AW-62). So the second half does
 // nothing, wherever it lands, once the first has sent a post.
-document.addEventListener('click', function (event) {
+function click_second_half_stop(event)
+{
     const button = event.target.closest('button');
     const is_second_half = _is_post_sent && (event.detail > 1);
     if (is_second_half || (button && button.hasAttribute('aria-disabled'))) {
@@ -2156,16 +2196,16 @@ document.addEventListener('click', function (event) {
     _is_post_sent = false;
     _button_pressed = button;
     setTimeout(() => (_button_pressed = null));
-}, true);
+}
 
 // What a button or a link does, by its data-action.
 const ACTIONS = {
-    'address-change': show_address_change,
-    'connect': v => handle_connect(v.dataset.endpoint),
-    'disconnect': v => handle_disconnect(v.dataset.endpoint),
-    'email-remove': handle_email_remove,
+    'address-change': address_change_show,
+    'connect': v => provider_connect(v.dataset.endpoint),
+    'disconnect': v => identity_remove(v.dataset.endpoint),
+    'email-remove': email_remove,
     'email-verify-resend': email_verify_resend,
-    'magic-code': show_magic_code,
+    'magic-code': magic_code_show,
 };
 
 // A button or a link names the view it opens (data-show-view) or what it
@@ -2179,7 +2219,7 @@ document.addEventListener('click', function (event) {
     }
     event.preventDefault();
     if (el.dataset.showView) {
-        showView(el.dataset.showView);
+        view_show(el.dataset.showView);
         return;
     }
     ACTIONS[el.dataset.action](el);
@@ -2187,17 +2227,19 @@ document.addEventListener('click', function (event) {
 
 // The button a post came from takes no other press till the answer is in.
 // Not `disabled`, which would take the focus from it; one that waits with
-// words of its own is disabled already (set_loading). Returns the way to let
+// words of its own is disabled already (button_set_loading). Returns the way to let
 // it go.
 function button_hold()
 {
     const button = _button_pressed;
     _is_post_sent = _is_post_sent || Boolean(button);
     if (!button || button.disabled) {
-        return () => null;
+        return function () {};
     }
     button.setAttribute('aria-disabled', 'true');
-    return () => button.removeAttribute('aria-disabled');
+    return function () {
+        button.removeAttribute('aria-disabled');
+    };
 }
 
 // One post of this page, and what came of it, as the post's own answer says
@@ -2214,36 +2256,38 @@ function button_hold()
 // before any of it was done, goes once more with the token of the session
 // the browser has now (AW-162), unless the page showed an account and that
 // session is not that account's.
-async function post_and_status(path, make_request)
+async function http_post_and_status(path, make_request)
 {
     const button_release = button_hold();
     try {
-        return await post_and_status_read(path, make_request);
+        return await http_post_and_status_read(path, make_request);
     }
     finally {
         button_release();
     }
 }
 
-async function post_and_status_read(path, make_request)
+async function http_post_and_status_read(path, make_request)
 {
     let account_uid;
     let response;
     let answer;
-    async function post() {
+
+    async function request_send() {
         response = await fetch(path, {method: 'POST', redirect: 'manual', ...make_request(_csrf)});
         answer = await answer_from_response(response);
     }
+
     try {
         if (!_csrf) {
-            await api_status();
+            await status_load();
         }
-        account_uid = OWN_ACCOUNT_VIEWS.has(viewFromPath(window.location.pathname)) ? _account_uid : null;
-        await post();
+        account_uid = OWN_ACCOUNT_VIEWS.has(view_from_path(window.location.pathname)) ? _account_uid : null;
+        await request_send();
         if (answer && (answer.error === TOKEN_REFUSED)) {
-            await api_status();
+            await status_load();
             if (!account_uid || (_status.user_uid === account_uid)) {
-                await post();
+                await request_send();
             }
         }
     }
@@ -2253,7 +2297,7 @@ async function post_and_status_read(path, make_request)
 
     let status = null;
     try {
-        status = await api_status();
+        status = await status_load();
     }
     catch {
         // What the post's own answer says still holds.
@@ -2275,7 +2319,7 @@ async function post_and_status_read(path, make_request)
 
 // What a refused post's form says. Where the account its page showed is not
 // the one signed in now, the refusal was about that: the page shows the
-// other account by now (render_other_account), or turns to sign-in.
+// other account by now (refresh_own_account_views), or turns to sign-in.
 function refusal_told(error, account_uid, status)
 {
     if (!account_uid || !status || (status.user_uid === account_uid)) {
@@ -2285,8 +2329,8 @@ function refusal_told(error, account_uid, status)
         return 'Nothing was changed: another account is signed in here now, the one this page shows';
     }
     const out = (error === SIGN_IN_ASKED) ? 'You are signed out: sign in to go on' : error;
-    turn_to_sign_in();
-    show_error('si-error-msg', 'si-error', out);
+    view_turn_to_sign_in();
+    error_show('si-error-msg', 'si-error', out);
     return out;
 }
 
@@ -2312,24 +2356,24 @@ async function answer_from_response(response)
 
 async function http_post_urlencoded(path, fields)
 {
-    const {answer, status, error} = await post_and_status(path, function (csrf) {
+    const {answer, status, error} = await http_post_and_status(path, function (csrf) {
         return {
             headers: {'Content-Type': 'application/x-www-form-urlencoded', ...ASK_LANDING},
             body: new URLSearchParams({...fields, _csrf: csrf}),
         };
     });
     if (status && status.flows) {
-        apply_flows(status.flows, status.actions);
+        refresh_flows(status.flows, status.actions);
     }
     if (status) {
-        render_confirm_email_status(status);
+        refresh_confirm_email_status(status);
     }
     return {...landing_of(answer, error), ask_not_mine: answer.ask_not_mine || null, is_confirmation_asked: is_confirm_view_due(answer, status)};
 }
 
 async function http_post_multipart(path, form_data)
 {
-    const {answer, error} = await post_and_status(path, function (csrf) {
+    const {answer, error} = await http_post_and_status(path, function (csrf) {
         form_data.set('_csrf', csrf);
         return {headers: ASK_LANDING, body: form_data};
     });
@@ -2359,14 +2403,14 @@ function landing_of(answer, error)
 
 async function http_post_json(path, fields)
 {
-    const {answer, status, error} = await post_and_status(path, function (csrf) {
+    const {answer, status, error} = await http_post_and_status(path, function (csrf) {
         return {
             headers: {'Content-Type': 'application/json', ...ASK_LANDING},
             body: JSON.stringify({...fields, _csrf: csrf}),
         };
     });
     if (status && status.flows) {
-        apply_flows(status.flows, status.actions);
+        refresh_flows(status.flows, status.actions);
     }
     return {data: error ? null : answer, error, is_confirmation_asked: is_confirm_view_due(answer, status)};
 }
@@ -2374,14 +2418,16 @@ async function http_post_json(path, fields)
 // After a successful POST, go where it landed: a view of this page, or any
 // other address, a subdomain's too, loaded once. The view's history entry
 // keeps what the post did.
-function navigate_after(final_url, told = {}) {
-  const url = new URL(final_url, window.location.href);
-  if ((url.origin === window.location.origin) && ROUTES[url.pathname]) {
-    showView(ROUTES[url.pathname], true);
-    entry_tell(told);
-  } else {
-    window.location.assign(url.href);
-  }
+function final_url_open(final_url, told = {})
+{
+    const url = new URL(final_url, window.location.href);
+    if ((url.origin === window.location.origin) && ROUTES[url.pathname]) {
+        view_show(ROUTES[url.pathname], true);
+        entry_tell(told);
+    }
+    else {
+        window.location.assign(url.href);
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -2398,27 +2444,27 @@ const _fields_in_error_by_id = new Map();
 
 function fields_in_error_mark(err_id, msg_id, selector)
 {
-  fields_in_error_clear(err_id);
-  const fields = selector ? [...document.querySelectorAll(selector)] : [];
-  for (const field of fields) {
-    field.setAttribute('aria-invalid', 'true');
-    field.setAttribute('aria-describedby', `${msg_id} ${field.dataset.help || ''}`.trim());
-  }
-  _fields_in_error_by_id.set(err_id, fields);
+    fields_in_error_clear(err_id);
+    const fields = selector ? Array.from(document.querySelectorAll(selector)) : [];
+    for (const field of fields) {
+        field.setAttribute('aria-invalid', 'true');
+        field.setAttribute('aria-describedby', `${msg_id} ${field.dataset.help || ''}`.trim());
+    }
+    _fields_in_error_by_id.set(err_id, fields);
 }
 
 function fields_in_error_clear(err_id)
 {
-  for (const field of _fields_in_error_by_id.get(err_id) || []) {
-    field.removeAttribute('aria-invalid');
-    if (field.dataset.help) {
-      field.setAttribute('aria-describedby', field.dataset.help);
+    for (const field of _fields_in_error_by_id.get(err_id) || []) {
+        field.removeAttribute('aria-invalid');
+        if (field.dataset.help) {
+            field.setAttribute('aria-describedby', field.dataset.help);
+        }
+        else {
+            field.removeAttribute('aria-describedby');
+        }
     }
-    else {
-      field.removeAttribute('aria-describedby');
-    }
-  }
-  _fields_in_error_by_id.delete(err_id);
+    _fields_in_error_by_id.delete(err_id);
 }
 
 // What each button that waits held before: its own nodes, which come back as
@@ -2426,7 +2472,7 @@ function fields_in_error_clear(err_id)
 // attribute, which the page's policy passes over, and stood there shown.
 const _content_by_waiting_button = new Map();
 
-function set_loading(btn_id, loading)
+function button_set_loading(btn_id, loading)
 {
     const btn = document.getElementById(btn_id);
     if (!btn) {
@@ -2447,44 +2493,51 @@ function set_loading(btn_id, loading)
     }
 }
 
-function show_error(msg_id, err_id, msg, fields = '')
+function error_show(msg_id, err_id, msg, fields = '')
 {
-  const el = document.getElementById(err_id);
-  const msg_el = document.getElementById(msg_id);
-  if (msg_el) msg_el.textContent = msg;
-  if (el) el.style.display = 'flex';
-  fields_in_error_mark(err_id, msg_id, fields);
+    const el = document.getElementById(err_id);
+    const msg_el = document.getElementById(msg_id);
+    if (msg_el) {
+        msg_el.textContent = msg;
+    }
+    if (el) {
+        el.style.display = 'flex';
+    }
+    fields_in_error_mark(err_id, msg_id, fields);
 }
 
-function hide_error(err_id) {
-  fields_in_error_clear(err_id);
-  const el = document.getElementById(err_id);
-  if (el) el.style.display = 'none';
+function error_hide(err_id)
+{
+    fields_in_error_clear(err_id);
+    const el = document.getElementById(err_id);
+    if (el) {
+        el.style.display = 'none';
+    }
 }
 
 // A form's success banner stands three seconds, its error gone: one outcome
 // at a time. Its timer is kept, so a newer banner, or the form's next post,
 // ends it: an older timer hid a newer banner early (AW-193).
-function show_ok(ok_id, err_id)
+function ok_show(ok_id, err_id)
 {
-  hide_ok(ok_id);
-  hide_error(err_id);
-  const el = document.getElementById(ok_id);
-  if (!el) {
-    return;
-  }
-  el.style.display = 'flex';
-  _ok_timer_by_id.set(ok_id, setTimeout(() => hide_ok(ok_id), OK_SHOWN_MS));
+    ok_hide(ok_id);
+    error_hide(err_id);
+    const el = document.getElementById(ok_id);
+    if (!el) {
+        return;
+    }
+    el.style.display = 'flex';
+    _ok_timer_by_id.set(ok_id, setTimeout(() => ok_hide(ok_id), OK_SHOWN_MS));
 }
 
-function hide_ok(ok_id)
+function ok_hide(ok_id)
 {
-  clearTimeout(_ok_timer_by_id.get(ok_id));
-  _ok_timer_by_id.delete(ok_id);
-  const el = document.getElementById(ok_id);
-  if (el) {
-    el.style.display = 'none';
-  }
+    clearTimeout(_ok_timer_by_id.get(ok_id));
+    _ok_timer_by_id.delete(ok_id);
+    const el = document.getElementById(ok_id);
+    if (el) {
+        el.style.display = 'none';
+    }
 }
 
 // The least length Authwall takes for a new password, as /auth/status says.
@@ -2496,7 +2549,7 @@ function password_min_length()
 
 // The minimum under each field a new password is typed in, before it is
 // typed (AW-63), and told to a password manager that makes one.
-function render_password_min()
+function refresh_password_min()
 {
     const min = password_min_length();
     for (const help of document.querySelectorAll('[data-password-min]')) {
@@ -2526,7 +2579,7 @@ const GUESSED_WORDS = [
     'computer internet windows google facebook samsung iphone company office money cookie coffee chocolate banana orange apple cherry ginger pepper cheese',
     'purple yellow silver golden green black white diamond crystal london paris berlin moscow canada america',
 ].join(' ').split(' ');
-const GUESSED = [...GUESSED_ROWS, ...GUESSED_ROWS.map(v => [...v].reverse().join('')), ...GUESSED_YEARS, ...GUESSED_WORDS];
+const GUESSED = [...GUESSED_ROWS, ...GUESSED_ROWS.map(v => Array.from(v).reverse().join('')), ...GUESSED_YEARS, ...GUESSED_WORDS];
 
 // The signs people write a letter as, p4$$w0rd; the 1 is an i or an l.
 const LETTER_BY_SIGN = {0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i'};
@@ -2536,12 +2589,13 @@ const LETTER_BY_SIGN = {0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a'
 // the password before, as in aaa, counts as one. Past 72 the server takes none.
 function password_length_to_guess(password, names)
 {
+    let length = 0;
+    let begin = 0;
+
     const known = [...GUESSED, ...names].join('\n').toLowerCase();
     const text = password.slice(0, 72).toLowerCase();
     const letters = text.replace(/[013457@$!]/g, v => LETTER_BY_SIGN[v]);
     const spellings = [text, letters, letters.replace(/i/g, 'l')];
-    let length = 0;
-    let begin = 0;
     while (begin < text.length) {
         let end = begin + 2;
         while ((end < text.length) && is_tried_first(begin, end + 1)) {
@@ -2563,7 +2617,7 @@ function password_kinds(password)
     const has_small = password !== password.toUpperCase();
     const has_capital = password !== password.toLowerCase();
     const has_digit = /\d/.test(password);
-    const has_sign = [...password].some(v => (v.toLowerCase() === v.toUpperCase()) && !/\d/.test(v));
+    const has_sign = Array.from(password).some(v => (v.toLowerCase() === v.toUpperCase()) && !/\d/.test(v));
     return [has_small, has_capital, has_digit, has_sign].filter(Boolean).length;
 }
 
@@ -2572,7 +2626,7 @@ function password_kinds(password)
 function names_around()
 {
     const {display_name, providers} = _status || {};
-    const typed = [...document.querySelectorAll('#su-email, #su-user')].map(v => v.value);
+    const typed = Array.from(document.querySelectorAll('#su-email, #su-user'), v => v.value);
     const held = (providers || []).map(v => [v.value, v.provider_email]);
     return [window.location.hostname, display_name, ...typed, ...[].concat(...held)].filter(Boolean);
 }
@@ -2600,7 +2654,7 @@ function strength_from_password(password)
 
 // The word says what the colour does, to whoever does not see it (AW-199). It
 // is written only when it changes: a screen reader tells each time.
-function render_password_strength(bar)
+function refresh_password_strength(bar)
 {
     const {level, word} = strength_from_password(document.getElementById(bar.dataset.strengthOf).value);
     const word_el = document.getElementById(`${bar.id}-word`);
@@ -2617,9 +2671,9 @@ function render_password_strength(bar)
 function first_letter(word)
 {
     if (!Intl.Segmenter) {
-        return [...word][0];
+        return Array.from(word)[0];
     }
-    return [...new Intl.Segmenter().segment(word)][0].segment;
+    return Array.from(new Intl.Segmenter().segment(word))[0].segment;
 }
 
 // The first letters of the first two words.
@@ -2632,156 +2686,196 @@ function initials(name, fallback)
     return words.slice(0, 2).map(first_letter).join('').toUpperCase();
 }
 
-function escape_html(value) {
-  if ((value === null) || (value === undefined)) {
-    return '';
-  }
-  return String(value).replace(/[&<>"']/g, ch => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  }[ch]));
+function html_escape(value)
+{
+    if ((value === null) || (value === undefined)) {
+        return '';
+    }
+    const entity_by_char = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
+    return String(value).replace(/[&<>"']/g, v => entity_by_char[v]);
 }
 
-function parse_ua(ua) {
-  if (!ua || ua === 'n/a') return { name: 'Unknown browser', icon: 'desktop' };
-  const s = ua.toLowerCase();
-  let name = 'Browser';
-  let icon = 'desktop';
-  if (s.includes('iphone') || s.includes('android') || s.includes('mobile')) icon = 'mobile';
-  if (s.includes('edg/'))       name = 'Edge';
-  else if (s.includes('chrome'))name = 'Chrome';
-  else if (s.includes('safari'))name = 'Safari';
-  else if (s.includes('firefox'))name = 'Firefox';
-  if (s.includes('iphone'))     name += ' on iPhone';
-  else if (s.includes('ipad'))  name += ' on iPad';
-  else if (s.includes('android'))name += ' on Android';
-  else if (s.includes('windows'))name += ' on Windows';
-  else if (s.includes('mac os'))name += ' on macOS';
-  else if (s.includes('linux')) name += ' on Linux';
-  return { name, icon };
+function browser_from_ua(ua)
+{
+    if (!ua || (ua === 'n/a')) {
+        return {name: 'Unknown browser', icon: 'desktop'};
+    }
+    let name = 'Browser';
+    let icon = 'desktop';
+
+    const s = ua.toLowerCase();
+    if (s.includes('iphone') || s.includes('android') || s.includes('mobile')) {
+        icon = 'mobile';
+    }
+    if (s.includes('edg/')) {
+        name = 'Edge';
+    }
+    else if (s.includes('chrome')) {
+        name = 'Chrome';
+    }
+    else if (s.includes('safari')) {
+        name = 'Safari';
+    }
+    else if (s.includes('firefox')) {
+        name = 'Firefox';
+    }
+    if (s.includes('iphone')) {
+        name += ' on iPhone';
+    }
+    else if (s.includes('ipad')) {
+        name += ' on iPad';
+    }
+    else if (s.includes('android')) {
+        name += ' on Android';
+    }
+    else if (s.includes('windows')) {
+        name += ' on Windows';
+    }
+    else if (s.includes('mac os')) {
+        name += ' on macOS';
+    }
+    else if (s.includes('linux')) {
+        name += ' on Linux';
+    }
+    return {name, icon};
 }
 
-function fmt_date(d) {
-  if (!d) return 'Unknown';
-  const diff = Date.now() - new Date(d).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 2)  return 'just now';
-  if (m < 60) return m + ' minutes ago';
-  const h = Math.floor(m / 60);
-  if (h < 24) return h + ' hour' + (h > 1 ? 's' : '') + ' ago';
-  const day = Math.floor(h / 24);
-  return day + ' day' + (day > 1 ? 's' : '') + ' ago';
+function format_ago(d)
+{
+    if (!d) {
+        return 'Unknown';
+    }
+    const diff = Date.now() - new Date(d).getTime();
+    const m = Math.floor(diff/60000);
+    if (m < 2) {
+        return 'just now';
+    }
+    if (m < 60) {
+        return `${m} minutes ago`;
+    }
+    const h = Math.floor(m/60);
+    if (h < 24) {
+        return `${h} hour${(h > 1) ? 's' : ''} ago`;
+    }
+    const day = Math.floor(h/24);
+    return `${day} day${(day > 1) ? 's' : ''} ago`;
 }
 
 const ICON_DESKTOP = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`;
-const ICON_MOBILE  = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`;
+const ICON_MOBILE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // FLOWS — show/hide UI sections based on enabled flows
 // ═══════════════════════════════════════════════════════════════════════════════
-function apply_flows(flows, actions = {})
+function refresh_flows(flows, actions = {})
 {
-  function show(sel, visible) {
-    document.querySelectorAll(sel).forEach(el => el.classList.toggle('flow-hidden', !visible));
-  }
-
-  render_password_min();
-
-  const has_password = !!flows.password;
-  const has_magic    = !!flows.magic_link;
-  const has_google   = !!flows.google;
-  const has_github   = !!flows.github;
-  const has_microsoft = !!flows.microsoft;
-  const has_facebook = !!flows.facebook;
-  const has_twitter  = !!flows.twitter;
-  const has_discord  = !!flows.discord;
-  const has_oauth    = has_google || has_github || has_microsoft || has_facebook || has_twitter || has_discord;
-  const magic_mode   = (flows.magic_link && flows.magic_link.mode) || 'link_and_code';
-  const has_code     = has_magic && magic_mode !== 'link';
-  const confirm_email = flows.confirm_email || {};
-  const confirm_email_mode = confirm_email.mode || 'link_and_code';
-  const confirm_email_has_code = !!flows.confirm_email && confirm_email_mode !== 'link';
-
-  show('[data-flow="google"]',     has_google);
-  show('[data-flow="github"]',     has_github);
-  show('[data-flow="microsoft"]',  has_microsoft);
-  show('[data-flow="facebook"]',   has_facebook);
-  show('[data-flow="twitter"]',    has_twitter);
-  show('[data-flow="discord"]',    has_discord);
-  show('[data-flow="password"]',   has_password);
-  show('[data-flow="magic_link"]', has_magic);
-
-  show('[data-flow-divider="signin-oauth"]', has_oauth && (has_password || has_magic));
-  show('[data-flow-divider="signup-oauth"]', has_oauth && has_password);
-  show('[data-flow-divider="signin-magic"]', has_password && has_magic);
-  // A reset is mailed: no mailer, no reset (can_change_email says whether it is on).
-  show('[data-password-reset]', has_password && (actions.can_change_email !== false));
-
-  show('[data-magic-mode="code"]', has_code);
-  show('[data-confirm-email-mode="code"]', confirm_email_has_code);
-  setup_email_code_input(confirm_email.code_length || 6);
-  for (const el of document.querySelectorAll('[data-confirm-email-word]')) {
-    el.textContent = confirm_email_word(flows);
-  }
-
-  // Sign-in username/email label adapts to allowed identifier types
-  let has_password_sign_up = false;
-  if (has_password) {
-    const allow_username = flows.password.allow_username !== false;
-    const allow_email    = flows.password.allow_email    !== false;
-    const allow_username_sign_up = allow_username && flows.password.allow_username_sign_up !== false;
-    const label = document.getElementById('si-user-label');
-    const input = document.getElementById('si-user');
-    if (label) label.textContent = (allow_username && allow_email) ? 'Username or email'
-                                 : allow_username                   ? 'Username'
-                                 :                                    'Email';
-    if (input) input.placeholder = (allow_username && !allow_email) ? 'jsmith' : 'you@example.com';
-
-    document.querySelectorAll('button[data-signup-mode="email"]').forEach(el => {
-      el.classList.toggle('flow-hidden', !allow_email);
-    });
-    document.querySelectorAll('button[data-signup-mode="email-username"]').forEach(el => {
-      el.classList.toggle('flow-hidden', !allow_email || !allow_username_sign_up);
-    });
-    document.querySelectorAll('button[data-signup-mode="username"]').forEach(el => {
-      el.classList.toggle('flow-hidden', !allow_username_sign_up);
-    });
-
-    has_password_sign_up = allow_email || allow_username_sign_up;
-    show('[data-view="sign-up"] [data-flow="password"]', has_password_sign_up);
-    show('[data-flow-divider="signup-oauth"]', has_oauth && has_password_sign_up);
-
-    const mode = su_get_mode();
-    if (!allow_email && mode !== 'username') {
-      su_apply_mode('username');
-    } else if (!allow_username_sign_up && mode !== 'email') {
-      su_apply_mode('email');
-    } else {
-      su_apply_mode(mode);
+    function elements_toggle(sel, visible) {
+        for (const el of document.querySelectorAll(sel)) {
+            el.classList.toggle('flow-hidden', !visible);
+        }
     }
-  }
 
-  // The sign-up view holds OAuth buttons and the password form and nothing
-  // else. Without a password flow the two views would say the same thing, and
-  // with one whose sign-up half is off (e.g. email access rules bar username
-  // registration) and no OAuth there is nothing left to register with: route
-  // /auth/sign-up back to sign-in and withdraw the invitation to it rather
-  // than offer a link to an empty card.
+    refresh_password_min();
+
+    const has_password = !!flows.password;
+    const has_magic = !!flows.magic_link;
+    const has_google = !!flows.google;
+    const has_github = !!flows.github;
+    const has_microsoft = !!flows.microsoft;
+    const has_facebook = !!flows.facebook;
+    const has_twitter = !!flows.twitter;
+    const has_discord = !!flows.discord;
+    const has_oauth = has_google || has_github || has_microsoft || has_facebook || has_twitter || has_discord;
+    const magic_mode = (flows.magic_link && flows.magic_link.mode) || 'link_and_code';
+    const has_code = has_magic && (magic_mode !== 'link');
+    const confirm_email = flows.confirm_email || {};
+    const confirm_email_mode = confirm_email.mode || 'link_and_code';
+    const confirm_email_has_code = !!flows.confirm_email && (confirm_email_mode !== 'link');
+
+    elements_toggle('[data-flow="google"]', has_google);
+    elements_toggle('[data-flow="github"]', has_github);
+    elements_toggle('[data-flow="microsoft"]', has_microsoft);
+    elements_toggle('[data-flow="facebook"]', has_facebook);
+    elements_toggle('[data-flow="twitter"]', has_twitter);
+    elements_toggle('[data-flow="discord"]', has_discord);
+    elements_toggle('[data-flow="password"]', has_password);
+    elements_toggle('[data-flow="magic_link"]', has_magic);
+
+    elements_toggle('[data-flow-divider="signin-oauth"]', has_oauth && (has_password || has_magic));
+    elements_toggle('[data-flow-divider="signup-oauth"]', has_oauth && has_password);
+    elements_toggle('[data-flow-divider="signin-magic"]', has_password && has_magic);
+
+    // A reset is mailed: no mailer, no reset (can_change_email says whether it is on).
+    elements_toggle('[data-password-reset]', has_password && (actions.can_change_email !== false));
+
+    elements_toggle('[data-magic-mode="code"]', has_code);
+    elements_toggle('[data-confirm-email-mode="code"]', confirm_email_has_code);
+    email_code_input_setup(confirm_email.code_length || 6);
+    for (const el of document.querySelectorAll('[data-confirm-email-word]')) {
+        el.textContent = confirm_email_word_of(flows);
+    }
+
+    // Sign-in username/email label adapts to allowed identifier types
+    let has_password_sign_up = false;
+    if (has_password) {
+        const allow_username = flows.password.allow_username !== false;
+        const allow_email = flows.password.allow_email !== false;
+        const allow_username_sign_up = allow_username && (flows.password.allow_username_sign_up !== false);
+        const label = document.getElementById('si-user-label');
+        const input = document.getElementById('si-user');
+        if (label) {
+            label.textContent = (allow_username && allow_email) ? 'Username or email' : (allow_username ? 'Username' : 'Email');
+        }
+        if (input) {
+            input.placeholder = (allow_username && !allow_email) ? 'jsmith' : 'you@example.com';
+        }
+
+        for (const el of document.querySelectorAll('button[data-signup-mode="email"]')) {
+            el.classList.toggle('flow-hidden', !allow_email);
+        }
+        for (const el of document.querySelectorAll('button[data-signup-mode="email-username"]')) {
+            el.classList.toggle('flow-hidden', !allow_email || !allow_username_sign_up);
+        }
+        for (const el of document.querySelectorAll('button[data-signup-mode="username"]')) {
+            el.classList.toggle('flow-hidden', !allow_username_sign_up);
+        }
+
+        has_password_sign_up = allow_email || allow_username_sign_up;
+        elements_toggle('[data-view="sign-up"] [data-flow="password"]', has_password_sign_up);
+        elements_toggle('[data-flow-divider="signup-oauth"]', has_oauth && has_password_sign_up);
+
+        const mode = su_get_mode();
+        if (!allow_email && (mode !== 'username')) {
+            su_apply_mode('username');
+        }
+        else if (!allow_username_sign_up && (mode !== 'email')) {
+            su_apply_mode('email');
+        }
+        else {
+            su_apply_mode(mode);
+        }
+    }
+
+    // The sign-up view holds OAuth buttons and the password form and nothing
+    // else. Without a password flow the two views would say the same thing, and
+    // with one whose sign-up half is off (e.g. email access rules bar username
+    // registration) and no OAuth there is nothing left to register with: route
+    // /auth/sign-up back to sign-in and withdraw the invitation to it rather
+    // than offer a link to an empty card.
     const allow_signup = actions.can_sign_up !== false;
     const sign_up_reachable = allow_signup && has_password && (has_password_sign_up || has_oauth);
-    show('.demo-btn[data-goto="sign-up"]', sign_up_reachable);
+    elements_toggle('.demo-btn[data-goto="sign-up"]', sign_up_reachable);
     if (!allow_signup) {
-        show('.demo-btn[data-signup-mode]', false);
+        elements_toggle('.demo-btn[data-signup-mode]', false);
     }
     ROUTES['/auth/sign-up'] = sign_up_reachable ? 'sign-up' : 'sign-in';
-  show('[data-view="sign-in"] .card-footer[data-flow="password"]', sign_up_reachable);
-  if (!sign_up_reachable) {
-    const active = document.querySelector('[data-view].active');
-    if (active && active.dataset.view === 'sign-up') showView('sign-in', false);
-  }
+    elements_toggle('[data-view="sign-in"] .card-footer[data-flow="password"]', sign_up_reachable);
+    if (!sign_up_reachable) {
+        const active = document.querySelector('[data-view].active');
+        if (active && (active.dataset.view === 'sign-up')) {
+            view_show('sign-in', false);
+        }
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -2789,7 +2883,7 @@ function apply_flows(flows, actions = {})
 // ═══════════════════════════════════════════════════════════════════════════════
 // The profile's password form: change it, set a first one with no current
 // one to give, or say what it needs (M-13).
-function render_password_form(s)
+function refresh_password_form(s)
 {
     const title = document.getElementById('p-chpw-title');
     if (!title) {
@@ -2837,12 +2931,12 @@ function refresh_avatar(status)
 function refresh_avatar_photo(status, photo_url)
 {
     const avatar = document.getElementById('p-avatar');
-    const letters = `<span>${escape_html(initials(status.display_name, '?'))}</span>`;
+    const letters = `<span>${html_escape(initials(status.display_name, '?'))}</span>`;
     if (!photo_url) {
         avatar.innerHTML = letters;
         return;
     }
-    avatar.innerHTML = `<img src="${escape_html(photo_url)}" alt="">`;
+    avatar.innerHTML = `<img src="${html_escape(photo_url)}" alt="">`;
     const photo = avatar.firstChild;
     photo.addEventListener('error', function () {
         // Not over a photo chosen meanwhile: this one is out of the page then.
@@ -2852,98 +2946,102 @@ function refresh_avatar_photo(status, photo_url)
     });
 }
 
-function render_user_data(s) {
-  refresh_email_verify_request(s);
-  render_confirm(s);
-  render_email_change(s);
-  if (viewFromPath(window.location.pathname) === 'profile') {
-    if (s.error) {
-      show_error('p-profile-error-msg', 'p-profile-error', s.error);
-    } else {
-      hide_error('p-profile-error');
-    }
-    // A connect ended at the ask about an account that would be removed:
-    // this link goes through the provider once more as "not mine".
-    const not_mine_href = s.ask_not_mine && s.ask_not_mine.href;
-    document.getElementById('p-not-mine').style.display = not_mine_href ? '' : 'none';
-    if (not_mine_href) {
-      document.getElementById('p-not-mine').href = not_mine_href;
-    }
-  }
+function refresh_user_data(s)
+{
+    refresh_email_verify_request(s);
+    refresh_confirm(s);
+    refresh_email_change(s);
+    if (view_from_path(window.location.pathname) === 'profile') {
+        if (s.error) {
+            error_show('p-profile-error-msg', 'p-profile-error', s.error);
+        }
+        else {
+            error_hide('p-profile-error');
+        }
 
-  const actions = s.actions || {};
-  const display = s.display_name || '';
-  refresh_avatar(s);
-  const display_el = document.getElementById('p-display-name');
-  if (display_el) {
-    display_el.textContent = display || '(no name)';
-    display_el.title = display;
-  }
-  const uid_el = document.getElementById('p-uid');
-  if (uid_el && s.providers) {
-    const email = s.providers.find(p => p.type === 'email' && p.primary_at) || s.providers.find(p => p.type === 'email');
-    const user = s.providers.find(p => p.type === 'username');
-    uid_el.textContent = (email && email.value) || (user && user.value) || '';
-  }
-  refresh_name_field(s);
-  render_password_form(s);
+        // A connect ended at the ask about an account that would be removed:
+        // this link goes through the provider once more as "not mine".
+        const not_mine_href = s.ask_not_mine && s.ask_not_mine.href;
+        document.getElementById('p-not-mine').style.display = not_mine_href ? '' : 'none';
+        if (not_mine_href) {
+            document.getElementById('p-not-mine').href = not_mine_href;
+        }
+    }
 
-  // Connections
-  const conn_el = document.getElementById('p-connections');
-  if (conn_el && s.providers) {
-    const flows = s.flows || {};
-    const providers = s.providers;
-    const email_identity = providers.find(p => p.type === 'email');
-    const PROVIDER_META = {
-      username:     { label: 'Username', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>` },
-      email:        { label: 'Email', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>` },
-      oauth_google: { label: 'Google', icon: `<svg viewBox="0 0 24 24" width="18" height="18"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>`, cls: 'google' },
-      oauth_github: { label: 'GitHub', icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="#111827"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.93c.58.1.79-.25.79-.56v-2.17c-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.72-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.47.11-3.06 0 0 .97-.31 3.17 1.18a10.96 10.96 0 0 1 5.78 0c2.19-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.77.12 3.06.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.07.78 2.16v3.2c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>`, cls: 'google' },
-      oauth_microsoft: { label: 'Microsoft', icon: `<svg viewBox="0 0 23 23" width="18" height="18"><path fill="#f25022" d="M1 1h10v10H1z"/><path fill="#7fba00" d="M12 1h10v10H12z"/><path fill="#00a4ef" d="M1 12h10v10H1z"/><path fill="#ffb900" d="M12 12h10v10H12z"/></svg>`, cls: 'google' },
-      oauth_facebook: { label: 'Facebook', icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="#1877f2"><path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.41 0 12.07C0 18.1 4.39 23.09 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.03 1.79-4.7 4.53-4.7 1.31 0 2.68.24 2.68.24v2.96h-1.51c-1.49 0-1.96.93-1.96 1.89v2.27h3.33l-.53 3.49h-2.8V24C19.61 23.09 24 18.1 24 12.07Z"/></svg>`, cls: 'google' },
-      oauth_twitter: { label: 'X', icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="#000"><path d="M18.9 2h3.2l-7 8 8.2 12h-6.4l-5-7.3L6.1 22H2.9l7.5-8.6L2.5 2h6.6l4.5 6.5L18.9 2Zm-1.1 17.9h1.8L8.1 4H6.2l11.6 15.9Z"/></svg>`, cls: 'google' },
-      oauth_discord: { label: 'Discord', icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="#5865f2"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.36 2a13.7 13.7 0 0 0-.64 1.32 18.4 18.4 0 0 0-5.44 0A13.7 13.7 0 0 0 8.64 2a19.7 19.7 0 0 0-4.97 2.38C.53 9.08-.32 13.66.1 18.18A19.9 19.9 0 0 0 6.2 21.2c.49-.66.92-1.36 1.3-2.1-.71-.27-1.39-.6-2.03-.98.17-.12.33-.25.49-.38a14.2 14.2 0 0 0 12.08 0c.16.13.32.26.49.38-.64.38-1.32.71-2.03.98.38.74.81 1.44 1.3 2.1a19.9 19.9 0 0 0 6.1-3.02c.5-5.24-.84-9.78-3.58-13.81ZM8.02 15.4c-1.18 0-2.15-1.08-2.15-2.4s.95-2.4 2.15-2.4c1.2 0 2.17 1.08 2.15 2.4 0 1.32-.95 2.4-2.15 2.4Zm7.96 0c-1.18 0-2.15-1.08-2.15-2.4s.95-2.4 2.15-2.4c1.2 0 2.17 1.08 2.15 2.4 0 1.32-.95 2.4-2.15 2.4Z"/></svg>`, cls: 'google' },
-    };
+    const actions = s.actions || {};
+    const display = s.display_name || '';
+    refresh_avatar(s);
+    const display_el = document.getElementById('p-display-name');
+    if (display_el) {
+        display_el.textContent = display || '(no name)';
+        display_el.title = display;
+    }
+    const uid_el = document.getElementById('p-uid');
+    if (uid_el && s.providers) {
+        const email = s.providers.find(v => (v.type === 'email') && v.primary_at) || s.providers.find(v => v.type === 'email');
+        const user = s.providers.find(v => v.type === 'username');
+        uid_el.textContent = (email && email.value) || (user && user.value) || '';
+    }
+    refresh_name_field(s);
+    refresh_password_form(s);
 
-    // Build items: all existing providers, then unlinked OAuth providers that are enabled
-    const TYPE_ORDER = {email: 0, username: 1, oauth_google: 2, oauth_github: 3, oauth_microsoft: 4, oauth_facebook: 5, oauth_twitter: 6, oauth_discord: 7};
-    const items = providers.map(p => ({...p, linked: true}));
-    if (flows.google && !providers.find(p => p.type === 'oauth_google')) {
-      items.push({type: 'oauth_google', value: null, linked: false});
-    }
-    if (flows.github && !providers.find(p => p.type === 'oauth_github')) {
-      items.push({type: 'oauth_github', value: null, linked: false});
-    }
-    if (flows.microsoft && !providers.find(p => p.type === 'oauth_microsoft')) {
-      items.push({type: 'oauth_microsoft', value: null, linked: false});
-    }
-    if (flows.facebook && !providers.find(p => p.type === 'oauth_facebook')) {
-      items.push({type: 'oauth_facebook', value: null, linked: false});
-    }
-    if (flows.twitter && !providers.find(p => p.type === 'oauth_twitter')) {
-      items.push({type: 'oauth_twitter', value: null, linked: false});
-    }
-    if (flows.discord && !providers.find(p => p.type === 'oauth_discord')) {
-      items.push({type: 'oauth_discord', value: null, linked: false});
-    }
-    function order_of(item) {
-      return (item.type in TYPE_ORDER) ? TYPE_ORDER[item.type] : 99;
-    }
-    items.sort((a, b) => order_of(a) - order_of(b));
+    // Connections
+    const conn_el = document.getElementById('p-connections');
+    if (conn_el && s.providers) {
+        const flows = s.flows || {};
+        const providers = s.providers;
+        const email_identity = providers.find(v => v.type === 'email');
+        const provider_meta = {
+            username: {label: 'Username', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`},
+            email: {label: 'Email', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>`},
+            oauth_google: {label: 'Google', icon: `<svg viewBox="0 0 24 24" width="18" height="18"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>`, cls: 'google'},
+            oauth_github: {label: 'GitHub', icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="#111827"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.93c.58.1.79-.25.79-.56v-2.17c-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.72-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.47.11-3.06 0 0 .97-.31 3.17 1.18a10.96 10.96 0 0 1 5.78 0c2.19-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.77.12 3.06.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.07.78 2.16v3.2c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>`, cls: 'google'},
+            oauth_microsoft: {label: 'Microsoft', icon: `<svg viewBox="0 0 23 23" width="18" height="18"><path fill="#f25022" d="M1 1h10v10H1z"/><path fill="#7fba00" d="M12 1h10v10H12z"/><path fill="#00a4ef" d="M1 12h10v10H1z"/><path fill="#ffb900" d="M12 12h10v10H12z"/></svg>`, cls: 'google'},
+            oauth_facebook: {label: 'Facebook', icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="#1877f2"><path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.41 0 12.07C0 18.1 4.39 23.09 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.03 1.79-4.7 4.53-4.7 1.31 0 2.68.24 2.68.24v2.96h-1.51c-1.49 0-1.96.93-1.96 1.89v2.27h3.33l-.53 3.49h-2.8V24C19.61 23.09 24 18.1 24 12.07Z"/></svg>`, cls: 'google'},
+            oauth_twitter: {label: 'X', icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="#000"><path d="M18.9 2h3.2l-7 8 8.2 12h-6.4l-5-7.3L6.1 22H2.9l7.5-8.6L2.5 2h6.6l4.5 6.5L18.9 2Zm-1.1 17.9h1.8L8.1 4H6.2l11.6 15.9Z"/></svg>`, cls: 'google'},
+            oauth_discord: {label: 'Discord', icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="#5865f2"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.36 2a13.7 13.7 0 0 0-.64 1.32 18.4 18.4 0 0 0-5.44 0A13.7 13.7 0 0 0 8.64 2a19.7 19.7 0 0 0-4.97 2.38C.53 9.08-.32 13.66.1 18.18A19.9 19.9 0 0 0 6.2 21.2c.49-.66.92-1.36 1.3-2.1-.71-.27-1.39-.6-2.03-.98.17-.12.33-.25.49-.38a14.2 14.2 0 0 0 12.08 0c.16.13.32.26.49.38-.64.38-1.32.71-2.03.98.38.74.81 1.44 1.3 2.1a19.9 19.9 0 0 0 6.1-3.02c.5-5.24-.84-9.78-3.58-13.81ZM8.02 15.4c-1.18 0-2.15-1.08-2.15-2.4s.95-2.4 2.15-2.4c1.2 0 2.17 1.08 2.15 2.4 0 1.32-.95 2.4-2.15 2.4Zm7.96 0c-1.18 0-2.15-1.08-2.15-2.4s.95-2.4 2.15-2.4c1.2 0 2.17 1.08 2.15 2.4 0 1.32-.95 2.4-2.15 2.4Z"/></svg>`, cls: 'google'},
+        };
 
-    conn_el.innerHTML = items.map(p => {
-      const meta = PROVIDER_META[p.type] || { label: p.type, icon: '' };
+        // Build items: all existing providers, then unlinked OAuth providers that are enabled
+        const type_order = {email: 0, username: 1, oauth_google: 2, oauth_github: 3, oauth_microsoft: 4, oauth_facebook: 5, oauth_twitter: 6, oauth_discord: 7};
+        const items = providers.map(v => ({...v, linked: true}));
+        if (flows.google && !providers.find(v => v.type === 'oauth_google')) {
+            items.push({type: 'oauth_google', value: null, linked: false});
+        }
+        if (flows.github && !providers.find(v => v.type === 'oauth_github')) {
+            items.push({type: 'oauth_github', value: null, linked: false});
+        }
+        if (flows.microsoft && !providers.find(v => v.type === 'oauth_microsoft')) {
+            items.push({type: 'oauth_microsoft', value: null, linked: false});
+        }
+        if (flows.facebook && !providers.find(v => v.type === 'oauth_facebook')) {
+            items.push({type: 'oauth_facebook', value: null, linked: false});
+        }
+        if (flows.twitter && !providers.find(v => v.type === 'oauth_twitter')) {
+            items.push({type: 'oauth_twitter', value: null, linked: false});
+        }
+        if (flows.discord && !providers.find(v => v.type === 'oauth_discord')) {
+            items.push({type: 'oauth_discord', value: null, linked: false});
+        }
 
-      if (!p.linked) {
-        const endpoint = {
-          oauth_google: '/auth/google/connect',
-          oauth_github: '/auth/github/connect',
-          oauth_microsoft: '/auth/microsoft/connect',
-          oauth_facebook: '/auth/facebook/connect',
-          oauth_twitter: '/auth/twitter/connect',
-          oauth_discord: '/auth/discord/connect',
-        }[p.type];
-        return `<div class="connection-item">
+        function order_of(item) {
+            return (item.type in type_order) ? type_order[item.type] : 99;
+        }
+        items.sort((a, b) => order_of(a) - order_of(b));
+
+        const rows = items.map(function (p) {
+            const meta = provider_meta[p.type] || {label: p.type, icon: ''};
+
+            if (!p.linked) {
+                const endpoint = {
+                    oauth_google: '/auth/google/connect',
+                    oauth_github: '/auth/github/connect',
+                    oauth_microsoft: '/auth/microsoft/connect',
+                    oauth_facebook: '/auth/facebook/connect',
+                    oauth_twitter: '/auth/twitter/connect',
+                    oauth_discord: '/auth/discord/connect',
+                }[p.type];
+                return `<div class="connection-item">
           <div class="connection-logo ${meta.cls || ''}">${meta.icon}</div>
           <div class="item-body">
             <div class="connection-detail">
@@ -2955,45 +3053,49 @@ function render_user_data(s) {
             </div>
           </div>
         </div>`;
-      }
+            }
 
-      const status_label = p.type === 'email' ? (p.verified_at ? 'Verified' : 'Unverified') : 'Linked';
-      const status_cls = p.verified_at ? 'linked' : 'unlinked';
-      let action = '';
-      if (p.type === 'email' && !p.verified_at) {
-        // A verification is mailed: no mailer, no route to ask for one (can_change_email says whether it is on).
-        action = actions.can_change_email ? `<button class="btn btn-ghost btn-sm primary" data-show-view="email-verify-req">Verify →</button>` : '';
-      }
-      // A change replaces the primary address, or the only address of an
-      // account without one (routes/email_change.js).
-      const replaced = providers.find(v => v.type === 'email' && v.primary_at) || providers.find(v => v.type === 'email');
-      if (replaced && (p.uid === replaced.uid) && actions.can_change_email) {
-        // Held by this very address, the account has nobody at it to approve
-        // a change: the right one takes its place.
-        const change = s.held_email ? 'data-action="address-change"' : 'data-show-view="email-change-req"';
-        action += `<button class="btn btn-ghost btn-sm primary" ${change} data-testid="email-change-open">Change</button>`;
-      }
-      if (p.type === 'email' && providers.length > 1) {
-        action += `<button class="btn btn-ghost btn-sm danger" data-uid="${escape_html(p.uid)}" data-action="email-remove">Remove</button>`;
-      } else if ((p.type === 'oauth_google' || p.type === 'oauth_github' || p.type === 'oauth_microsoft' || p.type === 'oauth_facebook' || p.type === 'oauth_twitter' || p.type === 'oauth_discord') && providers.length > 1) {
-        const endpoint = {
-          oauth_google: '/auth/google/disconnect',
-          oauth_github: '/auth/github/disconnect',
-          oauth_microsoft: '/auth/microsoft/disconnect',
-          oauth_facebook: '/auth/facebook/disconnect',
-          oauth_twitter: '/auth/twitter/disconnect',
-          oauth_discord: '/auth/discord/disconnect',
-        }[p.type];
-        // A provider that is off has no disconnect route (create_app.js).
-        action = flows[p.type.slice('oauth_'.length)] ? `<button class="btn btn-ghost btn-sm danger" data-action="disconnect" data-endpoint="${endpoint}">Disconnect</button>` : '';
-      }
+            let action = '';
 
-      return `<div class="connection-item">
+            const status_label = (p.type === 'email') ? (p.verified_at ? 'Verified' : 'Unverified') : 'Linked';
+            const status_cls = p.verified_at ? 'linked' : 'unlinked';
+            if ((p.type === 'email') && !p.verified_at) {
+                // A verification is mailed: no mailer, no route to ask for one (can_change_email says whether it is on).
+                action = actions.can_change_email ? `<button class="btn btn-ghost btn-sm primary" data-show-view="email-verify-req">Verify →</button>` : '';
+            }
+
+            // A change replaces the primary address, or the only address of an
+            // account without one (routes/email_change.js).
+            const replaced = providers.find(v => (v.type === 'email') && v.primary_at) || providers.find(v => v.type === 'email');
+            if (replaced && (p.uid === replaced.uid) && actions.can_change_email) {
+                // Held by this very address, the account has nobody at it to approve
+                // a change: the right one takes its place.
+                const change = s.held_email ? 'data-action="address-change"' : 'data-show-view="email-change-req"';
+                action += `<button class="btn btn-ghost btn-sm primary" ${change} data-testid="email-change-open">Change</button>`;
+            }
+            if ((p.type === 'email') && (providers.length > 1)) {
+                action += `<button class="btn btn-ghost btn-sm danger" data-uid="${html_escape(p.uid)}" data-action="email-remove">Remove</button>`;
+            }
+            else if (((p.type === 'oauth_google') || (p.type === 'oauth_github') || (p.type === 'oauth_microsoft') || (p.type === 'oauth_facebook') || (p.type === 'oauth_twitter') || (p.type === 'oauth_discord')) && (providers.length > 1)) {
+                const endpoint = {
+                    oauth_google: '/auth/google/disconnect',
+                    oauth_github: '/auth/github/disconnect',
+                    oauth_microsoft: '/auth/microsoft/disconnect',
+                    oauth_facebook: '/auth/facebook/disconnect',
+                    oauth_twitter: '/auth/twitter/disconnect',
+                    oauth_discord: '/auth/discord/disconnect',
+                }[p.type];
+
+                // A provider that is off has no disconnect route (create_app.js).
+                action = flows[p.type.slice('oauth_'.length)] ? `<button class="btn btn-ghost btn-sm danger" data-action="disconnect" data-endpoint="${endpoint}">Disconnect</button>` : '';
+            }
+
+            return `<div class="connection-item">
         <div class="connection-logo ${meta.cls || ''}">${meta.icon}</div>
         <div class="item-body">
           <div class="connection-detail">
             <div class="connection-label">${meta.label}</div>
-            <div class="connection-value">${escape_html(p.provider_email || p.value || '')}</div>
+            <div class="connection-value">${html_escape(p.provider_email || p.value || '')}</div>
           </div>
           <div class="item-actions">
             ${p.primary_at ? '<span class="connection-status linked" data-testid="primary-badge">Primary</span>' : `<span class="connection-status ${status_cls}">${status_label}</span>`}
@@ -3001,72 +3103,86 @@ function render_user_data(s) {
           </div>
         </div>
       </div>`;
-    }).join('');
+        });
+        conn_el.innerHTML = rows.join('');
 
-    const add_email_el = document.getElementById('p-add-email');
-    if (add_email_el) {
-      add_email_el.style.display = (!email_identity && actions.can_change_email) ? '' : 'none';
+        const add_email_el = document.getElementById('p-add-email');
+        if (add_email_el) {
+            add_email_el.style.display = (!email_identity && actions.can_change_email) ? '' : 'none';
+        }
     }
-  }
 
-  // Personal access tokens
-  const pat_enabled = !!actions.can_manage_personal_access_tokens;
-  const pat_link = document.getElementById('p-pat-link');
-  if (pat_link) pat_link.style.display = pat_enabled ? '' : 'none';
+    // Personal access tokens
+    const pat_enabled = !!actions.can_manage_personal_access_tokens;
+    const pat_link = document.getElementById('p-pat-link');
+    if (pat_link) {
+        pat_link.style.display = pat_enabled ? '' : 'none';
+    }
 
-  const pat_disabled_el = document.getElementById('pat-disabled');
-  const pat_section_el = document.getElementById('pat-section');
-  if (pat_disabled_el) pat_disabled_el.style.display = pat_enabled ? 'none' : 'flex';
-  if (pat_section_el) pat_section_el.style.display = pat_enabled ? '' : 'none';
+    const pat_disabled_el = document.getElementById('pat-disabled');
+    const pat_section_el = document.getElementById('pat-section');
+    if (pat_disabled_el) {
+        pat_disabled_el.style.display = pat_enabled ? 'none' : 'flex';
+    }
+    if (pat_section_el) {
+        pat_section_el.style.display = pat_enabled ? '' : 'none';
+    }
 
-  const pat_active_el = document.getElementById('pat-active');
-  const pat_inactive_section_el = document.getElementById('pat-inactive-section');
-  const pat_inactive_el = document.getElementById('pat-inactive');
-  if (pat_enabled && pat_active_el) {
+    const pat_active_el = document.getElementById('pat-active');
+    const pat_inactive_section_el = document.getElementById('pat-inactive-section');
+    const pat_inactive_el = document.getElementById('pat-inactive');
+    if (pat_enabled && pat_active_el) {
     // Revoked tokens are filtered out server-side; the list only contains
     // active and expired tokens.
-    const tokens = s.personal_access_tokens || [];
-    const now_ms = Date.now();
-    const is_expired = t => t.expires_at && new Date(t.expires_at).getTime() <= now_ms;
-    const active = tokens.filter(t => !is_expired(t));
-    const expired = tokens.filter(is_expired);
+        const tokens = s.personal_access_tokens || [];
+        const now_ms = Date.now();
+        const active = tokens.filter(v => !is_expired(v));
+        const expired = tokens.filter(v => is_expired(v));
 
-    const render_token = token => {
-      const is_exp = is_expired(token);
-      const status_label = is_exp ? 'Expired' : 'Active';
-      const status_cls = is_exp ? 'unlinked' : 'linked';
-      const prefix_chip = `<code class="token-prefix">${escape_html(token.token_prefix)}</code>`;
-      const used_text = token.last_used_at
-        ? 'used ' + fmt_date(token.last_used_at) + (token.last_used_ip ? ' from ' + token.last_used_ip : '')
-        : 'never used';
-
-      let expires_text;
-      let expires_warn = false;
-      if (!token.expires_at) {
-        expires_text = 'never expires';
-      } else if (is_exp) {
-        expires_text = 'expired ' + new Date(token.expires_at).toLocaleDateString();
-      } else {
-        const days_until = Math.ceil((new Date(token.expires_at).getTime() - now_ms) / 86400000);
-        if (days_until <= 7) {
-          expires_text = `expires in ${days_until} day${days_until === 1 ? '' : 's'}`;
-          expires_warn = true;
-        } else {
-          expires_text = 'expires ' + new Date(token.expires_at).toLocaleDateString();
+        function is_expired(token) {
+            return token.expires_at && (new Date(token.expires_at).getTime() <= now_ms);
         }
-      }
-      const expires_html = expires_warn
-        ? `<span class="token-ends-soon">${escape_html(expires_text)}</span>`
-        : escape_html(expires_text);
 
-      const action = is_exp ? '' : `<button class="btn btn-ghost btn-sm danger" data-revoke-pat="${escape_html(token.uid)}">Revoke</button>`;
-      return `<div class="session-item">
+        function render_token(token) {
+            let expires_text;
+            let expires_warn = false;
+
+            const is_exp = is_expired(token);
+            const status_label = is_exp ? 'Expired' : 'Active';
+            const status_cls = is_exp ? 'unlinked' : 'linked';
+            const prefix_chip = `<code class="token-prefix">${html_escape(token.token_prefix)}</code>`;
+            const used_text = token.last_used_at
+                ? `used ${format_ago(token.last_used_at)}${token.last_used_ip ? ` from ${token.last_used_ip}` : ''}`
+                : 'never used';
+
+            if (!token.expires_at) {
+                expires_text = 'never expires';
+            }
+            else if (is_exp) {
+                expires_text = `expired ${new Date(token.expires_at).toLocaleDateString()}`;
+            }
+            else {
+                const days_until = Math.ceil((new Date(token.expires_at).getTime() - now_ms)/86400000);
+                if (days_until <= 7) {
+                    expires_text = `expires in ${days_until} day${(days_until === 1) ? '' : 's'}`;
+                    expires_warn = true;
+                }
+                else {
+                    expires_text = `expires ${new Date(token.expires_at).toLocaleDateString()}`;
+                }
+            }
+            const expires_html = expires_warn
+                ? `<span class="token-ends-soon">${html_escape(expires_text)}</span>`
+                : html_escape(expires_text);
+
+            const action = is_exp ? '' : `<button class="btn btn-ghost btn-sm danger" data-revoke-pat="${html_escape(token.uid)}">Revoke</button>`;
+            return `<div class="session-item">
         <div class="session-icon">${ICON_DESKTOP}</div>
         <div class="item-body">
           <div class="session-info">
-            <div class="session-ua" title="${escape_html(token.label)}">${escape_html(token.label)}</div>
+            <div class="session-ua" title="${html_escape(token.label)}">${html_escape(token.label)}</div>
             <div class="session-meta token-meta">
-              ${prefix_chip}<span class="token-use">${escape_html(used_text)} · ${expires_html}</span>
+              ${prefix_chip}<span class="token-use">${html_escape(used_text)} · ${expires_html}</span>
             </div>
           </div>
           <div class="item-actions">
@@ -3075,87 +3191,91 @@ function render_user_data(s) {
           </div>
         </div>
       </div>`;
-    };
+        }
 
-    pat_active_el.innerHTML = active.length
-      ? active.map(render_token).join('')
-      : '<div class="text-sm text-muted list-note">No active tokens yet.</div>';
-    if (pat_inactive_section_el) {
-      pat_inactive_section_el.style.display = expired.length ? '' : 'none';
+        pat_active_el.innerHTML = active.length
+            ? active.map(render_token).join('')
+            : '<div class="text-sm text-muted list-note">No active tokens yet.</div>';
+        if (pat_inactive_section_el) {
+            pat_inactive_section_el.style.display = expired.length ? '' : 'none';
+        }
+        if (pat_inactive_el) {
+            pat_inactive_el.innerHTML = expired.map(render_token).join('');
+        }
+        for (const btn of pat_active_el.querySelectorAll('[data-revoke-pat]')) {
+            btn.addEventListener('click', () => token_revoke(btn.dataset.revokePat));
+        }
     }
-    if (pat_inactive_el) {
-      pat_inactive_el.innerHTML = expired.map(render_token).join('');
-    }
-    pat_active_el.querySelectorAll('[data-revoke-pat]').forEach(btn => {
-      btn.addEventListener('click', () => handle_revoke_pat(btn.dataset.revokePat));
-    });
-  }
 
-  // Sessions
-  const current_uid = s.current_session_uid;
-  const sessions = s.sessions || [];
-  const current = sessions.find(s => s.uid === current_uid);
-  const others  = sessions.filter(s => s.uid !== current_uid);
+    // Sessions
+    const current_uid = s.current_session_uid;
+    const sessions = s.sessions || [];
+    const current = sessions.find(v => v.uid === current_uid);
+    const others = sessions.filter(v => v.uid !== current_uid);
 
-  const render_session = (sess, is_current) => {
-    const { name, icon } = parse_ua(sess.ua || '');
-    const device_icon = icon === 'mobile' ? ICON_MOBILE : ICON_DESKTOP;
-    const meta = [sess.ip, fmt_date(sess.last_seen_at)].filter(Boolean).map(escape_html).join(' · ');
-    const right = is_current
-      ? `<span class="session-badge current" data-testid="sessions-current-badge">This device</span>`
-      : `<button class="btn btn-ghost btn-sm danger" data-revoke="${escape_html(sess.uid)}">Revoke</button>`;
-    return `<div class="session-item">
+    function render_session(sess, is_current) {
+        const {name, icon} = browser_from_ua(sess.ua || '');
+        const device_icon = (icon === 'mobile') ? ICON_MOBILE : ICON_DESKTOP;
+        const meta = [sess.ip, format_ago(sess.last_seen_at)].filter(Boolean).map(html_escape).join(' · ');
+        const right = is_current
+            ? `<span class="session-badge current" data-testid="sessions-current-badge">This device</span>`
+            : `<button class="btn btn-ghost btn-sm danger" data-revoke="${html_escape(sess.uid)}">Revoke</button>`;
+        return `<div class="session-item">
       <div class="session-icon">${device_icon}</div>
       <div class="item-body">
         <div class="session-info">
-          <div class="session-ua" title="${escape_html(name)}">${escape_html(name)}</div>
+          <div class="session-ua" title="${html_escape(name)}">${html_escape(name)}</div>
           <div class="session-meta">${meta}</div>
         </div>
         <div class="item-actions">${right}</div>
       </div>
     </div>`;
-  };
-
-  const cur_el = document.getElementById('sessions-current');
-  if (cur_el) cur_el.innerHTML = current ? render_session(current, true) : '<div class="text-sm text-muted list-note">—</div>';
-
-  // The answer lists the 20 other sessions used most recently and counts
-  // the rest: an account a test run signs in to holds thousands.
-  const unlisted = s.sessions_unlisted_count || 0;
-  const unlisted_html = unlisted
-    ? `<div class="text-sm text-muted list-note" data-testid="sessions-unlisted">${unlisted.toLocaleString('en')} more ${unlisted === 1 ? 'session' : 'sessions'}, not listed: Revoke all other sessions signs them out too.</div>`
-    : '';
-  const oth_el = document.getElementById('sessions-others');
-  if (oth_el) {
-    oth_el.innerHTML = others.length
-      ? others.map(s => render_session(s, false)).join('') + unlisted_html
-      : '<div class="text-sm text-muted list-note">No other active sessions.</div>';
-    // wire revoke buttons
-    oth_el.querySelectorAll('[data-revoke]').forEach(btn => {
-      btn.addEventListener('click', () => handle_revoke(btn.dataset.revoke));
-    });
-  }
-
-  // Sign-out page
-  const so_el = document.getElementById('so-user-display');
-  if (so_el) {
-    const uname = (s.providers || []).find(v => v.type === 'username');
-    so_el.textContent = display || (uname && uname.value) || 'your account';
-  }
-
-  // Demo badge
-  const badge = document.getElementById('auth-badge');
-  if (badge) {
-    if (s.authenticated) {
-      badge.textContent = 'signed in';
-      badge.style.background = 'rgba(34,197,94,.25)';
-      badge.style.color = '#86efac';
-    } else {
-      badge.textContent = 'not signed in';
-      badge.style.background = 'rgba(165,180,252,.18)';
-      badge.style.color = '#a5b4fc';
     }
-  }
+
+    const cur_el = document.getElementById('sessions-current');
+    if (cur_el) {
+        cur_el.innerHTML = current ? render_session(current, true) : '<div class="text-sm text-muted list-note">—</div>';
+    }
+
+    // The answer lists the 20 other sessions used most recently and counts
+    // the rest: an account a test run signs in to holds thousands.
+    const unlisted = s.sessions_unlisted_count || 0;
+    const unlisted_html = unlisted
+        ? `<div class="text-sm text-muted list-note" data-testid="sessions-unlisted">${unlisted.toLocaleString('en')} more ${(unlisted === 1) ? 'session' : 'sessions'}, not listed: Revoke all other sessions signs them out too.</div>`
+        : '';
+    const oth_el = document.getElementById('sessions-others');
+    if (oth_el) {
+        oth_el.innerHTML = others.length
+            ? others.map(v => render_session(v, false)).join('') + unlisted_html
+            : '<div class="text-sm text-muted list-note">No other active sessions.</div>';
+
+        // wire revoke buttons
+        for (const btn of oth_el.querySelectorAll('[data-revoke]')) {
+            btn.addEventListener('click', () => session_revoke(btn.dataset.revoke));
+        }
+    }
+
+    // Sign-out page
+    const so_el = document.getElementById('so-user-display');
+    if (so_el) {
+        const uname = (s.providers || []).find(v => v.type === 'username');
+        so_el.textContent = display || (uname && uname.value) || 'your account';
+    }
+
+    // Demo badge
+    const badge = document.getElementById('auth-badge');
+    if (badge) {
+        if (s.authenticated) {
+            badge.textContent = 'signed in';
+            badge.style.background = 'rgba(34,197,94,.25)';
+            badge.style.color = '#86efac';
+        }
+        else {
+            badge.textContent = 'not signed in';
+            badge.style.background = 'rgba(165,180,252,.18)';
+            badge.style.color = '#a5b4fc';
+        }
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -3163,79 +3283,92 @@ function render_user_data(s) {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 // ── Sign Up ──────────────────────────────────────────────────────────────────
-function su_get_mode() {
-  const view = document.querySelector('[data-view="sign-up"]');
-  return (view && view.dataset.signupMode) || 'email-username';
+function su_get_mode()
+{
+    const view = document.querySelector('[data-view="sign-up"]');
+    return (view && view.dataset.signupMode) || 'email-username';
 }
 
-function su_apply_mode(mode) {
-  const view = document.querySelector('[data-view="sign-up"]');
-  if (view) view.dataset.signupMode = mode;
-  const emailField = document.getElementById('su-email-field');
-  const userField  = document.getElementById('su-user-field');
-  if (mode === 'email') {
-    emailField.style.display = '';
-    userField.style.display  = 'none';
-  } else if (mode === 'username') {
-    emailField.style.display = 'none';
-    userField.style.display  = '';
-  } else { // email-username
-    emailField.style.display = '';
-    userField.style.display  = '';
-  }
-  // highlight active mode button
-  document.querySelectorAll('button[data-signup-mode]').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.signupMode === mode);
-  });
+function su_apply_mode(mode)
+{
+    const view = document.querySelector('[data-view="sign-up"]');
+    if (view) {
+        view.dataset.signupMode = mode;
+    }
+    const email_field_el = document.getElementById('su-email-field');
+    const username_field_el = document.getElementById('su-user-field');
+    if (mode === 'email') {
+        email_field_el.style.display = '';
+        username_field_el.style.display = 'none';
+    }
+    else if (mode === 'username') {
+        email_field_el.style.display = 'none';
+        username_field_el.style.display = '';
+    }
+    else { // email-username
+        email_field_el.style.display = '';
+        username_field_el.style.display = '';
+    }
+
+    // highlight active mode button
+    for (const btn of document.querySelectorAll('button[data-signup-mode]')) {
+        btn.classList.toggle('active', btn.dataset.signupMode === mode);
+    }
 }
 
 // wire demo-bar mode toggle buttons
-document.querySelectorAll('button[data-signup-mode]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    su_apply_mode(btn.dataset.signupMode);
-    showView('sign-up');
-  });
-});
+for (const btn of document.querySelectorAll('button[data-signup-mode]')) {
+    btn.addEventListener('click', function () {
+        su_apply_mode(btn.dataset.signupMode);
+        view_show('sign-up');
+    });
+}
 
 // apply initial mode on load
 su_apply_mode(su_get_mode());
 
-document.getElementById('su-submit').addEventListener('click', async () => {
-  hide_error('su-error');
-  const mode = su_get_mode();
-  const email    = document.getElementById('su-email').value.trim();
-  const username = document.getElementById('su-user').value.trim();
-  const password = document.getElementById('su-pass').value;
-  const password_confirm = document.getElementById('su-pass2').value;
+document.getElementById('su-submit').addEventListener('click', async function () {
+    error_hide('su-error');
+    const mode = su_get_mode();
+    const email = document.getElementById('su-email').value.trim();
+    const username = document.getElementById('su-user').value.trim();
+    const password = document.getElementById('su-pass').value;
+    const password_confirm = document.getElementById('su-pass2').value;
 
-  if ((mode === 'email') && !email) {
-    return show_error('su-error-msg', 'su-error', 'Please enter your email address', '#su-email');
-  }
-  if ((mode === 'username') && !username) {
-    return show_error('su-error-msg', 'su-error', 'Please enter a username', '#su-user');
-  }
-  if ((mode === 'email-username') && !email && !username) {
-    return show_error('su-error-msg', 'su-error', 'Please enter an email or username', '#su-email, #su-user');
-  }
-  if (!password) {
-    return show_error('su-error-msg', 'su-error', 'Please enter a password', '#su-pass');
-  }
-  if (error_from_new_password(password)) {
-    return show_error('su-error-msg', 'su-error', error_from_new_password(password), '#su-pass');
-  }
-  if (password !== password_confirm) {
-    return show_error('su-error-msg', 'su-error', 'Passwords do not match', '#su-pass2');
-  }
+    if ((mode === 'email') && !email) {
+        return error_show('su-error-msg', 'su-error', 'Please enter your email address', '#su-email');
+    }
+    if ((mode === 'username') && !username) {
+        return error_show('su-error-msg', 'su-error', 'Please enter a username', '#su-user');
+    }
+    if ((mode === 'email-username') && !email && !username) {
+        return error_show('su-error-msg', 'su-error', 'Please enter an email or username', '#su-email, #su-user');
+    }
+    if (!password) {
+        return error_show('su-error-msg', 'su-error', 'Please enter a password', '#su-pass');
+    }
+    if (error_from_new_password(password)) {
+        return error_show('su-error-msg', 'su-error', error_from_new_password(password), '#su-pass');
+    }
+    if (password !== password_confirm) {
+        return error_show('su-error-msg', 'su-error', 'Passwords do not match', '#su-pass2');
+    }
 
-  const payload = { password, password_confirm };
-  if (mode === 'email' || mode === 'email-username') payload.email = email;
-  if (mode === 'username' || (mode === 'email-username' && username)) payload.username = username;
+    const payload = {password, password_confirm};
+    if ((mode === 'email') || (mode === 'email-username')) {
+        payload.email = email;
+    }
+    if ((mode === 'username') || ((mode === 'email-username') && username)) {
+        payload.username = username;
+    }
 
-  set_loading('su-submit', true);
-  const { final_url, error } = await http_post_urlencoded('/auth/sign-up' + window.location.search, payload);
-  set_loading('su-submit', false);
-  if (error) return show_error('su-error-msg', 'su-error', error);
-  navigate_after(final_url);
+    button_set_loading('su-submit', true);
+    const {final_url, error} = await http_post_urlencoded(`/auth/sign-up${window.location.search}`, payload);
+    button_set_loading('su-submit', false);
+    if (error) {
+        return error_show('su-error-msg', 'su-error', error);
+    }
+    final_url_open(final_url);
 });
 
 // The bar of each new password follows every field of its form: a name typed
@@ -3243,53 +3376,57 @@ document.getElementById('su-submit').addEventListener('click', async () => {
 for (const bar of document.querySelectorAll('[data-strength-of]')) {
     const {form} = document.getElementById(bar.dataset.strengthOf);
     for (const field of form.querySelectorAll('input')) {
-        field.addEventListener('input', () => render_password_strength(bar));
+        field.addEventListener('input', () => refresh_password_strength(bar));
     }
-    form.addEventListener('reset', () => setTimeout(() => render_password_strength(bar)));
+    form.addEventListener('reset', () => setTimeout(() => refresh_password_strength(bar)));
 }
 
 // ── Password Reset — Request ─────────────────────────────────────────────────
-document.getElementById('pr-submit').addEventListener('click', async () => {
-  hide_error('pr-error');
-  const email = document.getElementById('pr-email').value.trim();
-  if (!email) {
-    return show_error('pr-error-msg', 'pr-error', 'Please enter your email address', '#pr-email');
-  }
-  set_loading('pr-submit', true);
-  const { final_url, error } = await http_post_urlencoded('/auth/password-reset/request', { email });
-  set_loading('pr-submit', false);
-  if (error) return show_error('pr-error-msg', 'pr-error', error);
-  navigate_after(final_url, {email});
+document.getElementById('pr-submit').addEventListener('click', async function () {
+    error_hide('pr-error');
+    const email = document.getElementById('pr-email').value.trim();
+    if (!email) {
+        return error_show('pr-error-msg', 'pr-error', 'Please enter your email address', '#pr-email');
+    }
+    button_set_loading('pr-submit', true);
+    const {final_url, error} = await http_post_urlencoded('/auth/password-reset/request', {email});
+    button_set_loading('pr-submit', false);
+    if (error) {
+        return error_show('pr-error-msg', 'pr-error', error);
+    }
+    final_url_open(final_url, {email});
 });
 
 // ── Password Reset — Confirm ─────────────────────────────────────────────────
-document.getElementById('rc-submit').addEventListener('click', async () => {
-  hide_error('rc-error');
-  const token = new URLSearchParams(window.location.search).get('token') || '';
-  const password = document.getElementById('rc-pass').value;
-  const password_confirm = document.getElementById('rc-pass2').value;
-  if (!token) return show_error('rc-error-msg', 'rc-error', 'Missing reset token: please use the link from your email');
-  if (!password) {
-    return show_error('rc-error-msg', 'rc-error', 'Please enter a new password', '#rc-pass');
-  }
-  if (error_from_new_password(password)) {
-    return show_error('rc-error-msg', 'rc-error', error_from_new_password(password), '#rc-pass');
-  }
-  if (password !== password_confirm) {
-    return show_error('rc-error-msg', 'rc-error', 'Passwords do not match', '#rc-pass2');
-  }
-  set_loading('rc-submit', true);
-  const { final_url, error } = await http_post_urlencoded('/auth/password-reset/confirm', { token, password, password_confirm });
-  if (error) {
-    show_error('rc-error-msg', 'rc-error', error);
+document.getElementById('rc-submit').addEventListener('click', async function () {
+    error_hide('rc-error');
+    const token = new URLSearchParams(window.location.search).get('token') || '';
+    const password = document.getElementById('rc-pass').value;
+    const password_confirm = document.getElementById('rc-pass2').value;
+    if (!token) {
+        return error_show('rc-error-msg', 'rc-error', 'Missing reset token: please use the link from your email');
+    }
+    if (!password) {
+        return error_show('rc-error-msg', 'rc-error', 'Please enter a new password', '#rc-pass');
+    }
+    if (error_from_new_password(password)) {
+        return error_show('rc-error-msg', 'rc-error', error_from_new_password(password), '#rc-pass');
+    }
+    if (password !== password_confirm) {
+        return error_show('rc-error-msg', 'rc-error', 'Passwords do not match', '#rc-pass2');
+    }
+    button_set_loading('rc-submit', true);
+    const {final_url, error} = await http_post_urlencoded('/auth/password-reset/confirm', {token, password, password_confirm});
+    if (error) {
+        error_show('rc-error-msg', 'rc-error', error);
 
-    // The link may have run out while the form stood open.
-    await refresh_reset_link();
-    set_loading('rc-submit', false);
-    return;
-  }
-  set_loading('rc-submit', false);
-  navigate_after(final_url);
+        // The link may have run out while the form stood open.
+        await refresh_reset_link();
+        button_set_loading('rc-submit', false);
+        return;
+    }
+    button_set_loading('rc-submit', false);
+    final_url_open(final_url);
 });
 
 // The page asks the reset link before it draws the form: one used up, past
@@ -3299,10 +3436,10 @@ document.getElementById('rc-submit').addEventListener('click', async () => {
 async function refresh_reset_link()
 {
     try {
-        render_reset_link((await link_answer_read()).error);
+        refresh_reset_link_error((await link_answer_read()).error);
     }
     catch {
-        render_reset_link(null);
+        refresh_reset_link_error(null);
     }
 }
 
@@ -3323,7 +3460,7 @@ async function link_answer_read()
     return response.json();
 }
 
-function render_reset_link(error)
+function refresh_reset_link_error(error)
 {
     document.getElementById('rc-dead-msg').textContent = error || '';
     document.getElementById('rc-dead').style.display = error ? '' : 'none';
@@ -3332,52 +3469,54 @@ function render_reset_link(error)
 }
 
 // ── Magic Link — Request ─────────────────────────────────────────────────────
-document.getElementById('ml-submit').addEventListener('click', async () => {
-  hide_error('ml-error');
-  const email = document.getElementById('ml-email').value.trim();
-  if (!email) {
-    return show_error('ml-error-msg', 'ml-error', 'Please enter your email address', '#ml-email');
-  }
-  set_loading('ml-submit', true);
-  const { final_url, error } = await http_post_urlencoded('/auth/magic-link/request' + return_search(), { email });
-  set_loading('ml-submit', false);
-  if (error) return show_error('ml-error-msg', 'ml-error', error);
-  navigate_after(final_url, {email});
+document.getElementById('ml-submit').addEventListener('click', async function () {
+    error_hide('ml-error');
+    const email = document.getElementById('ml-email').value.trim();
+    if (!email) {
+        return error_show('ml-error-msg', 'ml-error', 'Please enter your email address', '#ml-email');
+    }
+    button_set_loading('ml-submit', true);
+    const {final_url, error} = await http_post_urlencoded(`/auth/magic-link/request${make_return_search()}`, {email});
+    button_set_loading('ml-submit', false);
+    if (error) {
+        return error_show('ml-error-msg', 'ml-error', error);
+    }
+    final_url_open(final_url, {email});
 });
 
 // The code page of the notice shown, which names its address too.
-function show_magic_code()
+function magic_code_show()
 {
     const told = entry_told();
-    showView('magic-confirm');
+    view_show('magic-confirm');
     entry_tell(told);
 }
 
 // ── Magic Link — Confirm (code) ──────────────────────────────────────────────
-document.getElementById('mc-submit').addEventListener('click', () => submit_magic_code('mc-submit', {}));
+document.getElementById('mc-submit').addEventListener('click', () => magic_code_submit('mc-submit', {}));
 // The answer to the ask about an account that would be removed: the same
 // code once more, with "not my account".
-document.getElementById('mc-not-mine').addEventListener('click', () => submit_magic_code('mc-not-mine', {not_mine: '1'}));
+document.getElementById('mc-not-mine').addEventListener('click', () => magic_code_submit('mc-not-mine', {not_mine: '1'}));
 
-async function submit_magic_code(button_id, fields)
+async function magic_code_submit(button_id, fields)
 {
-  hide_error('mc-error');
-  document.getElementById('mc-not-mine').style.display = 'none';
-  const code = [...document.querySelectorAll('[data-view="magic-confirm"] .otp-input')].map(i => i.value).join('');
-  if (code.length < 6) {
-    return show_error('mc-error-msg', 'mc-error', 'Please enter all 6 digits of the code', '#mc-code .otp-input');
-  }
-  set_loading(button_id, true);
+    error_hide('mc-error');
+    document.getElementById('mc-not-mine').style.display = 'none';
+    const code = Array.from(document.querySelectorAll('[data-view="magic-confirm"] .otp-input'), v => v.value).join('');
+    if (code.length < 6) {
+        return error_show('mc-error-msg', 'mc-error', 'Please enter all 6 digits of the code', '#mc-code .otp-input');
+    }
+    button_set_loading(button_id, true);
 
-  // With none here, Authwall takes the address this browser asked for.
-  const {email = ''} = entry_told();
-  const { final_url, error, ask_not_mine } = await http_post_urlencoded('/auth/magic-link/confirm' + window.location.search, { email, code, ...fields });
-  set_loading(button_id, false);
-  if (error) {
-    document.getElementById('mc-not-mine').style.display = ask_not_mine ? '' : 'none';
-    return show_error('mc-error-msg', 'mc-error', error);
-  }
-  navigate_after(final_url);
+    // With none here, Authwall takes the address this browser asked for.
+    const {email = ''} = entry_told();
+    const {final_url, error, ask_not_mine} = await http_post_urlencoded(`/auth/magic-link/confirm${window.location.search}`, {email, code, ...fields});
+    button_set_loading(button_id, false);
+    if (error) {
+        document.getElementById('mc-not-mine').style.display = ask_not_mine ? '' : 'none';
+        return error_show('mc-error-msg', 'mc-error', error);
+    }
+    final_url_open(final_url);
 }
 
 // ── Confirm it is you ────────────────────────────────────────────────────────
@@ -3412,7 +3551,7 @@ const OWNER_ACTIONS = {
 const CONFIRM_STEPS = ['password', 'code', 'provider'];
 const CONFIRM_STEP_WORDS = {password: 'your password', code: 'a code from your email', provider: 'a fresh sign-in with a linked account'};
 
-function confirm_steps_text(step, given)
+function confirm_steps_text_of(step, given)
 {
     if (!given.length) {
         return `Removing your account takes two steps: first, ${CONFIRM_STEP_WORDS[step]}`;
@@ -3420,64 +3559,78 @@ function confirm_steps_text(step, given)
     return `Second step: ${CONFIRM_STEP_WORDS[step]}, then remove your account again`;
 }
 
-function render_confirm(s) {
-  const primary = (s.providers || []).find(p => p.type === 'email' && p.primary_at);
-  const c = s.confirmation;
-  const reason = document.getElementById('cf-reason');
-  if (!reason) return;
-  confirm_shown_uid = c ? c.uid : null;
-  // The ways this account has; a way already given for this ask is not
-  // offered again. Two-step actions offer only the next one.
-  const given = s.confirmed_with || [];
-  // A provider that is off has no route to sign in again with (create_app.js).
-  const flows = s.flows || {};
-  const linked = (s.providers || []).map(v => v.type).filter(v => CONFIRM_PROVIDER_ROUTES[v] && flows[v.slice('oauth_'.length)]);
-  // A code needs the mailer; can_change_email says whether it is on. A
-  // linked provider confirms an account with no password only (AW-123).
-  const can_mail_code = !s.actions || (s.actions.can_change_email !== false);
-  // A password connects no account where a code can be mailed.
-  const can_use_password = Boolean(s.has_password) && !(c && c.is_password_refused);
-  const ways = {password: can_use_password, code: Boolean(primary && can_mail_code), provider: (linked.length > 0) && !s.has_password};
-  const step = (c && (c.factors > 1)) ? CONFIRM_STEPS.find(v => ways[v] && !given.includes(v)) : null;
-  const shown = {};
-  for (const way of CONFIRM_STEPS) {
-    shown[way] = step ? (step === way) : (ways[way] && !given.includes(way));
-  }
-  if (c && (c.reason === 'email_change') && c.email) {
-    reason.textContent = `Your account has no verified primary address to approve the change to ${c.email}: confirm it is you to continue`;
-  } else if (c && (c.reason === 'email_change')) {
-    reason.textContent = 'Your account has no verified primary address to approve an email change: confirm it is you to continue';
-  } else if (step) {
-    reason.textContent = confirm_steps_text(step, given);
-  } else if (c && OWNER_ACTIONS[c.reason]) {
-    reason.textContent = OWNER_ACTIONS[c.reason].replace('{provider}', CONFIRM_PROVIDER_LABELS[c.disconnect] || 'this account').replace('{email}', () => c.email || 'an email address');
-  } else if (c && c.provider) {
-    const label = CONFIRM_PROVIDER_LABELS[c.provider] || 'provider';
-    const emails = c.provider_emails.length ? c.provider_emails.join(', ') : 'no email address';
-    const uses_primary = primary && c.provider_emails.some(v => v.toLowerCase() === primary.value.toLowerCase());
-    reason.textContent = uses_primary
-      ? `${label} does not tell us whether it verified ${primary.value}: confirm it is you to connect it`
-      : `The ${label} account you are connecting (${emails}) does not use your primary address${primary ? ` (${primary.value})` : ''}: confirm it is you to connect it`;
-  } else {
-    reason.textContent = 'Confirm it is you to continue';
-  }
-  for (const el of document.querySelectorAll('[data-cf-primary]')) {
-    el.textContent = primary ? primary.value : '';
-  }
-  document.getElementById('cf-code-block').style.display = shown.code ? '' : 'none';
-  render_confirm_code(s.confirm_code);
-  document.getElementById('cf-password-block').style.display = shown.password ? '' : 'none';
-  // "Or" only under another way; alone, the password button is the main one.
-  document.querySelector('label[for="cf-password"]').textContent = shown.code ? 'Or enter your password' : 'Your password';
-  document.getElementById('cf-password-submit').className = `btn ${shown.code ? 'btn-outline' : 'btn-primary'} mt-8`;
-  document.querySelector('#cf-providers-block > p').textContent = (shown.code || shown.password) ? 'Or sign in again with an account you have linked:' : 'Sign in again with an account you have linked:';
-  // A fresh sign-in with a linked account confirms too; labels and routes come
-  // from the fixed maps above, never from the server's values. The link names
-  // the ask drawn here, as the forms do.
-  const provider_query = new URLSearchParams(c ? {confirm: 1, confirmation_uid: c.uid} : {confirm: 1});
-  document.getElementById('cf-providers').innerHTML = linked.map(v => `<a class="btn btn-outline mt-8" href="${CONFIRM_PROVIDER_ROUTES[v]}?${escape_html(provider_query)}" data-testid="confirm-provider-${v}">Sign in again with ${CONFIRM_PROVIDER_LABELS[v]}</a>`).join('');
-  document.getElementById('cf-providers-block').style.display = shown.provider ? '' : 'none';
-  document.getElementById('cf-none').style.display = (ways.password || ways.code || ways.provider) ? 'none' : '';
+function refresh_confirm(s)
+{
+    const primary = (s.providers || []).find(v => (v.type === 'email') && v.primary_at);
+    const c = s.confirmation;
+    const reason = document.getElementById('cf-reason');
+    if (!reason) {
+        return;
+    }
+    confirm_shown_uid = c ? c.uid : null;
+
+    // The ways this account has; a way already given for this ask is not
+    // offered again. Two-step actions offer only the next one.
+    const given = s.confirmed_with || [];
+
+    // A provider that is off has no route to sign in again with (create_app.js).
+    const flows = s.flows || {};
+    const linked = (s.providers || []).map(v => v.type).filter(v => CONFIRM_PROVIDER_ROUTES[v] && flows[v.slice('oauth_'.length)]);
+
+    // A code needs the mailer; can_change_email says whether it is on. A
+    // linked provider confirms an account with no password only (AW-123).
+    const can_mail_code = !s.actions || (s.actions.can_change_email !== false);
+
+    // A password connects no account where a code can be mailed.
+    const can_use_password = Boolean(s.has_password) && !(c && c.is_password_refused);
+    const ways = {password: can_use_password, code: Boolean(primary && can_mail_code), provider: (linked.length > 0) && !s.has_password};
+    const step = (c && (c.factors > 1)) ? CONFIRM_STEPS.find(v => ways[v] && !given.includes(v)) : null;
+    const shown = {};
+    for (const confirm_step of CONFIRM_STEPS) {
+        shown[confirm_step] = step ? (step === confirm_step) : (ways[confirm_step] && !given.includes(confirm_step));
+    }
+    if (c && (c.reason === 'email_change') && c.email) {
+        reason.textContent = `Your account has no verified primary address to approve the change to ${c.email}: confirm it is you to continue`;
+    }
+    else if (c && (c.reason === 'email_change')) {
+        reason.textContent = 'Your account has no verified primary address to approve an email change: confirm it is you to continue';
+    }
+    else if (step) {
+        reason.textContent = confirm_steps_text_of(step, given);
+    }
+    else if (c && OWNER_ACTIONS[c.reason]) {
+        reason.textContent = OWNER_ACTIONS[c.reason].replace('{provider}', CONFIRM_PROVIDER_LABELS[c.disconnect] || 'this account').replace('{email}', () => c.email || 'an email address');
+    }
+    else if (c && c.provider) {
+        const label = CONFIRM_PROVIDER_LABELS[c.provider] || 'provider';
+        const emails = c.provider_emails.length ? c.provider_emails.join(', ') : 'no email address';
+        const uses_primary = primary && c.provider_emails.some(v => v.toLowerCase() === primary.value.toLowerCase());
+        reason.textContent = uses_primary
+            ? `${label} does not tell us whether it verified ${primary.value}: confirm it is you to connect it`
+            : `The ${label} account you are connecting (${emails}) does not use your primary address${primary ? ` (${primary.value})` : ''}: confirm it is you to connect it`;
+    }
+    else {
+        reason.textContent = 'Confirm it is you to continue';
+    }
+    for (const el of document.querySelectorAll('[data-cf-primary]')) {
+        el.textContent = primary ? primary.value : '';
+    }
+    document.getElementById('cf-code-block').style.display = shown.code ? '' : 'none';
+    refresh_confirm_code(s.confirm_code);
+    document.getElementById('cf-password-block').style.display = shown.password ? '' : 'none';
+
+    // "Or" only under another way; alone, the password button is the main one.
+    document.querySelector('label[for="cf-password"]').textContent = shown.code ? 'Or enter your password' : 'Your password';
+    document.getElementById('cf-password-submit').className = `btn ${shown.code ? 'btn-outline' : 'btn-primary'} mt-8`;
+    document.querySelector('#cf-providers-block > p').textContent = (shown.code || shown.password) ? 'Or sign in again with an account you have linked:' : 'Sign in again with an account you have linked:';
+
+    // A fresh sign-in with a linked account confirms too; labels and routes come
+    // from the fixed maps above, never from the server's values. The link names
+    // the ask drawn here, as the forms do.
+    const provider_query = new URLSearchParams(c ? {confirm: 1, confirmation_uid: c.uid} : {confirm: 1});
+    document.getElementById('cf-providers').innerHTML = linked.map(v => `<a class="btn btn-outline mt-8" href="${CONFIRM_PROVIDER_ROUTES[v]}?${html_escape(provider_query)}" data-testid="confirm-provider-${v}">Sign in again with ${CONFIRM_PROVIDER_LABELS[v]}</a>`).join('');
+    document.getElementById('cf-providers-block').style.display = shown.provider ? '' : 'none';
+    document.getElementById('cf-none').style.display = (ways.password || ways.code || ways.provider) ? 'none' : '';
 }
 
 // The boxes stand by a code that was mailed for what waits, while it works:
@@ -3485,18 +3638,18 @@ function render_confirm(s) {
 // asked for a code nobody was sent (AW-165). With none, it offers to send
 // one. The next one goes a minute after the last: till then the view says
 // when, with nothing to press (AW-90).
-function render_confirm_code(confirm_code)
+function refresh_confirm_code(confirm_code)
 {
     if (_confirm_code !== confirm_code) {
         _confirm_code = confirm_code;
         _confirm_code_read_at = Date.now();
     }
     clearInterval(_confirm_code_timer);
-    _confirm_code_timer = setInterval(render_confirm_code_now, 1000);
-    render_confirm_code_now();
+    _confirm_code_timer = setInterval(refresh_confirm_code_now, 1000);
+    refresh_confirm_code_now();
 }
 
-function render_confirm_code_now()
+function refresh_confirm_code_now()
 {
     const {expires_in_seconds, resend_in_seconds} = _confirm_code || {expires_in_seconds: 0, resend_in_seconds: 0};
     const is_sent = Date.now() < (_confirm_code_read_at + 1000*expires_in_seconds);
@@ -3530,51 +3683,55 @@ function confirm_code_clear()
     }
 }
 
-async function confirm_submit(fields, button_id) {
-  hide_error('cf-error');
-  set_loading(button_id, true);
-  const shown = confirm_shown_uid ? {confirmation_uid: confirm_shown_uid} : {};
-  const { error } = await http_post_urlencoded('/auth/confirm', {...fields, ...shown});
-  set_loading(button_id, false);
-  // The status the post brought.
-  const s = _status;
-  if (error) {
+async function confirm_submit(fields, button_id)
+{
+    error_hide('cf-error');
+    button_set_loading(button_id, true);
+    const shown = confirm_shown_uid ? {confirmation_uid: confirm_shown_uid} : {};
+    const {error} = await http_post_urlencoded('/auth/confirm', {...fields, ...shown});
+    button_set_loading(button_id, false);
+
+    // The status the post brought.
+    const s = _status;
+    if (error) {
     // The ask that waits now is drawn again. When it is another one than the
     // proof was typed under, the proof is not left in the fields for it.
-    const typed_under_uid = confirm_shown_uid;
-    if (s) {
-      render_confirm(s);
+        const typed_under_uid = confirm_shown_uid;
+        if (s) {
+            refresh_confirm(s);
+        }
+        if (confirm_shown_uid !== typed_under_uid) {
+            confirm_proof_clear();
+        }
+        return error_show('cf-error-msg', 'cf-error', error);
     }
-    if (confirm_shown_uid !== typed_under_uid) {
-      confirm_proof_clear();
+
+    // An action that takes two ways stays here for the second one.
+    if (s.confirmation && ((s.confirmation.factors || 1) > (s.confirmed_with || []).length)) {
+        confirm_proof_clear();
+        refresh_confirm(s);
+        return;
     }
-    return show_error('cf-error-msg', 'cf-error', error);
-  }
-  // An action that takes two ways stays here for the second one.
-  if (s.confirmation && ((s.confirmation.factors || 1) > (s.confirmed_with || []).length)) {
-    confirm_proof_clear();
-    render_confirm(s);
-    return;
-  }
-  // The action that asked for confirmation continues with a full page load:
-  // a connect goes through the provider, which fetch() cannot follow.
-  if (s.confirmation && s.confirmation.next) {
-    window.location.assign(s.confirmation.next);
-    return;
-  }
-  showView('profile');
+
+    // The action that asked for confirmation continues with a full page load:
+    // a connect goes through the provider, which fetch() cannot follow.
+    if (s.confirmation && s.confirmation.next) {
+        window.location.assign(s.confirmation.next);
+        return;
+    }
+    view_show('profile');
 }
 
-document.getElementById('cf-code-submit').addEventListener('click', () => {
-  const code = [...document.querySelectorAll('#cf-code .otp-input')].map(i => i.value).join('');
-  if (code.length < 6) {
-    return show_error('cf-error-msg', 'cf-error', 'Please enter all 6 digits of the code', '#cf-code .otp-input');
-  }
-  confirm_submit({ code }, 'cf-code-submit');
+document.getElementById('cf-code-submit').addEventListener('click', function () {
+    const code = Array.from(document.querySelectorAll('#cf-code .otp-input'), v => v.value).join('');
+    if (code.length < 6) {
+        return error_show('cf-error-msg', 'cf-error', 'Please enter all 6 digits of the code', '#cf-code .otp-input');
+    }
+    confirm_submit({code}, 'cf-code-submit');
 });
 
-document.getElementById('cf-password-submit').addEventListener('click', () => {
-  confirm_submit({ password: document.getElementById('cf-password').value }, 'cf-password-submit');
+document.getElementById('cf-password-submit').addEventListener('click', function () {
+    confirm_submit({password: document.getElementById('cf-password').value}, 'cf-password-submit');
 });
 
 document.getElementById('cf-send').addEventListener('click', () => confirm_code_send('cf-send'));
@@ -3584,18 +3741,18 @@ document.getElementById('cf-send-first').addEventListener('click', () => confirm
 // go, and the view asks for the new one.
 async function confirm_code_send(button_id)
 {
-    hide_error('cf-error');
+    error_hide('cf-error');
     clearInterval(_confirm_code_timer);
-    set_loading(button_id, true);
+    button_set_loading(button_id, true);
     const {error} = await http_post_urlencoded('/auth/confirm/request', {});
-    set_loading(button_id, false);
+    button_set_loading(button_id, false);
 
     // The status the post brought names the code sent, or the wait it met.
     if (_status && _status.authenticated) {
-        render_confirm(_status);
+        refresh_confirm(_status);
     }
     if (error) {
-        show_error('cf-error-msg', 'cf-error', error);
+        error_show('cf-error-msg', 'cf-error', error);
         return;
     }
     if (button_id === 'cf-send') {
@@ -3606,35 +3763,38 @@ async function confirm_code_send(button_id)
 }
 
 // ── Email change ─────────────────────────────────────────────────────────────
-function render_email_change(s) {
-  const how = document.getElementById('ecr-how');
-  if (!how) return;
-  const primary = (s.providers || []).find(p => p.type === 'email' && p.primary_at);
-  how.textContent = primary
-    ? `Your current address, ${primary.value}, approves the change first; then we send a confirmation link to the new one.`
-    : 'We send a confirmation link to the new address. You will be asked to confirm it is you first.';
+function refresh_email_change(s)
+{
+    const how = document.getElementById('ecr-how');
+    if (!how) {
+        return;
+    }
+    const primary = (s.providers || []).find(v => (v.type === 'email') && v.primary_at);
+    how.textContent = primary
+        ? `Your current address, ${primary.value}, approves the change first; then we send a confirmation link to the new one.`
+        : 'We send a confirmation link to the new address. You will be asked to confirm it is you first.';
 }
 
-document.getElementById('ecr-submit').addEventListener('click', async () => {
-  hide_error('ecr-error');
-  const email = document.getElementById('ecr-email').value.trim();
-  if (!email) {
-    return show_error('ecr-error-msg', 'ecr-error', 'Please enter the new email address', '#ecr-email');
-  }
-  set_loading('ecr-submit', true);
-  const { final_url, error, is_confirmation_asked } = await http_post_urlencoded('/auth/email-change/request', { email });
-  set_loading('ecr-submit', false);
+document.getElementById('ecr-submit').addEventListener('click', async function () {
+    error_hide('ecr-error');
+    const email = document.getElementById('ecr-email').value.trim();
+    if (!email) {
+        return error_show('ecr-error-msg', 'ecr-error', 'Please enter the new email address', '#ecr-email');
+    }
+    button_set_loading('ecr-submit', true);
+    const {final_url, error, is_confirmation_asked} = await http_post_urlencoded('/auth/email-change/request', {email});
+    button_set_loading('ecr-submit', false);
 
-  // An account without a primary confirms it is the owner, then comes back
-  // here.
-  if (is_confirmation_asked) {
-    showView('confirm');
-    return;
-  }
-  if (error) {
-    return show_error('ecr-error-msg', 'ecr-error', error);
-  }
-  navigate_after(final_url);
+    // An account without a primary confirms it is the owner, then comes back
+    // here.
+    if (is_confirmation_asked) {
+        view_show('confirm');
+        return;
+    }
+    if (error) {
+        return error_show('ecr-error-msg', 'ecr-error', error);
+    }
+    final_url_open(final_url);
 });
 
 // ── A mailed link ────────────────────────────────────────────────────────────
@@ -3650,7 +3810,7 @@ async function refresh_link_view()
     submit.disabled = true;
     delete submit.dataset.signIn;
     document.getElementById('lk-not-mine').style.display = 'none';
-    hide_error('lk-error');
+    error_hide('lk-error');
     document.getElementById('lk-text').textContent = 'Checking the link…';
     let answer = null;
     try {
@@ -3663,16 +3823,16 @@ async function refresh_link_view()
     // hands on the button; the page says so first (AW-79).
     const words = answer.handover ? link.handover : link;
     submit.textContent = words.button;
-    render_link_text(words, answer.email);
+    refresh_link_text(words, answer.email);
     if (answer.error) {
-        show_error('lk-error-msg', 'lk-error', answer.error);
+        error_show('lk-error-msg', 'lk-error', answer.error);
         if (answer.sign_in) {
             // Opened outside the account's browser: signing in is the way on,
             // and the sign-in brings the person back here. The magic link's
             // ask about an account that would be removed has its own words,
             // and its sign-in does not come back: the password is the way in.
             submit.textContent = (link.ask && link.ask.sign_in) || 'Sign in to confirm';
-            submit.dataset.signIn = link.ask ? `/auth/sign-in${return_search()}` : document.getElementById('lk-sign-in').href;
+            submit.dataset.signIn = link.ask ? `/auth/sign-in${make_return_search()}` : document.getElementById('lk-sign-in').href;
             submit.disabled = false;
             // Or the account that added the address is someone else's: the
             // address is freed for whoever reads the mailbox (AW-82).
@@ -3691,17 +3851,17 @@ async function refresh_link_view()
 }
 
 // The view as a link that works has it, asking no server: the demo bar's.
-function render_link_as_drawn()
+function refresh_link_as_drawn()
 {
     const link = LINKS[LINK_DRAWN];
     const submit = document.getElementById('lk-submit');
     document.getElementById('lk-title').textContent = link.title;
     submit.textContent = link.button;
     submit.disabled = false;
-    render_link_text(link, 'you@example.com');
+    refresh_link_text(link, 'you@example.com');
 }
 
-function render_link_text(link, email)
+function refresh_link_text(link, email)
 {
     const text = document.getElementById('lk-text');
     text.textContent = '';
@@ -3719,47 +3879,47 @@ document.getElementById('lk-submit').addEventListener('click', async function ()
         window.location.href = this.dataset.signIn;
         return;
     }
-    hide_error('lk-error');
+    error_hide('lk-error');
     const token = new URLSearchParams(window.location.search).get('token') || '';
-    set_loading('lk-submit', true);
-    const {final_url, error} = await http_post_urlencoded(`${window.location.pathname}/open` + return_search(), {token});
+    button_set_loading('lk-submit', true);
+    const {final_url, error} = await http_post_urlencoded(`${window.location.pathname}/open${make_return_search()}`, {token});
     if (error) {
-        set_loading('lk-submit', false);
-        show_error('lk-error-msg', 'lk-error', error);
+        button_set_loading('lk-submit', false);
+        error_show('lk-error-msg', 'lk-error', error);
         return;
     }
 
     // What the link did is told in this tab's own history. Any other page is
     // loaded in full: it may carry a token of its own, as the reset page does.
     if (OUTCOME_VIEWS[ROUTES[new URL(final_url, window.location.href).pathname]]) {
-        set_loading('lk-submit', false);
-        navigate_after(final_url);
+        button_set_loading('lk-submit', false);
+        final_url_open(final_url);
         return;
     }
     window.location.href = final_url;
 });
 
 document.getElementById('lk-not-mine').addEventListener('click', async function () {
-    hide_error('lk-error');
+    error_hide('lk-error');
     const token = new URLSearchParams(window.location.search).get('token') || '';
-    set_loading('lk-not-mine', true);
-    const {final_url, error} = await http_post_urlencoded(`${window.location.pathname}/open` + return_search(), {token, not_mine: '1'});
+    button_set_loading('lk-not-mine', true);
+    const {final_url, error} = await http_post_urlencoded(`${window.location.pathname}/open${make_return_search()}`, {token, not_mine: '1'});
     if (error) {
-        set_loading('lk-not-mine', false);
-        show_error('lk-error-msg', 'lk-error', error);
+        button_set_loading('lk-not-mine', false);
+        error_show('lk-error-msg', 'lk-error', error);
         return;
     }
-    navigate_after(final_url);
+    final_url_open(final_url);
 });
 
 // The link view asks its link as soon as the page is up. Opened from a letter
 // it has no history entry of the page's yet; the demo bar's, reloaded, has.
 document.addEventListener('DOMContentLoaded', function () {
-    if (viewFromPath(window.location.pathname) !== 'link') {
+    if (view_from_path(window.location.pathname) !== 'link') {
         return;
     }
     if (history.state && history.state.demo) {
-        render_link_as_drawn();
+        refresh_link_as_drawn();
         return;
     }
     refresh_link_view();
@@ -3771,117 +3931,128 @@ document.addEventListener('DOMContentLoaded', function () {
 document.getElementById('p-name-form').reset();
 document.getElementById('p-avatar-file').value = '';
 
-document.getElementById('p-save').addEventListener('click', async () => {
-  hide_error('p-save-error');
-  hide_ok('p-save-ok');
-  const display_name = document.getElementById('p-name').value;
-  const file_input = document.getElementById('p-avatar-file');
-  const photo = file_input.files[0];
-  set_loading('p-save', true);
-  let result;
-  if (photo) {
-    const fd = new FormData();
-    fd.append('display_name', display_name);
-    fd.append('avatar', photo);
-    result = await http_post_multipart('/auth/profile', fd);
-  } else {
-    result = await http_post_urlencoded('/auth/profile', { display_name });
-  }
-  set_loading('p-save', false);
-  const { error } = result;
-  if (error) {
-    refuse_profile_save(error);
-    return;
-  }
-  show_ok('p-save-ok', 'p-save-error');
+document.getElementById('p-save').addEventListener('click', async function () {
+    error_hide('p-save-error');
+    ok_hide('p-save-ok');
+    const display_name = document.getElementById('p-name').value;
+    const file_input = document.getElementById('p-avatar-file');
+    const photo = file_input.files[0];
+    button_set_loading('p-save', true);
+    let result;
+    if (photo) {
+        const fd = new FormData();
+        fd.append('display_name', display_name);
+        fd.append('avatar', photo);
+        result = await http_post_multipart('/auth/profile', fd);
+    }
+    else {
+        result = await http_post_urlencoded('/auth/profile', {display_name});
+    }
+    button_set_loading('p-save', false);
+    const {error} = result;
+    if (error) {
+        profile_save_refuse(error);
+        return;
+    }
+    ok_show('p-save-ok', 'p-save-error');
 
-  // Saved: neither the photo nor the name waits for a save any more, unless
-  // it was changed again meanwhile.
-  if (file_input.files[0] === photo) {
-    file_input.value = '';
-  }
-  document.getElementById('p-name').defaultValue = display_name;
-  if (_status) render_user_data(_status);
+    // Saved: neither the photo nor the name waits for a save any more, unless
+    // it was changed again meanwhile.
+    if (file_input.files[0] === photo) {
+        file_input.value = '';
+    }
+    document.getElementById('p-name').defaultValue = display_name;
+    if (_status) {
+        refresh_user_data(_status);
+    }
 });
 
 // A save of the profile refused, or not known to be done: its error alone,
 // and a photo it carried no longer chosen nor shown, so the next save does
 // not send it again (AW-59). The name typed stays, to be corrected.
-function refuse_profile_save(error)
+function profile_save_refuse(error)
 {
-  hide_ok('p-save-ok');
-  show_error('p-save-error-msg', 'p-save-error', error);
-  document.getElementById('p-avatar-file').value = '';
-  if (_status) {
-    refresh_avatar(_status);
-  }
+    ok_hide('p-save-ok');
+    error_show('p-save-error-msg', 'p-save-error', error);
+    document.getElementById('p-avatar-file').value = '';
+    if (_status) {
+        refresh_avatar(_status);
+    }
 }
 
 // Avatar preview
 document.getElementById('p-avatar-file').addEventListener('change', function () {
-  if (!this.files.length) return;
-  const reader = new FileReader();
-  reader.onload = e => refresh_avatar_photo(_status || {}, e.target.result);
-  reader.readAsDataURL(this.files[0]);
+    if (!this.files.length) {
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = function (event) {
+        refresh_avatar_photo(_status || {}, event.target.result);
+    };
+    reader.readAsDataURL(this.files[0]);
 });
 
 // The file field is hidden: its button opens it, by the keyboard too.
 document.getElementById('p-avatar-pick').addEventListener('click', function () {
-  document.getElementById('p-avatar-file').click();
+    document.getElementById('p-avatar-file').click();
 });
 
 // Remove photo: the stored photo goes at once and the initials come back; a
 // photo chosen and not saved yet goes with it.
 document.getElementById('p-avatar-remove').addEventListener('click', async function () {
-    hide_error('p-save-error');
-    hide_ok('p-save-ok');
-    set_loading('p-avatar-remove', true);
+    error_hide('p-save-error');
+    ok_hide('p-save-ok');
+    button_set_loading('p-avatar-remove', true);
     const {error} = await http_post_urlencoded('/auth/profile', {remove_avatar: '1'});
-    set_loading('p-avatar-remove', false);
+    button_set_loading('p-avatar-remove', false);
     if (error) {
-        refuse_profile_save(error);
+        profile_save_refuse(error);
         return;
     }
     document.getElementById('p-avatar-file').value = '';
-    render_user_data(_status);
+    refresh_user_data(_status);
 });
 
 // ── Profile — Change password ────────────────────────────────────────────────
-document.getElementById('p-chpw').addEventListener('click', async () => {
-  hide_error('p-chpw-error');
-  hide_ok('p-chpw-ok');
-  // A first password has no current one to give (M-13).
-  const has_password = Boolean(_status && _status.has_password);
-  const current_password = document.getElementById('p-curpass').value;
-  const password = document.getElementById('p-newpass').value;
-  const password_confirm = document.getElementById('p-newpass2').value;
-  if ((has_password && !current_password) || !password) {
-    const empty_fields = [(has_password && !current_password) ? '#p-curpass' : '', password ? '' : '#p-newpass'];
-    return show_error('p-chpw-error-msg', 'p-chpw-error', 'Please fill in all fields', empty_fields.filter(Boolean).join(', '));
-  }
-  if (error_from_new_password(password)) {
-    return show_error('p-chpw-error-msg', 'p-chpw-error', error_from_new_password(password), '#p-newpass');
-  }
-  if (password !== password_confirm) {
-    return show_error('p-chpw-error-msg', 'p-chpw-error', 'New passwords do not match', '#p-newpass2');
-  }
-  set_loading('p-chpw', true);
-  const fields = has_password ? { current_password, password, password_confirm } : { password, password_confirm };
-  const { error, is_confirmation_asked } = await http_post_urlencoded('/auth/change-password', fields);
-  set_loading('p-chpw', false);
-  if (is_confirmation_asked) {
-    showView('confirm');
-    return;
-  }
-  if (error) return show_error('p-chpw-error-msg', 'p-chpw-error', error);
-  document.getElementById('p-chpw-ok-msg').textContent = has_password ? 'Password updated.' : 'Password set.';
-  show_ok('p-chpw-ok', 'p-chpw-error');
-  document.getElementById('p-curpass').value = '';
-  document.getElementById('p-newpass').value = '';
-  document.getElementById('p-newpass2').value = '';
-  render_password_strength(document.getElementById('p-strength'));
-  // A first password set, the form is "Change password" from now on.
-  render_user_data(_status);
+document.getElementById('p-chpw').addEventListener('click', async function () {
+    error_hide('p-chpw-error');
+    ok_hide('p-chpw-ok');
+
+    // A first password has no current one to give (M-13).
+    const has_password = Boolean(_status && _status.has_password);
+    const current_password = document.getElementById('p-curpass').value;
+    const password = document.getElementById('p-newpass').value;
+    const password_confirm = document.getElementById('p-newpass2').value;
+    if ((has_password && !current_password) || !password) {
+        const empty_fields = [(has_password && !current_password) ? '#p-curpass' : '', password ? '' : '#p-newpass'];
+        return error_show('p-chpw-error-msg', 'p-chpw-error', 'Please fill in all fields', empty_fields.filter(Boolean).join(', '));
+    }
+    if (error_from_new_password(password)) {
+        return error_show('p-chpw-error-msg', 'p-chpw-error', error_from_new_password(password), '#p-newpass');
+    }
+    if (password !== password_confirm) {
+        return error_show('p-chpw-error-msg', 'p-chpw-error', 'New passwords do not match', '#p-newpass2');
+    }
+    button_set_loading('p-chpw', true);
+    const fields = has_password ? {current_password, password, password_confirm} : {password, password_confirm};
+    const {error, is_confirmation_asked} = await http_post_urlencoded('/auth/change-password', fields);
+    button_set_loading('p-chpw', false);
+    if (is_confirmation_asked) {
+        view_show('confirm');
+        return;
+    }
+    if (error) {
+        return error_show('p-chpw-error-msg', 'p-chpw-error', error);
+    }
+    document.getElementById('p-chpw-ok-msg').textContent = has_password ? 'Password updated.' : 'Password set.';
+    ok_show('p-chpw-ok', 'p-chpw-error');
+    document.getElementById('p-curpass').value = '';
+    document.getElementById('p-newpass').value = '';
+    document.getElementById('p-newpass2').value = '';
+    refresh_password_strength(document.getElementById('p-strength'));
+
+    // A first password set, the form is "Change password" from now on.
+    refresh_user_data(_status);
 });
 
 // ── Sign in again ───────────────────────────────────────────────────────────
@@ -3890,7 +4061,7 @@ document.getElementById('p-chpw').addEventListener('click', async () => {
 // sign-in lets it add an address, and the form offers one under the answer.
 const ADD_EMAIL_SIGN_IN_AGAIN = 'Sign in again before adding an email';
 
-function render_sign_in_again(button_id, error)
+function refresh_sign_in_again(button_id, error)
 {
     document.getElementById(button_id).style.display = (error === ADD_EMAIL_SIGN_IN_AGAIN) ? '' : 'none';
 }
@@ -3898,12 +4069,12 @@ function render_sign_in_again(button_id, error)
 // Signs out, then opens sign-in, which comes back to this page.
 async function click_sign_in_again({button_id, error_id, error_msg_id})
 {
-    hide_error(error_id);
-    set_loading(button_id, true);
+    error_hide(error_id);
+    button_set_loading(button_id, true);
     const {error} = await http_post_urlencoded('/auth/sign-out', {});
     if (error) {
-        set_loading(button_id, false);
-        show_error(error_msg_id, error_id, error);
+        button_set_loading(button_id, false);
+        error_show(error_msg_id, error_id, error);
         return;
     }
     // A full load: the sign-in page takes its return from its own address.
@@ -3912,26 +4083,26 @@ async function click_sign_in_again({button_id, error_id, error_msg_id})
 
 // ── Profile — Add email ─────────────────────────────────────────────────────
 document.getElementById('p-add-email-submit').addEventListener('click', async function () {
-    hide_error('p-add-email-error');
-    render_sign_in_again('p-add-email-sign-in-again', null);
+    error_hide('p-add-email-error');
+    refresh_sign_in_again('p-add-email-sign-in-again', null);
     const email = document.getElementById('p-add-email-input').value.trim();
     if (!email) {
-        show_error('p-add-email-error-msg', 'p-add-email-error', 'Please enter your email address', '#p-add-email-input');
+        error_show('p-add-email-error-msg', 'p-add-email-error', 'Please enter your email address', '#p-add-email-input');
         return;
     }
-    set_loading('p-add-email-submit', true);
+    button_set_loading('p-add-email-submit', true);
     const {final_url, error, is_confirmation_asked} = await http_post_urlencoded('/auth/email/add', {email});
-    set_loading('p-add-email-submit', false);
+    button_set_loading('p-add-email-submit', false);
     if (is_confirmation_asked) {
-        showView('confirm');
+        view_show('confirm');
         return;
     }
     if (error) {
-        render_sign_in_again('p-add-email-sign-in-again', error);
-        show_error('p-add-email-error-msg', 'p-add-email-error', error);
+        refresh_sign_in_again('p-add-email-sign-in-again', error);
+        error_show('p-add-email-error-msg', 'p-add-email-error', error);
         return;
     }
-    navigate_after(final_url);
+    final_url_open(final_url);
 });
 
 document.getElementById('p-add-email-sign-in-again').addEventListener('click', async function () {
@@ -3939,162 +4110,205 @@ document.getElementById('p-add-email-sign-in-again').addEventListener('click', a
 });
 
 // ── Profile — Remove account ────────────────────────────────────────────────
-document.getElementById('p-remove').addEventListener('click', async () => {
-  hide_error('p-remove-error');
-  const confirmation = document.getElementById('p-remove-confirm').value;
-  if (confirmation !== 'DELETE') {
-    return show_error('p-remove-error-msg', 'p-remove-error', 'Type DELETE to remove account', '#p-remove-confirm');
-  }
-  set_loading('p-remove', true);
-  const { final_url, error, is_confirmation_asked } = await http_post_urlencoded('/auth/account/remove', { confirmation });
-  set_loading('p-remove', false);
-  if (is_confirmation_asked) {
-    showView('confirm');
-    return;
-  }
-  if (error) return show_error('p-remove-error-msg', 'p-remove-error', error);
+document.getElementById('p-remove').addEventListener('click', async function () {
+    error_hide('p-remove-error');
+    const confirmation = document.getElementById('p-remove-confirm').value;
+    if (confirmation !== 'DELETE') {
+        return error_show('p-remove-error-msg', 'p-remove-error', 'Type DELETE to remove account', '#p-remove-confirm');
+    }
+    button_set_loading('p-remove', true);
+    const {final_url, error, is_confirmation_asked} = await http_post_urlencoded('/auth/account/remove', {confirmation});
+    button_set_loading('p-remove', false);
+    if (is_confirmation_asked) {
+        view_show('confirm');
+        return;
+    }
+    if (error) {
+        return error_show('p-remove-error-msg', 'p-remove-error', error);
+    }
 
-  // A full load in this page's place, as after a sign-out.
-  window.location.replace(final_url);
+    // A full load in this page's place, as after a sign-out.
+    window.location.replace(final_url);
 });
 
 // ── OAuth — Connect ──────────────────────────────────────────────────────────
 // A post, with the page's token, so a link on another site starts no connect
 // (AW-68). Its answer names the provider's page, which opens in this one's
 // place.
-async function handle_connect(endpoint)
+async function provider_connect(endpoint)
 {
     const {final_url, error} = await http_post_urlencoded(endpoint, {});
     if (error) {
         alert(error);
         return;
     }
-    navigate_after(final_url);
+    final_url_open(final_url);
 }
 
 // ── OAuth — Disconnect ───────────────────────────────────────────────────────
-async function handle_disconnect(endpoint, fields = {}) {
-  const { error, is_confirmation_asked } = await http_post_urlencoded(endpoint, fields);
-  if (is_confirmation_asked) {
-    showView('confirm');
-    return;
-  }
-  if (error) return alert(error);
-  if (_status.authenticated) render_user_data(_status);
+async function identity_remove(endpoint, fields = {})
+{
+    const {error, is_confirmation_asked} = await http_post_urlencoded(endpoint, fields);
+    if (is_confirmation_asked) {
+        view_show('confirm');
+        return;
+    }
+    if (error) {
+        return alert(error);
+    }
+    if (_status.authenticated) {
+        refresh_user_data(_status);
+    }
 }
 
 // Removes the address of the row the button is in: an account may hold more
 // than one.
-function handle_email_remove(button)
+function email_remove(button)
 {
-    return handle_disconnect('/auth/email/remove', {uid: button.dataset.uid});
+    return identity_remove('/auth/email/remove', {uid: button.dataset.uid});
 }
 
 // ── Personal access tokens ──────────────────────────────────────────────────
-function pat_dismiss_created() {
-  const token_box = document.getElementById('pat-created');
-  const token_value = document.getElementById('pat-token');
-  const curl_value = document.getElementById('pat-curl');
-  const feedback = document.getElementById('pat-copy-feedback');
-  if (token_value) token_value.textContent = '';
-  if (curl_value) curl_value.textContent = '';
-  if (token_box) token_box.style.display = 'none';
-  if (feedback) {
-    feedback.textContent = '';
-  }
+function pat_dismiss_created()
+{
+    const token_box = document.getElementById('pat-created');
+    const token_value = document.getElementById('pat-token');
+    const curl_value = document.getElementById('pat-curl');
+    const feedback = document.getElementById('pat-copy-feedback');
+    if (token_value) {
+        token_value.textContent = '';
+    }
+    if (curl_value) {
+        curl_value.textContent = '';
+    }
+    if (token_box) {
+        token_box.style.display = 'none';
+    }
+    if (feedback) {
+        feedback.textContent = '';
+    }
 }
 
-function pat_show_copy_feedback(message, is_error) {
-  const feedback = document.getElementById('pat-copy-feedback');
-  if (!feedback) return;
-  feedback.textContent = message;
-  feedback.style.color = is_error ? 'var(--danger)' : 'var(--text-muted)';
+function pat_show_copy_feedback(message, is_error)
+{
+    const feedback = document.getElementById('pat-copy-feedback');
+    if (!feedback) {
+        return;
+    }
+    feedback.textContent = message;
+    feedback.style.color = is_error ? 'var(--danger)' : 'var(--text-muted)';
 }
 
-async function pat_copy_text(text, ok_message, fail_message) {
-  if (!text) return;
-  try {
-    await navigator.clipboard.writeText(text);
-    pat_show_copy_feedback(ok_message, false);
-  } catch {
-    pat_show_copy_feedback(fail_message, true);
-  }
+async function pat_copy_text(text, ok_message, fail_message)
+{
+    if (!text) {
+        return;
+    }
+    try {
+        await navigator.clipboard.writeText(text);
+        pat_show_copy_feedback(ok_message, false);
+    }
+    catch {
+        pat_show_copy_feedback(fail_message, true);
+    }
 }
 
-document.getElementById('pat-create').addEventListener('click', async () => {
-  hide_error('pat-error');
-  const label = document.getElementById('pat-label').value.trim();
-  const expires_days = document.getElementById('pat-expires').value;
-  if (!label) {
-    return show_error('pat-error-msg', 'pat-error', 'Please enter a token label', '#pat-label');
-  }
+document.getElementById('pat-create').addEventListener('click', async function () {
+    error_hide('pat-error');
+    const label = document.getElementById('pat-label').value.trim();
+    const expires_days = document.getElementById('pat-expires').value;
+    if (!label) {
+        return error_show('pat-error-msg', 'pat-error', 'Please enter a token label', '#pat-label');
+    }
 
-  set_loading('pat-create', true);
-  const { data, error, is_confirmation_asked } = await http_post_json('/auth/personal-access-tokens', { label, expires_days });
-  set_loading('pat-create', false);
-  if (is_confirmation_asked) {
-    showView('confirm');
-    return;
-  }
-  if (error) return show_error('pat-error-msg', 'pat-error', error);
+    button_set_loading('pat-create', true);
+    const {data, error, is_confirmation_asked} = await http_post_json('/auth/personal-access-tokens', {label, expires_days});
+    button_set_loading('pat-create', false);
+    if (is_confirmation_asked) {
+        view_show('confirm');
+        return;
+    }
+    if (error) {
+        return error_show('pat-error-msg', 'pat-error', error);
+    }
 
-  const token = (data && data.token) || '';
-  const token_box = document.getElementById('pat-created');
-  const token_value = document.getElementById('pat-token');
-  const curl_value = document.getElementById('pat-curl');
-  const feedback = document.getElementById('pat-copy-feedback');
-  if (feedback) {
-    feedback.textContent = '';
-  }
-  if (token_value) token_value.textContent = token;
-  if (curl_value) curl_value.textContent = `curl -H 'Authorization: Bearer ${token}' ${window.location.origin}/auth/status`;
-  if (token_box) {
-    token_box.style.display = '';
+    const token = (data && data.token) || '';
+    const token_box = document.getElementById('pat-created');
+    const token_value = document.getElementById('pat-token');
+    const curl_value = document.getElementById('pat-curl');
+    const feedback = document.getElementById('pat-copy-feedback');
+    if (feedback) {
+        feedback.textContent = '';
+    }
+    if (token_value) {
+        token_value.textContent = token;
+    }
+    if (curl_value) {
+        curl_value.textContent = `curl -H 'Authorization: Bearer ${token}' ${window.location.origin}/auth/status`;
+    }
+    if (token_box) {
+        token_box.style.display = '';
 
-    // A browser slides on 'smooth' for a person who asked for less motion too.
-    const is_motion_unwanted = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    token_box.scrollIntoView({behavior: is_motion_unwanted ? 'auto' : 'smooth', block: 'start'});
-  }
-  document.getElementById('pat-label').value = '';
+        // A browser slides on 'smooth' for a person who asked for less motion too.
+        const is_motion_unwanted = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        token_box.scrollIntoView({behavior: is_motion_unwanted ? 'auto' : 'smooth', block: 'start'});
+    }
+    document.getElementById('pat-label').value = '';
 
-  if (_status.authenticated) render_user_data(_status);
+    if (_status.authenticated) {
+        refresh_user_data(_status);
+    }
 });
 
-document.getElementById('pat-copy').addEventListener('click', async () => {
-  const token_value = document.getElementById('pat-token');
-  await pat_copy_text(token_value && token_value.textContent, 'Token copied', 'Copy failed: select the token manually');
+document.getElementById('pat-copy').addEventListener('click', async function () {
+    const token_value = document.getElementById('pat-token');
+    await pat_copy_text(token_value && token_value.textContent, 'Token copied', 'Copy failed: select the token manually');
 });
 
-document.getElementById('pat-copy-snippet').addEventListener('click', async () => {
-  const curl_value = document.getElementById('pat-curl');
-  await pat_copy_text(curl_value && curl_value.textContent, 'Snippet copied', 'Copy failed: select the snippet manually');
+document.getElementById('pat-copy-snippet').addEventListener('click', async function () {
+    const curl_value = document.getElementById('pat-curl');
+    await pat_copy_text(curl_value && curl_value.textContent, 'Snippet copied', 'Copy failed: select the snippet manually');
 });
 
 document.getElementById('pat-dismiss').addEventListener('click', pat_dismiss_created);
 
-async function handle_revoke_pat(uid) {
-  hide_error('pat-error');
-  const { error } = await http_post_json('/auth/personal-access-tokens/revoke', { uid });
-  if (error) return show_error('pat-error-msg', 'pat-error', error);
-  if (_status.authenticated) render_user_data(_status);
+async function token_revoke(uid)
+{
+    error_hide('pat-error');
+    const {error} = await http_post_json('/auth/personal-access-tokens/revoke', {uid});
+    if (error) {
+        return error_show('pat-error-msg', 'pat-error', error);
+    }
+    if (_status.authenticated) {
+        refresh_user_data(_status);
+    }
 }
 
 // ── Sessions — Revoke one ────────────────────────────────────────────────────
-async function handle_revoke(uid) {
-  hide_error('sess-error');
-  const { error } = await http_post_urlencoded('/auth/sessions/revoke', { uid });
-  if (error) return show_error('sess-error-msg', 'sess-error', error);
-  if (_status.authenticated) render_user_data(_status);
+async function session_revoke(uid)
+{
+    error_hide('sess-error');
+    const {error} = await http_post_urlencoded('/auth/sessions/revoke', {uid});
+    if (error) {
+        return error_show('sess-error-msg', 'sess-error', error);
+    }
+    if (_status.authenticated) {
+        refresh_user_data(_status);
+    }
 }
 
 // ── Sessions — Revoke all ────────────────────────────────────────────────────
-document.getElementById('sess-revoke-all').addEventListener('click', async () => {
-  hide_error('sess-error');
-  set_loading('sess-revoke-all', true);
-  const { error } = await http_post_urlencoded('/auth/sessions/revoke-all', {});
-  set_loading('sess-revoke-all', false);
-  if (error) return show_error('sess-error-msg', 'sess-error', error);
-  if (_status.authenticated) render_user_data(_status);
+document.getElementById('sess-revoke-all').addEventListener('click', async function () {
+    error_hide('sess-error');
+    button_set_loading('sess-revoke-all', true);
+    const {error} = await http_post_urlencoded('/auth/sessions/revoke-all', {});
+    button_set_loading('sess-revoke-all', false);
+    if (error) {
+        return error_show('sess-error-msg', 'sess-error', error);
+    }
+    if (_status.authenticated) {
+        refresh_user_data(_status);
+    }
 });
 
 // ── Email Verify — Request ───────────────────────────────────────────────────
@@ -4110,12 +4324,12 @@ function refresh_email_verify_request(s)
     }
     refresh_heading();
     refresh_held_email(s);
-    document.getElementById('ev-send-copy').innerHTML = `We'll send a one-time verification ${s.held_email ? confirm_email_word(s.flows) : 'link'} to ${render_held_email(s, 'email-verify-email')}.`;
+    document.getElementById('ev-send-copy').innerHTML = `We'll send a one-time verification ${s.held_email ? confirm_email_word_of(s.flows) : 'link'} to ${render_held_email(s, 'email-verify-email')}.`;
     if ((state === 'change') && !document.getElementById('ev-add-email').value) {
         document.getElementById('ev-add-email').value = s.held_email;
     }
     if (state === 'send') {
-        render_sign_in_again('ev-sign-in-again', null);
+        refresh_sign_in_again('ev-sign-in-again', null);
     }
 }
 
@@ -4133,118 +4347,133 @@ function email_verify_state(s)
 // Opens the form for the right address, holding the present one. It has an
 // address of its own, with the page's return: a reload, Back and Forward, and
 // the way back from "Sign in again" find the form again.
-function show_address_change()
+function address_change_show()
 {
-    const search = new URLSearchParams(return_search());
+    const search = new URLSearchParams(make_return_search());
     search.set('change', '1');
     history.pushState({view: 'email-verify-req'}, '', `${PATH_FOR['email-verify-req']}?${search}`);
-    hide_error('ev-error');
-    render_sign_in_again('ev-sign-in-again', null);
+    error_hide('ev-error');
+    refresh_sign_in_again('ev-sign-in-again', null);
     document.getElementById('ev-add-email').value = _status.held_email;
     refresh_email_verify_request(_status);
-    showView('email-verify-req', false);
+    view_show('email-verify-req', false);
 }
 
 document.getElementById('ev-add-submit').addEventListener('click', async function () {
-    hide_error('ev-error');
-    render_sign_in_again('ev-sign-in-again', null);
+    error_hide('ev-error');
+    refresh_sign_in_again('ev-sign-in-again', null);
     const email = document.getElementById('ev-add-email').value.trim();
     if (!email) {
-        show_error('ev-error-msg', 'ev-error', 'Please enter your email address', '#ev-add-email');
+        error_show('ev-error-msg', 'ev-error', 'Please enter your email address', '#ev-add-email');
         return;
     }
-    set_loading('ev-add-submit', true);
-    const {final_url, error, is_confirmation_asked} = await http_post_urlencoded('/auth/email/add' + return_search(), {email});
-    set_loading('ev-add-submit', false);
+    button_set_loading('ev-add-submit', true);
+    const {final_url, error, is_confirmation_asked} = await http_post_urlencoded(`/auth/email/add${make_return_search()}`, {email});
+    button_set_loading('ev-add-submit', false);
     // Not held at this step, an account confirms it is the owner first, as on the profile.
     if (is_confirmation_asked) {
-        showView('confirm');
+        view_show('confirm');
         return;
     }
     if (error) {
-        render_sign_in_again('ev-sign-in-again', error);
-        show_error('ev-error-msg', 'ev-error', error);
+        refresh_sign_in_again('ev-sign-in-again', error);
+        error_show('ev-error-msg', 'ev-error', error);
         return;
     }
-    navigate_after(final_url);
+    final_url_open(final_url);
 });
 
 document.getElementById('ev-sign-in-again').addEventListener('click', async function () {
     await click_sign_in_again({button_id: 'ev-sign-in-again', error_id: 'ev-error', error_msg_id: 'ev-error-msg'});
 });
 
-document.getElementById('ev-submit').addEventListener('click', async () => {
-  await request_email_verification({
-    button_id: 'ev-submit',
-    error_id: 'ev-error',
-    error_msg_id: 'ev-error-msg',
-  });
+document.getElementById('ev-submit').addEventListener('click', async function () {
+    await email_verification_request({
+        button_id: 'ev-submit',
+        error_id: 'ev-error',
+        error_msg_id: 'ev-error-msg',
+    });
 });
 
-async function request_email_verification({button_id = null, error_id, error_msg_id}) {
-  hide_error('ev-error');
-  hide_error('ev-code-error');
-  if (button_id) set_loading(button_id, true);
-  const { final_url, error } = await http_post_urlencoded('/auth/email-verify/request' + return_search(), {});
-  if (button_id) set_loading(button_id, false);
-  if (error) return show_error(error_msg_id, error_id, error);
-  navigate_after(final_url);
+async function email_verification_request({button_id = null, error_id, error_msg_id})
+{
+    error_hide('ev-error');
+    error_hide('ev-code-error');
+    if (button_id) {
+        button_set_loading(button_id, true);
+    }
+    const {final_url, error} = await http_post_urlencoded(`/auth/email-verify/request${make_return_search()}`, {});
+    if (button_id) {
+        button_set_loading(button_id, false);
+    }
+    if (error) {
+        return error_show(error_msg_id, error_id, error);
+    }
+    final_url_open(final_url);
 }
 
 function email_verify_resend()
 {
-    return request_email_verification({error_id: 'ev-code-error', error_msg_id: 'ev-code-error-msg'});
+    return email_verification_request({error_id: 'ev-code-error', error_msg_id: 'ev-code-error-msg'});
 }
 
-document.getElementById('ev-code-submit').addEventListener('click', async () => {
-  hide_error('ev-code-error');
-  const code = read_email_code();
-  const confirm_email = (_status && _status.flows && _status.flows.confirm_email) || {};
-  const expected = confirm_email.code_length || 6;
-  if (code.length < expected) {
-    return show_error('ev-code-error-msg', 'ev-code-error', `Please enter all ${expected} digits of the code`, '#ev-code-otp .otp-input, #ev-code');
-  }
-  set_loading('ev-code-submit', true);
-  const { final_url, error } = await http_post_urlencoded('/auth/email-verify/confirm' + return_search(), { code });
-  set_loading('ev-code-submit', false);
-  if (error) return show_error('ev-code-error-msg', 'ev-code-error', error);
-  navigate_after(final_url);
+document.getElementById('ev-code-submit').addEventListener('click', async function () {
+    error_hide('ev-code-error');
+    const code = email_code_read();
+    const confirm_email = (_status && _status.flows && _status.flows.confirm_email) || {};
+    const expected = confirm_email.code_length || 6;
+    if (code.length < expected) {
+        return error_show('ev-code-error-msg', 'ev-code-error', `Please enter all ${expected} digits of the code`, '#ev-code-otp .otp-input, #ev-code');
+    }
+    button_set_loading('ev-code-submit', true);
+    const {final_url, error} = await http_post_urlencoded(`/auth/email-verify/confirm${make_return_search()}`, {code});
+    button_set_loading('ev-code-submit', false);
+    if (error) {
+        return error_show('ev-code-error-msg', 'ev-code-error', error);
+    }
+    final_url_open(final_url);
 });
 
-function setup_email_code_input(length) {
-  const otp = document.getElementById('ev-code-otp');
-  const plain = document.getElementById('ev-code');
-  if (!otp || !plain) return;
+function email_code_input_setup(length)
+{
+    const otp = document.getElementById('ev-code-otp');
+    const plain = document.getElementById('ev-code');
+    if (!otp || !plain) {
+        return;
+    }
 
-  plain.maxLength = length;
-  plain.placeholder = `${length}-digit code`;
+    plain.maxLength = length;
+    plain.placeholder = `${length}-digit code`;
 
-  if (length > 9) {
-    otp.style.display = 'none';
-    plain.style.display = '';
-    return;
-  }
+    if (length > 9) {
+        otp.style.display = 'none';
+        plain.style.display = '';
+        return;
+    }
 
-  plain.style.display = 'none';
-  otp.style.display = '';
-  if (otp.dataset.length === String(length)) return;
+    plain.style.display = 'none';
+    otp.style.display = '';
+    if (otp.dataset.length === String(length)) {
+        return;
+    }
 
-  otp.dataset.length = String(length);
-  const boxes = [];
-  for (let i = 1; i <= length; i++) {
-    boxes.push(`<input class="otp-input" type="tel" maxlength="1" aria-label="Digit ${i} of ${length}">`);
-  }
-  otp.innerHTML = boxes.join('');
-  bind_otp_group(otp);
+    otp.dataset.length = String(length);
+    const boxes = [];
+    for (let i = 1; i <= length; i++) {
+        boxes.push(`<input class="otp-input" type="tel" maxlength="1" aria-label="Digit ${i} of ${length}">`);
+    }
+    otp.innerHTML = boxes.join('');
+    otp_group_bind(otp);
 }
 
-function read_email_code() {
-  const otp = document.getElementById('ev-code-otp');
-  const plain = document.getElementById('ev-code');
-  if (otp && otp.style.display !== 'none') {
-    return [...otp.querySelectorAll('.otp-input')].map(i => i.value).join('');
-  }
-  return plain.value.replace(/\D/g, '');
+function email_code_read()
+{
+    const otp = document.getElementById('ev-code-otp');
+    const plain = document.getElementById('ev-code');
+    if (otp && (otp.style.display !== 'none')) {
+        return Array.from(otp.querySelectorAll('.otp-input'), v => v.value).join('');
+    }
+    return plain.value.replace(/\D/g, '');
 }
 
 // The sign-in form posts itself, and the page is drawn afresh after the
@@ -4266,7 +4495,7 @@ function session_storage()
 }
 
 // The page asks for its session's token first, then the form goes: refused
-// for the token of one that has ended (post_and_status), it came back with
+// for the token of one that has ended (http_post_and_status), it came back with
 // the password to type again (AW-162). With no answer the form goes as it is.
 document.getElementById('si-form').addEventListener('submit', async function (event) {
     event.preventDefault();
@@ -4274,10 +4503,10 @@ document.getElementById('si-form').addEventListener('submit', async function (ev
     if (storage) {
         storage.setItem(SIGN_IN_USERNAME, document.getElementById('si-user').value);
     }
-    set_loading('si-submit', true);
-    await api_status().catch(() => null);
+    button_set_loading('si-submit', true);
+    await status_load().catch(() => null);
     this.submit();
-    set_loading('si-submit', false);
+    button_set_loading('si-submit', false);
 });
 
 // Every other form posts from its button's handler: Enter in a field clicks
@@ -4288,59 +4517,66 @@ for (const form of document.querySelectorAll('form:not(#si-form)')) {
 }
 
 // ── Sign Out ─────────────────────────────────────────────────────────────────
-document.getElementById('so-submit').addEventListener('click', async () => {
-  hide_error('so-error');
-  set_loading('so-submit', true);
-  const { final_url, error } = await http_post_urlencoded('/auth/sign-out' + return_search(), {});
-  // Not signed out until Authwall says so (M-14).
-  if (error) {
-    set_loading('so-submit', false);
-    return show_error('so-error-msg', 'so-error', error);
-  }
+document.getElementById('so-submit').addEventListener('click', async function () {
+    error_hide('so-error');
+    button_set_loading('so-submit', true);
+    const {final_url, error} = await http_post_urlencoded(`/auth/sign-out${make_return_search()}`, {});
 
-  // A full load, for this page's views hold what they drew of the account
-  // (AW-56), and in this page's place: a browser that keeps the pages it
-  // leaves would show this one again on Back.
-  window.location.replace(final_url);
+    // Not signed out until Authwall says so (M-14).
+    if (error) {
+        button_set_loading('so-submit', false);
+        return error_show('so-error-msg', 'so-error', error);
+    }
+
+    // A full load, for this page's views hold what they drew of the account
+    // (AW-56), and in this page's place: a browser that keeps the pages it
+    // leaves would show this one again on Back.
+    window.location.replace(final_url);
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // DEMO BAR
 // ═══════════════════════════════════════════════════════════════════════════════
-document.querySelectorAll('.demo-btn[data-goto]').forEach(btn => {
-  btn.addEventListener('click', () => showView(btn.dataset.goto, true, true));
-});
+for (const btn of document.querySelectorAll('.demo-btn[data-goto]')) {
+    btn.addEventListener('click', () => view_show(btn.dataset.goto, true, true));
+}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // OTP INPUT — auto advance / backspace
 // ═══════════════════════════════════════════════════════════════════════════════
-function bind_otp_group(group) {
-  const inputs = [...group.querySelectorAll('.otp-input')];
+function otp_group_bind(group)
+{
+    const inputs = Array.from(group.querySelectorAll('.otp-input'));
 
-  // The browser fills a mailed code in whole, into the first box: it takes
-  // all of it, and the digits go over the boxes.
-  if (inputs.length) {
-    inputs[0].autocomplete = 'one-time-code';
-    inputs[0].maxLength = inputs.length;
-  }
+    // The browser fills a mailed code in whole, into the first box: it takes
+    // all of it, and the digits go over the boxes.
+    if (inputs.length) {
+        inputs[0].autocomplete = 'one-time-code';
+        inputs[0].maxLength = inputs.length;
+    }
 
-  inputs.forEach((input, i, all) => {
-    if (input.dataset.otpBound) return;
-    input.dataset.otpBound = '1';
-    input.addEventListener('input', event => {
-      // A digit typed takes the place of the one its box holds.
-      const text = /^\d$/.test(event.data) ? event.data : input.value;
-      input.value = '';
-      otp_digits_spread(all, i, text);
-    });
-    input.addEventListener('keydown', e => {
-      if (e.key === 'Backspace' && !input.value && i > 0) all[i - 1].focus();
-    });
-    input.addEventListener('paste', e => {
-      e.preventDefault();
-      otp_digits_spread(all, i, (e.clipboardData || window.clipboardData).getData('text'));
-    });
-  });
+    for (let i = 0, end = inputs.length; i < end; ++i) {
+        const input = inputs[i];
+        if (input.dataset.otpBound) {
+            continue;
+        }
+        input.dataset.otpBound = '1';
+        input.addEventListener('input', function (event) {
+            // A digit typed takes the place of the one its box holds.
+            const text = /^\d$/.test(event.data) ? event.data : input.value;
+            input.value = '';
+            otp_digits_spread(inputs, i, text);
+        });
+        input.addEventListener('keydown', function (event) {
+            if ((event.key === 'Backspace') && !input.value && (i > 0)) {
+                inputs[i - 1].focus();
+            }
+        });
+        input.addEventListener('paste', function (event) {
+            event.preventDefault();
+            otp_digits_spread(inputs, i, (event.clipboardData || window.clipboardData).getData('text'));
+        });
+    }
 }
 
 // The digits of a text, one a box from box `first` on; the focus goes to the
@@ -4356,72 +4592,77 @@ function otp_digits_spread(inputs, first, text)
     }
 }
 
-document.querySelectorAll('.otp-group').forEach(bind_otp_group);
+for (const el of document.querySelectorAll('.otp-group')) {
+    otp_group_bind(el);
+}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // BOOT
 // ═══════════════════════════════════════════════════════════════════════════════
-document.addEventListener('DOMContentLoaded', async () => {
-  document.body.dataset.demo = DEMO_MODE ? '1' : '0';
+document.addEventListener('DOMContentLoaded', async function () {
+    document.body.dataset.demo = DEMO_MODE ? '1' : '0';
 
-  // 1. Render the correct view immediately (sync) — no network needed
-  const initial = viewFromPath(window.location.pathname);
-  history.replaceState({...history.state, view: initial}, '', (PATH_FOR[initial] || window.location.pathname) + window.location.search);
-  renderView(initial);
-  render_told(history.state);
+    // 1. Render the correct view immediately (sync) — no network needed
+    const initial = view_from_path(window.location.pathname);
+    history.replaceState({...history.state, view: initial}, '', (PATH_FOR[initial] || window.location.pathname) + window.location.search);
+    refresh_view(initial);
+    refresh_told(history.state);
 
-  // ?email= fills the field of the forms that ask for a letter, as the
-  // mails' reset link has it: an address, not a sentence of the sender's.
-  const email_param = new URLSearchParams(window.location.search).get('email') || '';
-  if (/^[^\s@]+@[^\s@]+$/.test(email_param)) {
-    document.getElementById('ml-email').value = email_param;
-    document.getElementById('pr-email').value = email_param;
-  }
-
-  // 2. Fetch status in parallel — update UI when it arrives
-  const reset_link_asked = ((initial === 'pw-reset-confirm') && !history.state.demo) ? refresh_reset_link() : null;
-  const status = await api_status();
-  render_version_link(status);
-  if (status.flows) {
-    apply_flows(status.flows, status.actions);
-  }
-  render_confirm_email_status(status);
-  sync_sign_in_form();
-  const si_csrf = document.getElementById('si-csrf');
-  if (si_csrf) si_csrf.value = status.csrf_token || '';
-  const storage = session_storage();
-  if (status.error && viewFromPath(window.location.pathname) === 'sign-in') {
-    show_error('si-error-msg', 'si-error', status.error);
-    // A provider's sign-in ended at the ask about an account that would be
-    // removed: this link goes through the provider once more as "not mine".
-    if (status.ask_not_mine && status.ask_not_mine.href) {
-      document.getElementById('si-not-mine').href = status.ask_not_mine.href;
-      document.getElementById('si-not-mine').style.display = '';
+    // ?email= fills the field of the forms that ask for a letter, as the
+    // mails' reset link has it: an address, not a sentence of the sender's.
+    const email_param = new URLSearchParams(window.location.search).get('email') || '';
+    if (/^[^\s@]+@[^\s@]+$/.test(email_param)) {
+        document.getElementById('ml-email').value = email_param;
+        document.getElementById('pr-email').value = email_param;
     }
-    const si_user = document.getElementById('si-user');
-    if (!si_user.value && storage) {
-      si_user.value = storage.getItem(SIGN_IN_USERNAME) || '';
-    }
-  }
-  if (storage) {
-    storage.removeItem(SIGN_IN_USERNAME);
-  }
-  render_user_data(status);
-  if (!first_view_settle(initial, status)) {
-    return;
-  }
-  await reset_link_asked;
 
-  // 3. Everything is ready — dismiss the preloader. A browser short of time
-  // first draws the page with the fade done, and tells of no end: the timer
-  // takes the preloader away then.
-  const preloader = document.getElementById('preloader');
-  if (preloader) {
-    document.body.classList.remove('loading');
-    preloader.classList.add('ready');
-    preloader.addEventListener('transitionend', () => preloader.remove(), {once: true});
-    setTimeout(() => preloader.remove(), PRELOADER_FADED_MS);
-  }
+    // 2. Fetch status in parallel — update UI when it arrives
+    const reset_link_asked = ((initial === 'pw-reset-confirm') && !history.state.demo) ? refresh_reset_link() : null;
+    const status = await status_load();
+    refresh_version_link(status);
+    if (status.flows) {
+        refresh_flows(status.flows, status.actions);
+    }
+    refresh_confirm_email_status(status);
+    refresh_sign_in_form();
+    const si_csrf = document.getElementById('si-csrf');
+    if (si_csrf) {
+        si_csrf.value = status.csrf_token || '';
+    }
+    const storage = session_storage();
+    if (status.error && (view_from_path(window.location.pathname) === 'sign-in')) {
+        error_show('si-error-msg', 'si-error', status.error);
+
+        // A provider's sign-in ended at the ask about an account that would be
+        // removed: this link goes through the provider once more as "not mine".
+        if (status.ask_not_mine && status.ask_not_mine.href) {
+            document.getElementById('si-not-mine').href = status.ask_not_mine.href;
+            document.getElementById('si-not-mine').style.display = '';
+        }
+        const si_user = document.getElementById('si-user');
+        if (!si_user.value && storage) {
+            si_user.value = storage.getItem(SIGN_IN_USERNAME) || '';
+        }
+    }
+    if (storage) {
+        storage.removeItem(SIGN_IN_USERNAME);
+    }
+    refresh_user_data(status);
+    if (!first_view_settle(initial, status)) {
+        return;
+    }
+    await reset_link_asked;
+
+    // 3. Everything is ready — dismiss the preloader. A browser short of time
+    // first draws the page with the fade done, and tells of no end: the timer
+    // takes the preloader away then.
+    const preloader = document.getElementById('preloader');
+    if (preloader) {
+        document.body.classList.remove('loading');
+        preloader.classList.add('ready');
+        preloader.addEventListener('transitionend', () => preloader.remove(), {once: true});
+        setTimeout(() => preloader.remove(), PRELOADER_FADED_MS);
+    }
 });
 </script>
 </body>

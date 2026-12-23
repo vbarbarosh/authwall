@@ -197,7 +197,7 @@ test.describe('a page left open while its session ends', function () {
         await sign_in(page, ann);
         await page_open(page, '/auth/profile');
         await expect(page.locator('#p-uid')).toHaveText(ann.username);
-        await page.evaluate(() => showView('sessions'));
+        await page.evaluate(() => view_show('sessions'));
         await expect(page.getByTestId('sessions-view')).toBeVisible();
         await sign_out(page);
         await sign_in(page, bob);

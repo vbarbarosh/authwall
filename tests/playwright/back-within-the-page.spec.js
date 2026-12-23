@@ -55,7 +55,7 @@ test.describe('back within the page', function () {
         await page.goto('/auth/profile');
         await page.locator('#p-curpass').fill('foo');
         await page.locator('#p-newpass').fill('pass1234');
-        await page.evaluate(() => window.showView('sessions'));
+        await page.evaluate(() => window.view_show('sessions'));
         await expect(page.getByTestId('sessions-view')).toBeVisible();
         await page.goBack();
         await expect(page.getByTestId('profile-view')).toBeVisible();
@@ -72,7 +72,7 @@ test.describe('after a sign-out', function () {
         await sign_up(page, name);
         await page.goto('/auth/profile');
         await expect(page.locator('#p-uid')).toHaveText(name);
-        await page.evaluate(() => window.showView('sign-out'));
+        await page.evaluate(() => window.view_show('sign-out'));
         await expect(page.locator('#so-user-display')).toHaveText(name);
         await page.getByTestId('signout-submit').click();
         await expect(page.getByTestId('signin-view')).toBeVisible();

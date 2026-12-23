@@ -73,10 +73,10 @@ async function page_open(page, path)
 // needed, an error or a notice, on show.
 async function views_find_pale(page)
 {
-    const views = await page.evaluate(() => [...document.querySelectorAll('[data-view]')].map(v => v.dataset.view));
+    const views = await page.evaluate(() => Array.from(document.querySelectorAll('[data-view]')).map(v => v.dataset.view));
     const out = [];
     for (const view of views) {
-        await page.evaluate(v => window.showView(v, true, true), view);
+        await page.evaluate(v => window.view_show(v, true, true), view);
         await expect(page.locator(`[data-view="${view}"]`)).toBeVisible();
         await page.evaluate(view_show_all, view);
         out.push(...(await page.evaluate(contrast_failures_of, {marks: FIELDS, skip: SKIP})).map(v => `${view}: ${v}`));
