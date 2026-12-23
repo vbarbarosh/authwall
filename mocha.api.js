@@ -112,6 +112,30 @@ async function truncate_all()
     }
 }
 
+// A test's requests share its one connection, and the letters written after
+// their answers do too: each query waits there for the one before it. pg
+// keeps them in a line of its own, warns, and refuses them from version 9.
+// On the pool, where a [concurrent] test runs, no two requests share one.
+function queries_in_turn(connection)
+{
+    if (saved_config.knexvars.client !== 'pg') {
+        return {[Symbol.dispose]: () => null};
+    }
+    const query = connection.query.bind(connection);
+    let last = Promise.resolve();
+    connection.query = async function (sql, callback) {
+        const {promise, resolve} = Promise.withResolvers();
+        const before = last;
+        last = promise;
+        await before;
+        query(sql, function (...args) {
+            resolve();
+            callback(...args);
+        });
+    };
+    return {[Symbol.dispose]: () => Reflect.deleteProperty(connection, 'query')};
+}
+
 Runnable.prototype.run = function (fn) {
     if (this.type === 'test' && !this.fn.__wrapped__) {
         const original_fn = this.fn;
@@ -137,6 +161,7 @@ Runnable.prototype.run = function (fn) {
                 return;
             }
             const trx = await db.transaction();
+            using _turns = queries_in_turn(await trx.client.acquireConnection());
             await using _ = {[Symbol.asyncDispose]: () => trx.rollback()};
             await setup_servers.spin({db: trx, logger, mailer}, this, () => original_fn.apply(this, args));
         };
