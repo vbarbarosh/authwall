@@ -153,6 +153,10 @@ the last 24 hours, ending when the command runs. Text output always includes
 the selected period and its exact UTC start and end timestamps, even when
 there are no events.
 
+It lists every event of the period, a line each, and the totals last: after a
+night of password guessing, `bin/activity-summary day | tail` prints the
+totals without the 200,000 lines above them.
+
 ```
 Usage: bin/activity-summary [day|several-days|week|<days>d] [options]
 

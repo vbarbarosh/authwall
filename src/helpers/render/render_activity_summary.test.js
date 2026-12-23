@@ -145,6 +145,25 @@ describe('render_activity_summary', function () {
         assert.doesNotMatch(text, /Timeline by/);
     });
 
+    it('renders a day of 200,000 failed sign-ins, each on its line, the totals last', function () {
+        this.timeout(20000);
+        const options = parse_activity_summary_args(['day'], new Date('2026-05-09T12:00:00.000Z'));
+        const events = [];
+        for (let i = 1; i <= 200000; ++i) {
+            events.push(event({event_status: 'failure', identity_type: 'username', identity_value: `guess${i}`, ip: `198.51.100.${i % 250}`, created_at: '2026-05-09T02:00:00.000Z'}));
+        }
+        const lines = render_activity_summary(summarize_activity_events(events, options));
+
+        assert.strictEqual(lines.filter(v => /^  🚨 .* sign_in  failure .* guess\d+ /.test(v)).length, 200000);
+        assert.deepStrictEqual(lines.slice(-5), [
+            'Summary:',
+            '  Events: 200000 total, 0 success, 200000 failure, 0 noop',
+            '  Actors: 0 users, 0 sessions, 250 IPs',
+            'Events by type/status:',
+            '  sign_in: failure=200000',
+        ]);
+    });
+
     it('renders an empty period clearly', function () {
         const options = parse_activity_summary_args(['day'], new Date('2026-05-09T12:00:00.000Z'));
         const lines = render_activity_summary(summarize_activity_events([], options));

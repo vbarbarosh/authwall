@@ -1,4 +1,5 @@
 const config = require('../../../config');
+const format_table = require('../format/format_table');
 const fs = require('fs');
 const path = require('path');
 
@@ -207,7 +208,9 @@ function render_log_summary(summary, options)
     const rows = summary.rows.map(v => has_ua
         ? [v.ip, v.status, v.request, String(v.counter), v.ua || '-']
         : [v.ip, v.status, v.request, String(v.counter)]);
-    out.push(...format_table(headers, rows));
+    for (const line of format_table(headers, rows)) {
+        out.push(line);
+    }
 
     return out;
 }
@@ -437,17 +440,6 @@ function format_request_path(url, options)
     catch {
         return String(url || '/').split('?')[0] || '/';
     }
-}
-
-function format_table(headers, rows)
-{
-    const widths = headers.map((header, i) => Math.max(header.length, ...rows.map(row => row[i].length)));
-    const format_row = row => row.map((cell, i) => cell.padEnd(widths[i])).join('  ').trimEnd();
-    return [
-        format_row(headers),
-        format_row(widths.map(width => '-'.repeat(width))),
-        ...rows.map(format_row),
-    ];
 }
 
 function compare_rows(a, b)

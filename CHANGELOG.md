@@ -1169,6 +1169,12 @@
   every notice of a sign-in or a new password went to the Gmail, none to
   the address just chosen. The profile's heading and `bin/activity-summary`
   name the account by its primary address too.
+- `bin/activity-summary` prints a busy period too. A night of password
+  guessing left 200,000 events, and it stopped at "Maximum call stack size
+  exceeded", on any database from about 125,000 events on. On SQLite it
+  also stopped at "too many SQL variables" once 32,766 people were in the
+  period, on PostgreSQL at 65,535. `bin/log-summary` stopped the first way
+  over a day a scan tried as many different paths.
 - People signing up hold no one else up. Each password was hashed inside
   the sign-up's database transaction, and SQLite has one connection: with
   twenty sign-ups at once every page waited 3.5 seconds, the app's own

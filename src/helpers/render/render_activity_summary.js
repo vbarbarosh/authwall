@@ -1,6 +1,7 @@
 const const_auth_event = require('../const/const_auth_event');
 const const_user_identity = require('../const/const_user_identity');
 const db = require('../../../db');
+const format_table = require('../format/format_table');
 
 const day_ms = 24 * 60 * 60 * 1000;
 const hour_ms = 60 * 60 * 1000;
@@ -119,24 +120,24 @@ function parse_activity_summary_args(argv, now = new Date())
 
 async function load_activity_summary_events(options)
 {
-    const events = await db('auth_events')
-        .where('created_at', '>=', options.since)
-        .where('created_at', '<', options.until)
-        .orderBy('created_at', 'asc');
-    await attach_user_emails(events);
+    const events = await auth_events_of_period(options).orderBy('created_at', 'asc');
+    await attach_user_emails(events, options);
     return events;
 }
 
-async function attach_user_emails(events)
+function auth_events_of_period(options)
 {
-    const user_ids = Array.from(new Set(events.map(v => v.user_id).filter(Boolean)));
-    if (!user_ids.length) {
-        return;
-    }
+    return db('auth_events').where('created_at', '>=', options.since).where('created_at', '<', options.until);
+}
 
+// The people are named by the same events, in a subquery, never by a value
+// each: a query binds 32,766 values at most on SQLite, 65,535 on PostgreSQL,
+// and a busy period has more people.
+async function attach_user_emails(events, options)
+{
     const identities = await db('user_identities')
         .where({type: const_user_identity.email})
-        .whereIn('user_id', user_ids)
+        .whereIn('user_id', auth_events_of_period(options).whereNotNull('user_id').select('user_id'))
         .orderByRaw('primary_at IS NULL ASC')
         .orderBy('id', 'asc');
     const emails = {};
@@ -229,9 +230,13 @@ function render_activity_summary(summary)
         return out;
     }
 
+    // Line by line: push(...lines) passes each as an argument, and the stack
+    // holds about 125,000 of them.
+    out.push('Auth events:');
+    for (const line of format_events(summary.events)) {
+        out.push(`  ${line}`);
+    }
     out.push(
-        'Auth events:',
-        ...format_events(summary.events).map(v => `  ${v}`),
         'Summary:',
         `  Events: ${summary.total} total, ${count(summary.statuses.success)} success, ${count(summary.statuses.failure)} failure, ${count(summary.statuses.noop)} noop`,
         `  Actors: ${summary.actors.users} users, ${summary.actors.sessions} sessions, ${summary.actors.ips} IPs`,
@@ -319,17 +324,6 @@ function format_event_marker(event)
         return '➖';
     }
     return '';
-}
-
-function format_table(headers, rows)
-{
-    const widths = headers.map((header, i) => Math.max(header.length, ...rows.map(row => row[i].length)));
-    const format_row = row => row.map((cell, i) => cell.padEnd(widths[i])).join('  ').trimEnd();
-    return [
-        format_row(headers),
-        format_row(widths.map(width => '-'.repeat(width))),
-        ...rows.map(format_row),
-    ];
 }
 
 function parse_days(value, name)
