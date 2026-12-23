@@ -23,6 +23,7 @@ async function auth_middleware(req, res, next)
     // can authenticate proxied upstream requests, but cannot escalate by
     // managing its owner's authwall account.
     if (!req.session.user_id) {
+        // The pages know this refusal by its words (SIGN_IN_ASKED, spa.html).
         next(new Unauthorized('Authentication required'));
         return;
     }

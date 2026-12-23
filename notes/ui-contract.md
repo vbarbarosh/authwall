@@ -147,6 +147,11 @@ style and its scripts the same way, with a `CHECKED` of its own.
 - An account view reached with nobody signed in, by Back, from the browser's
   cache or after a sign-out in another tab, resolves to the sign-in view too,
   with a return to it; the demo bar still shows every view.
+- A form posted after its page's session ended goes through with the new
+  session's token. From an account view it acts for the account the view
+  shows: with another one signed in since, nothing changes and the view shows
+  that one; with nobody signed in, it resolves to the sign-in view. Both say
+  so in the error banner.
 - Failed sign-in keeps the user on the sign-in view and exposes an error banner.
 - A form shows the outcome of its own post, from that post's answer: another
   tab says nothing, and an answer that is not Authwall's is no success. One

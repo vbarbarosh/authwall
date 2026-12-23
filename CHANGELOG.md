@@ -1070,6 +1070,16 @@
   file: each waits its turn, up to 5 seconds, as every other save did.
   They answered "An error occurred" at once, and the address or the
   provider stayed.
+- A sign-in page left open for a day signs in at the first press, and so
+  do two opened at once, as a browser opens its tabs again. It read
+  "Invalid CSRF Token", and the password had to be typed again. The same
+  for a sign-up, a password reset and a magic link, and for a profile
+  whose owner signed out and in again in another tab.
+- A profile open while another account signs in, in another tab, changes
+  nothing: it shows that account and says so. Its first save was refused,
+  its second went to the other account and read "Profile saved.". With
+  nobody signed in, a save turns to the sign-in page and comes back; it
+  read "Authentication required".
 - With `AUTHWALL_WEBSOCKETS` on, `/auth/sidecar` answers a gateway's
   question about a WebSocket as about any other request. It answered
   `404`, so a gateway that passes WebSockets on, as the Caddy sidecar

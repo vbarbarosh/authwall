@@ -1476,6 +1476,10 @@ const RETURN_VIEWS = new Set(['sign-in', 'sign-up', 'magic-req', 'magic-sent', '
 // to sign-in.
 const ACCOUNT_VIEWS = new Set(['profile', 'confirm', 'email-change-req', 'sessions', 'personal-access-tokens', 'sign-out']);
 
+// The views whose forms act for the account signed in: these, and the verify
+// step. The others act for a name typed there, or for a mailed link's.
+const OWN_ACCOUNT_VIEWS = new Set([...ACCOUNT_VIEWS, 'email-verify-req', 'email-verify-sent']);
+
 // An account view as the session now stands: with nobody signed in, the
 // sign-in view, which comes back to it, as the server answers a visit of its
 // address. Reached by Back, from the browser's cache, or after a sign-out in
@@ -1485,6 +1489,12 @@ function refresh_account_view(name, status)
     if (status.authenticated || !ACCOUNT_VIEWS.has(name) || (window.location.pathname !== PATH_FOR[name])) {
         return;
     }
+    turn_to_sign_in();
+}
+
+// The sign-in view in place of this one, coming back to it.
+function turn_to_sign_in()
+{
     const search = new URLSearchParams({return: `${window.location.pathname}${window.location.search}`});
     history.replaceState({view: 'sign-in'}, '', `${PATH_FOR['sign-in']}?${search}`);
     renderView('sign-in');
@@ -1574,6 +1584,15 @@ let _csrf = null;
 let _status = null;
 let _confirm_email_timer = null;
 
+// The last account this page knew to be signed in: the one it shows.
+let _account_uid = null;
+
+// Two refusals of Authwall's this page reads: a post whose token is not its
+// session's (csrf_middleware.js), and one with nobody signed in
+// (auth_middleware.js).
+const TOKEN_REFUSED = 'Invalid CSRF Token';
+const SIGN_IN_ASKED = 'Authentication required';
+
 // How long a form's success banner stands, and the timer of each one shown.
 const OK_SHOWN_MS = 3000;
 const _ok_timer_by_id = new Map();
@@ -1588,7 +1607,35 @@ async function api_status() {
   if (si_csrf) {
     si_csrf.value = _csrf || '';
   }
+
+  const {user_uid} = _status;
+  if (user_uid && _account_uid && (user_uid !== _account_uid)) {
+    render_other_account(_status);
+  }
+  _account_uid = user_uid || _account_uid;
   return _status;
+}
+
+// Another account has signed in, in another tab, since this page was drawn:
+// its forms act for that one from now on, so the page shows that one, and
+// what was typed, chosen or told for the first goes. A name saved on Ann's
+// page went to Bob's account, and read "Profile saved.". What a visitor
+// types in the other views, a sign-in say, stays.
+function render_other_account(status)
+{
+    const views = [...OWN_ACCOUNT_VIEWS].map(v => `[data-view="${v}"]`).join(', ');
+    for (const view of document.querySelectorAll(views)) {
+        for (const form of view.querySelectorAll('form')) {
+            form.reset();
+        }
+        for (const error of view.querySelectorAll('.alert-error')) {
+            hide_error(error.id);
+        }
+    }
+    document.getElementById('p-avatar-file').value = '';
+    pat_dismiss_created();
+    render_confirm_email_status(status);
+    render_user_data(status);
 }
 
 function render_version_link(status) {
@@ -1690,19 +1737,37 @@ const ASK_LANDING = { 'X-Authwall-Landing': 'ask' };
 // redirect, a portal's page, a proxy's 502), is an error, never shown as done
 // (AW-59). `answer` is {} when Authwall said nothing. It never throws, so no
 // button stays on "Please wait…".
+//
+// The session a page was drawn in may have ended since: a day without a use,
+// a sign-in or a sign-out in another tab. A post refused for its token,
+// before any of it was done, goes once more with the token of the session
+// the browser has now (AW-162), unless the page showed an account and that
+// session is not that account's.
 async function post_and_status(path, make_request)
 {
+    let account_uid;
     let response;
+    let answer;
+    async function post() {
+        response = await fetch(path, {method: 'POST', redirect: 'manual', ...make_request(_csrf)});
+        answer = await answer_from_response(response);
+    }
     try {
         if (!_csrf) {
             await api_status();
         }
-        response = await fetch(path, {method: 'POST', redirect: 'manual', ...make_request(_csrf)});
+        account_uid = OWN_ACCOUNT_VIEWS.has(viewFromPath(window.location.pathname)) ? _account_uid : null;
+        await post();
+        if (answer && (answer.error === TOKEN_REFUSED)) {
+            await api_status();
+            if (!account_uid || (_status.user_uid === account_uid)) {
+                await post();
+            }
+        }
     }
     catch {
         return {answer: {}, status: null, error: 'Authwall could not be reached: check the connection and try again'};
     }
-    const answer = await answer_from_response(response);
 
     let status = null;
     try {
@@ -1718,12 +1783,29 @@ async function post_and_status(path, make_request)
         return {answer: {}, status, error: 'The request did not go through, try again'};
     }
     if (!response.ok) {
-        return {answer, status, error: answer.error};
+        return {answer, status, error: refusal_told(answer.error, account_uid, status)};
     }
     if (!status) {
         return {answer, status, error: 'The answer was lost on its way: reload the page to see where things stand'};
     }
     return {answer, status, error: null};
+}
+
+// What a refused post's form says. Where the account its page showed is not
+// the one signed in now, the refusal was about that: the page shows the
+// other account by now (render_other_account), or turns to sign-in.
+function refusal_told(error, account_uid, status)
+{
+    if (!account_uid || !status || (status.user_uid === account_uid)) {
+        return error;
+    }
+    if (status.authenticated) {
+        return 'Nothing was changed: another account is signed in here now, the one this page shows';
+    }
+    const out = (error === SIGN_IN_ASKED) ? 'You are signed out: sign in to go on' : error;
+    turn_to_sign_in();
+    show_error('si-error-msg', 'si-error', out);
+    return out;
 }
 
 // A post's answer, when it is Authwall's: JSON, and a refusal names itself in
@@ -3406,11 +3488,19 @@ function session_storage()
     }
 }
 
-document.getElementById('si-form').addEventListener('submit', function () {
+// The page asks for its session's token first, then the form goes: refused
+// for the token of one that has ended (post_and_status), it came back with
+// the password to type again (AW-162). With no answer the form goes as it is.
+document.getElementById('si-form').addEventListener('submit', async function (event) {
+    event.preventDefault();
     const storage = session_storage();
     if (storage) {
         storage.setItem(SIGN_IN_USERNAME, document.getElementById('si-user').value);
     }
+    set_loading('si-submit', true);
+    await api_status().catch(() => null);
+    this.submit();
+    set_loading('si-submit', false);
 });
 
 // Every other form posts from its button's handler: Enter in a field clicks

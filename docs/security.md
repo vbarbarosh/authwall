@@ -80,7 +80,7 @@ the ones unused the longest go, whatever the
 most a minute more, about 200 MB on SQLite and 220–280 MB on MySQL or
 PostgreSQL. Under a flood at full speed a row lasts until a million newer
 ones are written, 10–18 minutes there: a sign-in page left that long
-unused is told "Invalid CSRF Token" once, and its next try goes through. A
+unused [takes a new session](#csrf-protection) as its form goes. A
 post refused before its browser has a session, which asks to be told its
 refusal as the pages' own posts do, writes none.
 
@@ -160,6 +160,12 @@ Every session carries a random CSRF token. State-changing `POST` endpoints
 require that token in the request body, and compare it in **constant time**.
 A request without the matching token is rejected. The token is delivered to the
 frontend through the `GET /auth/status` response.
+
+A page may stand open while its session ends: a day without a use, a sign-in
+or a sign-out in another tab. Its next post takes the token of the browser's
+new session and goes through. A page that shows an account acts for that
+account only: where another one is signed in by then, it changes nothing,
+shows that one and says so, and with nobody signed in it turns to sign-in.
 
 The links Authwall mails (a sign-in link, an address confirmation, the
 approval of an email change and the new address's confirmation) open a page

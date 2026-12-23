@@ -7,6 +7,7 @@ async function csrf_middleware(req, res, next)
         next();
     }
     else {
+        // The pages know this refusal by its words (TOKEN_REFUSED, spa.html).
         next(new Forbidden('Invalid CSRF Token'));
     }
 }
