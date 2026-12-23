@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-'use strict';
 
-const fs = require('fs');
-const path = require('path');
 const MarkdownIt = require('markdown-it');
 const anchor = require('markdown-it-anchor');
+const cli = require('@vbarbarosh/node-helpers/src/cli');
+const fs = require('fs');
+const path = require('path');
+const pkg = require('../package.json');
 const shiki = require('shiki');
 const yaml = require('yaml');
 
-const pkg = require('../package.json');
 const repo_root = path.resolve(__dirname, '..');
 const config_file = path.join(repo_root, '.docs', 'config.yaml');
-const github_url = normalize_github_url(pkg.homepage || pkg.repository?.url || '');
+const github_url = github_url_normalize(pkg.homepage || pkg.repository?.url || '');
 // The theme of code for each theme of the site: every colour of each reads
 // at 4.5 to 1 or more on the block's grey. github-light's orange, red, green and
 // grey comments, and github-dark's comments, did not.
@@ -35,17 +35,14 @@ const CHAR_BY_REFERENCE_NAME = new Map([['amp', '&'], ['lt', '<'], ['gt', '>'], 
 // shiki write.
 const INLINE_TAG_RE = /<\/?(?:a|b|code|em|i|kbd|mark|s|span|strong|sub|sup|wbr)\b[^>]*>/gi;
 
-main().catch(function (err) {
-    console.error(err.stack || err.message || err);
-    process.exit(1);
-});
+cli(main);
 
 async function main()
 {
     const config = read_config();
-    const source_dir = resolve_repo_path(config.source || 'docs');
-    const output_dir = resolve_repo_path(config.output || 'build/docs');
-    const static_dir = resolve_repo_path(config.static || '.docs/static');
+    const source_dir = repo_path_resolve(config.source || 'docs');
+    const output_dir = repo_path_resolve(config.output || 'build/docs');
+    const static_dir = repo_path_resolve(config.static || '.docs/static');
     const groups = normalize_groups(config.nav || []);
     const nav = groups.flatMap(v => v.items);
     const pages = collect_pages(nav);
@@ -83,7 +80,7 @@ function read_config()
     return yaml.parse(fs.readFileSync(config_file, 'utf8')) || {};
 }
 
-function resolve_repo_path(value)
+function repo_path_resolve(value)
 {
     return path.resolve(repo_root, value);
 }
@@ -106,9 +103,9 @@ function normalize_groups(items)
 
     return items.map(function (item) {
         if (item && item.group) {
-            return {title: String(item.group), items: normalize_nav(item.items || [])};
+            return {title: String(item.group), items: nav_normalize(item.items || [])};
         }
-        return {title: '', items: normalize_nav([item])};
+        return {title: '', items: nav_normalize([item])};
     });
 }
 
@@ -122,7 +119,7 @@ function normalize_top_nav(items, pages)
 
     return items.map(function (item) {
         const links = (item.items || [item]).map(function (link) {
-            const page = pages.by_file.get(normalize_doc_path(link.file || ''));
+            const page = pages.by_file.get(doc_path_normalize(link.file || ''));
             if (!page) {
                 throw new Error(`docs top_nav names a page not in the nav: ${link.file}`);
             }
@@ -132,14 +129,14 @@ function normalize_top_nav(items, pages)
     });
 }
 
-function normalize_nav(items)
+function nav_normalize(items)
 {
     if (!Array.isArray(items)) {
         throw new Error('docs nav must be an array');
     }
 
     return items.map(function (item) {
-        if (!item || typeof item !== 'object') {
+        if (!item || (typeof item !== 'object')) {
             throw new Error('docs nav items must be objects');
         }
         if (!item.title || !item.file) {
@@ -147,21 +144,19 @@ function normalize_nav(items)
         }
         return {
             title: String(item.title),
-            file: normalize_doc_path(item.file),
-            config_files: normalize_config_files(item.config_files || []),
-            children: normalize_nav(item.children || []),
+            file: doc_path_normalize(item.file),
+            config_files: config_files_normalize(item.config_files || []),
+            children: nav_normalize(item.children || []),
         };
     });
 }
 
-function normalize_config_files(files)
+function config_files_normalize(files)
 {
     if (!Array.isArray(files)) {
         throw new Error('docs nav config_files must be an array');
     }
-    return files.map(function (file) {
-        return normalize_doc_path(file);
-    });
+    return files.map(v => doc_path_normalize(v));
 }
 
 function collect_pages(nav)
@@ -169,34 +164,32 @@ function collect_pages(nav)
     const pages = [];
     const by_file = new Map();
 
-    function add(item)
-    {
+    function page_add(item) {
         const existing = by_file.get(item.file);
         if (existing) {
             return existing;
         }
 
-        const page = {
+        const out = {
             title: item.title,
             file: item.file,
             config_files: item.config_files,
             output: output_path_for_doc(item.file),
             slug: page_slug_for_doc(item.file),
         };
-        pages.push(page);
-        by_file.set(page.file, page);
-        return page;
+        pages.push(out);
+        by_file.set(out.file, out);
+        return out;
     }
 
-    function walk(items)
-    {
+    function items_walk(items) {
         for (const item of items) {
-            item.page = add(item);
-            walk(item.children);
+            item.page = page_add(item);
+            items_walk(item.children);
         }
     }
 
-    walk(nav);
+    items_walk(nav);
 
     return {all: pages, by_file};
 }
@@ -238,7 +231,7 @@ function build_classic({config, source_dir, output_dir, groups, top_nav, pages, 
     for (const page of pages.all) {
         const rendered = render_markdown({source_dir, page, mode: 'classic', pages, highlighter});
 
-        for (const section of extract_sections(rendered.html)) {
+        for (const section of sections_from_html(rendered.html)) {
             search_index.push({
                 page: page.output,
                 title: page.title,
@@ -262,10 +255,10 @@ function build_classic({config, source_dir, output_dir, groups, top_nav, pages, 
             toc: rendered.toc,
         });
 
-        write_output(output_dir, page.output, html);
+        output_write(output_dir, page.output, html);
     }
 
-    write_output(output_dir, 'static/search-index.json', JSON.stringify(search_index));
+    output_write(output_dir, 'static/search-index.json', JSON.stringify(search_index));
 }
 
 function build_single({config, source_dir, output_dir, groups, top_nav, pages, highlighter})
@@ -276,7 +269,7 @@ function build_single({config, source_dir, output_dir, groups, top_nav, pages, h
         const rendered = render_markdown({source_dir, page, mode: 'single', pages, highlighter});
         page.toc = rendered.toc;
         sections.push([
-            `<section class="doc-page" id="${escape_html(page.slug)}">`,
+            `<section class="doc-page" id="${html_escape(page.slug)}">`,
             rendered.html,
             '</section>',
         ].join('\n'));
@@ -298,26 +291,26 @@ function build_single({config, source_dir, output_dir, groups, top_nav, pages, h
         toc: [],
     });
 
-    write_output(output_dir, 'single/index.html', html);
+    output_write(output_dir, 'single/index.html', html);
 }
 
 function render_markdown({source_dir, page, mode, pages, highlighter})
 {
     const toc = [];
-    const md = create_markdown({source_dir, page, mode, pages, toc, highlighter});
+    const md = make_markdown({source_dir, page, mode, pages, toc, highlighter});
     const source = [
         fs.readFileSync(path.join(source_dir, page.file), 'utf8'),
         render_config_files_markdown(source_dir, page),
     ].filter(Boolean).join('\n\n');
     let html = md.render(source, {page, mode});
-    html = rewrite_mermaid_links(html, source_dir, page, mode, pages);
-    html = rewrite_html_assets(html, source_dir, page, mode);
+    html = mermaid_links_rewrite(html, source_dir, page, mode, pages);
+    html = html_assets_rewrite(html, source_dir, page, mode);
 
     if (mode === 'single') {
-        html = prefix_html_ids(html, page.slug);
+        html = html_ids_prefix(html, page.slug);
     }
 
-    html = wrap_sections(html);
+    html = sections_wrap(html);
 
     return {html, toc};
 }
@@ -325,33 +318,30 @@ function render_markdown({source_dir, page, mode, pages, highlighter})
 // Group the flat rendered HTML into <section class="doc-section"> blocks, one
 // per h2/h3 (the h1 and any intro before the first heading form the leading
 // section). docs.js shows/hides and scrolls to these as search units.
-function wrap_sections(html)
+function sections_wrap(html)
 {
-    return html
-        .split(/\n(?=<h[23][ >])/)
-        .map(part => part.trim())
-        .filter(Boolean)
-        .map(part => `<section class="doc-section">\n${part}\n</section>`)
-        .join('\n');
+    const sections = html.split(/\n(?=<h[23][ >])/).map(v => v.trim()).filter(Boolean);
+    return sections.map(v => `<section class="doc-section">\n${v}\n</section>`).join('\n');
 }
 
 // Pull {heading, anchor, text} out of each doc-section for the search index.
-function extract_sections(html)
+function sections_from_html(html)
 {
-    const sections = [];
-    const re = /<section class="doc-section">([\s\S]*?)<\/section>/g;
     let match;
+
+    const out = [];
+    const re = /<section class="doc-section">([\s\S]*?)<\/section>/g;
     while ((match = re.exec(html))) {
         const inner = match[1];
         const heading = inner.match(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/);
         const id = inner.match(/<h[1-6]\b[^>]*\sid="([^"]*)"/);
-        sections.push({
-            heading: heading ? html_to_text(heading[1]) : '',
+        out.push({
+            heading: heading ? text_from_html(heading[1]) : '',
             anchor: id ? id[1] : '',
-            text: html_to_text(inner),
+            text: text_from_html(inner),
         });
     }
-    return sections;
+    return out;
 }
 
 // The text of a piece of HTML as the page shows it: the tags dropped, then
@@ -361,7 +351,7 @@ function extract_sections(html)
 // text, such as the <span> shiki puts around each word of code, splits no
 // word: `image: caddy:alpine` is indexed as written, not `image : caddy:alpine`.
 // Any other tag, a cell's or a paragraph's, ends one.
-function html_to_text(html)
+function text_from_html(html)
 {
     const text = html.replace(INLINE_TAG_RE, '').replace(/<[^>]*>/g, ' ');
     const decoded = text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, char_from_reference);
@@ -403,9 +393,7 @@ function render_config_files_markdown(source_dir, page)
 function code_fence_for(contents)
 {
     const matches = contents.match(/`{3,}/g) || [];
-    const longest = matches.reduce(function (max, value) {
-        return Math.max(max, value.length);
-    }, 2);
+    const longest = Math.max(2, ...matches.map(v => v.length));
     return '`'.repeat(longest + 1);
 }
 
@@ -413,7 +401,7 @@ function language_for_config_file(file)
 {
     const basename = path.posix.basename(file).toLowerCase();
     const ext = path.posix.extname(file).toLowerCase();
-    if (ext === '.yaml' || ext === '.yml') {
+    if ((ext === '.yaml') || (ext === '.yml')) {
         return 'yaml';
     }
     if (basename === 'nginx.conf') {
@@ -428,51 +416,47 @@ function language_for_config_file(file)
     return '';
 }
 
-function create_markdown({source_dir, page, mode, pages, toc, highlighter})
+function make_markdown({source_dir, page, mode, pages, toc, highlighter})
 {
-    const md = new MarkdownIt({
+    const out = new MarkdownIt({
         html: true,
         linkify: true,
         typographer: false,
     });
 
-    md.use(anchor, {
+    out.use(anchor, {
         level: [1, 2, 3, 4],
         slugify,
         permalink: anchor.permalink.headerLink(),
         callback(token, info) {
             const level = Number(token.tag.slice(1));
-            if (level >= 2 && level <= 3) {
+            if ((level >= 2) && (level <= 3)) {
                 toc.push({
                     level,
                     title: info.title,
-                    id: mode === 'single' ? `${page.slug}-${info.slug}` : info.slug,
+                    id: (mode === 'single') ? `${page.slug}-${info.slug}` : info.slug,
                 });
             }
         },
     });
 
-    md_wrap_tables_in_regions(md);
-    use_github_alerts(md);
-    use_syntax_highlight(md, highlighter);
+    md_wrap_tables_in_regions(out);
+    md_use_github_alerts(out);
+    md_use_syntax_highlight(out, highlighter);
 
-    const default_link_open = md.renderer.rules.link_open || render_token;
-    md.renderer.rules.link_open = function (tokens, idx, options, env, self) {
-        rewrite_token_attr(tokens[idx], 'href', function (href) {
-            return rewrite_href(href, source_dir, page, mode, pages);
-        });
+    const default_link_open = out.renderer.rules.link_open || render_token;
+    out.renderer.rules.link_open = function (tokens, idx, options, env, self) {
+        token_attr_rewrite(tokens[idx], 'href', v => href_rewrite(v, source_dir, page, mode, pages));
         return default_link_open(tokens, idx, options, env, self);
     };
 
-    const default_image = md.renderer.rules.image || render_token;
-    md.renderer.rules.image = function (tokens, idx, options, env, self) {
-        rewrite_token_attr(tokens[idx], 'src', function (src) {
-            return rewrite_asset_src(src, source_dir, page, mode);
-        });
+    const default_image = out.renderer.rules.image || render_token;
+    out.renderer.rules.image = function (tokens, idx, options, env, self) {
+        token_attr_rewrite(tokens[idx], 'src', v => asset_src_rewrite(v, source_dir, page, mode));
         return default_image(tokens, idx, options, env, self);
     };
 
-    return md;
+    return out;
 }
 
 // Images live outside the rendered pages (e.g. ../img/cover.png at the repo
@@ -480,13 +464,13 @@ function create_markdown({source_dir, page, mode, pages, toc, highlighter})
 // dir — under its docs-relative path when it sits inside the source dir, under
 // its repo-relative path otherwise — and the src is rewritten to point there
 // from the page's output location.
-function rewrite_asset_src(src, source_dir, page, mode)
+function asset_src_rewrite(src, source_dir, page, mode)
 {
     if (!src || is_external_href(src) || src.startsWith('#') || src.startsWith('data:')) {
         return src;
     }
 
-    const {target, hash} = split_href(src);
+    const {target, hash} = href_split(src);
     const abs = path.resolve(source_dir, path.posix.dirname(page.file), target);
     if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
         return src;
@@ -495,32 +479,39 @@ function rewrite_asset_src(src, source_dir, page, mode)
     let output_rel;
     if (abs.startsWith(source_dir + path.sep)) {
         output_rel = path.relative(source_dir, abs);
-    } else if (abs.startsWith(repo_root + path.sep)) {
+    }
+    else if (abs.startsWith(repo_root + path.sep)) {
         output_rel = path.relative(repo_root, abs);
-    } else {
+    }
+    else {
         return src;
     }
 
     output_rel = output_rel.split(path.sep).join('/');
     asset_files.set(abs, output_rel);
 
-    const page_output = mode === 'single' ? 'single/index.html' : page.output;
+    const page_output = (mode === 'single') ? 'single/index.html' : page.output;
     return relative_output_href(page_output, output_rel) + (hash ? `#${hash}` : '');
 }
 
 // Same as the image renderer above, but for raw HTML in the markdown
 // (<img src>, <source srcset>) which markdown-it passes through untouched.
-function rewrite_html_assets(html, source_dir, page, mode)
+function html_assets_rewrite(html, source_dir, page, mode)
 {
     return html.replace(/(<(?:img|source)\b[^>]*?\s(src|srcset)=)(["'])([^"']*)\3/gi, function (match, lead, attr, quote, value) {
-        const rewritten = attr.toLowerCase() === 'srcset'
-            ? value.split(',').map(function (candidate) {
-                const [url, ...descriptors] = candidate.trim().split(/\s+/);
-                return [rewrite_asset_src(url, source_dir, page, mode), ...descriptors].join(' ');
-            }).join(', ')
-            : rewrite_asset_src(value, source_dir, page, mode);
-        return `${lead}${quote}${rewritten}${quote}`;
+        const rewrite = (attr.toLowerCase() === 'srcset') ? srcset_rewrite : asset_src_rewrite;
+        return `${lead}${quote}${rewrite(value, source_dir, page, mode)}${quote}`;
     });
+}
+
+// A srcset is a list of images, each its address and its descriptors.
+function srcset_rewrite(value, source_dir, page, mode)
+{
+    const images = value.split(',').map(function (image) {
+        const [url, ...descriptors] = image.trim().split(/\s+/);
+        return [asset_src_rewrite(url, source_dir, page, mode), ...descriptors].join(' ');
+    });
+    return images.join(', ');
 }
 
 function copy_assets(output_dir)
@@ -540,7 +531,7 @@ function md_wrap_tables_in_regions(md)
 {
     md.renderer.rules.table_open = function (tokens, idx, options, env, self) {
         const table_name = table_name_from_tokens(tokens, idx);
-        return `<div class="table-scroll" role="region" tabindex="0" aria-label="${escape_html(table_name)}">\n${self.renderToken(tokens, idx, options)}`;
+        return `<div class="table-scroll" role="region" tabindex="0" aria-label="${html_escape(table_name)}">\n${self.renderToken(tokens, idx, options)}`;
     };
     md.renderer.rules.table_close = function (tokens, idx, options, env, self) {
         return `${self.renderToken(tokens, idx, options)}</div>\n`;
@@ -559,7 +550,7 @@ function table_name_from_tokens(tokens, idx)
     return 'Table';
 }
 
-function use_syntax_highlight(md, highlighter)
+function md_use_syntax_highlight(md, highlighter)
 {
     md.renderer.rules.fence = function (tokens, idx) {
         const token = tokens[idx];
@@ -572,7 +563,7 @@ function use_syntax_highlight(md, highlighter)
         // (docs.js draws it): caddyfile stays caddyfile, though shiki reads
         // it as plain text.
         const label = String(token.info || '').trim().split(/\s+/)[0].toLowerCase();
-        return label ? html.replace('<pre ', `<pre data-lang="${escape_html(label)}" `) : html;
+        return label ? html.replace('<pre ', `<pre data-lang="${html_escape(label)}" `) : html;
     };
 }
 
@@ -582,19 +573,19 @@ function use_syntax_highlight(md, highlighter)
 // load (e.g. offline).
 function render_mermaid_block(content)
 {
-    return `<pre class="mermaid">${escape_html(content.replace(/[\r\n]+$/, ''))}</pre>`;
+    return `<pre class="mermaid">${html_escape(content.replace(/[\r\n]+$/, ''))}</pre>`;
 }
 
 // Rewrite doc-relative URLs in mermaid `click` directives the same way regular
 // markdown links are rewritten, so they resolve in both classic and single
 // mode (mermaid source is verbatim text, so md-it's link rewriter misses it).
-function rewrite_mermaid_links(html, source_dir, page, mode, pages)
+function mermaid_links_rewrite(html, source_dir, page, mode, pages)
 {
-    return html.replace(/<pre class="mermaid">[\s\S]*?<\/pre>/g, function (block) {
-        return block.replace(/(\bclick\s+[A-Za-z0-9_]+\s+(?:href\s+)?&quot;)([^&]+)(&quot;)/g, function (match, lead, url, tail) {
-            return `${lead}${escape_html(rewrite_href(url, source_dir, page, mode, pages))}${tail}`;
-        });
-    });
+    return html.replace(/<pre class="mermaid">[\s\S]*?<\/pre>/g, v => v.replace(/(\bclick\s+[A-Za-z0-9_]+\s+(?:href\s+)?&quot;)([^&]+)(&quot;)/g, click_rewrite));
+
+    function click_rewrite(match, lead, url, tail) {
+        return `${lead}${html_escape(href_rewrite(url, source_dir, page, mode, pages))}${tail}`;
+    }
 }
 
 function shiki_lang_from_info(info)
@@ -603,7 +594,7 @@ function shiki_lang_from_info(info)
     if (!lang) {
         return 'text';
     }
-    if (lang === 'caddyfile' || lang === 'conf') {
+    if ((lang === 'caddyfile') || (lang === 'conf')) {
         return 'text';
     }
     if (lang === 'javascript') {
@@ -612,7 +603,7 @@ function shiki_lang_from_info(info)
     return lang;
 }
 
-function use_github_alerts(md)
+function md_use_github_alerts(md)
 {
     md.core.ruler.after('inline', 'github_alerts', function (state) {
         const tokens = state.tokens;
@@ -622,11 +613,11 @@ function use_github_alerts(md)
             const paragraph = tokens[i + 1];
             const inline = tokens[i + 2];
 
-            if (blockquote.type !== 'blockquote_open' || paragraph.type !== 'paragraph_open' || inline.type !== 'inline') {
+            if ((blockquote.type !== 'blockquote_open') || (paragraph.type !== 'paragraph_open') || (inline.type !== 'inline')) {
                 continue;
             }
 
-            const alert = parse_alert_marker(inline);
+            const alert = alert_marker_parse(inline);
             if (!alert) {
                 continue;
             }
@@ -637,11 +628,11 @@ function use_github_alerts(md)
     });
 }
 
-function parse_alert_marker(inline)
+function alert_marker_parse(inline)
 {
     const children = inline.children || [];
     const first = children[0];
-    if (!first || first.type !== 'text') {
+    if (!first || (first.type !== 'text')) {
         return null;
     }
 
@@ -654,7 +645,7 @@ function parse_alert_marker(inline)
     const label = match[1].slice(0, 1).toUpperCase() + match[1].slice(1).toLowerCase();
     first.content = match[2].trimStart();
 
-    if (!first.content && (children[1]?.type === 'softbreak' || children[1]?.type === 'hardbreak')) {
+    if (!first.content && ['softbreak', 'hardbreak'].includes(children[1]?.type)) {
         children.splice(0, 2);
     }
     else if (!first.content) {
@@ -671,7 +662,7 @@ function render_token(tokens, idx, options, env, self)
     return self.renderToken(tokens, idx, options);
 }
 
-function rewrite_token_attr(token, attr_name, rewrite)
+function token_attr_rewrite(token, attr_name, rewrite)
 {
     const index = token.attrIndex(attr_name);
     if (index < 0) {
@@ -680,22 +671,22 @@ function rewrite_token_attr(token, attr_name, rewrite)
     token.attrs[index][1] = rewrite(token.attrs[index][1]);
 }
 
-function rewrite_href(href, source_dir, current_page, mode, pages)
+function href_rewrite(href, source_dir, current_page, mode, pages)
 {
     if (!href || is_external_href(href)) {
         return href;
     }
 
-    const {target, hash} = split_href(href);
+    const {target, hash} = href_split(href);
 
     if (!target) {
         if (!hash) {
             return href;
         }
-        return mode === 'single' ? `#${current_page.slug}-${hash}` : `#${hash}`;
+        return (mode === 'single') ? `#${current_page.slug}-${hash}` : `#${hash}`;
     }
 
-    const target_page = resolve_target_page(source_dir, current_page.file, target, pages);
+    const target_page = target_page_resolve(source_dir, current_page.file, target, pages);
     if (!target_page) {
         return href;
     }
@@ -712,7 +703,7 @@ function rewrite_href(href, source_dir, current_page, mode, pages)
     return `${relative || path.posix.basename(target_page.output)}${hash ? `#${hash}` : ''}`;
 }
 
-function split_href(href)
+function href_split(href)
 {
     const index = href.indexOf('#');
     if (index === -1) {
@@ -731,18 +722,20 @@ function is_external_href(href)
 
 // A link is read as GitHub reads it, from the folder of the page that holds
 // it: docs/errors.md in ../CHANGELOG.md is the page errors.md.
-function resolve_target_page(source_dir, current_file, target, pages)
+function target_page_resolve(source_dir, current_file, target, pages)
 {
     const target_path = path.resolve(source_dir, path.posix.dirname(current_file), target);
-    const joined = normalize_doc_path(path.relative(source_dir, target_path));
+    const joined = doc_path_normalize(path.relative(source_dir, target_path));
     const candidates = [];
 
     if (target.endsWith('/')) {
-        candidates.push(normalize_doc_path(path.posix.join(joined, 'README.md')));
-    } else if (path.posix.extname(joined) === '') {
-        candidates.push(normalize_doc_path(path.posix.join(joined, 'README.md')));
+        candidates.push(doc_path_normalize(path.posix.join(joined, 'README.md')));
+    }
+    else if (path.posix.extname(joined) === '') {
+        candidates.push(doc_path_normalize(path.posix.join(joined, 'README.md')));
         candidates.push(`${joined}.md`);
-    } else {
+    }
+    else {
         candidates.push(joined);
     }
 
@@ -805,7 +798,7 @@ function is_output_link_alive(page_file, href, ids_by_file)
         return true;
     }
 
-    const {target, hash} = split_href(href);
+    const {target, hash} = href_split(href);
     const target_file = target ? path.resolve(path.dirname(page_file), decodeURIComponent(target.split('?')[0])) : page_file;
     if (!fs.existsSync(target_file) || !fs.statSync(target_file).isFile()) {
         return false;
@@ -822,44 +815,44 @@ function is_output_link_alive(page_file, href, ids_by_file)
 
 function render_shell({config, groups, top_nav, page, mode, page_output, content, toc})
 {
-    const title = page.title === config.title ? config.title : `${page.title} - ${config.title}`;
+    const title = (page.title === config.title) ? config.title : `${page.title} - ${config.title}`;
     const css_href = relative_output_href(page_output, 'static/docs.css');
     const js_href = relative_output_href(page_output, 'static/docs.js');
     const theme_href = relative_output_href(page_output, 'static/theme.js');
     const filter_href = relative_output_href(page_output, 'static/filter1_from_spec_fuzzy.js');
     const search_index_href = relative_output_href(page_output, 'static/search-index.json');
-    const mode_href = mode === 'single'
+    const mode_href = (mode === 'single')
         ? relative_output_href(page_output, 'index.html')
         : relative_output_href(page_output, 'single/index.html');
-    const mode_label = mode === 'single' ? 'Classic' : 'Single page';
+    const mode_label = (mode === 'single') ? 'Classic' : 'Single page';
 
     return `<!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="${escape_html(config.description || '')}">
-    <meta name="version" content="${escape_html(pkg.version)}">
-    <title>${escape_html(title)}</title>
-    <script src="${escape_html(theme_href)}"></script>
-    <link rel="stylesheet" href="${escape_html(css_href)}">
+    <meta name="description" content="${html_escape(config.description || '')}">
+    <meta name="version" content="${html_escape(pkg.version)}">
+    <title>${html_escape(title)}</title>
+    <script src="${html_escape(theme_href)}"></script>
+    <link rel="stylesheet" href="${html_escape(css_href)}">
 </head>
 <body>
     <header class="site-header">
         <button class="menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open the menu">${icon_menu()}</button>
         <div class="brand-group">
-            <a class="brand" href="${escape_html(relative_output_href(page_output, 'index.html'))}">${escape_html(config.title || 'Docs')}</a>
-            <span class="brand-version">v${escape_html(pkg.version)}</span>
+            <a class="brand" href="${html_escape(relative_output_href(page_output, 'index.html'))}">${html_escape(config.title || 'Docs')}</a>
+            <span class="brand-version">v${html_escape(pkg.version)}</span>
         </div>
         <div class="header-main">
-            <div class="search" data-mode="${escape_html(mode)}" data-index="${escape_html(search_index_href)}">
+            <div class="search" data-mode="${html_escape(mode)}" data-index="${html_escape(search_index_href)}">
                 <input class="search-input" type="search" placeholder="Search" aria-label="Search docs" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" spellcheck="false">
                 <kbd class="search-keys" aria-hidden="true">Ctrl K</kbd>
                 <button class="search-clear" type="button" hidden aria-label="Clear search and highlights">✕</button>
                 <div class="search-results" hidden></div>
             </div>
             ${render_top_nav(top_nav, page, mode, page_output)}
-            <a class="mode-link" href="${escape_html(mode_href)}">${escape_html(mode_label)}</a>
+            <a class="mode-link" href="${html_escape(mode_href)}">${html_escape(mode_label)}</a>
             <div class="header-actions">
                 ${render_github_link()}
                 ${render_theme_switch()}
@@ -878,8 +871,8 @@ function render_shell({config, groups, top_nav, page, mode, page_output, content
         </aside>
     </div>
     <div class="sidebar-backdrop" hidden></div>
-    <script src="${escape_html(filter_href)}"></script>
-    <script src="${escape_html(js_href)}"></script>
+    <script src="${html_escape(filter_href)}"></script>
+    <script src="${html_escape(js_href)}"></script>
 </body>
 </html>
 `;
@@ -898,15 +891,15 @@ function render_top_nav(top_nav, current_page, mode, current_output)
     const parts = top_nav.map(function (item, i) {
         const active = item.links.some(v => v.page.file === current_page.file) ? ' is-active' : '';
         if (!item.menu) {
-            return `<a class="top-nav-link${active}" href="${escape_html(page_href(item.links[0].page, mode, current_output))}">${escape_html(item.title)}</a>`;
+            return `<a class="top-nav-link${active}" href="${html_escape(page_href(item.links[0].page, mode, current_output))}">${html_escape(item.title)}</a>`;
         }
         const links = item.links.map(function (link) {
             const current = (link.page.file === current_page.file) ? ' is-active' : '';
-            return `<a class="top-nav-item${current}" href="${escape_html(page_href(link.page, mode, current_output))}">${escape_html(link.title)}</a>`;
+            return `<a class="top-nav-item${current}" href="${html_escape(page_href(link.page, mode, current_output))}">${html_escape(link.title)}</a>`;
         });
         return [
             '<div class="top-nav-menu">',
-            `<button class="top-nav-link${active}" type="button" aria-expanded="false" aria-controls="top-nav-menu-${i}">${escape_html(item.title)}${icon_chevron('icon-chevron-down')}</button>`,
+            `<button class="top-nav-link${active}" type="button" aria-expanded="false" aria-controls="top-nav-menu-${i}">${html_escape(item.title)}${icon_chevron('icon-chevron-down')}</button>`,
             `<div class="top-nav-flyout" id="top-nav-menu-${i}">${links.join('')}</div>`,
             '</div>',
         ].join('');
@@ -937,7 +930,7 @@ function render_github_link()
     }
 
     return [
-        `<a class="github-link" href="${escape_html(github_url)}" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">`,
+        `<a class="github-link" href="${html_escape(github_url)}" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">`,
         '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">',
         '<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.62 7.62 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>',
         '</svg>',
@@ -965,12 +958,9 @@ function icon_svg_from_file(name, class_name)
     return svg.replace('<svg ', `<svg class="${class_name}" aria-hidden="true" focusable="false" `);
 }
 
-function normalize_github_url(value)
+function github_url_normalize(value)
 {
-    return String(value)
-        .replace(/^git\+/, '')
-        .replace(/\.git$/, '')
-        .replace(/\/$/, '');
+    return String(value).replace(/^git\+/, '').replace(/\.git$/, '').replace(/\/$/, '');
 }
 
 // The sidebar: a group per titled block, collapsible; the current page's
@@ -986,7 +976,7 @@ function render_nav_groups(groups, current_page, mode, current_output)
         const open = ((mode === 'single') || nav_holds_page(group.items, current_page)) ? ' open' : '';
         return [
             `<details class="nav-group"${open}>`,
-            `<summary class="nav-group-title"><span>${escape_html(group.title)}</span>${icon_chevron('icon-chevron-toggle')}</summary>`,
+            `<summary class="nav-group-title"><span>${html_escape(group.title)}</span>${icon_chevron('icon-chevron-toggle')}</summary>`,
             list,
             '</details>',
         ].join('');
@@ -1006,11 +996,11 @@ function render_nav(items, current_page, mode, current_output)
         return '';
     }
 
-    const body = items.map(function (item) {
+    const links = items.map(function (item) {
         const href = page_href(item.page, mode, current_output);
-        const active = item.page.file === current_page.file ? ' is-active' : '';
-        const sections = mode === 'single' ? render_nav_sections(item.page.toc || []) : '';
-        const link = `<a class="nav-link${active}" href="${escape_html(href)}">${html_breakable(item.title)}</a>`;
+        const active = (item.page.file === current_page.file) ? ' is-active' : '';
+        const sections = (mode === 'single') ? render_nav_sections(item.page.toc || []) : '';
+        const link = `<a class="nav-link${active}" href="${html_escape(href)}">${html_breakable(item.title)}</a>`;
         if (!item.children.length) {
             return `<li>${link}${sections}</li>`;
         }
@@ -1026,33 +1016,28 @@ function render_nav(items, current_page, mode, current_output)
             '</details>',
             '</li>',
         ].join('');
-    }).join('');
+    });
 
-    return `<ul class="nav-list">${body}</ul>`;
+    return `<ul class="nav-list">${links.join('')}</ul>`;
 }
 
 function render_nav_sections(toc)
 {
-    const sections = toc.filter(function (item) {
-        return item.level === 2;
-    });
+    const sections = toc.filter(v => v.level === 2);
 
     if (!sections.length) {
         return '';
     }
 
-    const body = sections.map(function (item) {
-        return `<li><a class="nav-link nav-section" href="#${escape_html(item.id)}">${html_breakable(item.title)}</a></li>`;
-    }).join('');
-
-    return `<ul class="nav-list nav-sections">${body}</ul>`;
+    const links = sections.map(v => `<li><a class="nav-link nav-section" href="#${html_escape(v.id)}">${html_breakable(v.title)}</a></li>`);
+    return `<ul class="nav-list nav-sections">${links.join('')}</ul>`;
 }
 
 function render_page_pager(page, pages, current_output)
 {
     const index = pages.all.indexOf(page);
-    const prev = index > 0 ? pages.all[index - 1] : null;
-    const next = index >= 0 && index < pages.all.length - 1 ? pages.all[index + 1] : null;
+    const prev = (index > 0) ? pages.all[index - 1] : null;
+    const next = ((index >= 0) && (index < pages.all.length - 1)) ? pages.all[index + 1] : null;
 
     if (!prev && !next) {
         return '';
@@ -1070,8 +1055,8 @@ function render_page_pager_link(label, page, current_output, direction)
 {
     const href = relative_output_href(current_output, page.output);
     return [
-        `<a class="page-pager-link page-pager-${escape_html(direction)}" href="${escape_html(href)}">`,
-        `<span class="page-pager-label">${escape_html(label)}</span>`,
+        `<a class="page-pager-link page-pager-${html_escape(direction)}" href="${html_escape(href)}">`,
+        `<span class="page-pager-label">${html_escape(label)}</span>`,
         `<span class="page-pager-title">${html_breakable(page.title)}</span>`,
         '</a>',
     ].join('');
@@ -1085,22 +1070,22 @@ function render_toc(toc)
         return '';
     }
 
-    const items = toc.map(function (item) {
+    const links = toc.map(function (item) {
         const sub = (item.level === 3) ? ' toc-link-sub' : '';
-        return `<li><a class="toc-link${sub}" href="#${escape_html(item.id)}">${html_breakable(item.title)}</a></li>`;
-    }).join('');
+        return `<li><a class="toc-link${sub}" href="#${html_escape(item.id)}">${html_breakable(item.title)}</a></li>`;
+    });
 
-    return `<nav class="toc-nav" aria-labelledby="toc-title"><p class="toc-title" id="toc-title">On this page</p><ul class="toc-list">${items}</ul></nav>`;
+    return `<nav class="toc-nav" aria-labelledby="toc-title"><p class="toc-title" id="toc-title">On this page</p><ul class="toc-list">${links.join('')}</ul></nav>`;
 }
 
 // A setting's name is one long word: it may break after an underscore,
 // AUTHWALL_PERSONAL_ACCESS_ / TOKENS, never inside a part.
 function html_breakable(text)
 {
-    return escape_html(text).replace(/_(?=[^_])/g, '_<wbr>');
+    return html_escape(text).replace(/_(?=[^_])/g, '_<wbr>');
 }
 
-function normalize_doc_path(value)
+function doc_path_normalize(value)
 {
     return path.posix.normalize(String(value).replaceAll(path.sep, '/')).replace(/^\.\//, '');
 }
@@ -1129,14 +1114,12 @@ function relative_output_href(from_output, to_output)
     return relative || path.posix.basename(to_output);
 }
 
-function prefix_html_ids(html, prefix)
+function html_ids_prefix(html, prefix)
 {
-    return html.replace(/(\s)id=(["'])([^"']+)\2/g, function (match, space, quote, id) {
-        return `${space}id=${quote}${prefix}-${id}${quote}`;
-    });
+    return html.replace(/(\s)id=(["'])([^"']+)\2/g, (match, space, quote, id) => `${space}id=${quote}${prefix}-${id}${quote}`);
 }
 
-function write_output(output_dir, output_path, html)
+function output_write(output_dir, output_path, html)
 {
     const file_path = path.join(output_dir, output_path);
     fs.mkdirSync(path.dirname(file_path), {recursive: true});
@@ -1145,28 +1128,17 @@ function write_output(output_dir, output_path, html)
 
 function slugify(value)
 {
-    return String(value)
-        .trim()
-        .toLowerCase()
-        .replace(/&/g, ' and ')
-        .replace(/[^a-z0-9 _.-]+/g, '')
-        .replace(/[\s.-]+/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-+|-+$/g, '') || 'section';
+    const words = String(value).trim().toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9 _.-]+/g, '');
+    return words.replace(/[\s.-]+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '') || 'section';
 }
 
-// The text of an attribute escape_html wrote, as markdown-it writes it too.
+// The text of an attribute html_escape wrote, as markdown-it writes it too.
 function text_from_escaped_html(html)
 {
     return String(html).replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, char_from_reference);
 }
 
-function escape_html(value)
+function html_escape(value)
 {
-    return String(value)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }

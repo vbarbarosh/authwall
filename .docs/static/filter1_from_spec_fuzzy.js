@@ -16,25 +16,32 @@
  */
 function filter1_from_spec_fuzzy(spec)
 {
-    let a, b, c, d;
     const parts = parse_spec(spec);
+    const [a, b, c, d] = parts;
     switch (parts.length) {
     case 0:
         // No filters, always true
-        return () => true;
+        return function () {
+            return true;
+        };
     case 1:
         return parts[0];
     case 2:
-        [a, b] = parts;
-        return s => a(s) && b(s);
+        return function (text) {
+            return a(text) && b(text);
+        };
     case 3:
-        [a, b, c] = parts;
-        return s => a(s) && b(s) && c(s);
+        return function (text) {
+            return a(text) && b(text) && c(text);
+        };
     case 4:
-        [a, b, c, d] = parts;
-        return s => a(s) && b(s) && c(s) && d(s);
+        return function (text) {
+            return a(text) && b(text) && c(text) && d(text);
+        };
     default:
-        return s => parts.every(fn => fn(s));
+        return function (text) {
+            return parts.every(v => v(text));
+        };
     }
 }
 
@@ -53,26 +60,42 @@ function parse_expr(expr)
     const substr = expr.slice(lead_marks.length, ends ? -1 : expr.length);
     if (lead_marks.replace(/\^/g, '').length % 2) { // not
         if (starts && ends) {
-            return s => !s.startsWith(substr) && !s.endsWith(substr);
+            return function (text) {
+                return !text.startsWith(substr) && !text.endsWith(substr);
+            };
         }
         if (starts) {
-            return s => !s.startsWith(substr);
+            return function (text) {
+                return !text.startsWith(substr);
+            };
         }
         if (ends) {
-            return s => !s.endsWith(substr);
+            return function (text) {
+                return !text.endsWith(substr);
+            };
         }
-        return s => !fuzzy_substr(s, substr);
+        return function (text) {
+            return !fuzzy_substr(text, substr);
+        };
     }
     if (starts && ends) {
-        return s => s.startsWith(substr) && s.endsWith(substr);
+        return function (text) {
+            return text.startsWith(substr) && text.endsWith(substr);
+        };
     }
     if (starts) {
-        return s => s.startsWith(substr);
+        return function (text) {
+            return text.startsWith(substr);
+        };
     }
     if (ends) {
-        return s => s.endsWith(substr);
+        return function (text) {
+            return text.endsWith(substr);
+        };
     }
-    return s => fuzzy_substr(s, substr);
+    return function (text) {
+        return fuzzy_substr(text, substr);
+    };
 }
 
 // Approximate substring match: true when `text` contains a window within
@@ -94,7 +117,7 @@ function fuzzy_substr(text, pattern)
         const cur = new Array(m + 1);
         cur[0] = i;
         for (let j = 1; j <= m; j++) {
-            const cost = pattern[i - 1] === text[j - 1] ? 0 : 1;
+            const cost = (pattern[i - 1] === text[j - 1]) ? 0 : 1;
             cur[j] = Math.min(prev[j - 1] + cost, prev[j] + 1, cur[j - 1] + 1);
         }
         prev = cur;
