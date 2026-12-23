@@ -1,3 +1,4 @@
+const als = require('../../src/helpers/als');
 const assert = require('assert');
 const bcrypt = require('bcrypt');
 const bootstrap_users = require('../../src/helpers/bootstrap_users');
@@ -9,6 +10,7 @@ const os = require('os');
 const parse_authwall_seed = require('../../src/helpers/parse/parse_authwall_seed');
 const parse_authwall_seed_file = require('../../src/helpers/parse/parse_authwall_seed_file');
 const path = require('path');
+const {setTimeout} = require('timers/promises');
 
 // A seed whose second entry names two people's addresses, a pending one and
 // a new one.
@@ -138,6 +140,38 @@ describe('bootstrap_users', function () {
         assert.deepStrictEqual(identities.map(v => `${v.type}:${v.value}:${v.user_id}`), [`email:admin@myapp.test:${users[0].id}`, `username:admin:${users[0].id}`]);
         assert.strictEqual(this.written_logs.filter(v => v.includes('👤 Created user')).length, 1);
         assert.strictEqual(this.written_logs.filter(v => v.includes('⏭️ No changes')).length, 1);
+    });
+
+    // On MySQL each copy may hold the place the other's identity goes into,
+    // and MySQL ends one of them as a deadlock: for sure where the names were
+    // deleted a moment before, and a reader still sees them.
+    it('leaves one user, owning every identity, when two copies seed it at once and meet at one lock [concurrent]', async function () {
+        config.seed_users = parse_authwall_seed('admin:change-me:admin@myapp.test');
+        await bootstrap_users();
+        this.written_logs.splice(0);
+
+        await bootstrap_users_twice_at_one_lock(async function () {
+            await db('user_identities').del();
+            await db('users').del();
+        });
+
+        const users = await db('users');
+        assert.strictEqual(users.length, 1);
+        assert.deepStrictEqual(await identities_list(), [`email:admin@myapp.test:${users[0].id}:true`, `username:admin:${users[0].id}:true`]);
+        assert.strictEqual(this.written_logs.filter(v => v.includes('👤 Created user')).length, 1);
+        assert.strictEqual(this.written_logs.filter(v => v.includes('⏭️ No changes')).length, 1);
+    });
+
+    it('adds a new address of the seed once when two copies add it at once and meet at one lock [concurrent]', async function () {
+        config.seed_users = parse_authwall_seed('admin:change-me:admin@myapp.test');
+        await bootstrap_users();
+        config.seed_users = parse_authwall_seed('admin:change-me:admin@myapp.test,ops@myapp.test');
+
+        await bootstrap_users_twice_at_one_lock();
+
+        const users = await db('users');
+        assert.strictEqual(users.length, 1);
+        assert.deepStrictEqual(await identities_list(), [`email:admin@myapp.test:${users[0].id}:true`, `email:ops@myapp.test:${users[0].id}:true`, `username:admin:${users[0].id}:true`]);
     });
 
     it('creates the user of a seed that names one address twice, in another case', async function () {
@@ -298,6 +332,41 @@ function seed_from_file(name, text)
     finally {
         fs.rmSync(dir, {recursive: true, force: true});
     }
+}
+
+// Two copies start on one database. On MySQL they meet at one lock and go on
+// from it at the same moment: a third transaction, older than what `before`
+// does, holds the place of the username until both wait for it.
+async function bootstrap_users_twice_at_one_lock(before = null)
+{
+    if (config.knexvars.custom.name !== 'mysql') {
+        await before?.();
+        await Promise.all([bootstrap_users(), bootstrap_users()]);
+        return;
+    }
+
+    const holder = await als.db.transaction();
+    await holder('user_identities').select('id');
+    await before?.();
+    await holder('user_identities').where({type: const_user_identity.username, value_normalized: 'admin'}).forUpdate();
+    const starting = Promise.all([bootstrap_users(), bootstrap_users()]);
+    await mysql_wait_for_lock_waits(2);
+    await holder.commit();
+    await starting;
+}
+
+// MySQL answers from a copy of this table for 0.1 seconds: each look waits
+// for a new one.
+async function mysql_wait_for_lock_waits(count)
+{
+    for (let i = 0; i < 40; ++i) {
+        await setTimeout(110);
+        const [{total}] = await db('information_schema.innodb_trx').where({trx_state: 'LOCK WAIT'}).count('* as total');
+        if (total >= count) {
+            return;
+        }
+    }
+    throw new Error(`Fewer than ${count} transactions wait for a lock`);
 }
 
 async function identities_list()

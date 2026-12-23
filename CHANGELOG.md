@@ -1678,6 +1678,11 @@
   second was refused the name of the table's id sequence, or told
   `type "knex_migrations" already exists`, and stopped its start; it now
   waits for the other copy, as when it finds the table made.
+- Two copies started together on one MySQL database, with a user to seed,
+  both come up. When both wrote that user at the same moment, MySQL ended
+  one to break the deadlock, and that copy stopped its start: "Deadlock
+  found when trying to get lock". It now writes again, and finds the user
+  made. So does a copy that adds an address to a seeded user.
 - A sign-in link goes to the address the account holds, whatever spelling
   was typed: `MOCHA@` asked for `mocha@`'s link, and the link went to
   `MOCHA@`, which a mail host may keep as another mailbox. An address no

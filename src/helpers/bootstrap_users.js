@@ -6,6 +6,7 @@ const config = require('../../config');
 const const_user_identity = require('./const/const_user_identity');
 const db = require('../../db');
 const identities_from_seed = require('./identities_from_seed');
+const is_deadlock = require('./is_deadlock');
 const log_value_from_string = require('./log_value_from_string');
 const normalize_username = require('./normalize/normalize_username');
 const random_uid_user_identity = require('./random/random_uid_user_identity');
@@ -74,7 +75,7 @@ async function seed_user_find_or_create(params, identities)
     }
 
     await seed_emails_release(identities, null);
-    const user_id = await seed_user_create(params, identities);
+    const user_id = await seed_write_past_deadlock(() => seed_user_create(params, identities));
     if (user_id) {
         return {user_id, user_created: true, left_alone: false};
     }
@@ -175,10 +176,31 @@ async function seed_user_create(params, identities)
 async function user_identities_add(user_id, identities)
 {
     const total1 = await user_identities_count(user_id);
-    await user_identities_insert(user_id, identities);
+    await seed_write_past_deadlock(() => user_identities_insert(user_id, identities));
     await assign_primary_email(user_id);
     const total2 = await user_identities_count(user_id);
     return total2 - total1;
+}
+
+// On MySQL each of two copies writing one seed at once may hold the place the
+// other's identity goes into, and MySQL ends one of them to break the
+// deadlock. That one writes again and meets what the other wrote, as the
+// slower one does on the other databases. The other goes on each time, so a
+// few times are enough.
+async function seed_write_past_deadlock(fn)
+{
+    const max_attempts = 10;
+
+    for (let attempt = 1; attempt <= max_attempts; ++attempt) {
+        try {
+            return await fn();
+        }
+        catch (error) {
+            if (!is_deadlock(error) || (attempt === max_attempts)) {
+                throw error;
+            }
+        }
+    }
 }
 
 async function user_identities_insert(user_id, identities)
