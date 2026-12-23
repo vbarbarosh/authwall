@@ -141,6 +141,26 @@ The documentation site opens in the same browsers:
 `tests/playwright/docs-oldest-browsers.spec.js` reads its built pages, its
 style and its scripts the same way, with a `CHECKED` of its own.
 
+## Page Runs Its Own Script Alone
+
+Each view is sent with a policy that lets in the page's own scripts and
+styles, by a nonce made for it: markup that got into the page runs nothing
+(`tests/api/stories/page_runs_its_own_script_alone.md`). The page is written
+for it:
+
+- a link or a button names the view it opens in `data-show-view`, or what it
+  does in `data-action`, a name of `ACTIONS`; one listener on the document
+  reads both
+- no `onclick="…"`, no `style="…"` and no `javascript:` address, in the
+  markup or in a string the script draws; a class instead, or
+  `el.style.width = …`, which the policy lets through
+- what stays hidden until the script shows it has `data-starts-hidden`
+- what an element held comes back as its own nodes, not through `innerHTML`:
+  a style the script had set comes back an attribute, and is refused
+
+`src/helpers/page_view_from_html.test.js` looks the page through for the
+second: the browser would leave each out, a dead button and no word of why.
+
 ## Primary Expectations
 
 - The sign-in route exposes the sign-in form and an entry button for each provider that is on.

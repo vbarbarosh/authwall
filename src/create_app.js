@@ -48,6 +48,7 @@ const make_body_parser = require('./helpers/middleware/make_body_parser');
 const make_failure_counter = require('./helpers/middleware/make_failure_counter');
 const make_oauth_flow = require('./helpers/make/make_oauth_flow');
 const oauth_providers_enabled = require('./helpers/oauth_providers_enabled');
+const page_view_from_html = require('./helpers/page_view_from_html');
 const personal_access_token_from_authorization = require('./helpers/personal_access_token_from_authorization');
 const pkg = require('../package.json');
 const random_base62 = require('./helpers/random/random_base62');
@@ -210,10 +211,9 @@ async function create_app()
     // under /auth). Not applied to proxied upstream responses, which set
     // their own. frame-ancestors/X-Frame-Options stop the sign-in and profile
     // pages from being framed (clickjacking); the rest confine the SPA to its
-    // own origin. The SPA loads no external scripts, styles or fonts, so
-    // 'self' does not break it; script/style keep 'unsafe-inline' because the
-    // page still uses inline handlers — tightening that to a nonce is future
-    // work, tracked separately.
+    // own origin. The page itself is sent with a policy of its own, for its
+    // own scripts and styles alone (page_view_from_html); this one is for
+    // everything else, a theme's other pages among it.
     app.use('/auth', security_headers);
 
     let pending = 0;
@@ -279,9 +279,10 @@ async function create_app()
     // routes: a file named as one of them (sidecar.html, status.html)
     // answered in its place, and a theme's sidecar.html let everyone through.
     // The folder steps aside for every GET route, filled in below once they
-    // are all registered.
+    // are all registered. The page is no file of it: sent as one, at
+    // /auth/spa.html, it had not the policy its routes give it.
     const route_paths = new Set();
-    const pages_static = express_static_inside(PAGES_DIR, {extensions: ['html']});
+    const pages_static = express_static_inside(PAGES_DIR, {extensions: ['html'], except: SPA_FILE});
     app.use('/auth/', function (req, res, next) {
         if (route_paths.has(route_path_key(req.baseUrl + req.path))) {
             next();
@@ -443,10 +444,13 @@ async function create_app()
                 throw new Error(`The page folder's spa.html is gone, or leads out of the folder: ${SPA_FILE} (a theme replaces the folder whole: docs/themes.md)`);
             }
 
+            const nonce = random_base62();
+            res.set('Content-Security-Policy', content_security_policy(`'nonce-${nonce}'`));
+
             // Kept nowhere: a browser holds a page it left, whole, and Back
             // showed the sign-in form with the password still typed in it.
             res.set('Cache-Control', 'no-store');
-            res.sendFile(SPA_FILE);
+            res.type('html').send(page_view_from_html(await fs_read_utf8(SPA_FILE), nonce));
         });
     }
 
@@ -1472,10 +1476,20 @@ function cookie_value(cookie_header, name)
 
 function security_headers(req, res, next)
 {
-    res.setHeader('Content-Security-Policy', [
+    res.setHeader('Content-Security-Policy', content_security_policy("'self' 'unsafe-inline'"));
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    next();
+}
+
+// code_src: which scripts and which styles the browser lets in.
+function content_security_policy(code_src)
+{
+    return [
         "default-src 'self'",
-        "script-src 'self' 'unsafe-inline'",
-        "style-src 'self' 'unsafe-inline'",
+        `script-src ${code_src}`,
+        `style-src ${code_src}`,
         "img-src 'self' data: https:",
         "font-src 'self'",
         "connect-src 'self'",
@@ -1483,11 +1497,7 @@ function security_headers(req, res, next)
         "base-uri 'self'",
         "frame-ancestors 'none'",
         "object-src 'none'",
-    ].join('; '));
-    res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'same-origin');
-    next();
+    ].join('; ');
 }
 
 // A return may land on a subdomain of the public host (redirect.js), and the

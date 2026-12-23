@@ -604,9 +604,11 @@ proxied upstream responses are untouched and keep whatever the app sends.
 - `Content-Security-Policy` — confines the sign-in SPA to its own origin
   (`default-src 'self'`), lets its forms land on subdomains of the public
   host as well (`form-action`), allows avatar images over HTTPS and `data:`
-  previews, and blocks framing with `frame-ancestors 'none'`. `script-src`/`style-src`
-  keep `'unsafe-inline'` because the SPA still uses inline handlers; tightening
-  that to a nonce is tracked separately.
+  previews, and blocks framing with `frame-ancestors 'none'`. On the page,
+  `script-src` and `style-src` name a nonce made for that view, which the
+  page's own scripts and styles carry, and nothing else: markup that got into
+  the page would run nothing. Every other answer under `/auth` keeps `'self'`
+  and `'unsafe-inline'` there.
 - `X-Frame-Options: DENY` — clickjacking protection for browsers predating
   `frame-ancestors`.
 - `X-Content-Type-Options: nosniff` and `Referrer-Policy: same-origin`.

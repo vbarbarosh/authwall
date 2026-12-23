@@ -35,10 +35,11 @@ describe('Theme file never answers for a route | stories', function () {
         assert.match(answer.location, /^\/auth\/sign-in\?/);
     });
 
-    it('still serves a theme page named as no route', async function () {
+    it('still serves a theme page named as no route, and starts no session for it', async function () {
         await using authwall = await start_authwall_with_theme(['hello.html']);
         const answer = await authwall.get('/auth/hello');
         assert.strictEqual(answer.status, 200);
+        assert.deepStrictEqual(answer.cookies, []);
         assert.strictEqual(answer.body, '<p>a page of the theme</p>');
     });
 
@@ -82,6 +83,7 @@ async function start_authwall_with_theme(names)
                 status: response.status,
                 type: response.headers.get('content-type') ?? '',
                 location: response.headers.get('location') ?? '',
+                cookies: response.headers.getSetCookie(),
                 body: await response.text(),
             };
         },

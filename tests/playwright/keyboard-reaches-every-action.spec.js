@@ -352,11 +352,12 @@ function view_controls_number()
     return out;
 }
 
-// In the page: the elements with a click handler written on them that are
-// no control, and the forms the browser would not post, by what they hold.
+// In the page: the elements that open a view or do something, by the
+// attribute the page's click listener reads, that are no control, and the
+// forms the browser would not post, by what they hold.
 function page_controls_check()
 {
-    const clicks_on_other = [...document.querySelectorAll('[onclick]')].filter(v => !v.matches('a[href], button')).map(v => v.outerHTML);
+    const clicks_on_other = [...document.querySelectorAll('[data-show-view], [data-action]')].filter(v => !v.matches('a[href], button')).map(v => v.outerHTML);
     const forms_not_posted = [...document.forms].filter(v => (v.getAttribute('method') !== 'post') || !v.getAttribute('action')).map(v => v.id);
     return {clicks_on_other, forms_not_posted};
 }
@@ -416,7 +417,7 @@ async function page_without_script(route)
     }
     const response = await route.fetch();
     const html = await response.text();
-    const body = html.replace(/<script>[\s\S]*<\/script>/, '').replace('<body data-demo="0" class="loading">', '<body data-demo="0">');
+    const body = html.replace(/<script\b[\s\S]*<\/script>/, '').replace('<body data-demo="0" class="loading">', '<body data-demo="0">');
     await route.fulfill({response, body});
 }
 

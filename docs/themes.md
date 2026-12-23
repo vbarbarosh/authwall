@@ -70,6 +70,19 @@ and a `gap` in a flex row is passed over, so set gaps in a grid.
 Keep the `<meta name="authwall-version">` line as it came: it names the
 release the page is from.
 
+Keep `data-show-view` and `data-action` on the links and buttons that have
+them: the script reads there what a click does. Write no `onclick="…"` and no
+`style="…"` of your own, in the markup or in what the script draws: listen in
+the script, and give the element a class. The browser runs the page's own
+scripts and styles alone, whatever else gets into the page
+([Response headers](security.md#response-headers)): it leaves the others out,
+and names each in its console.
+
+A script or a stylesheet in a file of the folder, `/auth/theme.js` or
+`/auth/theme.css`, is let in by its tag in the page. Keep
+`data-cfasync="false"` on the page's `<script>`: Cloudflare's Rocket Loader
+leaves the script alone by it.
+
 ## After an upgrade
 
 A theme is a copy of the page, and stays the release it was made from:

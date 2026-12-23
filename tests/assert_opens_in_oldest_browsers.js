@@ -99,8 +99,8 @@ function version_from_mdn(value)
 // What the page uses and the table has, in the page's order.
 function features_from_page(page)
 {
-    const script = blank_except(page, /(?<=<script>)[\s\S]*?(?=<\/script>)/g).replace(/\/\*[\s\S]*?\*\/|(?<![:'"\\])\/\/.*/g, blank);
-    const style = blank_except(page, /(?<=<style>)[\s\S]*?(?=<\/style>)|style="[^"]*"/g).replace(/\/\*[\s\S]*?\*\//g, blank);
+    const script = blank_except(page, /(?<=<script\b[^>]*>)[\s\S]*?(?=<\/script>)/g).replace(/\/\*[\s\S]*?\*\/|(?<![:'"\\])\/\/.*/g, blank);
+    const style = blank_except(page, /(?<=<style\b[^>]*>)[\s\S]*?(?=<\/style>)|style="[^"]*"/g).replace(/\/\*[\s\S]*?\*\//g, blank);
     const out = [];
 
     function add(index, name, entries) {

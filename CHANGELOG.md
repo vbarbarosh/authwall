@@ -4,6 +4,11 @@
 
 ### Upgrading
 
+- A theme's page with a handler or a style in its markup (`onclick="…"`,
+  `style="…"`), as every page before this release has, no longer works: the
+  browser leaves both out. Make the theme again from this release's page
+  ([Keep the wiring](docs/themes.md#keep-the-wiring)); the start names a
+  page of another release.
 - On Kubernetes, give Authwall a `startupProbe` at `/auth/health` (the
   deployment guide's Health checks): a liveness probe alone kills a start
   whose migrations take longer than it waits, and the next start meets
@@ -286,6 +291,12 @@
 
 ### Security
 
+- Authwall's pages run their own script and style alone. Each view is sent
+  with a nonce for the two, and its `Content-Security-Policy` lets nothing
+  else run: markup that got into a page past the escaping would have run its
+  `onclick="…"`, for the policy had `'unsafe-inline'`. No way past the
+  escaping is known. `/auth/spa.html`, the page's file, is no address of its
+  own any more.
 - An address in `AUTHWALL_DENIED_EMAILS` is denied in both Unicode spellings
   of its accents. `zoë@corp.test`, denied with its `ë` as one character,
   signed in once it was typed as an `e` and its mark. An allowed address or

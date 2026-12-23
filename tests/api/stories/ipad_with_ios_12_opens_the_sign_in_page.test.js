@@ -19,6 +19,10 @@ const CHECKED = [
     'segment()',
     // pat_copy_text() says that the copy failed
     'writeText()',
+    // MDN counts it from the release that hides its value from the page's
+    // scripts: Safari runs what carries it since 10
+    '<style nonce>',
+    '<script nonce>',
 ];
 
 // See ipad_with_ios_12_opens_the_sign_in_page.md.
@@ -26,7 +30,8 @@ describe('iPad with iOS 12 opens the sign-in page | stories', function () {
 
     it('has nothing newer than the browsers of .browserslistrc', async function () {
         const {data} = await axios.get('/auth/sign-in', {baseURL: config.public_url});
-        assert.ok(data.includes('<script>') && data.includes('<style>'));
+        assert.match(data, /<script\b[\s\S]*<\/script>/);
+        assert.match(data, /<style\b[\s\S]*<\/style>/);
         assert_opens_in_oldest_browsers(data, {checked: CHECKED});
     });
 

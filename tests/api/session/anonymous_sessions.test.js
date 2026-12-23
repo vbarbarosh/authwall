@@ -14,11 +14,11 @@ describe('anonymous sessions', function () {
         return (await db('sessions').count('* as n').first()).n;
     }
 
-    it('health checks and static assets do not create session rows', async function () {
+    it('health checks and the sign-in page do not create session rows', async function () {
         const before = await count_sessions();
         for (let i = 0; i < 3; ++i) {
             await axios.get('/auth/health', {baseURL: config.public_url});
-            await axios.get('/auth/spa.html', {baseURL: config.public_url});
+            await axios.get('/auth/sign-in', {baseURL: config.public_url});
         }
         assert.strictEqual(await count_sessions(), before);
     });
