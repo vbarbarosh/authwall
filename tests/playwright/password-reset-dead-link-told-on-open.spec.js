@@ -118,6 +118,11 @@ test.describe('a dead password reset link', function () {
         await page.goto(link);
         await new_password_type(page, 'short');
         await expect(page.locator('#rc-error-msg')).toHaveText('Password must be at least 8 characters');
+
+        // The page asks the link again after a refusal, its button off till
+        // the answer. On a busy machine the link ran out before that, and
+        // the form was gone when the second password was typed.
+        await expect(page.locator('#rc-submit')).toBeEnabled();
         await expect(page.getByTestId('reset-link-dead')).toBeHidden();
 
         await db('password_reset_tokens').where({user_id}).update({expires_at: new Date(Date.now() - 1000)});
