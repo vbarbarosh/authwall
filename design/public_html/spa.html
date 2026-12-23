@@ -1018,7 +1018,7 @@
           <form id="p-name-form" method="post" action="/auth/profile" novalidate style="display:contents">
           <div class="field">
             <label for="p-name">Display name</label>
-            <input type="text" id="p-name" placeholder="Your name">
+            <input type="text" id="p-name" placeholder="Your name" autocomplete="name">
           </div>
           <div id="p-save-error" class="alert alert-error" role="alert" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
@@ -1058,11 +1058,11 @@
           <form id="p-chpw-form" method="post" action="/auth/change-password" novalidate style="display:contents">
           <div class="field" id="p-curpass-field">
             <label for="p-curpass">Current password</label>
-            <input type="password" id="p-curpass" placeholder="••••••••" data-testid="profile-current-password">
+            <input type="password" id="p-curpass" placeholder="••••••••" autocomplete="current-password" data-testid="profile-current-password">
           </div>
           <div class="field">
             <label for="p-newpass">New password</label>
-            <input type="password" id="p-newpass" placeholder="Choose a strong password" data-testid="profile-new-password" aria-describedby="p-newpass-min" data-help="p-newpass-min">
+            <input type="password" id="p-newpass" placeholder="Choose a strong password" autocomplete="new-password" data-testid="profile-new-password" aria-describedby="p-newpass-min" data-help="p-newpass-min">
             <div class="strength-bar"><div class="strength-fill" id="p-strength" data-strength-of="p-newpass"></div></div>
             <div class="strength-row">
               <div class="help-text" id="p-newpass-min" data-password-min></div>
@@ -1071,7 +1071,7 @@
           </div>
           <div class="field">
             <label for="p-newpass2">Confirm new password</label>
-            <input type="password" id="p-newpass2" placeholder="Repeat password" data-testid="profile-new-password-confirm">
+            <input type="password" id="p-newpass2" placeholder="Repeat password" autocomplete="new-password" data-testid="profile-new-password-confirm">
           </div>
           <div id="p-chpw-error" class="alert alert-error" role="alert" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>

@@ -1474,6 +1474,9 @@
   showed success ("Profile saved.", the profile after a confirmation that
   failed), showed nothing, or stayed on "Please wait…". Sign-out says so
   too, rather than leaving you where you were.
+- A password manager tells the current password from the new one on the
+  profile, and offers to save the new one, and the browser offers your name
+  for the display name: these four fields did not say what they are for.
 - The bar under a new password is green for one both long and mixed alone,
   with a word at its end for what its colour says: "Too short", "Easy to
   guess", "Could be stronger" or "Strong". It counted characters, and ten of
