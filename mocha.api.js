@@ -136,6 +136,19 @@ function queries_in_turn(connection)
     return {[Symbol.dispose]: () => Reflect.deleteProperty(connection, 'query')};
 }
 
+// A test's rows are gone before the next test begins. knex waits five
+// seconds for its own ROLLBACK, then gives the connection back, the server
+// still at it: MySQL on a slow machine took longer for the million rows of a
+// flood, and the tests after it waited for the rest and timed out. A
+// statement sent as any other is waited for to its end. The BEGIN is for
+// knex's ROLLBACK: SQLite refuses one where no transaction is open.
+async function transaction_undo(trx)
+{
+    await trx.raw('ROLLBACK');
+    await trx.raw('BEGIN');
+    await trx.rollback();
+}
+
 Runnable.prototype.run = function (fn) {
     if (this.type === 'test' && !this.fn.__wrapped__) {
         const original_fn = this.fn;
@@ -162,7 +175,7 @@ Runnable.prototype.run = function (fn) {
             }
             const trx = await db.transaction();
             using _turns = queries_in_turn(await trx.client.acquireConnection());
-            await using _ = {[Symbol.asyncDispose]: () => trx.rollback()};
+            await using _ = {[Symbol.asyncDispose]: () => transaction_undo(trx)};
             await setup_servers.spin({db: trx, logger, mailer}, this, () => original_fn.apply(this, args));
         };
         this.fn.__wrapped__ = true;
