@@ -134,6 +134,7 @@ Root secret used to derive Authwall's session secret.
 Set this explicitly when secrets are managed by the runtime, orchestrator, or an external secret store.
 If it is not set, Authwall loads `data/secret.key`;
 if that file does not exist, Authwall generates a random secret and writes it there.
+The setting replaces that file alone, not the folder: people's profile photos are in `/app/data/uploads`, so keep `/app/data` either way.
 
 Rotating this value invalidates existing sessions and CSRF tokens. With mails sent by [SMTP](#smtp), the next start waits for the mail server's answer as with a new address.
 

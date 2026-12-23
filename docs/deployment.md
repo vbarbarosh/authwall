@@ -83,6 +83,10 @@ is enough. When secrets are managed by an orchestrator or an external secret
 store — or when more than one Authwall instance must share sessions — set
 `AUTHWALL_SECRET` explicitly and identically on every instance.
 
+`AUTHWALL_SECRET` replaces `secret.key`, not the folder: keep `/app/data`
+either way. People's profile photos live in its `uploads/`, and a deploy
+that starts with an empty folder loses every one of them.
+
 Generate one with [`bin/random-secret`](cli.md#secrets-and-hashing). Rotating
 the secret invalidates all existing sessions and CSRF tokens by design.
 
@@ -281,7 +285,10 @@ leave it on unless an upstream proxy already throttles requests.
 - [ ] Pin a versioned image tag (e.g. `vbarbarosh/authwall:1.12.0`).
 - [ ] Terminate TLS in front of Authwall.
 - [ ] Set `AUTHWALL_PUBLIC_URL` to the HTTPS URL.
-- [ ] Persist the data directory, or set `AUTHWALL_SECRET` explicitly.
+- [ ] Persist `/app/data`, with `AUTHWALL_SECRET` set too: it holds the
+      profile photos and, unless `AUTHWALL_DB` names another, the database.
+- [ ] With more than one instance, set the same `AUTHWALL_SECRET` on each
+      and share `/app/data/uploads`.
 - [ ] Use MySQL or PostgreSQL if you need backups or multiple instances.
 - [ ] Confirm `AUTHWALL_COOKIE_SECURE` is `true` (automatic under HTTPS).
 - [ ] Configure a real mailer if any email-based flow is enabled.

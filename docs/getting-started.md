@@ -177,13 +177,14 @@ The Compose file mounts host volumes so nothing is lost on restart:
 
 ```yaml
 volumes:
-  - ./data/authwall:/app/data   # Authwall's data dir (incl. the generated secret)
+  - ./data/authwall:/app/data   # the generated secret, the profile photos
   - ./data/mysql:/var/lib/mysql # MySQL data files
 ```
 
 `./data/authwall` holds `secret.key`, the root secret Authwall derives its
-session secret from. Keep this directory across restarts, or existing sessions
-will be invalidated. See [Secret management](overview.md#secret-management).
+session secret from, and people's profile photos, in `uploads/`. Keep this
+directory across restarts, or existing sessions will be invalidated and the
+photos lost. See [Secret management](overview.md#secret-management).
 
 The image runs as user 1000, and it must be able to write this folder: it
 writes nothing else, the program in the image is root's. On Linux, Docker

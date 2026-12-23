@@ -63,8 +63,8 @@ These examples run over plain HTTP for simplicity. For real deployments see
 
 ## Resetting
 
-Each example persists Authwall's data (the SQLite database and the generated
-secret) in a `./data` directory. To start fresh:
+Each example persists Authwall's data (the SQLite database, the generated
+secret and the profile photos) in a `./data` directory. To start fresh:
 
 ```sh
 docker compose down

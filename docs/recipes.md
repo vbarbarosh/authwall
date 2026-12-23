@@ -37,8 +37,8 @@ docker run -d --name authwall -p 3000:3000 \
 
 - every request not under `/auth` is proxied to the upstream; authenticated
   requests carry [`X-Auth-User`](security.md#the-x-auth-user-trust-boundary)
-- `./data/authwall` holds the SQLite database and `secret.key` — keep it, or
-  every restart signs everyone out
+- `./data/authwall` holds the SQLite database, the profile photos and
+  `secret.key` — keep it, or every restart signs everyone out
   (see [Secret management](overview.md#secret-management))
 - the upstream must be reachable **only** through Authwall, or the header can
   be forged
@@ -387,8 +387,9 @@ services:
 - Authwall faces the clients itself here, with no proxy in front, so
   `AUTHWALL_TRUST_PROXY: none` keeps a client from naming its own address in
   `X-Forwarded-For`
-- `./data/authwall` holds the SQLite database and `secret.key` — keep it across
-  restarts (see [Secret management](overview.md#secret-management))
+- `./data/authwall` holds the SQLite database, the profile photos and
+  `secret.key` — keep it across restarts
+  (see [Secret management](overview.md#secret-management))
 
 ### HTTPS with Caddy in front
 
@@ -498,7 +499,8 @@ networks:
 ```
 
 - users and sessions now live in Postgres; `./data/authwall` still holds
-  `secret.key`, so keep it too — losing the secret signs everyone out
+  `secret.key` and the profile photos, so keep it too — losing it signs
+  everyone out and leaves every uploaded photo broken
 - Postgres sits on a network of its own, `db`, which only Authwall joins:
   the app behind Authwall cannot reach the database or try its password
 - its password is `DB_PASSWORD`, from `.env` beside the file: make one before

@@ -157,6 +157,7 @@ Why this default exists:
 - Requiring an env var for every local or single-host deployment makes first boot harder and encourages weak placeholder values.
 - Persisting the generated secret in the data directory keeps restarts deterministic as long as the data volume is preserved.
 - An explicit `AUTHWALL_SECRET` still takes precedence, which is the better fit when secrets are managed by the runtime or an external secret store.
+  It replaces `secret.key` alone: the profile photos stay in `/app/data/uploads`, so the volume is still needed.
 
 If you rotate either `AUTHWALL_SECRET` or `data/secret.key`, existing sessions and CSRF tokens become invalid by design.
 

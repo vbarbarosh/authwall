@@ -614,7 +614,8 @@ default trusts exactly one hop, so an extra proxy left unaccounted for makes the
       Otherwise rate-limit keys, last-used IPs, and audit IPs are spoofable.
 - [ ] Clients reach Authwall's port only through that proxy; an instance
       they reach directly sets `AUTHWALL_TRUST_PROXY=none`.
-- [ ] `AUTHWALL_SECRET` is managed deliberately, or `data/` is persisted.
+- [ ] `AUTHWALL_SECRET` is managed deliberately, or `data/secret.key` is
+      persisted.
 - [ ] The container's root file system is read-only (`--read-only`, or
       `read_only: true` in a Compose file), with `/app/data` mounted
       writable. The image's program is root's, and its user writes that
