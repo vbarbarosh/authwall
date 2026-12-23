@@ -49,7 +49,7 @@ exception: `0` alone turns it off, and a word for off is rejected.
 | [`AUTHWALL_WEBSOCKETS`](#authwall_websockets)                               | Proxies WebSocket connections to the upstream          |
 | [`AUTHWALL_PUBLIC_URL`](#authwall_public_url)                               | Public base URL used for redirects and generated links |
 | [`AUTHWALL_PUBLIC_PATHS`](#authwall_public_paths)                           | Public upstream paths that bypass sign-in              |
-| [`AUTHWALL_OPTIONAL_AUTH_PATHS`](#authwall_optional_auth_paths)             | Public paths that receive auth headers when signed in  |
+| [`AUTHWALL_OPTIONAL_AUTH_PATHS`](#authwall_optional_auth_paths)             | Paths open to guests that carry a user when signed in  |
 | [`AUTHWALL_UPSTREAM_URL`](#authwall_upstream_url)                           | Upstream application URL                               |
 | [`AUTHWALL_UPSTREAM_MODE`](#authwall_upstream_mode)                         | Upstream proxy behavior mode                           |
 | [`AUTHWALL_TRUST_PROXY`](#authwall_trust_proxy)                             | Which front proxies set `X-Forwarded-For`              |
@@ -459,7 +459,7 @@ AUTHWALL_PUBLIC_PATHS="/favicon.ico,/robots.txt,/lib/*,/designs/*"
 
 ## AUTHWALL_OPTIONAL_AUTH_PATHS
 
-Public upstream paths that bypass sign-in for guests, but behave like private paths when a user is signed in. Anonymous requests are proxied without `X-Auth-User`; signed-in requests are proxied with `X-Auth-User`. Guests are let in over HTTP only: a WebSocket needs sign-in on them too ([details](#authenticating-a-websocket-upgrade)).
+Upstream paths that let guests in without sign-in, but behave like private paths when a user is signed in: not [public paths](#authwall_public_paths), which carry no user, signed in or not. Anonymous requests are proxied without `X-Auth-User`; signed-in requests are proxied with `X-Auth-User`. Guests are let in over HTTP only: a WebSocket needs sign-in on them too ([details](#authenticating-a-websocket-upgrade)).
 
 - Type: list of path strings
 - Default: the `optional_auth_paths` list in `config/settings.yaml`

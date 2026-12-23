@@ -341,8 +341,8 @@ password confirms where no code can come: with no mailer, or no primary
 address. Someone who lost that mailbox removes the address with the password
 first, where the account can do without it; the address hears of it by mail.
 
-Five wrong answers within 15 minutes, codes and passwords together, lock the
-confirmation for the account; a wrong current password at the password change
+Five wrong answers within 15 minutes, codes and passwords together, lock this
+**owner confirmation** for the account; a wrong current password at the password change
 and profile forms counts among them, so a signed-in session cannot try
 passwords there either. Each try is counted before its answer is compared, so
 no more than five are compared however many arrive at once. An account with
@@ -366,10 +366,10 @@ account without a primary confirms it is the owner before asking. A new
 request ends the one before it, its approval and its link refused: a change
 to a mistyped address is taken back by asking again for the right one.
 
-A confirmation, by the code or the password, is asked before the other
+An owner confirmation, by the code or the password, is asked before the other
 actions that a signed-in session alone must not take: adding an address,
 removing a verified one, disconnecting a provider, creating a personal
-access token, setting a first password and removing the account. A
+access token, setting a first password and removing the account. An owner
 confirmation covers the one action that
 asked for it, in the session that made it, within ten minutes; that action
 spends it, and the next one asks again. An action is told its own refusals
@@ -382,15 +382,15 @@ its place by then, nothing is confirmed and the page shows the action that
 waits now. An action waits ten minutes. A mailed code confirms only in
 the browser that asked for it, and only the action its mail names. An action
 asked for within a minute of another gets no mail of its own: it takes a new
-code once that minute is over. A confirmation to add or change an address,
+code once that minute is over. One given to add or change an address,
 or to set a first password, covers that address or that password, and the
-page names the address above the proof. A confirmation is spent by the
+page names the address above the proof. An owner confirmation is spent by the
 browser that gave it: a browser gets a key of its own when it signs in, and
 with each proof that it is the owner, the cookie `authwall.sid.browser` (the
 session cookie's name and `.browser`), which goes to Authwall's own pages on
 that host alone and which no script reads. The session cookie is sent with
 every request of the host, and to every host of `AUTHWALL_COOKIE_DOMAIN`; a
-copy of it read where the key is not sent finds no confirmation: it is asked
+copy of it read where the key is not sent finds no owner confirmation: it is asked
 to confirm, and cannot use the owner's. A browser signed in at one host of
 the cookie's domain is asked to confirm at another, and has the key there
 from then on. The key does not stop a copy of the whole browser profile,
@@ -411,7 +411,7 @@ right address takes the wrong one's place in one step, and every link and
 code still out for the account ends: the mistyped mailbox is a stranger's,
 and its letter could otherwise confirm it on the account. An address that
 is refused, for the access rules or an account that has it, changes
-nothing. The confirmation is shut to a held user, so a sign-in of the last
+nothing. The owner confirmation is shut to a held user, so a sign-in of the last
 ten minutes stands for it, for a first address too; after that, they sign
 in again first, with the **Sign in again** button the page shows under that
 answer.
@@ -485,10 +485,10 @@ proof moves it.
 A confirmed email can become required later: by
 `AUTHWALL_CONFIRM_EMAIL_REQUIRED`, or by a mailer set up where there was
 none. An account that was let in before that is in use, and stays: it is
-held at the confirmation from its next request, its owner asks for the mail
+held at the email confirmation from its next request, its owner asks for the mail
 there and confirms, and a sign-up, an add or an email change with its address
 reads as above, "Email already exists" or "Email already registered". Only an
-account that never got past the confirmation goes with its address.
+account that never got past the email confirmation goes with its address.
 
 So a sign-up, an added address and an email change tell whether an account
 holds the address they name: where a new address goes through, a held one
@@ -496,8 +496,8 @@ reads "Email already exists" or "Email already registered". Each try spends
 one of the five an hour that the sign-up, or the add and the change, allow
 an IP address ([rate limiting](#rate-limiting)). An address the access rules
 refuse is refused before it is looked up, and tells nothing. A sign-up with
-a username an account holds reads "Username already exists", whatever the
-confirmation.
+a username an account holds reads "Username already exists", its address
+confirmed or not.
 
 The address leaves the first account in the step that gives it to the next
 one: a sign-up that is refused, an add told to sign in again and a requested
