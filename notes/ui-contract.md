@@ -261,6 +261,10 @@ style and its scripts the same way, with a `CHECKED` of its own.
   8 characters", the number `/auth/status` names, and is described by it. A
   shorter one keeps the strength bar at its first third, and is refused with
   "Password must be at least 8 characters" before it is sent.
+- The strength bar is green for a password both long and mixed alone, and a
+  word at its end says what its colour does: "Too short", "Easy to guess",
+  "Could be stronger", "Strong". It is empty under an empty field, and is
+  advice: the server asks for the least length only.
 
 ## Test Organization
 

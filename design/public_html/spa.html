@@ -474,6 +474,15 @@
     .strength-fill.weak   { width: 33%; background: var(--danger); }
     .strength-fill.fair   { width: 66%; background: var(--warning); }
     .strength-fill.strong { width: 100%; background: var(--success); }
+
+    /* The least length, and what the bar says in a word. */
+    .strength-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px;
+      font-size: 12px; color: var(--text-muted);
+    }
+
+    .strength-word { grid-column: 2; font-weight: 600; }
+
     hr { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
     .mt-4  { margin-top: 4px; }
     .mt-8  { margin-top: 8px; }
@@ -714,8 +723,11 @@
           <div class="field">
             <label for="su-pass">Password</label>
             <input type="password" id="su-pass" placeholder="Choose a strong password" autocomplete="new-password" aria-describedby="su-pass-min" data-help="su-pass-min">
-            <div class="strength-bar"><div class="strength-fill" id="su-strength"></div></div>
-            <div class="help-text" id="su-pass-min" data-password-min></div>
+            <div class="strength-bar"><div class="strength-fill" id="su-strength" data-strength-of="su-pass"></div></div>
+            <div class="strength-row">
+              <div class="help-text" id="su-pass-min" data-password-min></div>
+              <div class="strength-word" id="su-strength-word" role="status" data-testid="signup-strength"></div>
+            </div>
           </div>
           <div class="field">
             <label for="su-pass2">Confirm password</label>
@@ -799,8 +811,11 @@
           <div class="field">
             <label for="rc-pass">New password</label>
             <input type="password" id="rc-pass" placeholder="Choose a strong password" autocomplete="new-password" aria-describedby="rc-pass-min" data-help="rc-pass-min">
-            <div class="strength-bar"><div class="strength-fill" id="rc-strength"></div></div>
-            <div class="help-text" id="rc-pass-min" data-password-min></div>
+            <div class="strength-bar"><div class="strength-fill" id="rc-strength" data-strength-of="rc-pass"></div></div>
+            <div class="strength-row">
+              <div class="help-text" id="rc-pass-min" data-password-min></div>
+              <div class="strength-word" id="rc-strength-word" role="status" data-testid="reset-strength"></div>
+            </div>
           </div>
           <div class="field">
             <label for="rc-pass2">Confirm new password</label>
@@ -1034,7 +1049,11 @@
           <div class="field">
             <label for="p-newpass">New password</label>
             <input type="password" id="p-newpass" placeholder="Choose a strong password" data-testid="profile-new-password" aria-describedby="p-newpass-min" data-help="p-newpass-min">
-            <div class="help-text" id="p-newpass-min" data-password-min></div>
+            <div class="strength-bar"><div class="strength-fill" id="p-strength" data-strength-of="p-newpass"></div></div>
+            <div class="strength-row">
+              <div class="help-text" id="p-newpass-min" data-password-min></div>
+              <div class="strength-word" id="p-strength-word" role="status" data-testid="profile-strength"></div>
+            </div>
           </div>
           <div class="field">
             <label for="p-newpass2">Confirm new password</label>
@@ -2290,11 +2309,102 @@ function error_from_new_password(password)
     return (password.length < min) ? `Password must be at least ${min} characters` : '';
 }
 
-function password_strength(pw) {
-  if (!pw) return '';
-  if (pw.length < Math.max(6, password_min_length())) return 'weak';
-  if (pw.length < 10) return 'fair';
-  return 'strong';
+// What a guesser of passwords tries first: rows of a keyboard, forth and back,
+// the years, and the words people most often take for one.
+const GUESSED_ROWS = ['abcdefghijklmnopqrstuvwxyz', '01234567890123456789', 'qwertyuiop', 'qwertzuiop', 'azertyuiop', 'asdfghjkl', 'zxcvbnm', '1qaz2wsx3edc4rfv', '1q2w3e4r5t6y', 'q1w2e3r4t5y6'];
+const GUESSED_YEARS = Array.from({length: 100}, (_, i) => String(1940 + i));
+const GUESSED_WORDS = [
+    'password passwort passwd passcode secret access admin administrator root user guest test temp demo default login welcome letmein changeme trustno master',
+    'iloveyou love lovely baby angel princess prince queen king sunshine rainbow flower summer winter spring autumn monday tuesday wednesday thursday friday saturday sunday',
+    'january february march april june july august september october november december',
+    'monkey dragon tiger lion eagle wolf bear horse kitty puppy chicken shadow hunter killer ranger soldier ninja matrix superman batman spiderman pokemon naruto starwars',
+    'football baseball basketball hockey soccer liverpool chelsea arsenal barcelona mercedes ferrari porsche harley yamaha guitar music hello world freedom whatever',
+    'michael michelle jennifer jessica ashley amanda jordan daniel thomas george charlie andrew robert nicole anthony william matthew joshua justin alexander maria anna',
+    'computer internet windows google facebook samsung iphone company office money cookie coffee chocolate banana orange apple cherry ginger pepper cheese',
+    'purple yellow silver golden green black white diamond crystal london paris berlin moscow canada america',
+].join(' ').split(' ');
+const GUESSED = [...GUESSED_ROWS, ...GUESSED_ROWS.map(v => [...v].reverse().join('')), ...GUESSED_YEARS, ...GUESSED_WORDS];
+
+// The signs people write a letter as, p4$$w0rd; the 1 is an i or an l.
+const LETTER_BY_SIGN = {0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i'};
+
+// How long a password is to a guesser: a piece of three characters or more
+// that is tried first, is in a name of the person or the site, or stood in
+// the password before, as in aaa, counts as one. Past 72 the server takes none.
+function password_length_to_guess(password, names)
+{
+    const known = [...GUESSED, ...names].join('\n').toLowerCase();
+    const text = password.slice(0, 72).toLowerCase();
+    const letters = text.replace(/[013457@$!]/g, v => LETTER_BY_SIGN[v]);
+    const spellings = [text, letters, letters.replace(/i/g, 'l')];
+    let length = 0;
+    let begin = 0;
+    while (begin < text.length) {
+        let end = begin + 2;
+        while ((end < text.length) && is_tried_first(begin, end + 1)) {
+            end++;
+        }
+        begin = (end > begin + 2) ? end : begin + 1;
+        length++;
+    }
+    return length;
+
+    function is_tried_first(from, to) {
+        return (text.indexOf(text.slice(from, to)) < from) || spellings.some(v => known.includes(v.slice(from, to)));
+    }
+}
+
+// Of small letters, capitals, digits and signs, how many kinds it has.
+function password_kinds(password)
+{
+    const has_small = password !== password.toUpperCase();
+    const has_capital = password !== password.toLowerCase();
+    const has_digit = /\d/.test(password);
+    const has_sign = [...password].some(v => (v.toLowerCase() === v.toUpperCase()) && !/\d/.test(v));
+    return [has_small, has_capital, has_digit, has_sign].filter(Boolean).length;
+}
+
+// The names no password should be made of: the person's, as the status has
+// them or the sign-up form, and the site's.
+function names_around()
+{
+    const {display_name, providers} = _status || {};
+    const typed = [...document.querySelectorAll('#su-email, #su-user')].map(v => v.value);
+    const held = (providers || []).map(v => [v.value, v.provider_email]);
+    return [window.location.hostname, display_name, ...typed, ...[].concat(...held)].filter(Boolean);
+}
+
+// What the bar under a new password shows, and its word. Green says that all
+// is well, so it is for a password long and mixed both: 12 characters of
+// three kinds, or 16 of any. The server takes any that is long enough.
+function strength_from_password(password)
+{
+    if (!password) {
+        return {level: '', word: ''};
+    }
+    if (password.length < password_min_length()) {
+        return {level: 'weak', word: 'Too short'};
+    }
+    const length = password_length_to_guess(password, names_around());
+    if (length < 8) {
+        return {level: 'weak', word: 'Easy to guess'};
+    }
+    if ((length >= 16) || ((length >= 12) && (password_kinds(password) >= 3))) {
+        return {level: 'strong', word: 'Strong'};
+    }
+    return {level: 'fair', word: 'Could be stronger'};
+}
+
+// The word says what the colour does, to whoever does not see it (AW-199). It
+// is written only when it changes: a screen reader tells each time.
+function render_password_strength(bar)
+{
+    const {level, word} = strength_from_password(document.getElementById(bar.dataset.strengthOf).value);
+    const word_el = document.getElementById(`${bar.id}-word`);
+    bar.className = `strength-fill ${level}`;
+    if (word_el.textContent !== word) {
+        word_el.textContent = word;
+    }
 }
 
 // The first letter of a word as a person sees it: an emoji or a flag spans
@@ -2925,13 +3035,15 @@ document.getElementById('su-submit').addEventListener('click', async () => {
   navigate_after(final_url);
 });
 
-// Password strength meter for sign-up
-document.getElementById('su-pass').addEventListener('input', function () {
-  const fill = document.getElementById('su-strength');
-  if (!fill) return;
-  const s = password_strength(this.value);
-  fill.className = 'strength-fill ' + s;
-});
+// The bar of each new password follows every field of its form: a name typed
+// after the password may be in it.
+for (const bar of document.querySelectorAll('[data-strength-of]')) {
+    const {form} = document.getElementById(bar.dataset.strengthOf);
+    for (const field of form.querySelectorAll('input')) {
+        field.addEventListener('input', () => render_password_strength(bar));
+    }
+    form.addEventListener('reset', () => setTimeout(() => render_password_strength(bar)));
+}
 
 // ── Password Reset — Request ─────────────────────────────────────────────────
 document.getElementById('pr-submit').addEventListener('click', async () => {
@@ -3015,14 +3127,6 @@ function render_reset_link(error)
     document.getElementById('rc-text').style.display = error ? 'none' : '';
     document.getElementById('rc-form').style.display = error ? 'none' : '';
 }
-
-// Password strength meter for reset confirm
-document.getElementById('rc-pass').addEventListener('input', function () {
-  const fill = document.getElementById('rc-strength');
-  if (!fill) return;
-  const s = password_strength(this.value);
-  fill.className = 'strength-fill ' + s;
-});
 
 // ── Magic Link — Request ─────────────────────────────────────────────────────
 document.getElementById('ml-submit').addEventListener('click', async () => {
@@ -3555,6 +3659,7 @@ document.getElementById('p-chpw').addEventListener('click', async () => {
   document.getElementById('p-curpass').value = '';
   document.getElementById('p-newpass').value = '';
   document.getElementById('p-newpass2').value = '';
+  render_password_strength(document.getElementById('p-strength'));
   // A first password set, the form is "Change password" from now on.
   render_user_data(_status);
 });

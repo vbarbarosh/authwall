@@ -1457,6 +1457,11 @@
   showed success ("Profile saved.", the profile after a confirmation that
   failed), showed nothing, or stayed on "Please wait…". Sign-out says so
   too, rather than leaving you where you were.
+- The bar under a new password is green for one both long and mixed alone,
+  with a word at its end for what its colour says: "Too short", "Easy to
+  guess", "Could be stronger" or "Strong". It counted characters, and ten of
+  any were green, `password123` and ten letters "a" too. The profile's form
+  has the bar now.
 - Each form that takes a new password says how long it must be, "At least 8
   characters" under the field, and a shorter one is told so before it is
   sent. The strength bar stays red until the password is long enough: with

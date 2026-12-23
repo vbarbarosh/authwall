@@ -295,6 +295,12 @@ longer new password is refused, not kept in part. That is 72 plain letters,
 fewer with accented letters, other alphabets or emoji. A longer password set
 before still signs in.
 
+The bar under a new password is advice, worked out in the browser: green for
+one of 12 characters of three kinds (small letters, capitals, digits, signs)
+or of 16 of any, where a common word, a year, a row such as `123` and the
+person's own name count as one character each. The server refuses none for
+being easy to guess.
+
 Password-reset links are stored as SHA-256 hashes, expire after ten minutes,
 and are scoped to the account, not to the address they were sent to. A
 completed reset settles the recovery in one transaction: the new password is

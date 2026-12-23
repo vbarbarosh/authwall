@@ -79,8 +79,8 @@ test.describe('a form that takes a new password says how long it must be', funct
             const bar = page.locator(form.strength);
             await page.locator(form.field).fill('x'.repeat(11));
             await expect(bar).toHaveClass('strength-fill weak');
-            await page.locator(form.field).fill('x'.repeat(12));
-            await expect(bar).toHaveClass('strength-fill strong');
+            await page.locator(form.field).fill('mountainlake');
+            await expect(bar).toHaveClass('strength-fill fair');
             await page.locator(form.field).fill('');
             await expect(bar).toHaveClass('strength-fill ');
         });
