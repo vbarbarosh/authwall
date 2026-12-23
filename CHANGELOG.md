@@ -1452,6 +1452,10 @@
   search box. A character typed outside a field still starts a search.
   Escape or Tab out of the search results closes them, and a link focused
   going back up the page is no longer hidden under the header.
+- The demo bar, the row of links for whoever makes a theme, has one to every
+  screen: the page of a mailed link, "Confirm it is you" and the four of an
+  email change had none. In a narrow window its links ran out of the bar, the
+  first of them above the window; the bar grows with them.
 - A form whose post never reaches Authwall says so, and its button comes
   back: no connection, or a proxy's error page such as a 502 or a 413. It
   showed success ("Profile saved.", the profile after a confirmation that

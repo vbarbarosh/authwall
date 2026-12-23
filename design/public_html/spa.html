@@ -75,9 +75,9 @@
       display: none;
       background: #17142f;
       color: #c7d2fe;
-      padding: 0 20px;
+      padding: 1px 20px;
       align-items: center;
-      height: 46px;
+      min-height: 46px;
       font-size: 12px;
       font-weight: 500;
       flex-shrink: 0;
@@ -99,6 +99,14 @@
     .demo-tag {
       font-size: 10px; background: rgba(165,180,252,.18); color: #a5b4fc;
       margin-left: 12px; padding: 2px 7px; border-radius: 20px; letter-spacing: .03em;
+      white-space: nowrap;
+    }
+
+    /* In a narrow window the links have rows of their own, under the name. */
+    @media (max-width: 760px) {
+      .demo-bar { flex-wrap: wrap; padding: 8px 16px; }
+
+      .demo-bar-nav { order: 1; flex-basis: 100%; margin: 6px -10px 0; }
     }
 
     /* ── Viewport ── */
@@ -598,7 +606,13 @@
     <button class="demo-btn" data-goto="email-verify-req">Verify Email</button>
     <button class="demo-btn" data-goto="email-verify-sent">Verify Sent</button>
     <button class="demo-btn" data-goto="email-verify-success">Verify Success</button>
+    <button class="demo-btn" data-goto="link">Mailed Link</button>
     <button class="demo-btn" data-goto="profile">Profile</button>
+    <button class="demo-btn" data-goto="email-change-req">Change Email</button>
+    <button class="demo-btn" data-goto="email-change-approve-sent">Change Approve</button>
+    <button class="demo-btn" data-goto="email-change-sent">Change Sent</button>
+    <button class="demo-btn" data-goto="email-change-success">Change Success</button>
+    <button class="demo-btn" data-goto="confirm">Confirm</button>
     <button class="demo-btn" data-goto="sessions">Sessions</button>
     <button class="demo-btn" data-goto="personal-access-tokens">Tokens</button>
     <button class="demo-btn" data-goto="sign-out">Sign Out</button>
@@ -1497,6 +1511,9 @@ const LINKS = {
     '/auth/email-change/confirm': {title: 'Confirm your new address', before: 'Make ', after: ' the address of your account. The address it replaces no longer signs in.', button: 'Confirm new address', ask: {not_mine: 'Change anyway'}},
 };
 
+// The one the demo bar draws.
+const LINK_DRAWN = '/auth/email-verify/confirm';
+
 const DEMO_MODE = new URLSearchParams(window.location.search).get('demo') === '1' || ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
 function viewFromPath(pathname) {
@@ -1728,7 +1745,9 @@ function view_secrets_clear()
 // signed in.
 function showView(name, pushState = true, demo = false)
 {
-    const path = PATH_FOR[name];
+    // The view of a mailed link has the link's own address: the demo bar's
+    // has one of them, with no token.
+    const path = (name === 'link') ? LINK_DRAWN : PATH_FOR[name];
     if (pushState && path && (window.location.pathname !== path)) {
         history.pushState({view: name, demo}, '', `${path}${RETURN_VIEWS.has(name) ? return_search() : ''}`);
     }
@@ -1737,6 +1756,9 @@ function showView(name, pushState = true, demo = false)
     sync_sign_in_form();
     if (name === 'pw-reset-confirm') {
         render_reset_link(null);
+    }
+    if (name === 'link') {
+        render_link_as_drawn();
     }
     if (ACCOUNT_VIEWS.has(name) || (name === 'email-verify-req')) {
         // The confirm view is opened by a status just read, which names
@@ -1764,7 +1786,10 @@ window.addEventListener('popstate', function (event) {
     renderView(name);
     render_told(state);
     sync_sign_in_form();
-    if (name === 'link') {
+    if ((name === 'link') && state.demo) {
+        render_link_as_drawn();
+    }
+    if ((name === 'link') && !state.demo) {
         refresh_link_view();
     }
     if ((name === 'email-verify-req') && _status) {
@@ -3487,6 +3512,17 @@ async function refresh_link_view()
     submit.disabled = false;
 }
 
+// The view as a link that works has it, asking no server: the demo bar's.
+function render_link_as_drawn()
+{
+    const link = LINKS[LINK_DRAWN];
+    const submit = document.getElementById('lk-submit');
+    document.getElementById('lk-title').textContent = link.title;
+    submit.textContent = link.button;
+    submit.disabled = false;
+    render_link_text(link, 'you@example.com');
+}
+
 function render_link_text(link, email)
 {
     const text = document.getElementById('lk-text');
@@ -3538,11 +3574,17 @@ document.getElementById('lk-not-mine').addEventListener('click', async function 
     navigate_after(final_url);
 });
 
-// The link view asks its link as soon as the page is up.
+// The link view asks its link as soon as the page is up. Opened from a letter
+// it has no history entry of the page's yet; the demo bar's, reloaded, has.
 document.addEventListener('DOMContentLoaded', function () {
-    if (viewFromPath(window.location.pathname) === 'link') {
-        refresh_link_view();
+    if (viewFromPath(window.location.pathname) !== 'link') {
+        return;
     }
+    if (history.state && history.state.demo) {
+        render_link_as_drawn();
+        return;
+    }
+    refresh_link_view();
 });
 
 // ── Profile — Save display name / avatar ─────────────────────────────────────
