@@ -1,5 +1,6 @@
 const account_access_refusal = require('../helpers/account_access_refusal');
 const config = require('../../config');
+const confirm_code_status = require('../helpers/confirm_code_status');
 const confirmation_from_session = require('../helpers/confirmation_from_session');
 const confirmation_key = require('../helpers/confirmation_key');
 const const_user_identity = require('../helpers/const/const_user_identity');
@@ -173,6 +174,10 @@ async function status_get(req, res)
     const sign_in_names = [const_user_identity.email, const_user_identity.username];
     const can_change_password = config.flows.password.enabled && identities.some(v => v.verified_at && sign_in_names.includes(v.type));
 
+    // A code to confirm it is you goes to the primary address
+    // (send_confirm_code).
+    const can_mail_confirm_code = config.mailer.enabled && identities.some(v => (v.type === const_user_identity.email) && v.primary_at);
+
     const account_sessions = bearer ? {sessions: [], unlisted_count: 0} : await account_sessions_list(user_id, req.sessionID);
 
     res.send({
@@ -200,6 +205,7 @@ async function status_get(req, res)
         confirmation: bearer ? null : frontend_confirmation(confirmation_from_session(req.session)),
         confirmed: bearer ? false : is_recently_confirmed(req),
         confirmed_with: bearer ? [] : confirmed_with(req),
+        confirm_code: (bearer || !can_mail_confirm_code) ? null : await confirm_code_status(req.session),
         ...optional,
         version: pkg.version,
     });

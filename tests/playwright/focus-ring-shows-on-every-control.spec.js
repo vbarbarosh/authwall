@@ -56,7 +56,7 @@ test.describe('the focus shows on every control', function () {
     });
 
     test('on confirm', async function ({page}) {
-        await sign_up_with_primary(page);
+        await sign_up_with_primary(page, {is_code_mailed: true});
         await page_open(page, '/auth/confirm');
         const controls = [
             {kind: 'code box', find: v => v.locator('#cf-code .otp-input').first()},

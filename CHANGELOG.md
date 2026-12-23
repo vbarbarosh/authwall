@@ -1370,6 +1370,14 @@
   It read "An error occurred": the mail had carried a link alone, and the
   code was compared with nothing. Asked again a minute after that mail,
   Authwall sends a code, and it signs in.
+- "Confirm it is you" asks for a code only once one was mailed for what
+  waits; with none it offers to send one. Opened by its address, after a
+  mail that could not go, or with a code that went for another action, it
+  said "Enter the code we sent to ann@example.com". "Send a new code" sends
+  one, says that it went, and shows when the next can be asked: three quick
+  presses sent three codes, of which one worked, and the page said nothing.
+  A theme copied from an earlier `spa.html` keeps its page until it takes
+  the new one (AW-90, AW-165).
 - A profile form refused for its own reason shows its own error. After a
   "confirm it is you" left unanswered, such as for Disconnect, the next
   form refused for anything (a wrong current password, the last way in)

@@ -1,22 +1,15 @@
 const Conflict = require('../errors/classes/Conflict');
-const confirmation_from_session = require('../confirmation_from_session');
-const confirmation_words_from_asked = require('../confirmation_words_from_asked');
 const const_auth_event = require('../const/const_auth_event');
 const const_auth_event_status = require('../const/const_auth_event_status');
 const insert_auth_event = require('../insert_auth_event');
+const is_code_mailed_for_action = require('../is_code_mailed_for_action');
 
 // A mailed code confirms the action its mail names. Another one asked within
 // a minute has no mail of its own (send_confirm_code), and under the code of
-// the first the owner would confirm what no mail told them. A code of a
-// release before the mails named one confirms as it did.
+// the first the owner would confirm what no mail told them.
 async function assert_code_mailed_for_action(req)
 {
-    const mailed_words = req.session.confirm_code_words ?? null;
-    if (mailed_words === null) {
-        return;
-    }
-    const confirmation_words = confirmation_words_from_asked(confirmation_from_session(req.session));
-    if (mailed_words === confirmation_words) {
+    if (is_code_mailed_for_action(req.session)) {
         return;
     }
     await insert_auth_event({

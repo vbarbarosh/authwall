@@ -6,8 +6,10 @@ const assert_confirmation_shown = require('../helpers/assert/assert_confirmation
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const bcrypt = require('bcrypt');
 const config = require('../../config');
+const confirm_code_find = require('../helpers/confirm_code_find');
 const confirmation_from_session = require('../helpers/confirmation_from_session');
 const const_auth_event = require('../helpers/const/const_auth_event');
+const const_confirm_code = require('../helpers/const/const_confirm_code');
 const consume_one_time_token = require('../helpers/consume_one_time_token');
 const csrf_middleware = require('../helpers/middleware/csrf_middleware');
 const db = require('../../db');
@@ -23,8 +25,6 @@ const spend_attempt = require('../helpers/spend_attempt');
 
 const SECOND = 1000;
 const MINUTE = 60*SECOND;
-
-const CODE_MAX_ATTEMPTS = 5;
 
 const confirm_request_limiter = make_rate_limit_middleware(5, 60*MINUTE);
 
@@ -84,19 +84,13 @@ async function confirm_post(req, res)
     redirect(req, res, config.pages.profile);
 }
 
-// The code is typed in the browser that asked for it: the one another
-// browser of the account asked for confirms nothing here (AW-88).
 async function confirm_by_code(req, code, now)
 {
-    const record = await db('confirm_codes')
-        .where({id: req.session.confirm_code_id ?? 0, user_id: req.session.user_id})
-        .whereNull('used_at')
-        .where('expires_at', '>', now)
-        .first();
+    const record = await confirm_code_find(req.session, now);
     if (!record) {
         return false;
     }
-    if (!await spend_attempt('confirm_codes', record.id, CODE_MAX_ATTEMPTS, now)) {
+    if (!await spend_attempt('confirm_codes', record.id, const_confirm_code.tries_max, now)) {
         return false;
     }
     if (!await bcrypt.compare(code, record.code_hash)) {

@@ -24,7 +24,7 @@ test.describe('a screen reader is told', function () {
     });
 
     test('each code box of confirm its name, and the line above it names their group', async function ({page}) {
-        const {email} = await sign_up_with_primary(page);
+        const {email} = await sign_up_with_primary(page, {is_code_mailed: true});
         await page_open(page, '/auth/confirm');
         await code_boxes_expect_named(page.getByRole('group', {name: `Enter the code we sent to ${email}.`}), 6);
     });

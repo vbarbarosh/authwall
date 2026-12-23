@@ -203,6 +203,10 @@ style and its scripts the same way, with a `CHECKED` of its own.
 - An add refused for a sign-in too old, on an account held at verification,
   offers Sign in again under the answer, on the verify view and the profile:
   it signs out and opens sign-in, which comes back to that view.
+- The confirm view asks for a code only while one mailed for what waits works
+  in this browser, as `confirm_code` of `/auth/status` says; with none it
+  offers Send a code. Send a new code is there once the last one's minute is
+  over; till then the view says when.
 - The profile's photo is refused in words under Save changes, and nothing of
   that save is kept: "This photo is too large: up to 5 MB" over the limit,
   "Invalid image" for one that cannot be read, "Invalid file type" for a file

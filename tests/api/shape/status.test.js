@@ -131,6 +131,10 @@ describe('shape • status', function () {
             confirmation: null,
             confirmed: false,
             confirmed_with: [],
+            confirm_code: {
+                expires_in_seconds: Number, // 0
+                resend_in_seconds: Number, // 0
+            },
             personal_access_tokens: [],
             version: pkg.version,
         };

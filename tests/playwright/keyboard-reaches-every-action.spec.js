@@ -26,7 +26,7 @@ const FORMS = [
     {name: 'new password', path: '/auth/password-reset/confirm?token=works', account: null, fields: {'#rc-pass': 'pass5678', '#rc-pass2': 'pass5678'}, enter: '#rc-pass2', post: '/auth/password-reset/confirm'},
     {name: 'magic link', path: '/auth/magic-link', account: null, fields: {'#ml-email': 'someone@authwall.test'}, enter: '#ml-email', post: '/auth/magic-link/request'},
     {name: 'magic code', path: '/auth/magic-link/confirm', account: null, code: '[data-view="magic-confirm"] .otp-input', post: '/auth/magic-link/confirm'},
-    {name: 'confirm by code', path: '/auth/confirm', account: 'primary', code: '#cf-code .otp-input', post: '/auth/confirm'},
+    {name: 'confirm by code', path: '/auth/confirm', account: 'code', code: '#cf-code .otp-input', post: '/auth/confirm'},
     {name: 'confirm by password', path: '/auth/confirm', account: 'primary', fields: {'#cf-password': 'pass1234'}, enter: '#cf-password', post: '/auth/confirm'},
     {name: 'display name', path: '/auth/profile', account: 'primary', fields: {'#p-name': 'Ada Lovelace'}, enter: '#p-name', post: '/auth/profile'},
     {name: 'change password', path: '/auth/profile', account: 'primary', fields: {'#p-curpass': 'pass1234', '#p-newpass': 'pass5678', '#p-newpass2': 'pass5678'}, enter: '#p-newpass2', post: '/auth/change-password'},
@@ -104,6 +104,13 @@ test.describe('the keyboard reaches every action', function () {
         const shown = await expires.textContent();
         await expect(expires).not.toHaveText(shown);
         await expect(resend).toBeFocused();
+    });
+
+    test('Tab reaches every control of /auth/confirm, a code mailed', async function ({page}) {
+        await account_open(page, 'code');
+        await page_open(page, '/auth/confirm');
+        await expect(page.getByRole('button', {name: 'Send a new code'})).toBeVisible();
+        expect(await controls_unreached_find(page)).toEqual([]);
     });
 
     for (const path of ['/auth/profile', '/auth/sessions', '/auth/personal-access-tokens']) {
@@ -225,6 +232,9 @@ async function account_open(page, account)
         const username = `kb${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
         const status = await status_read(page);
         await page.request.post('/auth/sign-up', {form: {username, password: 'pass1234', password_confirm: 'pass1234', _csrf: status.csrf_token}});
+    }
+    else if (account === 'code') {
+        await sign_up_with_primary(page, {is_code_mailed: true});
     }
 }
 

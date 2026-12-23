@@ -60,7 +60,7 @@ test.describe('the confirm page approves the action it shows', function () {
         await page.goto('/auth/profile');
         await page.getByTestId('profile-remove-confirm').fill('DELETE');
         await page.getByTestId('profile-remove-account').click();
-        await expect(page.getByTestId('confirm-reason')).toHaveText('Removing your account takes two steps: first, the code we sent to your email');
+        await expect(page.getByTestId('confirm-reason')).toHaveText('Removing your account takes two steps: first, a code from your email');
         const status = await (await page.request.get('/auth/status')).json();
         await expect(page.getByTestId('confirm-provider-oauth_google')).toHaveAttribute('href', `/auth/google?confirm=1&confirmation_uid=${status.confirmation.uid}`);
     });

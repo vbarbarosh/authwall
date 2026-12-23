@@ -19,7 +19,7 @@ test.describe('confirm it is you', function () {
 
         await page.goto('/auth/confirm');
         await expect(page.getByTestId('confirm-reason')).toHaveText('Confirm it is you to continue');
-        await expect(page.getByTestId('confirm-view')).toContainText(`Enter the code we sent to ${email}.`);
+        await expect(page.getByText(`We can send a code to ${email}.`)).toBeVisible();
 
         await page.getByTestId('confirm-password').fill('wrong-password');
         await page.getByTestId('confirm-password-submit').click();
@@ -49,7 +49,7 @@ test.describe('confirm it is you', function () {
 
         await page.getByTestId('confirm-password').fill('pass1234');
         await page.getByTestId('confirm-password-submit').click();
-        await expect(page.getByTestId('confirm-reason')).toHaveText('Second step: the code we sent to your email, then remove your account again');
+        await expect(page.getByTestId('confirm-reason')).toHaveText('Second step: a code from your email, then remove your account again');
         await expect(page.getByTestId('confirm-password')).toBeHidden();
         await expect(page.getByTestId('confirm-code')).toBeVisible();
 

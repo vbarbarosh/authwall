@@ -6,6 +6,7 @@ const config = require('../../config');
 const confirmation_from_session = require('./confirmation_from_session');
 const confirmation_words_from_asked = require('./confirmation_words_from_asked');
 const const_auth_event = require('./const/const_auth_event');
+const const_confirm_code = require('./const/const_confirm_code');
 const const_email = require('./const/const_email');
 const const_user_identity = require('./const/const_user_identity');
 const date_add_minutes = require('@vbarbarosh/node-helpers/src/date_add_minutes');
@@ -17,8 +18,8 @@ const save_session = require('./session/save_session');
 const send_email_or_remove_row = require('./send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
-const CODE_MINUTES = 10;
-const RESEND_COOLDOWN_MS = 60*1000;
+const CODE_MINUTES = const_confirm_code.minutes;
+const RESEND_COOLDOWN_MS = const_confirm_code.resend_wait_ms;
 
 // Mails a code to the signed-in account's primary address, for the owner to
 // confirm it is them (see routes/confirm.js). The mail names the action that

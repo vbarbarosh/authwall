@@ -47,7 +47,7 @@ test.describe('the confirm page names what waits', function () {
 
     // tests/api/stories/password_alone_connects_no_account.md
     test('a connect the password does not confirm asks for the code alone, at 320 px too', async function ({page}) {
-        const {email} = await sign_up_with_primary(page);
+        const {email} = await sign_up_with_primary(page, {is_code_mailed: true});
         const github = {reason: 'provider_connect', provider: 'oauth_github', provider_emails: [`${'w'.repeat(240)}@home.test`]};
 
         await open_confirm_page(page, github);
