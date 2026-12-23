@@ -197,12 +197,14 @@ async function codes_count(user_id)
     return Number(n);
 }
 
-// The codes mailed so far, as if they had left that much earlier.
+// The codes mailed so far, as if they had left that much earlier, and a
+// second more: MySQL keeps a time to the second, rounded, so a code just
+// mailed can be ahead of the clock.
 async function codes_age(user_id, ms)
 {
     await using db = open_e2e_db();
     for (const {id, created_at} of await db('confirm_codes').where({user_id})) {
-        await db('confirm_codes').where({id}).update({created_at: new Date(new Date(created_at).getTime() - ms)});
+        await db('confirm_codes').where({id}).update({created_at: new Date(new Date(created_at).getTime() - ms - SECOND)});
     }
 }
 
