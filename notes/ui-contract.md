@@ -144,6 +144,10 @@ style and its scripts the same way, with a `CHECKED` of its own.
 
 - The sign-in route exposes the sign-in form and an entry button for each provider that is on.
 - With signup enabled, the sign-up route exposes the sign-up view and an entry button for each provider that is on.
+- A page left for another is kept by no browser (`Cache-Control: no-store`):
+  Back asks for it again, and someone signed in goes on from the sign-in and
+  sign-up views to the return, or to their profile. No form comes back with a
+  password in it.
 - Unauthenticated navigation to `/auth/profile` resolves to the sign-in view.
 - Unauthenticated navigation to `/auth/sessions` resolves to the sign-in view.
 - Unauthenticated navigation to `/auth/sign-out` resolves to the sign-in view.

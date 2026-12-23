@@ -141,6 +141,10 @@ refusal as the pages' own posts do, writes none.
   only, and for the host that answered: a page read on another subdomain
   stays in the browser's history. An app whose pages must never come back
   sends them with `Cache-Control: no-store`.
+- Authwall's own pages are sent so. A browser keeps the page it leaves,
+  whole, what was typed in it too, and Back after a sign-in showed the form
+  with the password in it. Back asks for the page again now, and someone
+  signed in goes on from the sign-in form to where they were going.
 
 **Why server-side sessions, not stateless cookies?** This is a deliberate choice
 for an auth proxy. Server-side sessions buy *instant revocation*: revoking a
@@ -599,6 +603,9 @@ proxied upstream responses are untouched and keep whatever the app sends.
 - `X-Frame-Options: DENY` — clickjacking protection for browsers predating
   `frame-ancestors`.
 - `X-Content-Type-Options: nosniff` and `Referrer-Policy: same-origin`.
+- `Cache-Control: no-store` on each page, and on the answers of
+  `/auth/status` and `/auth/sidecar`: no browser or cache on the way keeps
+  one.
 
 ## Running behind a proxy
 

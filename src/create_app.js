@@ -436,6 +436,10 @@ async function create_app()
             if (is_outside || !await fs_exists(SPA_FILE)) {
                 throw new Error(`The page folder's spa.html is gone, or leads out of the folder: ${SPA_FILE} (a theme replaces the folder whole: docs/themes.md)`);
             }
+
+            // Kept nowhere: a browser holds a page it left, whole, and Back
+            // showed the sign-in form with the password still typed in it.
+            res.set('Cache-Control', 'no-store');
             res.sendFile(SPA_FILE);
         });
     }

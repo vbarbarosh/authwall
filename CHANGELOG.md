@@ -612,6 +612,14 @@
   Back and read the app's page from the browser's history. Over `https://`
   only, and for the host that answered. Chrome holds the sign-out until its
   cache is cleared, about a second when it is full.
+- Back from the app, after a sign-in or a sign-up, shows no form with the
+  password still in it. A browser keeps the page it leaves, whole, for some
+  minutes, and whoever pressed Back at an unlocked computer had the password:
+  "Confirm it is you" asks for it before an account changes hands. Every
+  page of Authwall's says `Cache-Control: no-store` now, so Back asks for it
+  again and takes someone signed in on to where they were going. A page is
+  downloaded at each visit, 190 KB before compression, where the browser
+  asked whether its copy was still good.
 - A password change or reset ends a sign-in caught in the middle too: one
   that read the old password before the change committed, and saved its
   session after it, stayed signed in with the old password, 1 to 10 of 60
