@@ -1776,9 +1776,10 @@ function render_confirm_email_status(status) {
   }
   // The countdown alone is drawn every second: the address stays as it is,
   // so a person can select it.
-  expires.innerHTML = `We've sent verification instructions to ${sent_to}. They expire in <strong id="ev-expires-countdown"></strong>.`;
+  expires.innerHTML = `We've sent verification instructions to ${sent_to}. They <span id="ev-expires-countdown"></span>.`;
   function update_countdowns() {
-    document.getElementById('ev-expires-countdown').textContent = format_countdown(status.confirm_email.expires_at);
+    const expires_text = format_countdown(status.confirm_email.expires_at);
+    document.getElementById('ev-expires-countdown').innerHTML = (expires_text === 'now') ? 'have expired' : `expire in <strong>${expires_text}</strong>`;
     const resend_text = format_countdown(status.confirm_email.resend_available_at);
     render_resend_copy(resend_text);
   }
@@ -1837,7 +1838,7 @@ function format_countdown(value) {
 
 function plural(n, singular, plural, zero) {
   if (n === 0 && typeof zero === 'string') return zero;
-  if (n % 10 === 1 && n % 100 !== 11) return singular.split('#').join(n);
+  if (n === 1) return singular.split('#').join(n);
   return plural.split('#').join(n);
 }
 

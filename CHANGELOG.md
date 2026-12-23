@@ -1283,6 +1283,9 @@
   Change "Email verification required", and no page named the address. A
   theme copied from an earlier `spa.html` keeps its pages until it takes
   the new ones.
+- The notice after a sign-up counts down in English, "in 51 seconds", where
+  it read "in 51 second"; and a letter past its time has expired, where the
+  page said "They expire in now." (AW-164).
 - A password reset link that is used, past its time or cut short says so as
   its page opens, "Invalid or expired reset link", with a button to ask for
   a new one. The page showed the form, and the person typed a new password
