@@ -568,6 +568,11 @@
   that failed answered "An error occurred" where an address with none read
   the notice. Either told which addresses have an account. A failed mail
   is in the log and in Sentry, and holds no wait.
+- The verification email is sent again five times an hour per client IP, as
+  every other email Authwall sends on request; the sixth reads "Too many
+  requests, please try again later". It had the minute between two emails
+  alone, so someone who signed up with another person's address could mail
+  it about 60 times an hour, all day (AW-215).
 - A password reset is mailed to an address at most once a minute, whoever
   asks and from however many IP addresses; asked again within it, nothing
   is sent, the link sent still works, and the notice reads as for an

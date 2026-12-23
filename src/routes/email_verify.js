@@ -23,6 +23,7 @@ const db = require('../../db');
 const has_other_way_in = require('../helpers/has_other_way_in');
 const insert_auth_event = require('../helpers/insert_auth_event');
 const is_code_budget_spent = require('../helpers/is_code_budget_spent');
+const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
 const random_hex = require('@vbarbarosh/node-helpers/src/random_hex');
 const redirect = require('../helpers/redirect');
 const release_pending_email = require('../helpers/release_pending_email');
@@ -34,6 +35,11 @@ const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 const user_uploads_remove = require('../helpers/user_uploads_remove');
 
 const SECOND = 1000;
+const MINUTE = 60*SECOND;
+
+// Per client IP, as every other letter: the address may be a stranger's, and
+// the minute between two letters alone let one computer mail it 60 an hour.
+const email_verify_request_limiter = make_rate_limit_middleware(5, 60*MINUTE);
 
 // The mailed link opens a page; only its button acts, so a mail scanner's GET
 // changes nothing (AW-11).
@@ -43,7 +49,7 @@ const routes = [
     ]},
     {req: `GET ${config.pages.email_verify_confirm}/open`, fn: email_verify_open_get},
     {prepend: [auth_middleware, csrf_middleware], routes: [
-        {req: 'POST /auth/email-verify/request', fn: email_verify_request_post},
+        {req: 'POST /auth/email-verify/request', prepend: [email_verify_request_limiter], fn: email_verify_request_post},
         {req: 'POST /auth/email-verify/confirm', fn: email_verify_confirm_post},
     ]},
 ];

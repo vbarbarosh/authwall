@@ -228,3 +228,7 @@ confirm an email address before reaching the upstream app. See
 The page that holds them names the address the email went to. **Change it**
 under it puts a mistyped one right: the new address takes its place, and
 the email goes there ([security](security.md#linking-a-provider-account)).
+
+The page sends another email a minute after the last one, and five times an
+hour per client IP while
+[`AUTHWALL_RATE_LIMITING`](config.md#authwall_rate_limiting) is enabled.

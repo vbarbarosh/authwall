@@ -227,6 +227,7 @@ alone:
 | Password reset                    | 5 requests / hour        |
 | Magic-link request                | 5 requests / hour        |
 | E-mail add / e-mail change request | 5 requests / hour       |
+| Another verification email        | 5 requests / hour        |
 | Code to confirm it is you         | 5 requests / hour        |
 | Personal access token creation    | 5 requests / hour        |
 | Failed bearer-token validation    | 20 requests / 15 minutes |
