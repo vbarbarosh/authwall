@@ -35,7 +35,9 @@ A few behaviors are the same for every provider:
   on 1.17.3 or earlier, which did not keep it.
   A first sign-in whose verified email another account already holds makes no
   account: the sign-in page asks the user to sign in to that account,
-  then connect the provider from its profile.
+  then connect the provider from its profile. Where nothing that is on signs
+  in to it, the page says to ask the administrator, who
+  [connects the provider account](cli.md#letting-a-person-in).
   Where that account never confirmed the email and has nothing else to sign
   in with, the sign-in would remove it, so the sign-in page asks first: the
   account's owner signs in with its password, and *Start a new account*
@@ -156,6 +158,10 @@ AUTHWALL_GITHUB_REDIRECT_URL=https://myapp.test/auth/github/callback
 - **Optional claim:** under *Token configuration* add the optional claim
   `xms_edov` to the **ID** token (add `email` there too if the portal asks for
   it). Without it every Microsoft account is created with no email address.
+- **Keep the registration:** Microsoft gives each one an id of its own for
+  the same person. After a move to another, Authwall knows none of the
+  Microsoft accounts it knew: whoever has no other way in is refused until
+  you [let them in](cli.md#letting-a-person-in).
 
 Authwall uses the `common` authority, so both personal Microsoft accounts and
 work/school (Entra) accounts can sign in.
@@ -279,5 +285,8 @@ while any access rule is active.
   cookie was lost. Check
   [cookie settings](config.md#session-cookie) when Authwall runs behind another
   proxy.
+- **"Ask your administrator to connect this Google account to it"** — the
+  account at that address has no other way in that is on: check who the
+  person is and [let them in](cli.md#letting-a-person-in).
 - **"A verified email is required"** — an access rule is configured but the
   provider returned no verified email for this account.

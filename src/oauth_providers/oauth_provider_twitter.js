@@ -12,6 +12,7 @@ const oauth_provider_twitter = {
     email_disconnected: const_email.twitter_disconnected,
     error_already_linked_to_another_user: 'X account already linked to another user',
     error_email_held_by_another_account: 'An account already uses this address: sign in to it, then connect X from your profile',
+    error_email_waits_for_administrator: 'An account already uses this address: ask your administrator to connect this X account to it',
     error_account_would_be_removed: 'An account already uses this address and never confirmed it. Yours? Sign in with its password, then connect X from your profile. Not yours? Start a new account: that one is removed.',
     error_already_connected: 'An X account is already connected; disconnect it first',
     error_last_auth_method: 'Cannot disconnect X: it is your only sign-in method',

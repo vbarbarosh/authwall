@@ -73,6 +73,12 @@ summary=`docker exec "$name" bin/activity-summary day` || fail "[bin/activity-su
 [[ $summary == *'Authwall activity summary'* ]] || fail "[bin/activity-summary] no summary"
 echo "[bin/activity-summary] a summary of the last day"
 
+if connect=`docker exec "$name" bin/provider-connect google nobody@self-check.test 2>&1`; then
+    fail "[bin/provider-connect] it connected an address no account has"
+fi
+[[ $connect == *'No account has the confirmed address'* ]] || fail "[bin/provider-connect] it did not read the database"
+echo "[bin/provider-connect] no account at an address nobody has"
+
 # Only node runs in the image: npm, with the packages an image scan finds
 # old in it, is not there (AW-174).
 if docker exec "$name" sh -c 'command -v npm || command -v npx || test -e /usr/local/lib/node_modules/npm' > /dev/null 2>&1; then

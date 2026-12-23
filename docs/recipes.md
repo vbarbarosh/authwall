@@ -195,6 +195,8 @@ docker run -d --name authwall -p 127.0.0.1:3000:3000 \
   `@myapp.test` Google accounts; everyone else is rejected
 - ban a single address on top of the domain rule with
   `AUTHWALL_DENIED_EMAILS=fired@myapp.test`
+- a Google account deleted and made again has a new id, and its sign-in is
+  refused until you [let the person in](cli.md#letting-a-person-in)
 - the `https://` address needs an HTTPS proxy in front, on this host; the
   port is published on `127.0.0.1`, for that proxy alone, and the default
   [`AUTHWALL_TRUST_PROXY=hops/1`](config.md#authwall_trust_proxy) takes each

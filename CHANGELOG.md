@@ -940,6 +940,15 @@
 
 ### Added
 
+- `bin/provider-connect` lets a person back into the account they had when
+  nothing else that is on signs in to it: their Google account was deleted
+  and made again, with a new id, or they had a password before the
+  passwords went off. The sign-in page tells them to ask the
+  administrator. The command names the sign-in that was refused and, run
+  with `--yes`, connects it
+  ([Letting a person in](docs/cli.md#letting-a-person-in)). The same for
+  GitHub, Microsoft, X and Discord. Before, a Google account made again
+  got a second, empty account.
 - A commit whose title breaks the commit rules is refused, in a clone
   `bin/configure` set up: it says what is wrong and what to write. A
   clone with hooks of its own keeps them, and is told titles are not
@@ -1006,7 +1015,9 @@
   when another account holds the verified address:
   the sign-in page asks to sign in to that account,
   then connect the provider from its profile.
-  It made an account with no address of its own,
+  Where nothing else that is on signs in to it,
+  the page says to ask the administrator (`bin/provider-connect`, above).
+  Before, the sign-in made an account with no address of its own,
   which met "No unverified email found" when it asked to verify one.
   Google, GitHub, Microsoft, X and Discord vouch for addresses;
   Facebook vouches for none, and its sign-in is never told,

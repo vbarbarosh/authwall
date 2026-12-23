@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+
+const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const als = require('../src/helpers/als');
+const cli = require('@vbarbarosh/node-helpers/src/cli');
+const config = require('../config');
+const const_auth_event = require('../src/helpers/const/const_auth_event');
+const const_auth_event_status = require('../src/helpers/const/const_auth_event_status');
+const const_user_identity = require('../src/helpers/const/const_user_identity');
+const db = require('../db');
+const db_from_knexvars = require('../src/helpers/db_from_knexvars');
+const format_database = require('../src/helpers/format/format_database');
+const format_date_pretty_24 = require('../src/helpers/format/format_date_pretty_24');
+const format_mail_user_agent = require('../src/helpers/format/format_mail_user_agent');
+const insert_auth_event = require('../src/helpers/insert_auth_event');
+const log_value_from_string = require('../src/helpers/log_value_from_string');
+const normalize_email = require('../src/helpers/normalize/normalize_email');
+const random_uid_user_identity = require('../src/helpers/random/random_uid_user_identity');
+
+// Those that vouch for an address, by the name in their routes: Facebook
+// does not, and its sign-in is never refused for one.
+const PROVIDERS = ['google', 'github', 'microsoft', 'twitter', 'discord'];
+
+cli(main, v => console.error((v instanceof UserFriendlyError) ? v.message : v));
+
+// Connects the provider account a person was refused with to the account
+// that holds its address, for one with no other way in to it: their provider
+// account was deleted and made again, with a new id, or they had a password
+// before the passwords went off. The address alone proves nothing, it may be
+// somebody else's by now (matching_email_never_links_a_provider.md): without
+// --yes the script names the account and the sign-in, for the administrator
+// to check with the person, connects nothing and exits 1.
+async function main()
+{
+    const [name, email, yes] = process.argv.slice(2);
+    if (!PROVIDERS.includes(name) || !email || (yes && (yes !== '--yes')) || (process.argv.length > 5)) {
+        console.error(`Usage: bin/provider-connect ${PROVIDERS.join('|')} <address> [--yes]`);
+        process.exit(1);
+    }
+
+    const knex = db_from_knexvars(config.knexvars);
+    await using _ = {[Symbol.asyncDispose]: () => knex.destroy()};
+
+    console.log(`🗄️ ${format_database(config.knexvars)}`);
+    await als.run({db: knex}, async function () {
+        const type = const_user_identity[`oauth_${name}`];
+        const refused = await refused_sign_in_find(name, type, email);
+        const user = await db('users').where({id: refused.user_id}).first();
+        console.log(`Account: ${JSON.stringify(user.display_name ?? 'no name')}, ${email}, made on ${format_date_pretty_24(user.created_at)}`);
+        console.log(`Refused: its last ${name} sign-in, on ${format_date_pretty_24(refused.created_at)}, from ${log_value_from_string(refused.ip)}, ${format_mail_user_agent(refused.ua)}`);
+        if (!yes) {
+            console.log(`Nothing was connected: check with the person that both are theirs, then run bin/provider-connect ${name} ${email} --yes`);
+            process.exitCode = 1;
+            return;
+        }
+        await provider_account_connect(user, {type, value: refused.identity_value, value_normalized: refused.identity_value_normalized});
+        console.log(`Connected: that ${name} account signs in to it now`);
+    });
+}
+
+// The last sign-in the provider's return refused for want of another way in
+// to the account (make_oauth_flow.js), while its provider account is still
+// connected to none.
+async function refused_sign_in_find(name, type, email)
+{
+    const holder = await db('user_identities')
+        .where({type: const_user_identity.email, value_normalized: normalize_email(email)})
+        .whereNotNull('verified_at')
+        .first('user_id');
+    if (!holder) {
+        throw new UserFriendlyError(`No account has the confirmed address ${email}`);
+    }
+    const refused = await db('auth_events')
+        .where({user_id: holder.user_id, event_type: const_auth_event.sign_in, event_status: const_auth_event_status.failure, identity_type: type})
+        .where('custom', 'like', '%"reason":"waits_for_administrator"%')
+        .orderBy('id', 'desc')
+        .first();
+    if (!refused || await db('user_identities').where({type, value_normalized: refused.identity_value_normalized}).first('id')) {
+        throw new UserFriendlyError(`No ${name} account waits to be connected to the account of ${email}: ask the person to sign in with it once more, then run this again`);
+    }
+    return refused;
+}
+
+// In place of the account of this provider it had: an account holds one of
+// each. The write comes first, for a transaction that reads before it writes
+// cannot wait for the server's own on SQLite.
+async function provider_account_connect(user, ident)
+{
+    const replaced = await db('user_identities').where({user_id: user.id, type: ident.type}).first();
+    const now = new Date();
+    await db.transaction(async function () {
+        await db('user_identities').where({user_id: user.id, type: ident.type}).delete();
+        await db('user_identities').insert({
+            uid: random_uid_user_identity(),
+            user_id: user.id,
+            ...ident,
+            created_at: now,
+            updated_at: now,
+            verified_at: now,
+        });
+        if (replaced) {
+            await insert_auth_event({req: {}, user, ident: replaced, event_type: const_auth_event.identity_removed, custom: {reason: 'replaced_by_administrator'}});
+        }
+        await insert_auth_event({req: {}, user, ident, event_type: const_auth_event.identity_added, custom: {reason: 'connected_by_administrator'}});
+    });
+}

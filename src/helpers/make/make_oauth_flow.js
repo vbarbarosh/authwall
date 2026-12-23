@@ -362,7 +362,7 @@ async function callback_get(oauth_provider, req, res)
         });
     }
     else {
-        await assert_emails_held_by_no_account(oauth_provider, verified_emails);
+        await assert_emails_held_by_no_account(oauth_provider, req, verified_emails, sub);
         assert_sign_up_enabled();
         const not_mine_emails = oauth_not_mine?.emails ?? [];
         await ask_before_an_account_is_removed(oauth_provider, req, verified_emails, not_mine_emails, {
@@ -538,16 +538,43 @@ async function provider_identity_find_committed(oauth_provider, sub)
 // pending holder stops nothing (AW-82). An address the provider gave
 // unconfirmed (Facebook's) is never asked about: the answer would tell anyone
 // which addresses have an account.
-async function assert_emails_held_by_no_account(oauth_provider, verified_emails)
+//
+// Where nothing that is on signs in to that account but this provider, its
+// owner cannot: their provider account was deleted and made again, with a new
+// id, or they had a password before the passwords went off. The page then
+// says to ask the administrator, who connects this provider account by the
+// event recorded here (bin/provider-connect).
+async function assert_emails_held_by_no_account(oauth_provider, req, verified_emails, sub)
 {
-    const held = await db('user_identities')
+    const users = await db('users').whereIn('id', db('user_identities')
+        .select('user_id')
         .where({type: const_user_identity.email})
         .whereIn('value_normalized', verified_emails.map(v => v.email_normalized))
-        .whereNotNull('verified_at')
-        .first('id');
-    if (held) {
-        throw new Conflict(oauth_provider.error_email_held_by_another_account);
+        .whereNotNull('verified_at'));
+    if (!users.length) {
+        return;
     }
+    for (const user of users) {
+        const others = await db('user_identities').where({user_id: user.id}).whereNot({type: oauth_provider.user_identity_type});
+        if (has_way_in(user, others)) {
+            throw new Conflict(oauth_provider.error_email_held_by_another_account);
+        }
+    }
+    for (const user of users) {
+        await insert_auth_event({
+            req,
+            user,
+            ident: {
+                type: oauth_provider.user_identity_type,
+                value: sub,
+                value_normalized: sub,
+            },
+            event_type: const_auth_event.sign_in,
+            event_status: const_auth_event_status.failure,
+            custom: {reason: 'waits_for_administrator'},
+        });
+    }
+    throw new Conflict(oauth_provider.error_email_waits_for_administrator);
 }
 
 // An address the provider vouches for, held unconfirmed by an account with

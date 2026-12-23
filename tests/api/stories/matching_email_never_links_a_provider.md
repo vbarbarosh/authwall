@@ -42,7 +42,9 @@ When an OAuth sign-in returns an email that already exists locally:
 
 - Do not link automatically.
 - Ask the user to sign in to the existing account.
-- Allow linking only from an authenticated session.
+- Allow linking only from an authenticated session, or by the administrator,
+  who checks who the person is, for one with no other way in
+  (`provider_account_is_connected_by_the_administrator.md`).
 - Prefer re-authentication before attaching the new provider.
 
 Auto-linking may be acceptable only in tightly controlled SSO environments where

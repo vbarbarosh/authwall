@@ -61,6 +61,7 @@ COPY bin/password-set ./bin/password-set
 COPY knexfile.js ./
 COPY bin/password-hash ./bin/password-hash
 COPY bin/activity-summary ./bin/activity-summary
+COPY bin/provider-connect ./bin/provider-connect
 
 # The program above is root's. The service's user reads it and writes data/
 # alone, so a process taken over rewrites no code it runs (AW-53). It reads

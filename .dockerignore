@@ -14,6 +14,7 @@
 
 !bin/password-hash
 !bin/activity-summary
+!bin/provider-connect
 !config/
 !config/**
 !db/

@@ -1,7 +1,7 @@
 # CLI tools
 
 The `bin/` directory holds small command-line tools for running, building, and
-operating Authwall. They fall into five groups.
+operating Authwall. They fall into six groups.
 
 Most tools assume a source checkout with dependencies installed (`npm install`)
 and are run from the repository root, e.g. `bin/activity-summary day`.
@@ -110,7 +110,7 @@ bin/password-hash < password.txt
 | Command                           | What it does                                                                                                                                       |
 |-----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | `bin/build`                       | Build the Docker image, stamping version/revision/source/created build args; it ends with `bin/self-check`. Tags `vbarbarosh/authwall` by default. |
-| `bin/self-check [image]`          | Start the image as a fresh deployment does and probe it: `/auth/health`, the sign-in page, `bin/password-hash`, `bin/activity-summary`.            |
+| `bin/self-check [image]`          | Start the image as a fresh deployment does and probe it: `/auth/health`, the sign-in page, `bin/password-hash`, `bin/activity-summary`, `bin/provider-connect`. |
 | `bin/release major\|minor\|patch` | Bump the version, commit it, tag it, and push the commit and the tag; the tag's run tests and releases.                                            |
 | `bin/deploy <image>`              | Push an image `bin/build` made, by its id, under its version, major, revision and `latest` tags; it builds nothing. The release run calls it.      |
 
@@ -140,6 +140,40 @@ The image is built once, by the checks, and that same image is pushed:
    nothing and runs no test or build. `bin/deploy` refuses an image whose
    version and revision labels are not the tag's, and builds nothing.
 3. The run's summary names the image's id and the digest Docker Hub gave it.
+
+## Letting a person in
+
+`bin/provider-connect <provider> <address>` connects a Google, GitHub,
+Microsoft, X or Discord account to the account at its address, for a person
+nothing else that is on signs in. Their sign-in is refused with *"An account
+already uses this address: ask your administrator to connect this Google
+account to it"*. It happens when:
+
+- their provider account was deleted and made again: the address is the
+  same, but Authwall knows a provider account by its id, and that is new;
+- Authwall moved to another Microsoft app registration: Microsoft gives each
+  app an id of its own for the same person;
+- they signed in with a password before, and only the provider is on now, as
+  once its variables are set [in `auto` mode](sign-in-flows.md#auto-mode).
+
+Alone it names the account and the sign-in that was refused, with its time,
+address and browser, connects nothing and exits 1. Check with the person that
+both are theirs: an address may have gone to somebody else since. Then run it
+with `--yes`:
+
+```sh
+docker exec authwall bin/provider-connect google ann@myapp.test
+docker exec authwall bin/provider-connect google ann@myapp.test --yes
+```
+
+Their next sign-in opens the account they had. The account of that provider
+it had before signs in to it no more. `<provider>` is `google`, `github`,
+`microsoft`, `twitter` or `discord`.
+
+Many people refused at once, after a provider turned the passwords off, need
+no command: turn the passwords on beside it, as
+`AUTHWALL_FLOWS=email,google`, and each signs in and connects the provider
+from the profile.
 
 ## Operations and reporting
 
