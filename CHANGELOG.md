@@ -477,6 +477,13 @@
   to that address, it became the primary, and a password reset to it took
   the account. A user held at the verify step still fixes a typo without
   asking, within ten minutes of signing in.
+- An address added with a typo no longer gives the account away. On an account
+  with a username and a password and nothing else, the confirmation link
+  opened in any other browser handed the account over, as it does a sign-up:
+  the owner's password stopped working, and whoever reads that mailbox was in
+  the app as them. The link now asks to sign in to the account first, as it
+  did beside a linked provider, and *Not my account* takes the address off it.
+  So does the owner's own link, opened on a phone that is not signed in.
 - A request carrying `Expect: 100-continue`, as curl and .NET send with a
   large body, reaches the app exactly as the same request without it. It
   skipped every header rule: the app got no `X-Auth-User`, but Authwall's

@@ -19,9 +19,9 @@ const users_remove = require('./models/users_remove');
 // with a provider asks first whose the account is, for it may be the
 // person's own, signed up where nobody had to confirm the address. Their
 // "not my account" calls again without it.
-async function release_pending_email(req, email_normalized, {user_id = null, proof = false, seed = false, keep_account = false, now = new Date()} = {})
+async function release_pending_email(req, email_normalized, {user_id = null, proof = false, not_mine = false, seed = false, keep_account = false, now = new Date()} = {})
 {
-    const pending_email = await pending_email_find_to_release(email_normalized, {user_id, proof, seed, now});
+    const pending_email = await pending_email_find_to_release(email_normalized, {user_id, proof, not_mine, seed, now});
     if (!pending_email) {
         return null;
     }

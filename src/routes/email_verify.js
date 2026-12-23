@@ -126,13 +126,29 @@ async function email_verify_open_get(req, res)
     // say, is a way in itself: its account is not handed over, and "Not my
     // account" cannot free it (AW-135).
     const confirmed = Boolean(ident?.verified_at);
-    if (elsewhere && (confirmed || await has_other_way_in(record))) {
+    if (elsewhere && (confirmed || await is_account_kept(record))) {
         res.send({error: 'Sign in to confirm this address', email, sign_in: true, not_mine: !confirmed});
         return;
     }
     // Pressed here, the button hands the account over (AW-25); the page says
     // so before it is pressed (AW-79).
     res.send({error: null, email, handover: elsewhere});
+}
+
+// Whether the account stays its owner's when its link is opened elsewhere:
+// it has another way in, a provider or a confirmed address, which a handover
+// would leave open; or it had its username before the address was added, and
+// an owner who mistyped it lost the account to whoever reads that mailbox
+// (AW-180). A username given together with the address, at sign-up, vouches
+// for nobody.
+async function is_account_kept({user_id, email_normalized})
+{
+    if (await has_other_way_in({user_id, email_normalized})) {
+        return true;
+    }
+    const address = await db('user_identities').where({user_id, type: const_user_identity.email, value_normalized: email_normalized}).first();
+    const username = await db('user_identities').where({user_id, type: const_user_identity.username}).first();
+    return Boolean(address && username && (username.created_at < address.created_at));
 }
 
 // POST /auth/email-verify/confirm/open (body)
@@ -146,12 +162,12 @@ async function email_verify_open_post(req, res)
 
     // The link proves who reads the mailbox, not who signed up (AW-25). Opened
     // outside the account's own browser, it hands over an account whose only
-    // way in is its password: every session and the old password go. An
-    // account with another way in (a provider, a confirmed address) waits for
-    // the link in a browser signed in to it.
+    // way in is its password: every session and the old password go. Another
+    // account waits for the link in a browser signed in to it
+    // (is_account_kept).
     const user_id = record.user_id;
     const elsewhere = (req.session?.user_id !== user_id);
-    if (elsewhere && await has_other_way_in(record) && req.body.not_mine) {
+    if (elsewhere && await is_account_kept(record) && req.body.not_mine) {
         // "Not my account": whoever reads the mailbox says the account that
         // added the address is someone else's, so the address leaves it and
         // is free to sign up with (AW-82). The link is spent with the
@@ -160,7 +176,7 @@ async function email_verify_open_post(req, res)
             if (!await consume_one_time_token('email_verify_tokens', record.id, now)) {
                 throw new Unauthorized('Invalid or expired verification link');
             }
-            return release_pending_email(req, record.email_normalized, {user_id: req.session?.user_id ?? null, proof: true, now});
+            return release_pending_email(req, record.email_normalized, {user_id: req.session?.user_id ?? null, proof: true, not_mine: true, now});
         });
         await user_uploads_remove(user_removed);
         res.redirect(config.pages.sign_up);
@@ -172,7 +188,7 @@ async function email_verify_open_post(req, res)
         .where({user_id, type: const_user_identity.email, value_normalized: record.email_normalized})
         .whereNotNull('verified_at')
         .first('id');
-    if (elsewhere && (confirmed || await has_other_way_in(record))) {
+    if (elsewhere && (confirmed || await is_account_kept(record))) {
         // A way on, not an error, so it is not thrown: the person signs in,
         // this notice over the sign-in page, and comes back to this link
         // after. Thrown, the handler would send them away from the link, and

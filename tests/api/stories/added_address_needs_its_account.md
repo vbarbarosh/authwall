@@ -16,8 +16,12 @@ Sam confirms his own added address in a browser signed in to the account:
 the one that added it, or his phone after signing in there. A tap elsewhere
 does not use the link up.
 
-An account whose only way in is its password (a username, nothing linked) is
-handed over to whoever taps, as a sign-up is.
+Sam keeps an account with nothing linked, a username and a password alone,
+the same way. Vera is asked to sign in, and *Not my account* takes her
+address off it.
+
+An account signed up with the address is handed over to whoever taps, with a
+username beside it or not.
 
 ## Why
 
@@ -26,3 +30,8 @@ account to that reader works when the password is the only other way in:
 the handover voids it. Sam's GitHub would survive it, and he would sign
 back in with Vera's address confirmed on his account. So an account with
 another way in waits for the link in a browser signed in to it.
+
+An account that had its username before the address was in use without it.
+Its owner may have mistyped an address of their own: handed over, the
+account, and the app behind it, went to a stranger for one wrong letter
+(AW-180). A sign-up has nobody but the reader of its mailbox to vouch for it.

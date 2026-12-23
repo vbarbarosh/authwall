@@ -9,10 +9,11 @@ const has_other_way_in = require('./has_other_way_in');
 // changed here, so a claim is judged before anything is taken for it (AW-125).
 // A pending address proves nothing, and holding it locked its owner out
 // (AW-82, AW-06), so it yields: to a proof that the claimant reads the mailbox
-// (a magic link, a provider's verified address, the mailed link's "Not my
-// account"), when that account has another way in; and to any claim once
-// nobody confirmed it within the confirmation window. An account with no
-// other way in keeps it until then: its own mailed link hands it over (AW-25).
+// (a magic link, a provider's verified address), when that account has another
+// way in; to the mailed link's "Not my account" (not_mine); and to any claim
+// once nobody confirmed it within the confirmation window. An account with no
+// other way in keeps it until then: its own mailed link hands it over (AW-25),
+// or takes the address off it (AW-180).
 // Where confirming is not required nobody is asked to confirm, and the
 // window says nothing: there the address goes to a proof alone, never to a
 // plain claim, which took it from an account in use (AW-125).
@@ -22,7 +23,7 @@ const has_other_way_in = require('./has_other_way_in');
 // plain claim; a proof still asks its owner first.
 // The operator's seed takes it at once: the operator says whose it is.
 // A confirmed address never yields.
-async function pending_email_find_to_release(email_normalized, {user_id = null, proof = false, seed = false, now = new Date()} = {})
+async function pending_email_find_to_release(email_normalized, {user_id = null, proof = false, not_mine = false, seed = false, now = new Date()} = {})
 {
     const ident = await db('user_identities')
         .where({type: const_user_identity.email, value_normalized: email_normalized})
@@ -38,7 +39,7 @@ async function pending_email_find_to_release(email_normalized, {user_id = null, 
     const other_ident = await db('user_identities').where({user_id: ident.user_id}).whereNot({id: ident.id}).first('id');
     const removes_account = !other_ident;
     const yields_to_any_claim = stale && config.confirm_email.required && !(removes_account && await was_let_in(ident.user_id));
-    const yields_to_proof = proof && (stale || await has_other_way_in({user_id: ident.user_id, email_normalized}));
+    const yields_to_proof = proof && (not_mine || stale || await has_other_way_in({user_id: ident.user_id, email_normalized}));
     if (!seed && !yields_to_any_claim && !yields_to_proof) {
         return null;
     }

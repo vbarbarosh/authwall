@@ -453,12 +453,13 @@ in is its password to whoever reads the mailbox: every session and personal
 access token of the account ends, the password stops working, and the browser
 that opened the link sets a new one. A stranger who signed up with someone
 else's address is shut out the moment its owner clicks. An account with
-another way in, a linked provider or a confirmed address, is not handed over:
-the link asks to sign in to that account first, and stays valid; beside it,
-*Not my account* takes the address off that account and lets the reader sign
-up with it. An address confirmed since the link was mailed, with the code of a
-newer mail say, is a way in itself: the older link hands nothing over and asks
-to sign in first.
+another way in, a linked provider or a confirmed address, is not handed over,
+nor is one that had its username before the address was added, whose owner may
+have mistyped it: the link asks to sign in to that account first, and stays
+valid; beside it, *Not my account* takes the address off that account and lets
+the reader sign up with it. An address confirmed since the link was mailed,
+with the code of a newer mail say, is a way in itself: the older link hands
+nothing over and asks to sign in first.
 
 An address still pending on one account never locks its owner out of another.
 A proof that someone reads the mailbox takes it from an account that has
