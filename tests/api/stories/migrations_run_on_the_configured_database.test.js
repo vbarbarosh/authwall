@@ -30,7 +30,9 @@ describe('Migrations run on the configured database | stories', function () {
         assert.deepStrictEqual(await read_applied(file), []);
     });
 
-    it('bin/migrate finds the database of this run up to date, on its engine (M-11)', async function () {
+    // [concurrent]: bin/migrate writes its lock to this run's database, and
+    // on SQLite a test's transaction would keep it waiting.
+    it('bin/migrate finds the database of this run up to date, on its engine (M-11) [concurrent]', async function () {
         const migrated = await run_bin('migrate', {AUTHWALL_DB: process.env.AUTHWALL_DB});
         assert.strictEqual(migrated.code, 0, migrated.output);
         assert.ok(migrated.output.startsWith(`🗄️ ${config.knexvars.custom.label} `), migrated.output);

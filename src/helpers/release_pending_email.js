@@ -9,9 +9,7 @@ const users_remove = require('./models/users_remove');
 // yields to it: which one does, and why, is pending_email_find_to_release.
 // Called where the claim takes the address, past everything that can refuse
 // it, in the claim's transaction: a claim refused on the way there, or that
-// fails before it commits, has taken nothing (AW-125). In the transaction it
-// comes after the first write: one that reads before it writes cannot wait
-// for SQLite's lock.
+// fails before it commits, has taken nothing (AW-125).
 // Returns the account the release removed, or null. Its uploads folder is
 // the caller's to delete once the claim's transaction commits
 // (user_uploads_remove): one rolled back brings the account back, and its

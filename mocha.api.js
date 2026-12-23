@@ -130,6 +130,8 @@ Runnable.prototype.run = function (fn) {
                 // on it, and one request's ROLLBACK TO SAVEPOINT would erase
                 // what another request had already written in between. Such a
                 // test runs against the pool and is cleaned up by truncation.
+                // So does one that starts another program on this database: on
+                // SQLite that transaction holds the file for writing.
                 await using _ = {[Symbol.asyncDispose]: () => als.run({db}, truncate_all)};
                 await setup_servers.spin({db, logger, mailer}, this, () => original_fn.apply(this, args));
                 return;

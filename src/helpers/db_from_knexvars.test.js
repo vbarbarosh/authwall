@@ -1,3 +1,4 @@
+const Database = require('better-sqlite3');
 const assert = require('assert');
 const db_from_knexvars = require('./db_from_knexvars');
 const fs = require('fs/promises');
@@ -69,6 +70,25 @@ describe('db_from_knexvars', function () {
         const other = db_from_knexvars({...knexfile.sqlite, connection: {filename: file}});
         await using __ = {[Symbol.asyncDispose]: () => other.destroy()};
         assert.deepStrictEqual(await other('children').pluck('parent_id'), [2]);
+    });
+
+    // SQLite refuses the first write of a transaction that has read, where
+    // another program writes: "database is locked", with no wait.
+    it('takes its turn to write as a transaction begins, before it reads', async function () {
+        await using dir = await make_temp_dir();
+        const file = path.join(dir.path, 'db.sqlite3');
+        const db = db_from_knexvars({...knexfile.sqlite, connection: {filename: file}});
+        await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
+        await db.raw('CREATE TABLE t (v INTEGER)');
+        const other = new Database(file, {timeout: 0});
+        await using __ = {[Symbol.asyncDispose]: async () => other.close()};
+        await db.transaction(async function (trx) {
+            await trx('t').first();
+            assert.throws(() => other.exec('BEGIN IMMEDIATE'), {code: 'SQLITE_BUSY'});
+            await trx('t').insert({v: 1});
+        });
+        other.exec('INSERT INTO t VALUES (2)');
+        assert.deepStrictEqual(await db('t').pluck('v'), [1, 2]);
     });
 
 });

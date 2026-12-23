@@ -377,11 +377,10 @@ async function callback_get(oauth_provider, req, res)
                 const avatar_url = avatar_url_from_provider(user_info.avatar);
                 const user = await users_create({display_name, avatar_url});
                 user_id = user.id;
-                // After the transaction's first write: one that reads before
-                // it writes cannot wait for SQLite's lock. In it: a sign-up
-                // that fails halfway takes no address (AW-125). The
-                // provider's word proves its addresses; its pending one
-                // claims only (AW-82).
+
+                // In the transaction: a sign-up that fails halfway takes no
+                // address (AW-125). The provider's word proves its
+                // addresses; its pending one claims only (AW-82).
                 const out = [];
                 for (const verified_email of verified_emails) {
                     const not_mine = not_mine_emails.includes(verified_email.email_normalized);

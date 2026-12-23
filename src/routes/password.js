@@ -224,8 +224,6 @@ async function sign_up_post(req, res)
         let user_removed = null;
         await db.transaction(async function () {
             user = await users_create({password_hash});
-            // After the transaction's first write: one that reads before
-            // it writes cannot wait for SQLite's lock.
             if (email_normalized) {
                 user_removed = await release_pending_email(req, email_normalized, {now});
             }

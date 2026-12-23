@@ -26,6 +26,9 @@ function db_from_knexvars(knexvars)
         sqlite_file_create(knexvars.connection.filename);
     }
     const db = knex({...knexvars, pool: {...knexvars.pool, ...pool_callbacks(knexvars.client)}});
+    if (knexvars.client === 'better-sqlite3') {
+        sqlite_transactions_wait_for_lock(db.client);
+    }
     db.on('query-error', query_error_values_remove);
     return db;
 }
@@ -102,6 +105,24 @@ function postgres_dates_and_strings_standard(conn, done)
     conn.query('SET DateStyle TO ISO; SET standard_conforming_strings TO on', function (error) {
         done(error, conn);
     });
+}
+
+// SQLite lets one program write at a time, and has another wait for its turn
+// only where its transaction has read nothing yet. One that read first, as
+// the removal of an address does, had its first write refused at once while
+// an operator's command wrote: "database is locked", and the person read an
+// error. So each asks for its turn as it begins, and waits there up to 5
+// seconds, as a write outside a transaction does. knex has no option for it.
+function sqlite_transactions_wait_for_lock(client)
+{
+    const transaction = client.transaction;
+    client.transaction = function (...args) {
+        const out = transaction.apply(this, args);
+        out.begin = function (conn) {
+            return this.query(conn, 'BEGIN IMMEDIATE;');
+        };
+        return out;
+    };
 }
 
 // SQLite keeps a transaction open when it refuses its COMMIT: a deferred

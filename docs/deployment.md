@@ -97,7 +97,8 @@ Authwall supports SQLite (default), MySQL, and PostgreSQL, selected by
 
 - **SQLite** — the default when `AUTHWALL_DB` is unset. Fine for a single
   instance; the database file lives under the data directory, which must be on
-  a persistent volume.
+  a persistent volume. A [command](cli.md) may write to it while Authwall
+  runs: each waits for the other's write, up to 5 seconds.
 - **MySQL / PostgreSQL** — set `AUTHWALL_DB` to a `mysql://` or `postgres://`
   URI. Use this when you want managed backups, or when running more than one
   Authwall instance against shared state. Each copy opens up to 10

@@ -102,9 +102,8 @@ async function email_add_post(req, res)
     const uid = random_uid_user_identity();
     try {
         user_removed = await db.transaction(async function () {
-            // The account's row is the transaction's first write: the release
-            // reads before it writes, and a transaction that reads first
-            // cannot wait for SQLite's lock.
+            // Locks the account's row: an add from its other browser waits
+            // here until this one is done.
             await db('users').where({id: user_id}).update({updated_at: now});
             if (replaced_ident) {
                 // Before the address goes: a sign-in link is found by it.

@@ -1065,6 +1065,11 @@
 - A username or an address with 300 spaces around it is refused in words.
   With MySQL or PostgreSQL a sign-up with it, or a sign-in link asked for
   it, read "An error occurred".
+- On SQLite, an address is removed and a provider disconnected while
+  another program, such as `bin/password-set`, writes to the database
+  file: each waits its turn, up to 5 seconds, as every other save did.
+  They answered "An error occurred" at once, and the address or the
+  provider stayed.
 - With `AUTHWALL_WEBSOCKETS` on, `/auth/sidecar` answers a gateway's
   question about a WebSocket as about any other request. It answered
   `404`, so a gateway that passes WebSockets on, as the Caddy sidecar
