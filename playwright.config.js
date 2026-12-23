@@ -36,8 +36,9 @@ module.exports = defineConfig({
     // Retry on CI only
     retries: process.env.CI ? 2 : 0,
 
-    // Opt out of parallel tests on CI.
-    workers: process.env.CI ? 1 : undefined,
+    // Two at a time on CI, whose machine has four cores: one at a time took a
+    // job up to 49 of the 60 minutes it has (.github/workflows/node.js.yml).
+    workers: process.env.CI ? 2 : undefined,
 
     // Reporter to use. See https://playwright.dev/docs/test-reporters
     reporter: 'html',
