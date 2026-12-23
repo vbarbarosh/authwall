@@ -49,6 +49,11 @@ module.exports = defineConfig({
 
         // Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer
         trace: 'on-first-retry',
+
+        // The pages stand still, as for a person who asked for less motion:
+        // a view slides in for 240 ms, and WebKit moves it on between two
+        // boxes one script reads. In one run of 70 a row lay over the next.
+        reducedMotion: 'reduce',
     },
 
     // Configure projects for major browsers
