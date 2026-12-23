@@ -1109,6 +1109,9 @@
   some systems has it. The other way he read "Invalid username or
   password", and anyone could sign up by it, a second José to the eye. An
   address the same, by a password, a link, a code or a reset.
+- The logo a page shows while it loads is gone once the page is ready, on a
+  slow device too. Short of time, WebKit could keep it in the page: unseen,
+  but there for a screen reader.
 - A page opened while Authwall does not answer, during a restart or with
   its database away, says so under its logo and opens by itself once it
   does. It asked once and stayed at the logo for good. A gateway's error in

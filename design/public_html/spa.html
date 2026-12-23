@@ -1828,6 +1828,9 @@ const _ok_timer_by_id = new Map();
 const STATUS_SLOW_MS = 5000;
 const STATUS_RETRY_MS = 15000;
 
+// The preloader's fade takes 400 ms (#preloader): by now it is over.
+const PRELOADER_FADED_MS = 500;
+
 // /auth/status as Authwall answers it: a proxy's error page or a gateway's
 // JSON is no answer. Taken for one, it offered every provider there is.
 async function status_fetch()
@@ -4220,12 +4223,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   await reset_link_asked;
 
-  // 3. Everything is ready — dismiss the preloader
+  // 3. Everything is ready — dismiss the preloader. A browser short of time
+  // first draws the page with the fade done, and tells of no end: the timer
+  // takes the preloader away then.
   const preloader = document.getElementById('preloader');
   if (preloader) {
     document.body.classList.remove('loading');
     preloader.classList.add('ready');
     preloader.addEventListener('transitionend', () => preloader.remove(), {once: true});
+    setTimeout(() => preloader.remove(), PRELOADER_FADED_MS);
   }
 });
 </script>

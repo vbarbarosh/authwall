@@ -59,6 +59,18 @@ test.describe('a page whose status does not come', function () {
 
 });
 
+// Short of time, a browser first draws the page with the preloader's fade
+// done, and tells of no end: WebKit kept the preloader, unseen, in more than
+// half of such pages. Here the page hears of no end at all.
+test('the preloader goes though the browser tells of no end of its fade', async function ({page}) {
+    await page.addInitScript(function () {
+        window.addEventListener('transitionend', v => v.stopImmediatePropagation(), true);
+    });
+    await page.goto('/auth/sign-in');
+    await expect(page.getByTestId('signin-view')).toBeVisible();
+    await expect(page.locator('#preloader')).toHaveCount(0);
+});
+
 // /auth/status goes unanswered, `answer` in its place or no connection for
 // null, till `is_over`.
 async function status_away(page, answer)
