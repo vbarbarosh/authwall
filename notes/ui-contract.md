@@ -165,6 +165,10 @@ style and its scripts the same way, with a `CHECKED` of its own.
   that one; with nobody signed in, it resolves to the sign-in view. Both say
   so in the error banner.
 - Failed sign-in keeps the user on the sign-in view and exposes an error banner.
+- A double click is one press. Once its first half has sent a post, the second
+  does nothing, wherever it lands: the answer may have moved the rows. A row's
+  button whose post is on its way (`aria-disabled`) keeps the focus and takes
+  no other press till the answer is in.
 - A form shows the outcome of its own post, from that post's answer: another
   tab says nothing, and an answer that is not Authwall's is no success. One
   banner at a time: a success banner goes when the form posts again, stands

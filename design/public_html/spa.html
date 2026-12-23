@@ -223,6 +223,9 @@
 
     .btn:disabled { opacity: .55; cursor: not-allowed; }
 
+    /* Its post is on its way (button_hold): it keeps the focus meanwhile. */
+    button[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+
     .btn-primary { background: var(--primary); color: var(--primary-t); width: 100%; box-shadow: 0 1px 2px rgba(16,22,40,.18); }
     .btn-primary:hover:not(:disabled) { background: var(--primary-h); box-shadow: 0 8px 18px -6px rgba(79,70,229,.6); }
 
@@ -1950,6 +1953,44 @@ function plural(n, singular, plural, zero) {
 // never reached a return on a subdomain (AW-32).
 const ASK_LANDING = { 'X-Authwall-Landing': 'ask' };
 
+// The button whose press is being answered: a post sent meanwhile is its own.
+let _button_pressed = null;
+
+// Whether the last press sent a post.
+let _is_post_sent = false;
+
+// A double click is one press. Its first half has its answer before the
+// second comes: a revoked token's row was gone, the next one stood under the
+// pointer, and "Revoke" took that token too (AW-62). So the second half does
+// nothing, wherever it lands, once the first has sent a post.
+document.addEventListener('click', function (event) {
+    const button = event.target.closest('button');
+    const is_second_half = _is_post_sent && (event.detail > 1);
+    if (is_second_half || (button && button.hasAttribute('aria-disabled'))) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+    }
+    _is_post_sent = false;
+    _button_pressed = button;
+    setTimeout(() => (_button_pressed = null));
+}, true);
+
+// The button a post came from takes no other press till the answer is in.
+// Not `disabled`, which would take the focus from it; one that waits with
+// words of its own is disabled already (set_loading). Returns the way to let
+// it go.
+function button_hold()
+{
+    const button = _button_pressed;
+    _is_post_sent = _is_post_sent || Boolean(button);
+    if (!button || button.disabled) {
+        return () => null;
+    }
+    button.setAttribute('aria-disabled', 'true');
+    return () => button.removeAttribute('aria-disabled');
+}
+
 // One post of this page, and what came of it, as the post's own answer says
 // (M-14): Authwall answers each in JSON, {next} or the route's data, or its
 // refusal, {error}, with the refusal's status. /auth/status is read after it
@@ -1965,6 +2006,17 @@ const ASK_LANDING = { 'X-Authwall-Landing': 'ask' };
 // the browser has now (AW-162), unless the page showed an account and that
 // session is not that account's.
 async function post_and_status(path, make_request)
+{
+    const button_release = button_hold();
+    try {
+        return await post_and_status_read(path, make_request);
+    }
+    finally {
+        button_release();
+    }
+}
+
+async function post_and_status_read(path, make_request)
 {
     let account_uid;
     let response;

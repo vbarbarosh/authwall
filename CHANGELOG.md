@@ -1210,6 +1210,12 @@
   timer hid a newer one early. A name of 150,000 letters pasted reads
   "The form is too large to send: shorten what you typed", where the
   page said "Profile saved." and nothing was saved.
+- A double click on a "Revoke" button ends the session or the token it stands
+  by, and no other. That row was gone before the second click came, the next
+  one had moved under the pointer, and it was ended too, with nothing said. A
+  button waits for the answer to its post before it takes another press: a
+  token's "Revoke" pressed twice on a slow line read "Personal access token
+  already revoked".
 - An email change asked for an address within a minute of the last
   ask for it is told "Email change already requested, please wait" at
   once. An account with no confirmed address was asked to confirm it is
