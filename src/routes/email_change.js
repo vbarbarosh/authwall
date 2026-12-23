@@ -7,6 +7,7 @@ const Unauthorized = require('../helpers/errors/classes/Unauthorized');
 const assign_primary_email = require('../helpers/assign_primary_email');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const authorize_email = require('../helpers/authorize_email');
+const claim_resend_wait = require('../helpers/claim_resend_wait');
 const complete_email_change_confirm = require('../actions/complete_email_change_confirm');
 const complete_email_change_request = require('../actions/complete_email_change_request');
 const config = require('../../config');
@@ -30,6 +31,7 @@ const random_uid_user_identity = require('../helpers/random/random_uid_user_iden
 const redirect = require('../helpers/redirect');
 const release_pending_email = require('../helpers/release_pending_email');
 const require_confirmation = require('../helpers/require_confirmation');
+const resend_wait_rows = require('../helpers/resend_wait_rows');
 const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
 const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
@@ -104,19 +106,8 @@ async function email_change_request_post(req, res)
     // Rate-limit: prevent spamming. Told before the owner is asked to confirm
     // it is them: a confirmation spent on a change told to wait was asked
     // again once the minute was over.
-    const recent = await db('email_change_tokens').where({email_normalized}).orderBy('id', 'desc').first();
-    if (recent && (Date.now() - new Date(recent.created_at).getTime()) < 60 * SECOND) {
-        await insert_auth_event({
-            req,
-            ident: {
-                type: const_user_identity.email,
-                value: email,
-                value_normalized: email_normalized,
-            },
-            event_type: const_auth_event.email_change_requested,
-            event_status: const_auth_event_status.noop,
-            custom: {reason: 'email_changed_already_requested'},
-        });
+    if (await resend_wait_rows('email_change_tokens', {email_normalized}, MINUTE).first('id')) {
+        await insert_change_in_wait_event(req, email, email_normalized);
         throw new TooManyRequests('Email change already requested, please wait');
     }
     if (!primary) {
@@ -129,22 +120,31 @@ async function email_change_request_post(req, res)
     const token = random_hex();
     const approve_token = primary ? random_hex() : null;
     const now = new Date();
-    // The change asked last is the one meant: an earlier one still in
-    // flight, to a mistyped address say, ends here, its approval and its
-    // link refused. A change has no other way to be taken back. Marked used,
-    // not deleted: the rows hold the wait before an address is asked again.
-    await db('email_change_tokens').where({user_id}).whereNull('used_at').update({used_at: now, updated_at: now});
+    const token_hash = crypto_hash_sha256(token).toString('base64url');
     await db('email_change_tokens').insert({
         user_id,
         email,
         email_normalized,
-        token_hash: crypto_hash_sha256(token).toString('base64url'),
+        token_hash,
         approve_token_hash: approve_token && crypto_hash_sha256(approve_token).toString('base64url'),
         approved_at: primary ? null : now,
         created_at: now,
         updated_at: now,
         expires_at: date_add_minutes(new Date(now), 30),
     });
+    const id = await claim_resend_wait('email_change_tokens', {token_hash}, {email_normalized}, MINUTE);
+    if (!id) {
+        await insert_change_in_wait_event(req, email, email_normalized);
+        throw new TooManyRequests('Email change already requested, please wait');
+    }
+
+    // The change asked last is the one meant: an earlier one still in
+    // flight, to a mistyped address say, ends here, its approval and its
+    // link refused. A change has no other way to be taken back. Marked used,
+    // not deleted: the rows hold the wait before an address is asked again.
+    // Those written before it alone: two changes asked at the same moment,
+    // to two addresses, would end each other.
+    await db('email_change_tokens').where({user_id}).where('id', '<', id).whereNull('used_at').update({used_at: now, updated_at: now});
 
     await insert_auth_event({
         req,
@@ -173,6 +173,17 @@ async function email_change_request_post(req, res)
         },
     }, 'email_change_tokens', {approve_token_hash: crypto_hash_sha256(approve_token).toString('base64url')});
     redirect(req, res, config.pages.email_change_approval_notice);
+}
+
+async function insert_change_in_wait_event(req, email, email_normalized)
+{
+    await insert_auth_event({
+        req,
+        ident: {type: const_user_identity.email, value: email, value_normalized: email_normalized},
+        event_type: const_auth_event.email_change_requested,
+        event_status: const_auth_event_status.noop,
+        custom: {reason: 'email_changed_already_requested'},
+    });
 }
 
 // GET /auth/email-change/approve/open (query)

@@ -10,6 +10,7 @@ const assert_sign_up_enabled = require('../helpers/assert/assert_sign_up_enabled
 const assign_primary_email = require('../helpers/assign_primary_email');
 const authorize_email = require('../helpers/authorize_email');
 const bcrypt = require('bcrypt');
+const claim_resend_wait = require('../helpers/claim_resend_wait');
 const complete_magic_link_request = require('../actions/complete_magic_link_request');
 const complete_sign_in = require('../actions/complete_sign_in');
 const complete_sign_up = require('../actions/complete_sign_up');
@@ -32,6 +33,7 @@ const random_code = require('../helpers/random/random_code');
 const random_hex = require('@vbarbarosh/node-helpers/src/random_hex');
 const random_uid_user_identity = require('../helpers/random/random_uid_user_identity');
 const release_pending_email = require('../helpers/release_pending_email');
+const resend_wait_rows = require('../helpers/resend_wait_rows');
 const save_session = require('../helpers/session/save_session');
 const spend_attempt = require('../helpers/spend_attempt');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
@@ -75,12 +77,9 @@ async function magic_link_request_post(req, res)
     const code_hash = code ? await bcrypt.hash(code, config.bcrypt_rounds) : null;
 
     // prevent spamming
-    const magic_link = await db('magic_links').where({email_normalized}).orderBy('id', 'desc').first();
-    if (magic_link && (Date.now() - new Date(magic_link.created_at).getTime()) < 60*SECOND) {
-        await magic_link_code_share(req, magic_link, email);
-        // A shared notice explains the cooldown without disclosing whether
-        // another browser recently requested this address.
-        return res.redirect(urlmod(config.pages.magic_link_notice, {email}));
+    if (await resend_wait_rows('magic_links', {email_normalized}, MINUTE).first('id')) {
+        await magic_link_answer_in_wait(req, res, email, email_normalized);
+        return;
     }
 
     const token = random_hex();
@@ -97,12 +96,31 @@ async function magic_link_request_post(req, res)
         expires_at: date_add_minutes(new Date(), 10),
     });
 
+    const id = await claim_resend_wait('magic_links', {token_hash}, {email_normalized}, MINUTE);
+    if (!id) {
+        await magic_link_answer_in_wait(req, res, email, email_normalized);
+        return;
+    }
+
     // The code is entered only in this browser; a stranger's guesses never reach it (AW-36).
-    const {id} = await db('magic_links').where({token_hash}).first('id');
     req.session.magic_link_id = id;
     await save_session(req);
 
     await complete_magic_link_request(req, res, email, code, token);
+}
+
+// Nothing is mailed within the minute of the address's mail, and the browser
+// takes the code of that one.
+async function magic_link_answer_in_wait(req, res, email, email_normalized)
+{
+    const magic_link = await resend_wait_rows('magic_links', {email_normalized}, MINUTE).first();
+    if (magic_link) {
+        await magic_link_code_share(req, magic_link, email);
+    }
+
+    // A shared notice explains the cooldown without disclosing whether
+    // another browser recently requested this address.
+    res.redirect(urlmod(config.pages.magic_link_notice, {email}));
 }
 
 // GET /auth/magic-link/confirm/open (query)

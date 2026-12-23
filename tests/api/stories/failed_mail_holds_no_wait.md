@@ -14,7 +14,7 @@ a failure for one address holds no other.
 
 ## Why
 
-The wait reads the newest row of the address, and that row is written
+The wait reads the address's rows of the last minute, and a row is written
 before its mail. A mail that never left reached no one, nor did the token
 in it, so its row goes with the failure (`send_email_or_remove_row`), and
 what is left is what there was before the ask. The wrong-code budget is

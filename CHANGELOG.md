@@ -573,6 +573,13 @@
   is sent, the link sent still works, and the notice reads as for an
   address nobody holds. Each request mailed a new link, so anyone who
   knew the address could fill its mailbox.
+- An email asked for several times at the same moment goes out once: a
+  confirmation email, a code to confirm it is you, an email change, a
+  sign-in email. The wait of a minute was read first and the ask written
+  down after its code was hashed, a quarter of a second later, and each ask
+  in between was mailed. "Send a new code" pressed three times sent three
+  codes, of which one worked, and a script at Resend had 13 letters a
+  minute sent to an address it had signed up with, its own or not (AW-214).
 - With personal access tokens off, Authwall's own token never reaches the
   app: a request carrying `Bearer awp_…` is answered 401 over HTTP, as a
   WebSocket already was. It went through to the app, which could keep it,

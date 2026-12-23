@@ -1,6 +1,7 @@
 const Forbidden = require('./errors/classes/Forbidden');
 const TooManyRequests = require('./errors/classes/TooManyRequests');
 const bcrypt = require('bcrypt');
+const claim_resend_wait = require('./claim_resend_wait');
 const config = require('../../config');
 const confirmation_from_session = require('./confirmation_from_session');
 const confirmation_words_from_asked = require('./confirmation_words_from_asked');
@@ -11,6 +12,7 @@ const date_add_minutes = require('@vbarbarosh/node-helpers/src/date_add_minutes'
 const db = require('../../db');
 const insert_auth_event = require('./insert_auth_event');
 const random_code = require('./random/random_code');
+const resend_wait_rows = require('./resend_wait_rows');
 const save_session = require('./session/save_session');
 const send_email_or_remove_row = require('./send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
@@ -32,8 +34,7 @@ async function send_confirm_code(req)
         throw new Forbidden('Email delivery is disabled: confirm with your password');
     }
 
-    const recent = await db('confirm_codes').where({user_id}).orderBy('id', 'desc').first();
-    if (recent && ((Date.now() - new Date(recent.created_at).getTime()) < RESEND_COOLDOWN_MS)) {
+    if (await resend_wait_rows('confirm_codes', {user_id}, RESEND_COOLDOWN_MS).first('id')) {
         throw new TooManyRequests('Code already sent, please wait');
     }
 
@@ -49,8 +50,12 @@ async function send_confirm_code(req)
         expires_at: date_add_minutes(new Date(now), CODE_MINUTES),
     });
 
+    const id = await claim_resend_wait('confirm_codes', {user_id, code_hash}, {user_id}, RESEND_COOLDOWN_MS);
+    if (!id) {
+        throw new TooManyRequests('Code already sent, please wait');
+    }
+
     // The code is typed in this browser only (routes/confirm.js, AW-88).
-    const {id} = await db('confirm_codes').where({user_id, code_hash}).first('id');
     req.session.confirm_code_id = id;
 
     // And for the action its mail names alone (assert_code_mailed_for_action).

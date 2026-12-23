@@ -7,6 +7,7 @@ const Unauthorized = require('../helpers/errors/classes/Unauthorized');
 const assign_primary_email = require('../helpers/assign_primary_email');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
 const bcrypt = require('bcrypt');
+const claim_resend_wait = require('../helpers/claim_resend_wait');
 const complete_email_verify_confirm = require('../actions/complete_email_verify_confirm');
 const complete_email_verify_request = require('../actions/complete_email_verify_request');
 const config = require('../../config');
@@ -25,6 +26,7 @@ const is_code_budget_spent = require('../helpers/is_code_budget_spent');
 const random_hex = require('@vbarbarosh/node-helpers/src/random_hex');
 const redirect = require('../helpers/redirect');
 const release_pending_email = require('../helpers/release_pending_email');
+const resend_wait_rows = require('../helpers/resend_wait_rows');
 const revoke_pending_tokens = require('../helpers/revoke_pending_tokens');
 const save_session = require('../helpers/session/save_session');
 const spend_attempt = require('../helpers/spend_attempt');
@@ -70,22 +72,32 @@ async function email_verify_request_post(req, res)
     const email_normalized = ident.value_normalized;
 
     // Rate-limit: prevent spamming
-    const recent = await db('email_verify_tokens').where({email_normalized}).orderBy('id', 'desc').first();
-    if (recent && (Date.now() - new Date(recent.created_at).getTime()) < config.confirm_email.resend_cooldown_seconds * SECOND) {
-        await insert_auth_event({
-            req,
-            ident,
-            event_type: const_auth_event.email_verification_requested,
-            event_status: const_auth_event_status.noop,
-            custom: {reason: 'verification_email_already_sent'},
-        });
+    const wait_ms = config.confirm_email.resend_cooldown_seconds*SECOND;
+    if (await resend_wait_rows('email_verify_tokens', {email_normalized}, wait_ms).first('id')) {
+        await insert_resend_in_wait_event(req, ident);
         throw new TooManyRequests('Verification email already sent, please wait');
     }
 
     const now = new Date();
     const {token, code} = await create_email_verify_token(user_id, email_normalized, now);
+    const token_hash = crypto_hash_sha256(token).toString('base64url');
+    if (!await claim_resend_wait('email_verify_tokens', {token_hash}, {email_normalized}, wait_ms)) {
+        await insert_resend_in_wait_event(req, ident);
+        throw new TooManyRequests('Verification email already sent, please wait');
+    }
 
     await complete_email_verify_request(req, res, user_id, ident, token, code);
+}
+
+async function insert_resend_in_wait_event(req, ident)
+{
+    await insert_auth_event({
+        req,
+        ident,
+        event_type: const_auth_event.email_verification_requested,
+        event_status: const_auth_event_status.noop,
+        custom: {reason: 'verification_email_already_sent'},
+    });
 }
 
 // GET /auth/email-verify/confirm/open (query)

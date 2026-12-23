@@ -258,6 +258,11 @@ removed account or a new sign-up. A sign-up with an address another sign-up
 mailed waits out the resend cooldown, as a resend does. A stranger can spend the budget and block code sign-in for an
 address for up to an hour; a link in the same mail still works.
 
+An email asked for again waits a minute, whatever `AUTHWALL_RATE_LIMITING`
+says and however many ask for it at the same moment: a sign-in email, a
+password reset, a confirmation email or an email change once a minute for
+an address, a code to confirm it is you once a minute for an account.
+
 ## Sign-in from a new browser
 
 Every sign-in mails the account, at an address it has confirmed. For a
