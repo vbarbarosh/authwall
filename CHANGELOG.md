@@ -1481,6 +1481,13 @@
   folder's)", or "user … cannot write to database …". Authwall started on
   it, its health check answered 200, and every sign-in answered a bare
   500, since no session could be written.
+- A long address, name or token breaks where its line ends, in every view:
+  the page that names the address a reset link went to, the one that asks
+  for the code, sign-out, the email change and a new token. It ran out of
+  the card, which cut its end off, on a phone and on a desk alike, so a
+  slip in the address went unseen; a new token also ran under its copy
+  button. The head of the profile shows the address whole too, and a name
+  it cuts with "…" in its tooltip.
 - A theme folder mounted without `spa.html` stops the start, naming the
   file. Authwall started, its health check answered 200, and every page a
   person opened said only "Empty page" and the route's name.

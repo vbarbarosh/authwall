@@ -118,6 +118,10 @@
       background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius); box-shadow: var(--shadow);
       width: 100%; max-width: 420px; overflow: hidden; margin: 0 auto;
+
+      /* A word longer than its line, an address or a token, breaks there: the
+         card would hide its end. */
+      word-wrap: break-word;
     }
     .card.wide { max-width: 480px; }
     .card-header { padding: 34px 34px 0; text-align: center; }
@@ -350,10 +354,8 @@
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
 
-    .avatar-uid {
-      font-size: 11px; color: var(--text-subtle); font-family: var(--mono);
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    }
+    /* An address, shown whole as in the rows under it. */
+    .avatar-uid { font-size: 11px; color: var(--text-subtle); font-family: var(--mono); }
 
     .avatar-actions { display: grid; gap: 6px; }
 
@@ -1131,7 +1133,7 @@
               <span role="status"><strong>Token created.</strong> Copy it now — it will not be shown again.</span>
             </div>
             <div style="position:relative">
-              <code id="pat-token" style="display:block;font-family:var(--mono);font-size:12px;white-space:nowrap;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 40px 8px 8px;color:var(--text)"></code>
+              <code id="pat-token" style="display:block;font-family:var(--mono);font-size:11.5px;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 34px 8px 8px;color:var(--text)"></code>
               <button id="pat-copy" type="button" title="Copy token" aria-label="Copy token" class="btn btn-ghost btn-sm" style="position:absolute;top:4px;right:4px;width:28px;height:28px;padding:0;color:var(--text-muted)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin:0"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               </button>
@@ -1139,7 +1141,7 @@
             <div>
               <div class="text-sm" style="color:var(--text-2);margin-bottom:4px">Try it from a terminal:</div>
               <div style="position:relative">
-                <code id="pat-curl" style="display:block;font-family:var(--mono);font-size:12px;word-wrap:normal;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 40px 8px 8px;color:var(--text)"></code>
+                <code id="pat-curl" style="display:block;font-family:var(--mono);font-size:11.5px;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 34px 8px 8px;color:var(--text)"></code>
                 <button id="pat-copy-snippet" type="button" title="Copy snippet" aria-label="Copy snippet" class="btn btn-ghost btn-sm" style="position:absolute;top:4px;right:4px;width:28px;height:28px;padding:0;color:var(--text-muted)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin:0"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 </button>
@@ -2474,8 +2476,11 @@ function render_user_data(s) {
   const actions = s.actions || {};
   const display = s.display_name || '';
   refresh_avatar(s);
-  if (document.getElementById('p-display-name'))
-    document.getElementById('p-display-name').textContent = display || '(no name)';
+  const display_el = document.getElementById('p-display-name');
+  if (display_el) {
+    display_el.textContent = display || '(no name)';
+    display_el.title = display;
+  }
   const uid_el = document.getElementById('p-uid');
   if (uid_el && s.providers) {
     const email = s.providers.find(p => p.type === 'email' && p.primary_at) || s.providers.find(p => p.type === 'email');

@@ -239,6 +239,8 @@ style and its scripts the same way, with a `CHECKED` of its own.
 - Enter in a field sends its form, as its main button would, and nothing more
   while that post is on its way. Every form posts to its route, so a browser
   that sends one without the script puts nothing typed in an address.
+- A word longer than its line, an address, a name or a token, breaks inside
+  its card. A text cut with an ellipsis has the whole of it in its tooltip.
 - Every link and button shows the keyboard's focus as a 2 px ring of the
   primary colour, a field as its indigo border; forced colours draw both.
 - Every error banner is an alert; a field the page's own check finds wrong is
