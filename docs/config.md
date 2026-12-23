@@ -80,6 +80,8 @@ exception: `0` alone turns it off, and a word for off is rejected.
 | [`AUTHWALL_SES_REGION`](#authwall_ses_region)                               | AWS SES region                                         |
 | [`AUTHWALL_SES_SESSION_TOKEN`](#authwall_ses_session_token)                 | Optional AWS session token for SES                     |
 | [`AUTHWALL_SES_FROM`](#authwall_ses_from)                                   | AWS SES sender address                                 |
+| [`AUTHWALL_SMTP_URL`](#authwall_smtp_url)                                   | Address of a mail server, its user and password        |
+| [`AUTHWALL_SMTP_FROM`](#authwall_smtp_from)                                 | Sender address of mails through that server            |
 | [`AUTHWALL_FLOWS`](#authwall_flows)                                         | Enabled sign-in flows                                  |
 | [`AUTHWALL_SIGN_UP`](#authwall_sign_up)                                     | Allows public account registration                     |
 | [`AUTHWALL_MAGIC_LINK`](#authwall_magic_link)                               | Magic-link and magic-code mode                         |
@@ -133,7 +135,7 @@ Set this explicitly when secrets are managed by the runtime, orchestrator, or an
 If it is not set, Authwall loads `data/secret.key`;
 if that file does not exist, Authwall generates a random secret and writes it there.
 
-Rotating this value invalidates existing sessions and CSRF tokens.
+Rotating this value invalidates existing sessions and CSRF tokens. With mails sent by [SMTP](#smtp), the next start waits for the mail server's answer as with a new address.
 
 > [!WARNING]
 > If the value (env var or `data/secret.key`) is shorter than 32 characters, Authwall refuses to start.
@@ -1098,21 +1100,24 @@ AUTHWALL_CONFIRM_EMAIL=code
 Selects which mailer Authwall uses to send sign-in, confirmation, password-reset, magic-link, and notification emails.
 
 - Type: enum
-- Values: `auto`, `fake`, `resend`, `mailjet`, `ses` (an unrecognized value refuses to start)
+- Values: `auto`, `fake`, `resend`, `mailjet`, `ses`, `smtp` (an unrecognized value refuses to start)
 - Default: `auto`
 
 How each value behaves:
 
-- `auto` — picks the first provider whose required env vars are all set, in this order: [Resend](#authwall_resend_key), [Mailjet](#authwall_mailjet_key), [Amazon SES](#authwall_ses_key). If none is configured, falls back to `fake`.
+- `auto` — picks the first provider whose required env vars are all set, in this order: [Resend](#authwall_resend_key), [Mailjet](#authwall_mailjet_key), [Amazon SES](#authwall_ses_key), [SMTP](#authwall_smtp_url). If none is configured, falls back to `fake`.
 - `fake` — drops every email instead of sending. Suitable for local development and tests; not safe for production because users will not receive confirmation or password-reset emails.
 - `resend` / `mailjet` / `ses` — uses the named provider explicitly.
+- `smtp` — uses the mail server named in [`AUTHWALL_SMTP_URL`](#authwall_smtp_url), one of your own or any that speaks SMTP.
 
 > [!WARNING]
 > When a provider is requested explicitly but not fully configured, Authwall refuses to start.
 
-At the start and once a day Authwall asks the provider whether it takes the key; the question sends no mail. A new key it refuses stops the start: `No mail leaves: Resend refuses the key in AUTHWALL_RESEND_KEY: API key is invalid`. A key that worked once never does. Deleted or switched off since, it is the same error in the log and in [Sentry](#sentry), and only what needs a mail waits for a new key. To tell the two apart, the database keeps a SHA-256 hash of each key that worked, never the key.
+At the start and once a day Authwall asks the provider whether it takes the key; the question sends no mail. A new key it refuses stops the start: `No mail leaves: Resend refuses the key in AUTHWALL_RESEND_KEY: API key is invalid`. A key that worked once never does. Deleted or switched off since, it is the same error in the log and in [Sentry](#sentry), and only what needs a mail waits for a new key. To tell the two apart, the database keeps a SHA-256 hash of each key that worked, never the key; of a mail server's address, a hash that [takes Authwall's root secret too](#what-the-database-keeps-of-the-address).
 
 A key that works is a line in the log, `[mail_key_accepted]`. A provider that does not answer in five seconds is one too, `[mail_key_unanswered]`: the start goes on, and the key is asked about again the next day and at the next start.
+
+A mail server is not asked but tried: Authwall [connects to it and signs in](#the-check-at-the-start).
 
 Amazon SES is asked for the account, `ses:GetAccount`. A key that may only send is denied it, which CloudTrail records, and counts as one that works.
 
@@ -1207,6 +1212,90 @@ AUTHWALL_SES_SECRET=...
 AUTHWALL_SES_REGION=us-east-1
 AUTHWALL_SES_FROM="Authwall <noreply@myapp.test>"
 ```
+
+<a id="authwall_smtp_url"></a>
+<a id="authwall_smtp_from"></a>
+
+## SMTP
+
+Sends the mails through a mail server: your own, your company's, a relay beside Authwall, or a mail service by its SMTP address.
+Both variables are required together; the mailer is usable only when both are set.
+
+- `AUTHWALL_SMTP_URL` — where the server is, and the mailbox Authwall signs in with. Treat it as a secret: it holds the password.
+- `AUTHWALL_SMTP_FROM` — who the mails come from: one address, alone or after a name, as `Notes <noreply@myapp.test>`. The server must let the mailbox send from it. A value with no address in it, or with two, refuses to start.
+
+With `AUTHWALL_MAILER=auto` (the default), SMTP is selected automatically when both are set and neither Resend, Mailjet nor Amazon SES is configured.
+
+> [!WARNING]
+> If `AUTHWALL_MAILER=smtp` is requested explicitly without both, Authwall refuses to start.
+
+How the address is written decides how the server is spoken to:
+
+| Address                                    | Port, unless it names one | Encryption                                                                  |
+|--------------------------------------------|---------------------------|-----------------------------------------------------------------------------|
+| `smtps://user:password@mail.myapp.test`    | 465                       | TLS from the first byte                                                     |
+| `smtp://user:password@mail.myapp.test`     | 587                       | STARTTLS, always: before it neither the password nor a mail leaves Authwall |
+| `smtp://mail:25?tls=off`                   | 587                       | none, for a relay on a private network                                      |
+
+- A server that offers no STARTTLS, or whose offer somebody between the two takes out, is turned away before anything is sent to it. `?tls=off` is the only way to send without TLS. With it everything goes readable to whoever is on the way, the links that sign people in and a password in the address too: keep it to a network where nobody else is.
+- Leave the user and the password out, both of them, where the server asks for none.
+- Write a `#`, `?`, `/`, `%`, `:` or `@` of the user or the password as `%23`, `%3F`, `%2F`, `%25`, `%3A` or `%40`: the mailbox `notes@myapp.test` is `notes%40myapp.test`.
+- `tls=off` is the only parameter. Any other one refuses to start, and so does an address Authwall cannot read. The error says what is wrong, and shows no part of the user or the password.
+
+A server outside:
+
+```sh
+AUTHWALL_SMTP_URL='smtps://notes%40myapp.test:pass%23word@mail.myapp.test'
+AUTHWALL_SMTP_FROM='Notes <noreply@myapp.test>'
+```
+
+A relay in the same compose file, with no port published, so only the services of the file reach it:
+
+```yaml
+services:
+  authwall:
+    image: vbarbarosh/authwall
+    environment:
+      AUTHWALL_SMTP_URL: smtp://mail:25?tls=off
+      AUTHWALL_SMTP_FROM: Notes <noreply@myapp.test>
+  mail:
+    image: my-mail-relay
+```
+
+### The certificate of the server
+
+It is checked, and no setting turns the check off: it must be in date, name the host of the address, and come from an authority Node.js trusts. For a server with a certificate of your own authority, give Node.js that authority's certificate, a PEM file, in its own variable:
+
+```yaml
+    environment:
+      NODE_EXTRA_CA_CERTS: /etc/ssl/company-ca.pem
+    volumes:
+      - ./company-ca.pem:/etc/ssl/company-ca.pem:ro
+```
+
+Node.js then trusts that authority besides its own ones, on every connection Authwall opens.
+
+### The check at the start
+
+At the start and once a day, as with [every mailer](#authwall_mailer), Authwall connects, begins TLS, signs in and says goodbye. No mail is sent, and so the check does not tell whether the server lets the mailbox send from `AUTHWALL_SMTP_FROM`: the first mail does. A new address stops the start when
+
+- the server refuses the user and the password;
+- it offers no STARTTLS, or `smtps://` names a port that does not begin with TLS;
+- its certificate does not hold.
+
+The error names the variable and what the server said: `No mail leaves: the mail server refuses the user and the password in AUTHWALL_SMTP_URL: 535 5.7.8 Authentication failed`.
+
+A server that is down, or puts the sign-in off for later, is the line `[mail_key_unanswered]` in the log, and the start goes on. A server that waits for TLS on an address with `smtp://` looks the same, for both sides wait for the other's first word: port 465 goes with `smtps://`.
+
+### What the database keeps of the address
+
+Of the address that worked, a hash and never the address. The password in it may be one a person made up, and whoever holds a copy of the database could try guess after guess against a plain hash. This one is an HMAC-SHA256 whose key is derived from the [root secret](#authwall_secret), which the database does not hold: without that secret no guess can be tried. A copy of the whole data folder holds both where the secret is in `data/secret.key`; set `AUTHWALL_SECRET` to keep them apart.
+
+### Sending
+
+Authwall keeps up to three connections to the server, uses them again, and closes one that nobody needed for 30 seconds. A mail that has not left in 30 seconds has failed.
+
+A mail that does not leave is an error, `Email delivery failed:` and what the server said, in the log and in [Sentry](#sentry). The user and the password are `***` in it, even where the server repeats them; the host and the port may stand.
 
 ## AUTHWALL_FLOWS
 

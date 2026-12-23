@@ -34,6 +34,8 @@ const strict_port = require('../src/helpers/strict/strict_port');
 const strict_rate_limiting = require('../src/helpers/strict/strict_rate_limiting');
 const strict_retention_days = require('../src/helpers/strict/strict_retention_days');
 const strict_sentry_dsn = require('../src/helpers/strict/strict_sentry_dsn');
+const strict_smtp_from = require('../src/helpers/strict/strict_smtp_from');
+const strict_smtp_url = require('../src/helpers/strict/strict_smtp_url');
 const strict_str = require('../src/helpers/strict/strict_str');
 const yaml = require('yaml');
 const yaml_var_names = require('../src/helpers/yaml_var_names');
@@ -215,6 +217,10 @@ function make_config(input = {})
             // no derived CSRF secret: CSRF tokens are random per-session values
             // (see req.session.csrf_token), so they need no app-wide key.
             express_session: secret_hkdf(secret, 'express_session'),
+
+            // Keys the hash the database keeps of a mail server's address,
+            // whose password may be one a person made up (accepted_key_hash).
+            accepted_keys: secret_hkdf(secret, 'accepted_keys'),
         },
 
         knexvars: get_knexvars(env),
@@ -294,7 +300,7 @@ function make_config(input = {})
 
         mailer: make(settings.mailer, {
             enabled: {type: 'bool', default: true},
-            provider: {type: 'enum', options: ['auto', 'fake', 'resend', 'mailjet', 'ses'], before: strict_enum('AUTHWALL_MAILER', ['auto', 'fake', 'resend', 'mailjet', 'ses'])},
+            provider: {type: 'enum', options: ['auto', 'fake', 'resend', 'mailjet', 'ses', 'smtp'], before: strict_enum('AUTHWALL_MAILER', ['auto', 'fake', 'resend', 'mailjet', 'ses', 'smtp'])},
             resend: {
                 key: {type: 'str', nullable: true},
                 from: {type: 'str', nullable: true},
@@ -310,6 +316,10 @@ function make_config(input = {})
                 secret: {type: 'str', nullable: true},
                 session_token: {type: 'str', nullable: true},
                 from: {type: 'str', nullable: true},
+            },
+            smtp: {
+                url: {type: 'str', nullable: true, before: strict_smtp_url},
+                from: {type: 'str', nullable: true, before: strict_smtp_from},
             },
         }),
     };
@@ -695,6 +705,13 @@ function validate_mailer(mailer)
         return;
     }
 
+    if (mailer.provider === 'smtp') {
+        if (!mailer.smtp.url || !mailer.smtp.from) {
+            throw new Error('mailer.provider=smtp requires mailer.smtp.url and mailer.smtp.from (AUTHWALL_SMTP_URL and AUTHWALL_SMTP_FROM)');
+        }
+        return;
+    }
+
     throw new Error(`Invalid mailer.provider: ${mailer.provider}`);
 }
 
@@ -866,6 +883,10 @@ function resolve_mailer_provider(mailer)
 
     if (mailer.ses.key && mailer.ses.secret && mailer.ses.from) {
         return 'ses';
+    }
+
+    if (mailer.smtp.url && mailer.smtp.from) {
+        return 'smtp';
     }
 
     return 'fake';

@@ -1,5 +1,8 @@
 const format_database = require('../format/format_database');
+const parse_smtp_url = require('../parse/parse_smtp_url');
 const redact_url = require('../redact_url');
+
+const SMTP_TLS_WORDS = {at_once: 'TLS', starttls: 'STARTTLS', off: 'no TLS'};
 
 function render_config_summary(config)
 {
@@ -123,7 +126,19 @@ function format_mailer(mailer)
     if (mailer.provider === 'ses') {
         return `SES ${mailer.ses.region} from ${mailer.ses.from}`;
     }
+    if (mailer.provider === 'smtp') {
+        return `SMTP ${format_smtp_server(mailer.smtp.url)} from ${mailer.smtp.from}`;
+    }
     return mailer.provider;
+}
+
+// Where the mail server is and how it is spoken to: no part of its address
+// but these, for the address holds the password too.
+function format_smtp_server(url)
+{
+    const {host, port, tls} = parse_smtp_url(url);
+    const host_and_port = host.includes(':') ? `[${host}]:${port}` : `${host}:${port}`;
+    return `${host_and_port} (${SMTP_TLS_WORDS[tls]})`;
 }
 
 function format_access_summary(access)

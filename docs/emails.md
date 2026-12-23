@@ -9,10 +9,10 @@ without touching code.
 
 Email requires a configured mailer. Set one up with
 [`AUTHWALL_MAILER`](config.md#authwall_mailer) and a provider (Resend, Mailjet,
-or Amazon SES). With no mailer configured, Authwall uses a `fake` mailer that
-silently drops every message — fine for local development, but it means
-confirmation and password-reset emails never arrive, so it is not safe for
-production.
+or Amazon SES) or [a mail server of your own](config.md#smtp). With no mailer
+configured, Authwall uses a `fake` mailer that silently drops every message —
+fine for local development, but it means confirmation and password-reset
+emails never arrive, so it is not safe for production.
 
 Security notices go only to the account's primary address, always a
 **verified** one. Two go to the address they are about: a verified address

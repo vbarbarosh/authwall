@@ -1,4 +1,5 @@
 const assert = require('assert');
+const make_config = require('../../../config/make_config');
 const render_config_summary = require('./render_config_summary');
 
 describe('render_config_summary', function () {
@@ -171,5 +172,24 @@ describe('render_config_summary', function () {
         assert.doesNotMatch(text, /twitter-secret/);
         assert.doesNotMatch(text, /public@example.com/);
     });
+
+    for (const {url, server} of [
+        {url: 'smtps://olga:hunter2@mail.myapp.test', server: 'mail.myapp.test:465 (TLS)'},
+        {url: 'smtp://olga:hunter2@mail.myapp.test', server: 'mail.myapp.test:587 (STARTTLS)'},
+        {url: 'smtp://mail:25?tls=off', server: 'mail:25 (no TLS)'},
+        {url: 'smtp://[fd00::5]:25?tls=off', server: '[fd00::5]:25 (no TLS)'},
+    ]) {
+        it(`shows where the mail server ${url} is, and neither its user nor its password`, function () {
+            const lines = render_config_summary(make_config({
+                AUTHWALL_SECRET: '12345678901234567890123456789012',
+                AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080',
+                AUTHWALL_SMTP_URL: url,
+                AUTHWALL_SMTP_FROM: 'Notes <noreply@myapp.test>',
+            }));
+
+            assert.ok(lines.includes(`[config] 📭 Mailer: SMTP ${server} from Notes <noreply@myapp.test>`), lines.join('\n'));
+            assert.doesNotMatch(lines.join('\n'), /olga|hunter2/);
+        });
+    }
 
 });

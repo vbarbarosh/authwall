@@ -27,6 +27,7 @@ The big blocks, with their options:
   - [Resend](config.md#resend)
   - [Mailjet](config.md#mailjet)
   - [Amazon SES](config.md#amazon-ses)
+  - [SMTP](config.md#smtp)
 - [**Logger**](config.md#authwall_logger)
   - [daily file](config.md#authwall_logger)
   - [stdout](config.md#authwall_logger)

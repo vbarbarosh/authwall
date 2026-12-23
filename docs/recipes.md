@@ -140,7 +140,8 @@ docker run --rm -it vbarbarosh/authwall bin/password-hash
 People type their address and get a one-time link and code by email: no
 passwords to choose, forget or leak. Needs a mail service:
 [Resend](config.md#authwall_resend_key) here, or one of the
-[others](config.md#authwall_mailer).
+[others](config.md#authwall_mailer), [a mail server of your
+own](config.md#smtp) among them.
 
 ```sh
 mkdir -p data/authwall && sudo chown 1000:1000 data/authwall

@@ -923,6 +923,15 @@
   it. Both name the account first, and `bin/account-remove` waits for
   `--yes`. The image has both
   ([CLI tools](docs/cli.md#binpassword-set)).
+- Mails through a mail server of your own, or any other by SMTP, beside
+  Resend, Mailjet and Amazon SES: `AUTHWALL_SMTP_URL`, as
+  `smtps://user:password@mail.myapp.test`, and `AUTHWALL_SMTP_FROM`. The
+  connection is encrypted and the certificate checked, always; only
+  `?tls=off` in the address sends without, to a relay on a private
+  network. The start signs in to the server as it asks a mail service
+  about its key, and a wrong password, no STARTTLS or a certificate that
+  does not hold stops it. No error shows the user or the password
+  ([SMTP](docs/config.md#smtp)). `AUTHWALL_MAILER=auto` takes it last.
 
 ### Changed
 

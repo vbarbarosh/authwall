@@ -25,7 +25,7 @@ describe('invalid scalar config values throw | config', function () {
         ['AUTHWALL_PERSONAL_ACCESS_TOKENS', 'disabled', /must be a boolean/],
         ['AUTHWALL_WEBSOCKETS', '2', /must be a boolean/],
         ['AUTHWALL_LOGGER', 'syslog', /one of daily, stdout/],
-        ['AUTHWALL_MAILER', 'sendgrid', /one of auto, fake, resend, mailjet, ses/],
+        ['AUTHWALL_MAILER', 'sendgrid', /one of auto, fake, resend, mailjet, ses, smtp/],
         ['PORT', '70000', /port number in \[1, 65535\]/],
         ['PORT', 'abc', /port number in \[1, 65535\]/],
     ];

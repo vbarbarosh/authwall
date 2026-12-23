@@ -4,7 +4,7 @@ Ann names herself `Ann <3` on her profile and asks for the code that
 confirms it is her; Authwall mails through Amazon SES. Mallory, in a
 session of Ann's she borrowed, names Ann `a\" <mallory@evil.test>, \"b`
 and asks for the same code, hoping it goes to her. The same through
-Resend and Mailjet.
+Resend, Mailjet and a mail server of the operator's own.
 
 ## Expected
 
@@ -12,6 +12,8 @@ SES is handed `ann@corp.test` alone, whatever the name. Resend is handed
 one mailbox, Ann's address, the name inside its quotes with its backslashes
 and quotes escaped, so a reader of the address reads Mallory's words as the
 name. Mailjet is handed the address and the name as two fields, as before.
+A mail server is told Ann's address alone as the one the letter goes to, and
+the letter's `To` has the name written as Resend's is.
 
 ## Why
 

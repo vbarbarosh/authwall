@@ -4,7 +4,9 @@ const config = require('../../../config');
 const make_mailer_mailjet = require('../../../src/services/mailer/make_mailer_mailjet');
 const make_mailer_resend = require('../../../src/services/mailer/make_mailer_resend');
 const make_mailer_ses = require('../../../src/services/mailer/make_mailer_ses');
+const make_mailer_smtp = require('../../../src/services/mailer/make_mailer_smtp');
 const nock = require('nock').default;
+const start_smtp_server = require('../../start_smtp_server');
 const {mock} = require('node:test');
 
 const ANN_NAME = 'Ann <3';
@@ -24,6 +26,7 @@ describe('Name with a bracket or a quote stays a name | stories', function () {
         config.mailer.mailjet.key = 'mailjet-key';
         config.mailer.mailjet.secret = 'mailjet-secret';
         config.mailer.mailjet.from = 'Authwall <authwall@example.test>';
+        config.mailer.smtp.from = 'Authwall <authwall@example.test>';
     });
 
     afterEach(function () {
@@ -56,25 +59,43 @@ describe('Name with a bracket or a quote stays a name | stories', function () {
         assert.deepStrictEqual(body.Messages[0].To, [{Email: 'ann@corp.test', Name: MALLORY_NAME}]);
     });
 
+    for (const name of [ANN_NAME, MALLORY_NAME]) {
+        it(`tells a mail server Ann's address alone, and writes the name ${name} as a name`, async function () {
+            await using server = await start_smtp_server();
+            config.mailer.smtp.url = `smtp://127.0.0.1:${server.port}?tls=off`;
+            using mailer = make_mailer_smtp();
+            await ask_code_through(this, mailer, name);
+
+            assert.strictEqual(server.letters.length, 1);
+            const [{to, headers}] = server.letters;
+            assert.deepStrictEqual(to, ['ann@corp.test']);
+            assert.deepStrictEqual(mailbox_from_header(headers.to), {name, address: 'ann@corp.test', rest: ''});
+        });
+    }
+
 });
 
-// Ann, signed in, named `name`, asks for the code that confirms it is her;
-// the mail goes through `mailer`. What its service was handed.
+// What the service of `mailer` was handed of the mail with Ann's code.
 async function mail_code_through(ctx, mailer, name)
 {
-    const {user_id} = await ctx.sign_in({email: 'ann@corp.test', password: 'anns-pass-123'});
-    await ctx.http_post_json('/auth/profile', {display_name: name});
-    assert.strictEqual((await ctx.http_get_json('/auth/status')).display_name, name);
-
     const bodies = [];
     nock('https://email.us-east-1.amazonaws.com').post('/v2/email/outbound-emails', v => bodies.push(v)).reply(200, {MessageId: 'ses-message-id'});
     nock('https://api.resend.com').post('/emails', v => bodies.push(v)).reply(200, {id: 'resend-id'});
     nock('https://api.mailjet.com').post('/v3.1/send', v => bodies.push(v)).reply(200, {Messages: [{Status: 'success'}]});
-    mock.method(als.mailer, 'send', mailer.send);
-
-    await ctx.http_post_json('/auth/confirm/request');
-    assert.strictEqual(bodies.length, 1, `user ${user_id}: no mail reached the service`);
+    await ask_code_through(ctx, mailer, name);
+    assert.strictEqual(bodies.length, 1, 'no mail reached the service');
     return bodies[0];
+}
+
+// Ann, signed in, named `name`, asks for the code that confirms it is her;
+// the mail goes through `mailer`.
+async function ask_code_through(ctx, mailer, name)
+{
+    await ctx.sign_in({email: 'ann@corp.test', password: 'anns-pass-123'});
+    await ctx.http_post_json('/auth/profile', {display_name: name});
+    assert.strictEqual((await ctx.http_get_json('/auth/status')).display_name, name);
+    mock.method(als.mailer, 'send', mailer.send);
+    await ctx.http_post_json('/auth/confirm/request');
 }
 
 // The first mailbox RFC 5322 reads in a value that opens with a quoted name:

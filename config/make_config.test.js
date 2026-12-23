@@ -250,6 +250,52 @@ describe('make_config', function () {
         );
     });
 
+    describe('a mail server of its own', function () {
+
+        const base = {AUTHWALL_SECRET: '12345678901234567890123456789012', AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080'};
+        const smtp = {AUTHWALL_SMTP_URL: 'smtps://olga:hunter2@mail.myapp.test', AUTHWALL_SMTP_FROM: 'Notes <noreply@myapp.test>'};
+        const ses = {AUTHWALL_SES_KEY: 'key', AUTHWALL_SES_SECRET: 'secret', AUTHWALL_SES_FROM: 'noreply@myapp.test'};
+
+        it('mails through it when both its settings are there', function () {
+            for (const provider of ['auto', '', 'smtp', ' SMTP ']) {
+                const {mailer} = make_config({...base, ...smtp, AUTHWALL_MAILER: provider});
+                assert.strictEqual(mailer.enabled, true, provider);
+                assert.strictEqual(mailer.provider, 'smtp', provider);
+                assert.deepStrictEqual(mailer.smtp, {url: smtp.AUTHWALL_SMTP_URL, from: smtp.AUTHWALL_SMTP_FROM});
+            }
+        });
+
+        it('takes it last by itself, after Amazon SES', function () {
+            assert.strictEqual(make_config({...base, ...smtp, ...ses}).mailer.provider, 'ses');
+            assert.strictEqual(make_config({...base, ...smtp, ...ses, AUTHWALL_MAILER: 'smtp'}).mailer.provider, 'smtp');
+        });
+
+        it('mails nothing by itself with one of the two missing or blank', function () {
+            assert.strictEqual(make_config({...base, AUTHWALL_SMTP_FROM: smtp.AUTHWALL_SMTP_FROM}).mailer.enabled, false);
+            assert.strictEqual(make_config({...base, ...smtp, AUTHWALL_SMTP_URL: ''}).mailer.enabled, false);
+            assert.strictEqual(make_config({...base, ...smtp, AUTHWALL_SMTP_FROM: ''}).mailer.enabled, false);
+        });
+
+        it('refuses AUTHWALL_MAILER=smtp with one of the two missing', function () {
+            const message = /mailer\.provider=smtp requires mailer\.smtp\.url and mailer\.smtp\.from \(AUTHWALL_SMTP_URL and AUTHWALL_SMTP_FROM\)/;
+            assert.throws(() => make_config({...base, ...smtp, AUTHWALL_MAILER: 'smtp', AUTHWALL_SMTP_URL: ''}), message);
+            assert.throws(() => make_config({...base, ...smtp, AUTHWALL_MAILER: 'smtp', AUTHWALL_SMTP_FROM: ''}), message);
+        });
+
+        // A setting that cannot be read is told whichever mailer is used, as
+        // with every other one.
+        it('refuses an address and a sender it cannot read, and shows no password', function () {
+            for (const provider of ['smtp', 'auto', 'fake']) {
+                assert.throws(() => make_config({...base, ...smtp, AUTHWALL_MAILER: provider, AUTHWALL_SMTP_URL: 'smtps://olga:#hunter2@mail.myapp.test'}), function (error) {
+                    assert.match(error.message, /AUTHWALL_SMTP_URL is not an address Authwall can read/);
+                    assert.doesNotMatch(error.stack, /olga|hunter2/);
+                    return true;
+                });
+                assert.throws(() => make_config({...base, ...smtp, AUTHWALL_MAILER: provider, AUTHWALL_SMTP_FROM: 'Notes'}), /AUTHWALL_SMTP_FROM must be one address/);
+            }
+        });
+    });
+
     it('auto-disables email verification when email flow is disabled', function () {
         const config = make_config({
             AUTHWALL_SECRET: '12345678901234567890123456789012',

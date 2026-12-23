@@ -20,6 +20,7 @@ const make_mailer_fake = require('./services/mailer/make_mailer_fake');
 const make_mailer_mailjet = require('./services/mailer/make_mailer_mailjet');
 const make_mailer_resend = require('./services/mailer/make_mailer_resend');
 const make_mailer_ses = require('./services/mailer/make_mailer_ses');
+const make_mailer_smtp = require('./services/mailer/make_mailer_smtp');
 const pkg = require('../package.json');
 const records_prune = require('./helpers/records_prune');
 const render_config_summary = require('./helpers/render/render_config_summary');
@@ -166,6 +167,9 @@ function make_mailer(logger)
     case 'ses':
         logger.write('📭 Settings SES as mailer');
         return make_mailer_ses();
+    case 'smtp':
+        logger.write('📭 Settings SMTP as mailer');
+        return make_mailer_smtp();
     default:
         logger.write('⚠️ Using fake mailer');
         return make_mailer_fake();
