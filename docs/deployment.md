@@ -235,7 +235,9 @@ OAuth `code` / `state` / `token` parameters before events are sent.
 `x-authwall-version` response header. Point container, orchestrator, or load
 balancer liveness/readiness probes at it. It says the process answers and asks
 nothing of the database: a copy whose database has stopped answering still
-answers `200`, while every request that needs the database fails.
+answers `200`, and still serves the app's
+[public paths](config.md#authwall_public_paths), signed in or not, while
+every request that needs the database fails.
 
 ```
 GET /auth/health  →  200 OK

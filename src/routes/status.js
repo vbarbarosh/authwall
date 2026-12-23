@@ -19,6 +19,7 @@ const random_base62 = require('../helpers/random/random_base62');
 const recent_confirmation_kinds = require('../helpers/recent_confirmation_kinds');
 const session_cookie_count = require('../helpers/session/session_cookie_count');
 const sessions_live = require('../helpers/session/sessions_live');
+const sidecar_original = require('../helpers/sidecar_original');
 const target_origin_form = require('../helpers/target_origin_form');
 const target_path = require('../helpers/target_path');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
@@ -334,21 +335,6 @@ async function sidecar_get(req, res)
 
     res.setHeader('X-Auth-User',  user.uid);
     res.status(200).send();
-}
-
-// What the gateway's path headers name, each read by `read`: null when they
-// name nothing readable, or two that disagree. Each copy of a header is one:
-// Node joins copies with ", ", and a gateway that adds its own to the
-// client's (Apache's RequestHeader add, HAProxy's add-header) had the two
-// read as one path, which a client's public one began (AW-95).
-function sidecar_original(req, read)
-{
-    const raws = ['x-original-uri', 'x-forwarded-uri'].flatMap(v => req.headersDistinct[v] ?? []);
-    const values = raws.map(v => read(String(v)));
-    if (!values.length || values.some(v => v === null || v !== values[0])) {
-        return null;
-    }
-    return values[0];
 }
 
 // The ways the owner has confirmed for the confirmation now asked: an action

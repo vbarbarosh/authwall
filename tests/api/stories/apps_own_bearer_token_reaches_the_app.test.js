@@ -68,7 +68,7 @@ describe('App\'s own bearer token reaches the app | stories', function () {
     });
 
     it('a token of Authwall\'s form that is unknown is still refused 401', async function () {
-        const r = await app_request('/lib/api', {Authorization: 'Bearer awp_0000000000000000000000000000000000000000000'});
+        const r = await app_request('/api/things', {Authorization: 'Bearer awp_0000000000000000000000000000000000000000000'});
         assert.strictEqual(r.status, 401);
     });
 

@@ -279,6 +279,9 @@ Only a token of Authwall's own form, `awp_…`, is Authwall's. Any other bearer
 token is the app's: it reaches the app untouched, counts as no failed attempt,
 and the request is decided by its path and its session as if it carried none.
 
+On a [public path](#authwall_public_paths) no token is checked, right or
+wrong: the request reaches the app without it, and without `X-Auth-User`.
+
 Bearer tokens also work against `GET /auth/status`, so an API client can
 introspect the signed-in identity without holding a browser session. A
 token is told who it is, not where its owner signs in: `sessions` and
@@ -437,6 +440,13 @@ Entries may be exact paths or prefix entries ending in `/*`. For example, `/lib/
 An entry that can never match a request stops the start, naming it and what to write: one with no leading `/`, a `*` anywhere but a final `/*`, a query, a `.` or `..` segment, a `//`, or a percent-encoded character, since a request is matched by its decoded path.
 
 When `AUTHWALL_PUBLIC_PATHS` is set, it replaces the `public_paths` list from `config/settings.yaml`.
+
+A public path asks nothing of the database: a public page still opens,
+signed in or not, while the database is away or does not answer, and
+`/auth/sidecar` still admits it. So a request for one does not count as a
+use of the session, whose last use on the sessions page stays where it
+was, nor of a [personal access token](#authwall_personal_access_tokens):
+a token sent along is not checked, and stays with Authwall.
 
 In a sidecar deployment, `/auth/sidecar` matches these paths, and those of `AUTHWALL_OPTIONAL_AUTH_PATHS`, against the path the reverse proxy sends in `X-Original-URI` (nginx) or `X-Forwarded-Uri` (Caddy). Without either header, or when the two, or two copies of one, name different paths, every path is protected.
 

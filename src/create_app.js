@@ -41,6 +41,7 @@ const is_origin_form = require('./helpers/is_origin_form');
 const is_origin_of_host_under_cookie_domain = require('./helpers/is_origin_of_host_under_cookie_domain');
 const is_origin_sharing_sign_in = require('./helpers/is_origin_sharing_sign_in');
 const is_public_path = require('./helpers/is_public_path');
+const is_public_request = require('./helpers/is_public_request');
 const landing_middleware = require('./helpers/middleware/landing_middleware');
 const log_value_from_string = require('./helpers/log_value_from_string');
 const make_body_parser = require('./helpers/middleware/make_body_parser');
@@ -296,7 +297,7 @@ async function create_app()
     // Before the session reads it: a request carrying it twice is decided by
     // neither copy (AW-131 in every mode).
     app.use(session_cookie_twice_middleware);
-    app.use(express_session({
+    const session_middleware = express_session({
         // Its own name: an upstream that is an Express app keeps connect.sid
         // for itself (AW-19), and another Authwall on the same host name keeps
         // its own (AUTHWALL_COOKIE_NAME).
@@ -316,7 +317,20 @@ async function create_app()
             secure: config.cookie.secure,
             maxAge: config.cookie.max_age_days*86400000,
         },
-    }));
+    });
+
+    // A public page needs no session, so none is read for it: with the
+    // database gone or not answering, a stranger got the page, and a
+    // person signed in waited for it, for an error at best. Nor does
+    // the page count as a use of the session. An optional path's page
+    // names the person, and still reads it.
+    app.use(function (req, res, next) {
+        if (is_public_request(req)) {
+            next();
+            return;
+        }
+        session_middleware(req, res, next);
+    });
     // A signed-in session's address is the one it was last used from, as
     // the sessions page shows it beside its last use (docs/security.md): it
     // kept the sign-in one, so a cookie copied and used from another network
@@ -634,6 +648,15 @@ function make_personal_access_token_auth(bearer_miss_limiter)
             // app's: it reaches the app untouched and counts as no miss.
             const token = personal_access_token_from_authorization(req.headers.authorization);
             if (!token) {
+                next();
+                return;
+            }
+
+            // A public page is no different for a token, so it is not
+            // looked up either, right or wrong; it stays with Authwall
+            // all the same.
+            if (is_public_request(req)) {
+                delete req.headers.authorization;
                 next();
                 return;
             }

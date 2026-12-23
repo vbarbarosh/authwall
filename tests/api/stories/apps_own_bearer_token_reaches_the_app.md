@@ -11,8 +11,10 @@ Only a token of Authwall's form, `awp_…`, is Authwall's. Any other
 `Authorization` is the app's: it reaches the app untouched, counts as no
 miss, and the request is decided by its path and its session as if it
 carried none, on HTTP, `/auth/status`, `/auth/sidecar` and a WebSocket.
-An unknown `awp_` token is still refused 401, and a valid one still
-signs the request in and stays with Authwall.
+An unknown `awp_` token is still refused 401 where a sign-in is needed,
+and a valid one still signs the request in and stays with Authwall. On a
+public path neither is looked up, and both stay with Authwall
+(`public_page_opens_signed_in_while_the_database_is_away.md`).
 
 ## Why
 

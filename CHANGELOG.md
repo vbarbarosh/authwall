@@ -1714,6 +1714,15 @@
   turned away and the request failed at once: its page went to the sign-in
   page as if the person had signed out ("Acquire connection error"). The
   docs of `AUTHWALL_DB` say how many a copy opens.
+- A public page opens for a person signed in while the database is away or
+  does not answer, as it does for a stranger, and `/auth/sidecar` admits
+  it. The session was read before the path was looked at: for a page that
+  needs no sign-in, the person waited without end for a database that did
+  not answer, and got an error with one that was gone. A public path now
+  asks nothing of the database: a request for one is no use of the
+  session, whose last use on the sessions page stays where it was, and a
+  personal access token sent along is not checked. A wrong one was
+  answered 401 there; it never reaches the app, as before.
 - On SQLite, a save the database refuses as it commits, while a backup or
   a report reads the file for more than five seconds, fails alone, and the
   requests after it are answered. Every sign-in after it answered "An
