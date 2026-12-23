@@ -26,9 +26,7 @@ describe('Second copy waits for the migrations | stories', function () {
         await using dir = await make_temp_dir();
         const file = path.join(dir.path, 'db.sqlite3');
         knex_tables_make_locked(file);
-        const timer = setTimeout(lock_release, 2000, file);
-        await using _ = {[Symbol.asyncDispose]: async () => clearTimeout(timer)};
-        const run = await run_authwall(['src/index.js'], `sqlite://${file}`);
+        const run = await run_authwall(['src/index.js'], `sqlite://${file}`, () => lock_release(file));
         assert.ok(run.healthy, format_run_output(run));
         assert.ok(run.output.includes('⏳ Another copy is applying migrations (attempt 1/60)'), format_run_output(run));
     });
@@ -57,12 +55,13 @@ describe('Second copy waits for the migrations | stories', function () {
         const db = db_from_knexvars({...config.knexvars, connection: database.url});
         await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
         await db.raw('CREATE TYPE knex_migrations AS ENUM ()');
-        const [run] = await Promise.all([
-            run_authwall(['src/index.js'], database.url),
-            new Promise(v => setTimeout(v, 2000)).then(() => db.raw('DROP TYPE knex_migrations')),
-        ]);
+        const run = await run_authwall(['src/index.js'], database.url, type_drop);
         assert.ok(run.healthy, format_run_output(run));
         assert.ok(/Another copy is applying migrations \(attempt 1\/60\) - .* type .*knex_migrations.* already exists/.test(run.output), format_run_output(run));
+
+        async function type_drop() {
+            await db.raw('DROP TYPE knex_migrations');
+        }
     });
 
     // On the suite's own engine: knex makes its lock table's row when it
@@ -209,8 +208,10 @@ async function make_temp_dir()
 }
 
 // Authwall started with none of this run's AUTHWALL_ settings, only the
-// database's, and sent SIGTERM once it says it listens.
-async function run_authwall(args, authwall_db)
+// database's, and sent SIGTERM once it says it listens. on_wait is called
+// when it says it waits for another copy, however long it took to get there:
+// what it waits for was let go by the clock, before a slow start met it.
+async function run_authwall(args, authwall_db, on_wait = null)
 {
     const port = await hold_port();
     const env = {AUTHWALL_DB: authwall_db, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port)};
@@ -219,8 +220,15 @@ async function run_authwall(args, authwall_db)
         const stdout_chunks = [];
         const stderr_chunks = [];
         let healthy = false;
+        let is_waiting = false;
         const child = child_process.spawn(process.execPath, args, {cwd: ROOT, env: {...clean_env, ...env}});
-        child.stdout.on('data', v => stdout_chunks.push(v));
+        child.stdout.on('data', function (chunk) {
+            stdout_chunks.push(chunk);
+            if (on_wait && !is_waiting && Buffer.concat(stdout_chunks).includes('⏳ Another copy is applying migrations (attempt 1/60)')) {
+                is_waiting = true;
+                on_wait();
+            }
+        });
         child.stderr.on('data', v => stderr_chunks.push(v));
         child.on('close', function (code, signal) {
             const stdout = Buffer.concat(stdout_chunks).toString();
