@@ -110,10 +110,10 @@ function fields_of(request)
     return body.startsWith('{') ? JSON.parse(body) : Object.fromEntries(new URLSearchParams(body));
 }
 
-// An account with a second address, a provider, three other sessions, three
-// access tokens, and a letter that may be asked for again; returns the status
-// the page is answered with. The rows are the page's to draw: no post of this
-// test reaches Authwall.
+// An account with a second address, one still to confirm, a provider, three
+// other sessions, three access tokens, and a letter that may be asked for
+// again; returns the status the page is answered with. The rows are the
+// page's to draw: no post of this test reaches Authwall.
 async function account_with_rows_of_each_kind(page)
 {
     await sign_up_with_primary(page);
@@ -124,6 +124,7 @@ async function account_with_rows_of_each_kind(page)
     const [session] = status.sessions;
     const uids = ['first', 'second', 'third'];
     status.providers.push({uid: 'second', type: 'email', value: 'second@authwall.test', verified_at, primary_at: null});
+    status.providers.push({uid: 'unconfirmed', type: 'email', value: 'unconfirmed@authwall.test', verified_at: null, primary_at: null});
     status.providers.push({uid: 'github', type: 'oauth_github', value: '1', provider_email: 'ada@authwall.test', verified_at});
     status.sessions.push(...uids.map(v => ({...session, uid: v})));
     status.actions.can_manage_personal_access_tokens = true;
