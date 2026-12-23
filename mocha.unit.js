@@ -8,4 +8,5 @@ process.env.AUTHWALL_SECRET ??= require('crypto').randomBytes(32).toString('base
 module.exports = {
     spec: ['config/**/*.test.js', 'src/**/*.test.js'],
     timeout: 5000,
+    reporter: require('./tests/mocha_reporter'),
 };

@@ -173,6 +173,7 @@ Runnable.prototype.run = function (fn) {
 module.exports = {
     spec: 'tests/api/**/*.test.js',
     timeout: 10000,
+    reporter: require('./tests/mocha_reporter'),
     require: [__filename],
     mochaHooks: {
         beforeAll: async function () {
