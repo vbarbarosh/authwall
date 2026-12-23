@@ -132,7 +132,7 @@ describe('A proof of the mailbox asks before it removes an account | stories', f
         await this.sign_in({username: 'bea', email: 'bea@corp.test', password: 'beas-pass'});
         const bea = (await this.http_get_json('/auth/status')).user_uid;
 
-        await google_sign_in(this, '/auth/google?connect=1');
+        await google_sign_in(this, '/auth/google/connect');
         const asked = await this.http_get_json('/auth/status');
         assert.partialDeepStrictEqual(asked, {authenticated: true, user_uid: bea, error: ASK_CONNECT});
         assert.match(asked.ask_not_mine.href, /^\/auth\/google\?not_mine=[0-9a-zA-Z]{24}&connect=1$/);
@@ -164,11 +164,11 @@ describe('A proof of the mailbox asks before it removes an account | stories', f
         const bea = (await this.http_get_json('/auth/status')).user_uid;
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_google', subject: 'ann-google'});
 
-        await google_sign_in(this, '/auth/google?connect=1');
+        await google_sign_in(this, '/auth/google/connect');
         await this.http_get_json('/auth/status');
         await google_sign_in(this, '/auth/google?connect=1&not_mine=1');
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {authenticated: true, error: ASK_CONNECT});
-        await google_sign_in(this, '/auth/google?connect=1');
+        await google_sign_in(this, '/auth/google/connect');
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {authenticated: true, error: ASK_CONNECT});
 
         assert.deepStrictEqual((await db('users').orderBy('id')).map(v => v.uid), [ann.uid, bea]);
@@ -180,7 +180,7 @@ describe('A proof of the mailbox asks before it removes an account | stories', f
         await google_sign_in(this, '/auth/google', {sub: 'bea-google', email: 'bea@corp.test'});
         const bea = (await this.http_get_json('/auth/status')).user_uid;
 
-        await github_connect(this, '/auth/github?connect=1');
+        await github_connect(this, '/auth/github/connect');
         const asked = await this.http_get_json('/auth/status');
         assert.partialDeepStrictEqual(asked, {authenticated: true, user_uid: bea, error: ASK_CONNECT});
         await github_connect(this, asked.ask_not_mine.href);
@@ -211,7 +211,7 @@ describe('A proof of the mailbox asks before it removes an account | stories', f
         await this.http_post_json('/auth/sign-in', {username: 'ann@corp.test', password: 'anns-pass'});
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_google', subject: 'ann-google'});
 
-        await google_sign_in(this, '/auth/google?connect=1');
+        await google_sign_in(this, '/auth/google/connect');
 
         assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {authenticated: true, user_uid: ann.uid, error: null, ask_not_mine: null});
         assert.deepStrictEqual((await db('user_identities').orderBy('id')).map(v => [v.type, Boolean(v.verified_at)]), [['email', true], ['oauth_google', true]]);
@@ -300,7 +300,7 @@ async function google_sign_in(test_context, route, {sub = 'ann-google', email = 
 {
     nock('https://oauth2.googleapis.com').post('/token').reply(200, {access_token: 'fake-token'});
     nock('https://www.googleapis.com').get('/oauth2/v3/userinfo').reply(200, {sub, name: 'Ann', picture: null, email, email_verified: true});
-    await test_context.client.get_json_no_redirects(route);
+    await test_context.client.provider_start(route);
     const {oauth_state} = await test_context.client.get_session();
     await test_context.http_get_json(urlmod('/auth/google/callback', {code: 'fake_code', state: oauth_state}));
 }
@@ -311,7 +311,7 @@ async function github_connect(test_context, route)
     nock('https://github.com').post('/login/oauth/access_token').reply(200, {access_token: 'fake-token', token_type: 'bearer', scope: 'user:email'});
     nock('https://api.github.com').get('/user').reply(200, {id: 4242, name: 'Ann', avatar_url: null});
     nock('https://api.github.com').get('/user/emails').reply(200, [{email: 'ann@corp.test', primary: true, verified: true, visibility: 'private'}]);
-    await test_context.client.get_json_no_redirects(route);
+    await test_context.client.provider_start(route);
     const {oauth_state} = await test_context.client.get_session();
     await test_context.http_get_json(urlmod('/auth/github/callback', {code: 'fake_code', state: oauth_state}));
 }

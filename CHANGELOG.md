@@ -9,6 +9,9 @@
   browser leaves both out. Make the theme again from this release's page
   ([Keep the wiring](docs/themes.md#keep-the-wiring)); the start names a
   page of another release.
+- A link to `/auth/google?connect=1`, or to another provider's, connects
+  nothing any more: it opens the profile, whose Connect button does. Lead your
+  app's own link there, to `/auth/profile`.
 - On Kubernetes, give Authwall a `startupProbe` at `/auth/health` (the
   deployment guide's Health checks): a liveness probe alone kills a start
   whose migrations take longer than it waits, and the next start meets
@@ -297,6 +300,13 @@
   `onclick="…"`, for the policy had `'unsafe-inline'`. No way past the
   escaping is known. `/auth/spa.html`, the page's file, is no address of its
   own any more.
+- A provider account is connected from the profile alone: its Connect button
+  posts to `/auth/<provider>/connect` with the page's CSRF token. A plain link
+  started a connect, so one on another site sent whoever was signed in to the
+  provider, and the account that came back was linked where it had their
+  primary address. Any other address mailed them a code they had not asked
+  for, and took the place of the confirmation they had open. Such a link opens
+  the profile now, which says that nothing was connected.
 - An address in `AUTHWALL_DENIED_EMAILS` is denied in both Unicode spellings
   of its accents. `zoë@corp.test`, denied with its `ë` as one character,
   signed in once it was typed as an `e` and its mark. An allowed address or

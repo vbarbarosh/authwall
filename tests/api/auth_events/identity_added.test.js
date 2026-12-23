@@ -26,7 +26,7 @@ describe('auth_events • identity_added', function () {
         await this.sign_in({username: 'mocha', password: 'pass123'});
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_github', subject: '583231'});
 
-        await this.client.get_json_no_redirects('/auth/github?connect=1');
+        await this.client.provider_start('/auth/github/connect');
         const sess = await this.client.get_session();
         await this.http_get_json(urlmod('/auth/github/callback', {code: '4/fake_code', state: sess.oauth_state}));
 
@@ -46,7 +46,7 @@ describe('auth_events • identity_added', function () {
         await this.sign_in({username: 'mocha', password: 'pass123'});
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_google', subject: 'google-user-123'});
 
-        await this.client.get_json_no_redirects('/auth/google?connect=1');
+        await this.client.provider_start('/auth/google/connect');
         const sess = await this.client.get_session();
         await this.http_get_json(urlmod('/auth/google/callback', {state: sess.oauth_state, iss: 'https://accounts.google.com', code: '4/fake_code', scope: 'email profile openid', authuser: '0', prompt: 'none'}));
 
@@ -86,7 +86,7 @@ describe('auth_events • identity_added', function () {
         const now = new Date();
         await db('user_identities').insert({uid: random_uid_user_identity(), user_id, type: const_user_identity.oauth_github, value: '583231', value_normalized: '583231', created_at: now, updated_at: now, verified_at: now});
 
-        await this.client.get_json_no_redirects('/auth/github?connect=1');
+        await this.client.provider_start('/auth/github/connect');
         const sess = await this.client.get_session();
         await this.http_get_json(urlmod('/auth/github/callback', {code: '4/fake_code', state: sess.oauth_state}));
 
@@ -109,7 +109,7 @@ describe('auth_events • identity_added', function () {
         const now = new Date();
         await db('user_identities').insert({uid: random_uid_user_identity(), user_id, type: const_user_identity.oauth_google, value: 'google-user-123', value_normalized: 'google-user-123', created_at: now, updated_at: now, verified_at: now});
 
-        await this.client.get_json_no_redirects('/auth/google?connect=1');
+        await this.client.provider_start('/auth/google/connect');
         const sess = await this.client.get_session();
         await this.http_get_json(urlmod('/auth/google/callback', {state: sess.oauth_state, iss: 'https://accounts.google.com', code: '4/fake_code', scope: 'email profile openid', authuser: '0', prompt: 'none'}));
 
@@ -137,7 +137,7 @@ describe('auth_events • identity_added', function () {
 
         // User B is signed in and tries to connect the same GitHub
         await this.sign_in({username: 'mocha', password: 'pass123'});
-        await this.client.get_json_no_redirects('/auth/github?connect=1');
+        await this.client.provider_start('/auth/github/connect');
         const sess = await this.client.get_session();
         await this.http_get_json(urlmod('/auth/github/callback', {code: '4/fake_code', state: sess.oauth_state}));
 
@@ -165,7 +165,7 @@ describe('auth_events • identity_added', function () {
 
         // User B is signed in and tries to connect the same Google
         await this.sign_in({username: 'mocha', password: 'pass123'});
-        await this.client.get_json_no_redirects('/auth/google?connect=1');
+        await this.client.provider_start('/auth/google/connect');
         const sess = await this.client.get_session();
         await this.http_get_json(urlmod('/auth/google/callback', {state: sess.oauth_state, iss: 'https://accounts.google.com', code: '4/fake_code', scope: 'email profile openid', authuser: '0', prompt: 'none'}));
 

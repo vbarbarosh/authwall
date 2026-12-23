@@ -19,6 +19,7 @@ const oauth_provider_twitter = {
     error_secret_refused: 'Nobody signs in with X: it refuses AUTHWALL_TWITTER_CLIENT_ID and AUTHWALL_TWITTER_CLIENT_SECRET',
     route_authorize: '/auth/twitter',
     route_callback: '/auth/twitter/callback',
+    route_connect: '/auth/twitter/connect',
     route_disconnect: '/auth/twitter/disconnect',
     // Its answers to a made-up code (oauth_secret_check): a wrong ID, a wrong
     // secret; a wrong code.

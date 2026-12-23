@@ -21,7 +21,7 @@ describe('Confirmation covers the action that asked for it, once | stories', fun
     async function connect_google(ctx, sub, email) {
         nock('https://oauth2.googleapis.com').post('/token').reply(200, {access_token: 'fake-token'});
         nock('https://www.googleapis.com').get('/oauth2/v3/userinfo').reply(200, {sub, name: 'Google User', picture: null, email, email_verified: true});
-        await ctx.client.get_json_no_redirects('/auth/google?connect=1');
+        await ctx.client.provider_start('/auth/google/connect');
         const sess = await ctx.client.get_session();
         await ctx.client.get_json_no_redirects(urlmod('/auth/google/callback', {state: sess.oauth_state, code: 'fake_code'}));
     }

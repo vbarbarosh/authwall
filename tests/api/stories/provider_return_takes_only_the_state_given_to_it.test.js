@@ -48,8 +48,8 @@ describe('Provider return takes only the state given to it | stories', function 
 
     it('refuses it at a connect from the profile too, and links nothing', async function () {
         const {user_id} = await this.sign_in({email: 'ann@authwall.test', password: 'pass1234'});
-        await this.client.get_json_no_redirects('/auth/github?connect=1');
-        await this.client.get_json_no_redirects('/auth/google?connect=1');
+        await this.client.provider_start('/auth/github/connect');
+        await this.client.provider_start('/auth/google/connect');
         const {oauth_state} = await this.client.get_session();
 
         mock_github();

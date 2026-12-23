@@ -20,7 +20,7 @@ describe('Revoked session stays revoked, whatever was in flight | stories', func
 
     it('keeps the laptop signed out when its slow request ends after the revocation', async function () {
         const {user_id} = await this.sign_in({username: 'ann', password: 'anns-pass-123'});
-        await this.client.get_json_no_redirects('/auth/google?connect=1');
+        await this.client.provider_start('/auth/google/connect');
         const {uid, oauth_state} = await this.client.get_session();
 
         // Google answers after the revocation, and with an error.
@@ -37,7 +37,7 @@ describe('Revoked session stays revoked, whatever was in flight | stories', func
     it('still saves a session made in the request, however often, and one whose row is there', async function () {
         await this.sign_in({username: 'ann', password: 'anns-pass-123'});
         const {uid} = await this.client.get_session();
-        await this.client.get_json_no_redirects('/auth/google?connect=1');
+        await this.client.provider_start('/auth/google/connect');
         assert.ok((await this.client.get_session()).oauth_state);
         assert.strictEqual((await this.client.get_session()).uid, uid);
 

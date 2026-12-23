@@ -52,7 +52,7 @@ describe('Disconnected Google account is asked to sign in and connect again | st
         nock('https://api.github.com').get('/user').reply(200, {id: 9919, name: 'Test', avatar_url: null});
         nock('https://api.github.com').get('/user/emails').reply(200, []);
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_github', subject: '9919'});
-        await this.client.get_json_no_redirects('/auth/github?connect=1');
+        await this.client.provider_start('/auth/github/connect');
         const sess_gh = await this.client.get_session();
         await this.http_get_json(urlmod('/auth/github/callback', {state: sess_gh.oauth_state, code: 'fake_code'}));
         assert.ok((await this.http_get_json('/auth/status')).providers.find(v => v.type === 'oauth_github'));
@@ -82,7 +82,7 @@ describe('Disconnected Google account is asked to sign in and connect again | st
         // Connecting asks "confirm it is you" as it always did (AW-24).
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_google', subject: 'google-sub-123'});
         mock_google({sub: 'google-sub-123', email: 'google-user@authwall.test'});
-        await this.client.get_json_no_redirects('/auth/google?connect=1');
+        await this.client.provider_start('/auth/google/connect');
         const connect_session = await this.client.get_session();
         await this.http_get_json(urlmod('/auth/google/callback', {state: connect_session.oauth_state, code: 'fake_code'}));
 

@@ -509,7 +509,7 @@ describe('websocket proxy', function () {
                     const ws = await open_ws_of_pending_account(this);
                     try {
                         await this.sign_in({username: 'bea', email: 'bea@corp.test', password: 'beas-pass'});
-                        await google_return(this, '/auth/google?connect=1');
+                        await google_return(this, '/auth/google/connect');
                         const asked = await this.http_get_json('/auth/status');
                         await google_return(this, asked.ask_not_mine.href);
                         const {confirmation} = await this.http_get_json('/auth/status');
@@ -553,7 +553,7 @@ describe('websocket proxy', function () {
                 async function google_return(test_context, route) {
                     nock('https://oauth2.googleapis.com').post('/token').reply(200, {access_token: 'fake-token'});
                     nock('https://www.googleapis.com').get('/oauth2/v3/userinfo').reply(200, {sub: 'ann-google', name: 'Ann', picture: null, email: 'ann@corp.test', email_verified: true});
-                    await test_context.client.get_json_no_redirects(route);
+                    await test_context.client.provider_start(route);
                     const {oauth_state} = await test_context.client.get_session();
                     await test_context.http_get_json(urlmod('/auth/google/callback', {code: 'fake_code', state: oauth_state}));
                 }

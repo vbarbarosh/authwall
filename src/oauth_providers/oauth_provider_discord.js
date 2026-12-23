@@ -19,6 +19,7 @@ const oauth_provider_discord = {
     error_secret_refused: 'Nobody signs in with Discord: it refuses AUTHWALL_DISCORD_CLIENT_ID and AUTHWALL_DISCORD_CLIENT_SECRET',
     route_authorize: '/auth/discord',
     route_callback: '/auth/discord/callback',
+    route_connect: '/auth/discord/connect',
     route_disconnect: '/auth/discord/disconnect',
     // Its answers to a made-up code (oauth_secret_check).
     secret_refused_words: ['invalid_client'],

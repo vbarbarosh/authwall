@@ -19,6 +19,7 @@ const oauth_provider_facebook = {
     error_secret_refused: 'Nobody signs in with Facebook: it refuses AUTHWALL_FACEBOOK_CLIENT_ID and AUTHWALL_FACEBOOK_CLIENT_SECRET',
     route_authorize: '/auth/facebook',
     route_callback: '/auth/facebook/callback',
+    route_connect: '/auth/facebook/connect',
     route_disconnect: '/auth/facebook/disconnect',
     // At a confirmation, the person signs in again (AW-123).
     reauthenticate_params: {auth_type: 'reauthenticate'},

@@ -23,7 +23,7 @@ function mock_google({sub, email})
 async function run_google_flow(client, opts)
 {
     mock_google(opts);
-    await client.get_json_no_redirects(opts.connect ? '/auth/google?connect=1' : '/auth/google');
+    await client.provider_start(opts.connect ? '/auth/google/connect' : '/auth/google');
     const {oauth_state} = await client.get_session();
     const url = urlmod('/auth/google/callback', {state: oauth_state, code: 'fake_code'});
     if (opts.no_redirects) {

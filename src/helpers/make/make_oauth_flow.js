@@ -31,6 +31,7 @@ const get_user_email_and_name = require('../models/get_user_email_and_name');
 const has_way_in = require('../has_way_in');
 const insert_auth_event = require('../insert_auth_event');
 const is_deadlock = require('../is_deadlock');
+const is_recently_confirmed = require('../is_recently_confirmed');
 const is_unique_violation = require('../is_unique_violation');
 const oauth_intent_from_state = require('../oauth_intent_from_state');
 const oauth_state_from_intent = require('../oauth_state_from_intent');
@@ -56,11 +57,12 @@ const SECOND = 1000;
 
 function make_oauth_flow(oauth_provider)
 {
-    const {route_authorize, route_callback, route_disconnect} = oauth_provider;
+    const {route_authorize, route_callback, route_connect, route_disconnect} = oauth_provider;
 
     return [
         {req: `GET ${route_authorize}`, fn: authorize_get.bind(null, oauth_provider)},
         {req: `GET ${route_callback}`, fn: callback_get.bind(null, oauth_provider)},
+        {req: `POST ${route_connect}`, fn: [auth_middleware, csrf_middleware, connect_post.bind(null, oauth_provider)]},
         {req: `POST ${route_disconnect}`, fn: [auth_middleware, csrf_middleware, disconnect_post.bind(null, oauth_provider)]},
     ];
 }
@@ -75,6 +77,41 @@ async function authorize_get(oauth_provider, req, res)
     if (req.query.confirm) {
         intent = const_oauth_intent.confirm;
     }
+    if (intent === const_oauth_intent.connect) {
+        assert_connect_goes_on(oauth_provider, req);
+    }
+    await provider_open(oauth_provider, req, res, intent);
+}
+
+// POST /auth/google/connect
+async function connect_post(oauth_provider, req, res)
+{
+    await provider_open(oauth_provider, req, res, const_oauth_intent.connect);
+}
+
+// A connect starts with the profile's post: by a link, one on another site
+// sent whoever was signed in here to the provider, and connected the account
+// that came back (AW-68). By its address goes on only the connect that waits
+// in this session: the owner has just confirmed it, or answers its ask about
+// an account that would be removed, whose link has the ask's uid.
+function assert_connect_goes_on(oauth_provider, req)
+{
+    const {user_id, confirmed_for, oauth_not_mine} = req.session;
+    if (!user_id) {
+        throw new Unauthorized('Authentication required');
+    }
+    const is_confirmed = is_recently_confirmed(req) && (confirmed_for?.reason === 'provider_connect') && (confirmed_for.provider === oauth_provider.user_identity_type);
+    const is_answered = Boolean(oauth_not_mine) && (req.query.not_mine === oauth_not_mine.uid);
+    if (!is_confirmed && !is_answered) {
+        throw new Forbidden('Nothing was connected: press Connect beside the account you want');
+    }
+}
+
+// Sends the browser to the provider, for one of three: to sign in, to
+// connect an account, to confirm it is the owner. The provider's return finds
+// in the session what it was for (callback_get).
+async function provider_open(oauth_provider, req, res, intent)
+{
     const state = oauth_state_from_intent(intent);
     const oauth_code_verifier = random_base62(64);
     const code_challenge = crypto_hash_sha256(oauth_code_verifier).toString('base64url');

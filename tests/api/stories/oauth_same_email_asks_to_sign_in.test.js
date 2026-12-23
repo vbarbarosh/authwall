@@ -54,7 +54,7 @@ describe('Provider sign-in asks to sign in to the account of its address | stori
 
         await this.http_post_json('/auth/sign-in', {username: 'ann@authwall.test', password: 'anns-pass'});
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_google', subject: 'ann-google'});
-        await google_sign_in(this, '/auth/google?connect=1');
+        await google_sign_in(this, '/auth/google/connect');
         await this.http_post_json('/auth/sign-out');
 
         await google_sign_in(this, '/auth/google');
@@ -69,7 +69,7 @@ describe('Provider sign-in asks to sign in to the account of its address | stori
 async function google_sign_in(test_context, route)
 {
     mock_google({sub: 'ann-google', email: 'ann@authwall.test'});
-    await test_context.client.get_json_no_redirects(route);
+    await test_context.client.provider_start(route);
     const {oauth_state} = await test_context.client.get_session();
     await test_context.http_get_json(urlmod('/auth/google/callback', {code: 'fake_code', state: oauth_state}));
 }

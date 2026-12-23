@@ -23,7 +23,7 @@ describe('Password alone connects no account | stories', function () {
     it('Mallory knows Ann\'s password: her GitHub is not connected, and Ann\'s reset ends it', async function () {
         const {user_id} = await this.sign_in(ANN);
         const ann = await db('users').where({id: user_id}).first();
-        await github(this, '/auth/github?connect=1', MALLORYS_GITHUB);
+        await github(this, '/auth/github/connect', MALLORYS_GITHUB);
         assert.strictEqual((await wait_for_email(this.sent_emails, const_email.confirm_code)).to, 'ann@authwall.test');
 
         // A wrong password is told the same: the answer is no word on
@@ -32,7 +32,7 @@ describe('Password alone connects no account | stories', function () {
             await this.http_post_json('/auth/confirm', {...await this.confirmation_shown(), password});
             assert.partialDeepStrictEqual(await this.http_get_json('/auth/status'), {error: REFUSED, confirmed: false});
         }
-        await github(this, '/auth/github?connect=1', MALLORYS_GITHUB);
+        await github(this, '/auth/github/connect', MALLORYS_GITHUB);
         assert.deepStrictEqual(await github_ids(user_id), []);
 
         this.client.cookies.clear();
@@ -46,9 +46,9 @@ describe('Password alone connects no account | stories', function () {
     it('Ann connects her GitHub of another address with the code, and keeps it after a reset', async function () {
         const {user_id} = await this.sign_in(ANN);
         const {uid} = await db('users').where({id: user_id}).first();
-        await github(this, '/auth/github?connect=1', ANNS_GITHUB);
+        await github(this, '/auth/github/connect', ANNS_GITHUB);
         await this.confirm();
-        await github(this, '/auth/github?connect=1', ANNS_GITHUB);
+        await github(this, '/auth/github/connect', ANNS_GITHUB);
         assert.deepStrictEqual(await github_ids(user_id), ['1001']);
 
         this.client.cookies.clear();
@@ -61,7 +61,7 @@ describe('Password alone connects no account | stories', function () {
         const {user_id} = await this.sign_in(ANN);
         const confirmed_for = {reason: 'provider_connect', provider: 'oauth_github', subject: String(MALLORYS_GITHUB.id)};
         await this.client.add_to_session({confirmed_at: new Date().toJSON(), confirmed_for, confirmed_with: ['password']});
-        await github(this, '/auth/github?connect=1', MALLORYS_GITHUB);
+        await github(this, '/auth/github/connect', MALLORYS_GITHUB);
         assert.deepStrictEqual(await github_ids(user_id), []);
     });
 
@@ -93,16 +93,16 @@ async function github(ctx, start, {id, name, email})
     nock('https://github.com').post('/login/oauth/access_token').reply(200, {access_token: 'fake-token', token_type: 'bearer', scope: 'user:email'});
     nock('https://api.github.com').get('/user').reply(200, {id, name, avatar_url: null});
     nock('https://api.github.com').get('/user/emails').reply(200, [{email, primary: true, verified: true, visibility: 'private'}]);
-    await ctx.client.get_json_no_redirects(start);
+    await ctx.client.provider_start(start);
     const {oauth_state} = await ctx.client.get_session();
     await ctx.http_get_json(urlmod('/auth/github/callback', {code: 'fake_code', state: oauth_state}));
 }
 
 async function connect_with_password(ctx, account)
 {
-    await github(ctx, '/auth/github?connect=1', account);
+    await github(ctx, '/auth/github/connect', account);
     await ctx.confirm({password: ANN.password});
-    await github(ctx, '/auth/github?connect=1', account);
+    await github(ctx, '/auth/github/connect', account);
 }
 
 async function github_ids(user_id)

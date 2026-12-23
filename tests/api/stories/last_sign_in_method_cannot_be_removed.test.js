@@ -86,7 +86,7 @@ describe('Last sign-in method cannot be removed | stories', function () {
         // GitHub cannot vouch with a primary address (there is none): the
         // connect asks first, and nothing is linked yet.
         mock_github();
-        await this.client.get_json_no_redirects('/auth/github?connect=1');
+        await this.client.provider_start('/auth/github/connect');
         const sess_ask = await this.client.get_session();
         await this.client.get_json_no_redirects(urlmod('/auth/github/callback', {state: sess_ask.oauth_state, code: 'fake_code'}));
         assert.strictEqual((await this.http_get_json('/auth/status')).providers.length, 1);
@@ -100,7 +100,7 @@ describe('Last sign-in method cannot be removed | stories', function () {
         await this.client.get_json_no_redirects(urlmod('/auth/google/callback', {state: sess_confirm.oauth_state, code: 'fake_code'}));
 
         mock_github();
-        await this.client.get_json_no_redirects('/auth/github?connect=1');
+        await this.client.provider_start('/auth/github/connect');
         const sess_gh = await this.client.get_session();
         await this.http_get_json(urlmod('/auth/github/callback', {state: sess_gh.oauth_state, code: 'fake_code'}));
 

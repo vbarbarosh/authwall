@@ -2161,6 +2161,7 @@ document.addEventListener('click', function (event) {
 // What a button or a link does, by its data-action.
 const ACTIONS = {
     'address-change': show_address_change,
+    'connect': v => handle_connect(v.dataset.endpoint),
     'disconnect': v => handle_disconnect(v.dataset.endpoint),
     'email-remove': handle_email_remove,
     'email-verify-resend': email_verify_resend,
@@ -2934,13 +2935,13 @@ function render_user_data(s) {
       const meta = PROVIDER_META[p.type] || { label: p.type, icon: '' };
 
       if (!p.linked) {
-        const href = {
-          oauth_google: '/auth/google?connect=1',
-          oauth_github: '/auth/github?connect=1',
-          oauth_microsoft: '/auth/microsoft?connect=1',
-          oauth_facebook: '/auth/facebook?connect=1',
-          oauth_twitter: '/auth/twitter?connect=1',
-          oauth_discord: '/auth/discord?connect=1',
+        const endpoint = {
+          oauth_google: '/auth/google/connect',
+          oauth_github: '/auth/github/connect',
+          oauth_microsoft: '/auth/microsoft/connect',
+          oauth_facebook: '/auth/facebook/connect',
+          oauth_twitter: '/auth/twitter/connect',
+          oauth_discord: '/auth/discord/connect',
         }[p.type];
         return `<div class="connection-item">
           <div class="connection-logo ${meta.cls || ''}">${meta.icon}</div>
@@ -2950,7 +2951,7 @@ function render_user_data(s) {
               <div class="connection-value none">Not connected</div>
             </div>
             <div class="item-actions">
-              <a href="${href}" class="btn btn-ghost btn-sm primary">Connect</a>
+              <button class="btn btn-ghost btn-sm primary" data-action="connect" data-endpoint="${endpoint}">Connect</button>
             </div>
           </div>
         </div>`;
@@ -3956,6 +3957,20 @@ document.getElementById('p-remove').addEventListener('click', async () => {
   // A full load in this page's place, as after a sign-out.
   window.location.replace(final_url);
 });
+
+// ── OAuth — Connect ──────────────────────────────────────────────────────────
+// A post, with the page's token, so a link on another site starts no connect
+// (AW-68). Its answer names the provider's page, which opens in this one's
+// place.
+async function handle_connect(endpoint)
+{
+    const {final_url, error} = await http_post_urlencoded(endpoint, {});
+    if (error) {
+        alert(error);
+        return;
+    }
+    navigate_after(final_url);
+}
 
 // ── OAuth — Disconnect ───────────────────────────────────────────────────────
 async function handle_disconnect(endpoint, fields = {}) {

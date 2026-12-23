@@ -20,6 +20,7 @@ const oauth_provider_github = {
     error_secret_refused: 'Nobody signs in with GitHub: it refuses AUTHWALL_GITHUB_CLIENT_ID and AUTHWALL_GITHUB_CLIENT_SECRET',
     route_authorize: '/auth/github',
     route_callback: '/auth/github/callback',
+    route_connect: '/auth/github/connect',
     route_disconnect: '/auth/github/disconnect',
     // Its answers to a made-up code (oauth_secret_check); 'Not Found' is an
     // app that is gone.

@@ -22,7 +22,7 @@ describe('emails • github_connected', function () {
         await this.sign_in({email: 'mocha@authwall.test', password: 'pass123'});
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_github', subject: '583231'});
 
-        await this.client.get_json_no_redirects('/auth/github?connect=1');
+        await this.client.provider_start('/auth/github/connect');
         const sess = await this.client.get_session();
 
         await this.http_get_json(urlmod('/auth/github/callback', {
@@ -55,7 +55,7 @@ describe('emails • github_connected', function () {
             verified_at: now,
         });
 
-        await this.client.get_json_no_redirects('/auth/github?connect=1');
+        await this.client.provider_start('/auth/github/connect');
         const sess = await this.client.get_session();
 
         await this.http_get_json(urlmod('/auth/github/callback', {

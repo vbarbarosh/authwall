@@ -66,7 +66,7 @@ describe('GET /auth/twitter/callback', function () {
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_twitter', subject: '123456789'});
 
         mock_twitter();
-        await this.client.get_json_no_redirects('/auth/twitter?connect=1');
+        await this.client.provider_start('/auth/twitter/connect');
         const state = (await this.client.get_session()).oauth_state;
         await this.http_get_json(urlmod('/auth/twitter/callback', {state, code: 'fake_code'}));
 

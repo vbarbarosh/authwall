@@ -17,7 +17,7 @@ describe('One account per provider | stories', function () {
     async function connect_google(ctx, sub) {
         nock('https://oauth2.googleapis.com').post('/token').reply(200, {access_token: 'fake-token'});
         nock('https://www.googleapis.com').get('/oauth2/v3/userinfo').reply(200, {sub, name: 'Test User', picture: null, email: null, email_verified: false});
-        await ctx.client.get_json_no_redirects('/auth/google?connect=1');
+        await ctx.client.provider_start('/auth/google/connect');
         const sess = await ctx.client.get_session();
         await ctx.http_get_json(urlmod('/auth/google/callback', {state: sess.oauth_state, code: 'fake_code'}));
         return ctx.http_get_json('/auth/status');

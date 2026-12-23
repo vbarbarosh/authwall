@@ -23,6 +23,7 @@ const oauth_provider_microsoft = {
     error_last_auth_method: 'Cannot disconnect Microsoft: it is your only sign-in method',
     route_authorize: '/auth/microsoft',
     route_callback: '/auth/microsoft/callback',
+    route_connect: '/auth/microsoft/connect',
     route_disconnect: '/auth/microsoft/disconnect',
     // At a confirmation, the person signs in again (AW-123).
     reauthenticate_params: {prompt: 'login'},

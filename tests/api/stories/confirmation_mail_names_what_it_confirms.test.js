@@ -35,7 +35,7 @@ describe('The confirmation mail names what its code confirms | stories', functio
         nock('https://github.com').post('/login/oauth/access_token').reply(200, {access_token: 'fake-token', token_type: 'bearer', scope: 'user:email'});
         nock('https://api.github.com').get('/user').reply(200, {id: 777, name: null, avatar_url: null});
         nock('https://api.github.com').get('/user/emails').reply(200, [{email: 'ann.home@home.test', primary: true, verified: true, visibility: 'private'}]);
-        await ctx.client.get_json_no_redirects('/auth/github?connect=1');
+        await ctx.client.provider_start('/auth/github/connect');
         const {oauth_state} = await ctx.client.get_session();
         await ctx.http_get_json(urlmod('/auth/github/callback', {state: oauth_state, code: 'fake_code'}));
     }

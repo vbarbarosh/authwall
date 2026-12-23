@@ -44,6 +44,7 @@ test.describe('a button pressed twice acts once', function () {
 
     const BUTTONS = [
         {name: 'Remove, an address', path: '/auth/profile', post: '/auth/email/remove', find: v => row_of(v, 'second').getByRole('button', {name: 'Remove'})},
+        {name: 'Connect, a provider', path: '/auth/profile', post: '/auth/google/connect', find: v => row_of(v, 'Google').getByRole('button', {name: 'Connect'})},
         {name: 'Disconnect, a provider', path: '/auth/profile', post: '/auth/github/disconnect', find: v => row_of(v, 'GitHub').getByRole('button', {name: 'Disconnect'})},
         {name: 'Revoke, a session', path: '/auth/sessions', post: '/auth/sessions/revoke', find: v => v.locator('#sessions-others').getByRole('button', {name: 'Revoke'}).first()},
         {name: 'Revoke, a token', path: '/auth/personal-access-tokens', post: '/auth/personal-access-tokens/revoke', find: v => v.locator('#pat-active').getByRole('button', {name: 'Revoke'}).first()},

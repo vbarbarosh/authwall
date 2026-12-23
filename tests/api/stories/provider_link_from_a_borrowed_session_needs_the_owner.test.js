@@ -23,7 +23,7 @@ describe('Provider link from a borrowed session needs the owner | stories', func
     async function google_callback(ctx, route, {sub, email}) {
         nock('https://oauth2.googleapis.com').post('/token').reply(200, {access_token: 'fake-token'});
         nock('https://www.googleapis.com').get('/oauth2/v3/userinfo').reply(200, {sub, name: 'Google User', picture: null, email, email_verified: true});
-        await ctx.client.get_json_no_redirects(route);
+        await ctx.client.provider_start(route);
         const sess = await ctx.client.get_session();
         await ctx.http_get_json(urlmod('/auth/google/callback', {state: sess.oauth_state, code: 'fake_code'}));
     }
@@ -38,7 +38,7 @@ describe('Provider link from a borrowed session needs the owner | stories', func
 
         // 1. A borrowed session connects the attacker's own Google account:
         // nothing is linked, and a code goes to Mocha's primary address.
-        await google_callback(this, '/auth/google?connect=1', {sub: 'attacker-google', email: 'attacker@gmail.test'});
+        await google_callback(this, '/auth/google/connect', {sub: 'attacker-google', email: 'attacker@gmail.test'});
         assert.deepStrictEqual(await google_subs(), [], 'the attacker\'s Google account was linked without confirmation');
         await this.wait_for_emails(1);
         assert.ok(this.sent_emails.some(v => (v.to === 'mocha@authwall.test') && v.placeholders?.code), 'no code was mailed to the primary address');
@@ -62,7 +62,7 @@ describe('Provider link from a borrowed session needs the owner | stories', func
     it('links a Google account that returns the primary address at once', async function () {
         await this.sign_in({username: 'mocha', email: 'mocha@authwall.test', password: 'pass123'});
 
-        await google_callback(this, '/auth/google?connect=1', {sub: 'mocha-google', email: 'mocha@authwall.test'});
+        await google_callback(this, '/auth/google/connect', {sub: 'mocha-google', email: 'mocha@authwall.test'});
         assert.strictEqual((await this.http_get_json('/auth/status')).error, null);
         assert.deepStrictEqual(await google_subs(), ['mocha-google']);
     });
@@ -70,7 +70,7 @@ describe('Provider link from a borrowed session needs the owner | stories', func
     it('links the owner\'s own Google account under another address once the owner confirms', async function () {
         await this.sign_in({username: 'mocha', email: 'mocha@authwall.test', password: 'pass123'});
 
-        await google_callback(this, '/auth/google?connect=1', {sub: 'mocha-google', email: 'mocha@gmail.test'});
+        await google_callback(this, '/auth/google/connect', {sub: 'mocha-google', email: 'mocha@gmail.test'});
         assert.deepStrictEqual(await google_subs(), []);
         const status = await this.http_get_json('/auth/status');
         assert.partialDeepStrictEqual(status.confirmation, {next: '/auth/google?connect=1', reason: 'provider_connect', provider: 'oauth_google', subject: 'mocha-google', provider_emails: ['mocha@gmail.test']});
@@ -87,14 +87,14 @@ describe('Provider link from a borrowed session needs the owner | stories', func
 
     it('asks again when Google comes back with another account than the one confirmed (AW-108)', async function () {
         await this.sign_in({username: 'mocha', email: 'mocha@authwall.test', password: 'pass123'});
-        await google_callback(this, '/auth/google?connect=1', {sub: 'mocha-google', email: 'mocha@gmail.test'});
+        await google_callback(this, '/auth/google/connect', {sub: 'mocha-google', email: 'mocha@gmail.test'});
         await this.wait_for_emails(1);
         const {code} = this.sent_emails.find(v => v.name === const_email.confirm_code).placeholders;
         await this.http_post_json('/auth/confirm', {...await this.confirmation_shown(), code});
 
         // Before the flow comes back, the browser's Google session is someone
         // else's: the confirmation was for Mocha's account, not this one.
-        await google_callback(this, '/auth/google?connect=1', {sub: 'other-google', email: 'other@gmail.test'});
+        await google_callback(this, '/auth/google/connect', {sub: 'other-google', email: 'other@gmail.test'});
         assert.deepStrictEqual(await google_subs(), []);
         const status = await this.http_get_json('/auth/status');
         assert.partialDeepStrictEqual(status.confirmation, {reason: 'provider_connect', subject: 'other-google', provider_emails: ['other@gmail.test']});
@@ -105,7 +105,7 @@ describe('Provider link from a borrowed session needs the owner | stories', func
         await this.sign_in({username: 'mocha', email: 'test@example.com', password: 'pass123'});
 
         mock_facebook();
-        await this.client.get_json_no_redirects('/auth/facebook?connect=1');
+        await this.client.provider_start('/auth/facebook/connect');
         const sess = await this.client.get_session();
         await this.http_get_json(urlmod('/auth/facebook/callback', {state: sess.oauth_state, code: 'fake_code'}));
 

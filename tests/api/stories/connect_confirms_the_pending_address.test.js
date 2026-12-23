@@ -22,7 +22,7 @@ describe('Connecting a provider confirms the account\'s pending address | storie
     async function connect_google(ctx, email) {
         nock('https://oauth2.googleapis.com').post('/token').reply(200, {access_token: 'fake-token'});
         nock('https://www.googleapis.com').get('/oauth2/v3/userinfo').reply(200, {sub: 'google-ann', name: 'Ann', email, email_verified: true});
-        await ctx.client.get_json_no_redirects('/auth/google?connect=1');
+        await ctx.client.provider_start('/auth/google/connect');
         const {oauth_state} = await ctx.client.get_session();
         await ctx.http_get_json(urlmod('/auth/google/callback', {code: 'fake_code', state: oauth_state}));
         return ctx.http_get_json('/auth/status');

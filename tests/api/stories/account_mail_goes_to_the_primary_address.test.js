@@ -64,7 +64,7 @@ async function connect_google(ctx, email)
     await ctx.mark_confirmed({reason: 'provider_connect', provider: 'oauth_google', subject: 'ann-google'});
     nock('https://oauth2.googleapis.com').post('/token').reply(200, {access_token: 'fake-token'});
     nock('https://www.googleapis.com').get('/oauth2/v3/userinfo').reply(200, {sub: 'ann-google', name: 'Ann', picture: null, email, email_verified: true});
-    await ctx.client.get_json_no_redirects('/auth/google?connect=1');
+    await ctx.client.provider_start('/auth/google/connect');
     const {oauth_state} = await ctx.client.get_session();
     await ctx.http_get_json(urlmod('/auth/google/callback', {state: oauth_state, code: 'fake_code'}));
 }

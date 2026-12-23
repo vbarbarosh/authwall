@@ -68,7 +68,7 @@ describe('Google and GitHub with one email join one account | stories', function
 
         // Connect GitHub (which also has the same email)
         mock_github({email: 'shared@example.com'});
-        await this.client.get_json_no_redirects('/auth/github?connect=1');
+        await this.client.provider_start('/auth/github/connect');
         await this.http_get_json(urlmod('/auth/github/callback', {
             code: 'fake_code',
             state: await this.client.get_session().then(v => v.oauth_state),

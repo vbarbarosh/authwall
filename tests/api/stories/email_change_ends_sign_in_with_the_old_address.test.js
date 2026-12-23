@@ -21,7 +21,7 @@ describe('Email change ends sign-in with the old address | stories', function ()
 
         // Connect Google
         mock_google();
-        await this.client.get_json_no_redirects('/auth/google?connect=1');
+        await this.client.provider_start('/auth/google/connect');
         await this.http_get_json(urlmod('/auth/google/callback', {
             code: 'fake_code',
             state: await this.client.get_session().then(v => v.oauth_state),

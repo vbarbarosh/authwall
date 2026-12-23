@@ -230,6 +230,16 @@ function create_client(base_url)
         get_json_no_redirects_no_https(url) {
             return request(this.cookies, 'get', url, null, true, false);
         },
+
+        // The way to a provider, as the page takes it: a connect is posted
+        // with the page's token, any other is a link.
+        async provider_start(route) {
+            if (!route.endsWith('/connect')) {
+                return this.get_json_no_redirects(route);
+            }
+            const sess = await this.get_session();
+            return this.post_json_no_redirects(route, {_csrf: sess?.csrf_token});
+        },
         post_json(url, data) {
             return request(this.cookies, 'post', url, data);
         },

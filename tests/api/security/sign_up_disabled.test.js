@@ -230,7 +230,7 @@ describe('signup disabled', function () {
         await this.sign_in({email: 'test@example.com', password: 'password123'});
         config.sign_up.enabled = false;
         mock_google();
-        await this.client.get_json_no_redirects('/auth/google?connect=1');
+        await this.client.provider_start('/auth/google/connect');
         const session = await this.client.get_session();
         await this.http_get_json(urlmod('/auth/google/callback', {state: session.oauth_state, code: 'fake-code'}));
         const status = await this.http_get_json('/auth/status');

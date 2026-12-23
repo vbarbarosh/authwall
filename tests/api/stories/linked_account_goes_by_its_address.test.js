@@ -26,15 +26,15 @@ describe('Linked account goes by its address | stories', function () {
     }
 
     // Through the provider and back, as its button does.
-    async function round_trip(ctx, provider, params = {}) {
-        await ctx.client.get_json_no_redirects(urlmod(`/auth/${provider}`, params));
+    async function round_trip(ctx, provider, start = `/auth/${provider}`) {
+        await ctx.client.provider_start(start);
         const {oauth_state} = await ctx.client.get_session();
         await ctx.http_get_json(urlmod(`/auth/${provider}/callback`, {code: 'fake_code', state: oauth_state}));
     }
 
     async function connect(ctx, provider, subject) {
         await ctx.mark_confirmed({reason: 'provider_connect', provider: `oauth_${provider}`, subject});
-        await round_trip(ctx, provider, {connect: 1});
+        await round_trip(ctx, provider, `/auth/${provider}/connect`);
     }
 
     async function linked_account(ctx, type) {

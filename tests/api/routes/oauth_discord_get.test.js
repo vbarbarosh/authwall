@@ -30,7 +30,7 @@ describe('GET /auth/discord', function () {
 
     it('redirects to discord oauth with connect intent', async function () {
         await this.sign_in({username: 'mocha', password: 'pass123'});
-        const r = await this.client.get_json_no_redirects('/auth/discord?connect=1');
+        const r = await this.client.provider_start('/auth/discord/connect');
         const sess = await this.client.get_session();
 
         assert.strictEqual(r.status, 302);

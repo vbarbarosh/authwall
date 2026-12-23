@@ -44,10 +44,10 @@ describe('GitHub sign-in keeps every verified address | stories', function () {
         config.confirm_email.required = false;
         await this.http_post_json('/auth/sign-up', {email: 'ann@work.test', password: 'ann-pass-1234', password_confirm: 'ann-pass-1234'});
         mock_github([HOME, WORK]);
-        await github_callback(this, '/auth/github?connect=1');
+        await github_callback(this, '/auth/github/connect');
         await this.confirm({password: 'ann-pass-1234'});
         mock_github([HOME, WORK]);
-        await github_callback(this, '/auth/github?connect=1');
+        await github_callback(this, '/auth/github/connect');
         const status = await this.http_get_json('/auth/status');
         assert.ok(status.providers.find(v => v.type === 'oauth_github'));
         assert.deepStrictEqual(emails(status), [['ann@home.test', true], ['ann@work.test', true]]);
@@ -62,10 +62,10 @@ describe('GitHub sign-in keeps every verified address | stories', function () {
 
         await this.http_post_json('/auth/sign-up', {email: 'ann@home.test', password: 'ann-pass-1234', password_confirm: 'ann-pass-1234'});
         mock_github([HOME, WORK]);
-        await github_callback(this, '/auth/github?connect=1');
+        await github_callback(this, '/auth/github/connect');
         await this.confirm({password: 'ann-pass-1234'});
         mock_github([HOME, WORK]);
-        await github_callback(this, '/auth/github?connect=1');
+        await github_callback(this, '/auth/github/connect');
         assert.deepStrictEqual(emails(await this.http_get_json('/auth/status')), [['ann@home.test', true]]);
 
         this.client.cookies.clear();
@@ -101,7 +101,7 @@ function mock_github(user_emails, id = 4242)
 // "Sign in with GitHub" from the page given, and GitHub's way back.
 async function github_callback(t, start)
 {
-    await t.client.get_json_no_redirects(start);
+    await t.client.provider_start(start);
     await t.http_get_json(urlmod('/auth/github/callback', {code: 'fake_code', state: await t.client.get_session().then(v => v.oauth_state)}));
 }
 

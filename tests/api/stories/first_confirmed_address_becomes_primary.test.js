@@ -21,7 +21,7 @@ describe('First confirmed address becomes primary | stories', function () {
     async function google_callback(ctx, route, {sub, email}) {
         nock('https://oauth2.googleapis.com').post('/token').reply(200, {access_token: 'fake-token'});
         nock('https://www.googleapis.com').get('/oauth2/v3/userinfo').reply(200, {sub, name: 'Google User', picture: null, email, email_verified: true});
-        await ctx.client.get_json_no_redirects(route);
+        await ctx.client.provider_start(route);
         const sess = await ctx.client.get_session();
         await ctx.http_get_json(urlmod('/auth/google/callback', {state: sess.oauth_state, code: 'fake_code'}));
     }
@@ -54,7 +54,7 @@ describe('First confirmed address becomes primary | stories', function () {
     it('keeps the primary when a provider adds another address', async function () {
         await this.sign_in({username: 'mocha', email: 'mocha@authwall.test', password: 'pass123'});
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_google', subject: 'mocha-google'});
-        await google_callback(this, '/auth/google?connect=1', {sub: 'mocha-google', email: 'mocha@gmail.test'});
+        await google_callback(this, '/auth/google/connect', {sub: 'mocha-google', email: 'mocha@gmail.test'});
 
         const emails = await db('user_identities').where({type: 'email'}).orderBy('id').pluck('value_normalized');
         assert.deepStrictEqual(emails, ['mocha@authwall.test', 'mocha@gmail.test']);

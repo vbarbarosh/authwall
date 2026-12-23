@@ -64,7 +64,7 @@ describe('GET /auth/discord/callback', function () {
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_discord', subject: '123456789123456789'});
 
         mock_discord();
-        await this.client.get_json_no_redirects('/auth/discord?connect=1');
+        await this.client.provider_start('/auth/discord/connect');
         const state = (await this.client.get_session()).oauth_state;
         await this.http_get_json(urlmod('/auth/discord/callback', {state, code: 'fake_code'}));
 

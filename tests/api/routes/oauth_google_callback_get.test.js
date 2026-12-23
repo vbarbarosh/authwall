@@ -65,7 +65,7 @@ describe('GET /auth/google/callback', function () {
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_google', subject: 'google-user-123'});
 
         mock_google();
-        await this.client.get_json_no_redirects('/auth/google?connect=1');
+        await this.client.provider_start('/auth/google/connect');
         const state = (await this.client.get_session()).oauth_state;
         await this.http_get_json(urlmod('/auth/google/callback', {state, code: 'fake_code'}));
 

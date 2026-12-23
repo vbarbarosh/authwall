@@ -71,7 +71,7 @@ async function confirm_via_github(ctx, opts)
 async function connect_google(client, opts)
 {
     mock_google(opts);
-    await client.get_json_no_redirects('/auth/google?connect=1');
+    await client.provider_start('/auth/google/connect');
     const sess = await client.get_session();
     await client.get_json(urlmod('/auth/google/callback', {state: sess.oauth_state, code: 'fake_code'}));
 }

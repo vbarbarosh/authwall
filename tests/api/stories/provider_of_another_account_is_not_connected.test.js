@@ -44,7 +44,7 @@ describe('Provider of another account is not connected | stories', function () {
             email_verified: false,
         });
 
-        await this.client.get_json_no_redirects('/auth/google?connect=1');
+        await this.client.provider_start('/auth/google/connect');
         const sess = await this.client.get_session();
         await this.http_get_json(urlmod('/auth/google/callback', {state: sess.oauth_state, code: 'fake_code'}));
 

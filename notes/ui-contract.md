@@ -227,6 +227,10 @@ second: the browser would leave each out, a dead button and no word of why.
   ask the same: the profile shows Connect anyway under its error banner, the
   link view of the change Change anyway under its disabled button. Nothing is
   removed before either.
+- Connect in a provider's row posts to `/auth/<provider>/connect` and opens the
+  address the answer names, the provider's page. No link starts a connect:
+  `/auth/<provider>?connect=1` opens the profile, its error banner saying that
+  nothing was connected.
 - The authenticated profile view exposes the connected identities section. A
   provider's row names its account by the address the provider gave,
   `provider_email` of `/auth/status`, and by the provider's own id, `value`,

@@ -71,7 +71,7 @@ describe('GET /auth/microsoft/callback', function () {
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_microsoft', subject: 'microsoft-user-123'});
 
         mock_microsoft();
-        await this.client.get_json_no_redirects('/auth/microsoft?connect=1');
+        await this.client.provider_start('/auth/microsoft/connect');
         const state = (await this.client.get_session()).oauth_state;
         await this.http_get_json(urlmod('/auth/microsoft/callback', {state, code: 'fake_code'}));
 

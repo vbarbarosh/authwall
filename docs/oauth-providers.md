@@ -9,13 +9,14 @@ what to copy back. For the environment variables themselves, see the
 
 ## How OAuth sign-in works
 
-Each provider exposes three routes:
+Each provider exposes four routes:
 
-| Route                         | Method | Purpose                                        |
-|-------------------------------|--------|------------------------------------------------|
-| `/auth/<provider>`            | GET    | Start sign-in (or sign-up)                     |
-| `/auth/<provider>/callback`   | GET    | Where the provider sends the user back         |
-| `/auth/<provider>/disconnect` | POST   | Unlink the provider from the signed-in account |
+| Route                         | Method | Purpose                                                |
+|-------------------------------|--------|--------------------------------------------------------|
+| `/auth/<provider>`            | GET    | Start sign-in (or sign-up)                             |
+| `/auth/<provider>/callback`   | GET    | Where the provider sends the user back                 |
+| `/auth/<provider>/connect`    | POST   | Start linking the provider to the signed-in account    |
+| `/auth/<provider>/disconnect` | POST   | Unlink the provider from the signed-in account         |
 
 `<provider>` is one of `google`, `github`, `microsoft`, `facebook`, `twitter`,
 `discord`.

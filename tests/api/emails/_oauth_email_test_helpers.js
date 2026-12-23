@@ -19,7 +19,7 @@ async function assert_oauth_connected_email(ctx, {provider, subject, mock, expec
 
     await ctx.sign_in({email: 'mocha@authwall.test', password: 'pass123'});
     await ctx.mark_confirmed({reason: 'provider_connect', provider: `oauth_${provider}`, subject});
-    await ctx.client.get_json_no_redirects(`/auth/${provider}?connect=1`);
+    await ctx.client.provider_start(`/auth/${provider}/connect`);
     const sess = await ctx.client.get_session();
     await ctx.http_get_json(urlmod(`/auth/${provider}/callback`, {
         state: sess.oauth_state,

@@ -33,7 +33,7 @@ describe('Facebook address is kept unconfirmed | stories', function () {
             nock('https://oauth2.googleapis.com').post('/token').reply(200, {access_token: 'fake-token'});
             nock('https://www.googleapis.com').get('/oauth2/v3/userinfo').reply(200, user_info);
         }
-        await ctx.client.get_json_no_redirects(route);
+        await ctx.client.provider_start(route);
         const {oauth_state} = await ctx.client.get_session();
         await ctx.client.get_json_no_redirects(urlmod(`/auth/${name}/callback`, {state: oauth_state, code: 'fake_code'})).catch(e => e.response);
         return ctx.http_get_json('/auth/status');
@@ -67,9 +67,9 @@ describe('Facebook address is kept unconfirmed | stories', function () {
 
         this.client.cookies.clear();
         await this.sign_in({email: 'cy@corp.test', password: 'cys-pass'});
-        const {confirmation} = await sign_in_via(this, 'facebook', {id: 'cy-facebook', email: 'cy.fb@corp.test'}, '/auth/facebook?connect=1');
+        const {confirmation} = await sign_in_via(this, 'facebook', {id: 'cy-facebook', email: 'cy.fb@corp.test'}, '/auth/facebook/connect');
         await this.mark_confirmed(confirmation);
-        await sign_in_via(this, 'facebook', {id: 'cy-facebook', email: 'cy.fb@corp.test'}, '/auth/facebook?connect=1');
+        await sign_in_via(this, 'facebook', {id: 'cy-facebook', email: 'cy.fb@corp.test'}, '/auth/facebook/connect');
         assert.deepStrictEqual(await lists_of(const_user_identity.oauth_facebook, 'cy-facebook'), {provider_emails: '[]', provider_unconfirmed_emails: '["cy.fb@corp.test"]'});
     });
 

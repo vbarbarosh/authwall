@@ -123,13 +123,13 @@ describe('A claim that fails halfway takes nothing | stories', function () {
         await this.sign_in({email: 'ann@home.test', password: 'anns-pass'});
 
         mock_github([HOME, WORK]);
-        await queries_refuse(is_email_added, () => github_callback(this, '/auth/github?connect=1'));
+        await queries_refuse(is_email_added, () => github_callback(this, '/auth/github/connect'));
         const refused = await this.http_get_json('/auth/status');
         assert.match(refused.error, /^An error occurred/);
         assert.deepStrictEqual(provider_types(refused), ['email']);
 
         mock_github([HOME, WORK]);
-        await github_callback(this, '/auth/github?connect=1');
+        await github_callback(this, '/auth/github/connect');
         const status = await this.http_get_json('/auth/status');
         assert.deepStrictEqual(provider_types(status), ['email', 'email', 'oauth_github']);
         assert.deepStrictEqual(await account_emails(), ['ann@home.test', 'ann@work.test']);
@@ -256,6 +256,6 @@ function mock_github(user_emails)
 // "Sign in with GitHub" from the page given, and GitHub's way back.
 async function github_callback(t, start)
 {
-    await t.client.get_json_no_redirects(start);
+    await t.client.provider_start(start);
     await t.http_get_json(urlmod('/auth/github/callback', {code: 'fake_code', state: await t.client.get_session().then(v => v.oauth_state)}));
 }

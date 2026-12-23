@@ -25,7 +25,7 @@ describe('Facebook\'s address is pending until Authwall confirms it | stories', 
 
     async function sign_in_via_facebook(ctx, user_info, route = '/auth/facebook') {
         mock_facebook(user_info);
-        await ctx.client.get_json_no_redirects(route);
+        await ctx.client.provider_start(route);
         const {oauth_state} = await ctx.client.get_session();
         await ctx.http_get_json(urlmod('/auth/facebook/callback', {code: 'fake_code', state: oauth_state}));
         return ctx.http_get_json('/auth/status');
@@ -124,11 +124,11 @@ describe('Facebook\'s address is pending until Authwall confirms it | stories', 
 
     it('does not bring the address along on a connect, and the confirmation still names it', async function () {
         await this.sign_in({email: 'ann@corp.test', password: 'anns-pass'});
-        const {confirmation} = await sign_in_via_facebook(this, {email: 'ann.fb@corp.test'}, '/auth/facebook?connect=1');
+        const {confirmation} = await sign_in_via_facebook(this, {email: 'ann.fb@corp.test'}, '/auth/facebook/connect');
         assert.deepStrictEqual(confirmation.provider_emails, ['ann.fb@corp.test']);
 
         await this.mark_confirmed(confirmation);
-        await sign_in_via_facebook(this, {email: 'ann.fb@corp.test'}, '/auth/facebook?connect=1');
+        await sign_in_via_facebook(this, {email: 'ann.fb@corp.test'}, '/auth/facebook/connect');
         assert.ok(await db('user_identities').where({type: const_user_identity.oauth_facebook}).first());
         assert.strictEqual(await address_of('ann.fb@corp.test'), undefined);
     });

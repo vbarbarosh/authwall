@@ -101,7 +101,7 @@ async function connects_start(ctx, usernames, sub)
         ctx.client.cookies = new Map();
         await ctx.http_post_json('/auth/sign-in', {username, password: `${username}s-pass`});
         await ctx.mark_confirmed({reason: 'provider_connect', provider: 'oauth_google', subject: sub});
-        out.push(await google_start(ctx, '/auth/google?connect=1'));
+        out.push(await google_start(ctx, '/auth/google/connect'));
     }
     return out;
 }
@@ -110,7 +110,7 @@ async function connects_start(ctx, usernames, sub)
 // callback.
 async function google_start(ctx, path)
 {
-    await ctx.client.get_json_no_redirects(path);
+    await ctx.client.provider_start(path);
     const {oauth_state} = await ctx.client.get_session();
     return {cookies: ctx.client.cookies, get: urlmod('/auth/google/callback', {code: 'fake_code', state: oauth_state})};
 }

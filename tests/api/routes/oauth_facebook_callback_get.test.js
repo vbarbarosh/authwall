@@ -67,7 +67,7 @@ describe('GET /auth/facebook/callback', function () {
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_facebook', subject: 'facebook-user-123'});
 
         mock_facebook();
-        await this.client.get_json_no_redirects('/auth/facebook?connect=1');
+        await this.client.provider_start('/auth/facebook/connect');
         const state = (await this.client.get_session()).oauth_state;
         await this.http_get_json(urlmod('/auth/facebook/callback', {state, code: 'fake_code'}));
 

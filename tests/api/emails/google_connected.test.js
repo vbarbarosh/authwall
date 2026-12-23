@@ -22,7 +22,7 @@ describe('emails • google_connected', function () {
         await this.sign_in({email: 'mocha@authwall.test', password: 'pass123'});
         await this.mark_confirmed({reason: 'provider_connect', provider: 'oauth_google', subject: 'google-user-123'});
 
-        await this.client.get_json_no_redirects('/auth/google?connect=1');
+        await this.client.provider_start('/auth/google/connect');
         const sess = await this.client.get_session();
 
         await this.http_get_json(urlmod('/auth/google/callback', {
@@ -55,7 +55,7 @@ describe('emails • google_connected', function () {
             verified_at: now,
         });
 
-        await this.client.get_json_no_redirects('/auth/google?connect=1');
+        await this.client.provider_start('/auth/google/connect');
         const sess = await this.client.get_session();
 
         await this.http_get_json(urlmod('/auth/google/callback', {

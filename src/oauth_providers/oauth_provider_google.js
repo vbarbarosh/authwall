@@ -19,6 +19,7 @@ const oauth_provider_google = {
     error_secret_refused: 'Nobody signs in with Google: it refuses AUTHWALL_GOOGLE_CLIENT_ID and AUTHWALL_GOOGLE_CLIENT_SECRET',
     route_authorize: '/auth/google',
     route_callback: '/auth/google/callback',
+    route_connect: '/auth/google/connect',
     route_disconnect: '/auth/google/disconnect',
     // Its answers to a made-up code (oauth_secret_check). An app it has
     // switched off, disabled_client, is not on its page:

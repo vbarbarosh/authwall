@@ -126,7 +126,7 @@ describe('Confirm it is you | stories', function () {
         nock('https://github.com').post('/login/oauth/access_token').reply(200, {access_token: 'fake-token', token_type: 'bearer', scope: 'user:email'});
         nock('https://api.github.com').get('/user').reply(200, {id: 777, name: 'GitHub User', avatar_url: null});
         nock('https://api.github.com').get('/user/emails').reply(200, []);
-        await this.client.get_json_no_redirects('/auth/github?connect=1');
+        await this.client.provider_start('/auth/github/connect');
         const sess = await this.client.get_session();
         await this.http_get_json(urlmod('/auth/github/callback', {state: sess.oauth_state, code: 'fake_code'}));
         assert.strictEqual((await this.http_get_json('/auth/status')).confirmation.next, '/auth/github?connect=1');

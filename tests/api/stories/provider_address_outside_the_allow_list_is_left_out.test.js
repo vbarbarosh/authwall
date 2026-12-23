@@ -48,7 +48,7 @@ describe('Provider address outside the allow list is left out | stories', functi
     it('keeps the same addresses at a connect from the profile', async function () {
         await this.sign_in({email: 'mia@corp.test', password: 'mia-pass-1234'});
         mock_github([CORP, HOME]);
-        await github_callback(this, '/auth/github?connect=1');
+        await github_callback(this, '/auth/github/connect');
 
         const status = await this.http_get_json('/auth/status');
         assert.ok(status.providers.find(v => v.type === const_user_identity.oauth_github));
@@ -203,7 +203,7 @@ function mock_github(user_emails, id = 4242)
 // "Continue with GitHub" from the page given, and GitHub's way back.
 async function github_callback(t, start)
 {
-    await t.client.get_json_no_redirects(start);
+    await t.client.provider_start(start);
     await t.http_get_json(urlmod('/auth/github/callback', {code: 'fake_code', state: await t.client.get_session().then(v => v.oauth_state)}));
 }
 

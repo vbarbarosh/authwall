@@ -29,7 +29,7 @@ describe('GET /auth/twitter', function () {
 
     it('redirects to X oauth with connect intent', async function () {
         await this.sign_in({username: 'mocha', password: 'pass123'});
-        const r = await this.client.get_json_no_redirects('/auth/twitter?connect=1');
+        const r = await this.client.provider_start('/auth/twitter/connect');
         const sess = await this.client.get_session();
 
         assert.strictEqual(r.status, 302);

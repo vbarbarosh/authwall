@@ -19,7 +19,7 @@ is a view of `design/public_html/spa.html`; the docs list them by flow
 | `/auth/email-change/approve` | The old address approves the move | `/auth/email-change/approve/open` |
 | `/auth/email-change/confirm` | The new address confirms the move | `/auth/email-change/confirm/open` |
 | `/auth/confirm` | Confirm it is you, before an action a session alone must not take | `/auth/confirm/request`, `/auth/confirm` |
-| `/auth/profile` | Name, photo, addresses, password, providers, removing the account | `/auth/profile`, `/auth/change-password`, `/auth/email/add`, `/auth/email/remove`, `/auth/<provider>/disconnect`, `/auth/account/remove` |
+| `/auth/profile` | Name, photo, addresses, password, providers, removing the account | `/auth/profile`, `/auth/change-password`, `/auth/email/add`, `/auth/email/remove`, `/auth/<provider>/connect`, `/auth/<provider>/disconnect`, `/auth/account/remove` |
 | `/auth/sessions` | Sees and ends the account's sessions | `/auth/sessions/revoke`, `/auth/sessions/revoke-all` |
 | `/auth/personal-access-tokens` | Creates and revokes tokens | `/auth/personal-access-tokens`, `/auth/personal-access-tokens/revoke` |
 
