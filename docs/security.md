@@ -530,6 +530,13 @@ site. Any request outside `/auth`, a script's or a page of the app's, is
 answered `500` with its id where it was made, with no session made or
 changed for it.
 
+A link to a page of Authwall's own says nothing its sender chose. A page
+that tells of something done, such as "Email updated" or "We've sent a
+password reset link", is drawn only in the tab where it was done: opened by
+its address it is the form that does it, the profile or sign-in. `?email=`
+fills the field of a form, with an address alone, and no sentence of the page
+shows it.
+
 ## Audit log
 
 Authentication events — sign-in, sign-out, sign-up, password changes, password

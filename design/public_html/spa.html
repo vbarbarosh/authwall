@@ -840,7 +840,7 @@
         <p class="page-sub mt-8" data-testid="magic-notice-cooldown">Asking again within a minute sends nothing new.</p>
         <p class="page-sub mt-8" data-magic-mode="code" data-testid="magic-notice-browser">The code works only in a browser that asked for it.</p>
         <div class="stack mt-20">
-          <button class="btn btn-primary" onclick="showView('magic-confirm')" data-magic-mode="code" data-testid="magic-notice-code">Enter the code</button>
+          <button class="btn btn-primary" onclick="show_magic_code()" data-magic-mode="code" data-testid="magic-notice-code">Enter the code</button>
           <button class="btn btn-ghost" onclick="showView('magic-req')" data-testid="magic-notice-retry">Send a new email</button>
         </div>
       </div>
@@ -1471,6 +1471,119 @@ function return_search() {
 
 const RETURN_VIEWS = new Set(['sign-in', 'sign-up', 'magic-req', 'magic-sent', 'magic-confirm', 'email-verify-req', 'email-verify-sent']);
 
+// The views that say something was done (a letter sent, an address confirmed
+// or changed), each with the view opened in its place. One is drawn only in
+// the history entry of the post that did it (entry_tell), where a reload,
+// Back and Forward find it. Opened by its address, from a bookmark or a link
+// anyone can send, nothing was done, and it said "Email updated" (AW-165).
+const OUTCOME_VIEWS = {
+    'pw-reset-sent': 'pw-reset-req',
+    'magic-sent': 'magic-req',
+    'email-verify-sent': 'email-verify-req',
+    'email-verify-success': 'profile',
+    'email-change-approve-sent': 'profile',
+    'email-change-sent': 'profile',
+    'email-change-success': 'profile',
+};
+
+// The views with nothing to do, by the status: their way in is off here, or
+// there is no mailer, and their buttons led nowhere (AW-191).
+const IDLE_VIEWS = {
+    'pw-reset-req': v => !v.flows.password || (v.actions.can_change_email === false),
+    'magic-req': v => !v.flows.magic_link,
+    'magic-confirm': v => !v.flows.magic_link || (v.flows.magic_link.mode === 'link'),
+    'email-verify-req': is_no_email_to_confirm,
+    'email-verify-sent': is_no_email_to_confirm,
+    'email-change-req': v => v.actions.can_change_email === false,
+};
+
+// Nobody is signed in, no letter can go, or every address is confirmed. An
+// account with none may add one at the verify step.
+function is_no_email_to_confirm({authenticated, actions, providers})
+{
+    if (!authenticated || (actions.can_change_email === false)) {
+        return true;
+    }
+    const emails = providers.filter(v => v.type === 'email');
+    return (emails.length > 0) && emails.every(v => v.verified_at);
+}
+
+// The view that opens at the address of `name`, by the status just read, or
+// null where it has nothing to do. What the demo bar opened stays as drawn.
+function view_to_open(name, status)
+{
+    const {demo, told} = history.state;
+    if (demo) {
+        return name;
+    }
+
+    // A sign-up with a provider lands on the verify notice by a redirect of
+    // the server's: the status knows of its letter.
+    const is_told = told || ((name === 'email-verify-sent') && status.confirm_email);
+    if (OUTCOME_VIEWS[name] && !is_told) {
+        return view_to_open(OUTCOME_VIEWS[name], status);
+    }
+    return (IDLE_VIEWS[name] && IDLE_VIEWS[name](status)) ? null : name;
+}
+
+// Turns the view the page starts with, drawn before the status was read, to
+// the one that opens at its address. False when that is another page: it is
+// on its way, and this one stays behind the preloader.
+function first_view_settle(name, status)
+{
+    const opened = view_to_open(name, status);
+    if (!opened) {
+        // Sign-in takes whoever is signed in on to the return, or to their
+        // profile (create_app.js).
+        window.location.replace(`${PATH_FOR['sign-in']}${return_search()}`);
+        return false;
+    }
+    if (opened !== name) {
+        history.replaceState({view: opened}, '', `${PATH_FOR[opened]}${RETURN_VIEWS.has(opened) ? return_search() : ''}`);
+        renderView(opened);
+    }
+    if (!history.state.demo) {
+        refresh_account_view(opened, status);
+    }
+    return true;
+}
+
+// The views that name the address a letter was asked for: where, and the
+// field it was typed in.
+const TOLD_EMAILS = {
+    'pw-reset-sent': {told_id: 'pr-sent-email', field_id: 'pr-email'},
+    'magic-sent': {told_id: 'ml-sent-email', field_id: 'ml-email'},
+    'magic-confirm': {told_id: 'mc-email-display', field_id: 'ml-email'},
+};
+
+// Keeps in this history entry what the post did: that its view may say so,
+// and the address a letter was asked for. No other source names that one: a
+// link's ?email= put a sentence of its sender's in the notice (AW-192).
+function entry_tell(told)
+{
+    history.replaceState({...history.state, told}, '');
+    render_told(history.state);
+}
+
+// What this history entry keeps of the post that opened it.
+function entry_told()
+{
+    return (history.state && history.state.told) || {};
+}
+
+function render_told({view, told})
+{
+    if (!told || !TOLD_EMAILS[view]) {
+        return;
+    }
+    const {told_id, field_id} = TOLD_EMAILS[view];
+    document.getElementById(told_id).textContent = told.email || 'your email';
+
+    // Empty after a reload: another letter is asked for the same address.
+    const field = document.getElementById(field_id);
+    field.value = field.value || told.email || '';
+}
+
 // The account views, as the server keeps them (protected_spa_pages in
 // src/create_app.js): a visit of their address with nobody signed in is sent
 // to sign-in.
@@ -1565,7 +1678,11 @@ window.addEventListener('popstate', function (event) {
     const name = state.view || viewFromPath(window.location.pathname);
     window.scrollTo(0, 0);
     renderView(name);
+    render_told(state);
     sync_sign_in_form();
+    if (name === 'link') {
+        refresh_link_view();
+    }
     if ((name === 'email-verify-req') && _status) {
         refresh_email_verify_request(_status);
     }
@@ -1881,11 +1998,13 @@ async function http_post_json(path, fields)
 }
 
 // After a successful POST, go where it landed: a view of this page, or any
-// other address, a subdomain's too, loaded once.
-function navigate_after(final_url) {
+// other address, a subdomain's too, loaded once. The view's history entry
+// keeps what the post did.
+function navigate_after(final_url, told = {}) {
   const url = new URL(final_url, window.location.href);
   if ((url.origin === window.location.origin) && ROUTES[url.pathname]) {
     showView(ROUTES[url.pathname], true);
+    entry_tell(told);
   } else {
     window.location.assign(url.href);
   }
@@ -2088,7 +2207,7 @@ function apply_flows(flows, actions = {})
   show('[data-flow-divider="signup-oauth"]', has_oauth && has_password);
   show('[data-flow-divider="signin-magic"]', has_password && has_magic);
   // A reset is mailed: no mailer, no reset (can_change_email says whether it is on).
-  show('[data-password-reset]', actions.can_change_email !== false);
+  show('[data-password-reset]', has_password && (actions.can_change_email !== false));
 
   show('[data-magic-mode="code"]', has_code);
   show('[data-confirm-email-mode="code"]', confirm_email_has_code);
@@ -2606,10 +2725,7 @@ document.getElementById('pr-submit').addEventListener('click', async () => {
   const { final_url, error } = await http_post_urlencoded('/auth/password-reset/request', { email });
   set_loading('pr-submit', false);
   if (error) return show_error('pr-error-msg', 'pr-error', error);
-  // Show sent email on confirmation screen
-  const el = document.getElementById('pr-sent-email');
-  if (el) el.textContent = email;
-  navigate_after(final_url);
+  navigate_after(final_url, {email});
 });
 
 // ── Password Reset — Confirm ─────────────────────────────────────────────────
@@ -2645,14 +2761,29 @@ document.getElementById('rc-submit').addEventListener('click', async () => {
 // asked leaves the form: its post checks the link again.
 async function refresh_reset_link()
 {
-    const token = new URLSearchParams(window.location.search).get('token') || '';
     try {
-        const response = await fetch(`${window.location.pathname}/open?${new URLSearchParams({token})}`);
-        render_reset_link(response.ok ? (await response.json()).error : null);
+        render_reset_link((await link_answer_read()).error);
     }
     catch {
         render_reset_link(null);
     }
+}
+
+// What the route of the mailed link opened answers about it: {error, email,
+// …}, its error null where the link would work now. One turned off here, as
+// the magic link can be, has no route: 404, or, with nobody signed in, the
+// sign-in page, as any address of no route.
+async function link_answer_read()
+{
+    const token = new URLSearchParams(window.location.search).get('token') || '';
+    const response = await fetch(`${window.location.pathname}/open?${new URLSearchParams({token})}`);
+    if ((response.status === 404) || (new URL(response.url).pathname === PATH_FOR['sign-in'])) {
+        return {error: 'This link cannot be used here', email: null};
+    }
+    if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+    }
+    return response.json();
 }
 
 function render_reset_link(error)
@@ -2672,7 +2803,6 @@ document.getElementById('rc-pass').addEventListener('input', function () {
 });
 
 // ── Magic Link — Request ─────────────────────────────────────────────────────
-let _magic_email = '';
 document.getElementById('ml-submit').addEventListener('click', async () => {
   hide_error('ml-error');
   const email = document.getElementById('ml-email').value.trim();
@@ -2683,13 +2813,16 @@ document.getElementById('ml-submit').addEventListener('click', async () => {
   const { final_url, error } = await http_post_urlencoded('/auth/magic-link/request' + return_search(), { email });
   set_loading('ml-submit', false);
   if (error) return show_error('ml-error-msg', 'ml-error', error);
-  _magic_email = email;
-  const el = document.getElementById('ml-sent-email');
-  if (el) el.textContent = email;
-  const mc = document.getElementById('mc-email-display');
-  if (mc) mc.textContent = email;
-  navigate_after(final_url);
+  navigate_after(final_url, {email});
 });
+
+// The code page of the notice shown, which names its address too.
+function show_magic_code()
+{
+    const told = entry_told();
+    showView('magic-confirm');
+    entry_tell(told);
+}
 
 // ── Magic Link — Confirm (code) ──────────────────────────────────────────────
 document.getElementById('mc-submit').addEventListener('click', () => submit_magic_code('mc-submit', {}));
@@ -2706,7 +2839,10 @@ async function submit_magic_code(button_id, fields)
     return show_error('mc-error-msg', 'mc-error', 'Please enter all 6 digits of the code', '#mc-code .otp-input');
   }
   set_loading(button_id, true);
-  const { final_url, error, ask_not_mine } = await http_post_urlencoded('/auth/magic-link/confirm' + window.location.search, { email: _magic_email, code, ...fields });
+
+  // With none here, Authwall takes the address this browser asked for.
+  const {email = ''} = entry_told();
+  const { final_url, error, ask_not_mine } = await http_post_urlencoded('/auth/magic-link/confirm' + window.location.search, { email, code, ...fields });
   set_loading(button_id, false);
   if (error) {
     document.getElementById('mc-not-mine').style.display = ask_not_mine ? '' : 'none';
@@ -2925,7 +3061,6 @@ document.getElementById('ecr-submit').addEventListener('click', async () => {
 async function refresh_link_view()
 {
     const link = LINKS[window.location.pathname];
-    const token = new URLSearchParams(window.location.search).get('token') || '';
     const submit = document.getElementById('lk-submit');
     document.getElementById('lk-title').textContent = link.title;
     document.getElementById('lk-sign-in').href = `/auth/sign-in?${new URLSearchParams({return: window.location.pathname + window.location.search})}`;
@@ -2937,9 +3072,7 @@ async function refresh_link_view()
     document.getElementById('lk-text').textContent = 'Checking the link…';
     let answer = null;
     try {
-        const response = await fetch(`${window.location.pathname}/open?${new URLSearchParams({token})}`);
-        // A 404: this kind of link is turned off here, as the magic link can be.
-        answer = response.ok ? await response.json() : {error: 'This link cannot be used here', email: null};
+        answer = await link_answer_read();
     }
     catch {
         answer = {error: 'The link could not be checked: reload the page to try again', email: null};
@@ -3002,7 +3135,14 @@ document.getElementById('lk-submit').addEventListener('click', async function ()
         show_error('lk-error-msg', 'lk-error', error);
         return;
     }
-    // A full load: the next page may carry a token of its own, as the reset page does.
+
+    // What the link did is told in this tab's own history. Any other page is
+    // loaded in full: it may carry a token of its own, as the reset page does.
+    if (OUTCOME_VIEWS[ROUTES[new URL(final_url, window.location.href).pathname]]) {
+        set_loading('lk-submit', false);
+        navigate_after(final_url);
+        return;
+    }
     window.location.href = final_url;
 });
 
@@ -3563,25 +3703,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // 1. Render the correct view immediately (sync) — no network needed
   const initial = viewFromPath(window.location.pathname);
-  history.replaceState({ view: initial }, '', (PATH_FOR[initial] || window.location.pathname) + window.location.search);
+  history.replaceState({...history.state, view: initial}, '', (PATH_FOR[initial] || window.location.pathname) + window.location.search);
   renderView(initial);
+  render_told(history.state);
 
-  // Pre-fill ?email= param before reveal so inputs are ready when visible
-  const params = new URLSearchParams(window.location.search);
-  const email_param = params.get('email');
-  if (email_param) {
-    _magic_email = email_param;
-    const el = document.getElementById('ml-sent-email');
-    if (el) el.textContent = email_param;
-    const mc = document.getElementById('mc-email-display');
-    if (mc) mc.textContent = email_param;
+  // ?email= fills the field of the forms that ask for a letter, as the
+  // mails' reset link has it: an address, not a sentence of the sender's.
+  const email_param = new URLSearchParams(window.location.search).get('email') || '';
+  if (/^[^\s@]+@[^\s@]+$/.test(email_param)) {
     document.getElementById('ml-email').value = email_param;
-    const pr = document.getElementById('pr-email');
-    if (pr) pr.value = email_param;
+    document.getElementById('pr-email').value = email_param;
   }
 
   // 2. Fetch status in parallel — update UI when it arrives
-  const reset_link_asked = (initial === 'pw-reset-confirm') ? refresh_reset_link() : null;
+  const reset_link_asked = ((initial === 'pw-reset-confirm') && !history.state.demo) ? refresh_reset_link() : null;
   const status = await api_status();
   render_version_link(status);
   if (status.flows) {
@@ -3609,7 +3744,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     storage.removeItem(SIGN_IN_USERNAME);
   }
   render_user_data(status);
-  refresh_account_view(initial, status);
+  if (!first_view_settle(initial, status)) {
+    return;
+  }
   await reset_link_asked;
 
   // 3. Everything is ready — dismiss the preloader

@@ -1,4 +1,5 @@
 const sign_up_with_primary = require('./sign_up_with_primary');
+const view_draw = require('./view_draw');
 const {test, expect} = require('@playwright/test');
 
 // Every action a pointer takes, the keyboard takes too (L-07): Tab reaches
@@ -8,15 +9,17 @@ const {test, expect} = require('@playwright/test');
 // over, "Upload photo" a label around a hidden field, and Enter in a field
 // sent nothing but the sign-in.
 
-// The views of a visitor and of a signed-in account, as each is opened.
-const VIEWS_SIGNED_OUT = ['/auth/sign-in', '/auth/sign-up', '/auth/password-reset', '/auth/password-reset/sent', '/auth/password-reset/confirm?token=t', '/auth/password-reset/confirm?token=works', '/auth/magic-link', '/auth/magic-link/sent', '/auth/magic-link/confirm', '/auth/email-verify/sent', '/auth/email-verify/confirm?token=t'];
-const VIEWS_SIGNED_IN = ['/auth/profile', '/auth/sessions', '/auth/personal-access-tokens', '/auth/sign-out', '/auth/confirm', '/auth/email-verify', '/auth/email-verify/success', '/auth/email-change/request', '/auth/email-change/approve/sent', '/auth/email-change/sent', '/auth/email-change/success'];
+// The views of a visitor and of a signed-in account, as each is opened, and
+// those that say something was done, drawn.
+const VIEWS_SIGNED_OUT = ['/auth/sign-in', '/auth/sign-up', '/auth/password-reset', '/auth/password-reset/confirm?token=t', '/auth/password-reset/confirm?token=works', '/auth/magic-link', '/auth/magic-link/confirm', '/auth/email-verify/confirm?token=t'];
+const VIEWS_SIGNED_IN = ['/auth/profile', '/auth/sessions', '/auth/personal-access-tokens', '/auth/sign-out', '/auth/confirm', '/auth/email-change/request'];
+const VIEWS_OF_WHAT_WAS_DONE = ['/auth/password-reset/sent', '/auth/magic-link/sent', '/auth/email-verify/sent', '/auth/email-verify/success', '/auth/email-change/approve/sent', '/auth/email-change/sent', '/auth/email-change/success'];
 
 // Each form of the page: where it is, what is typed, the field Enter is
-// pressed in, and where its post goes. `account` is the one it needs:
-// none, one with a confirmed address, or one with a username alone. With no
-// script the code boxes the script draws are not there: `plain` is the
-// field that stands in their place.
+// pressed in, and where its post goes. `account` is the one it needs: none,
+// one with a confirmed address, one with an address to confirm, or one with
+// a username alone. With no script the code boxes the script draws are not
+// there: `plain` is the field that stands in their place.
 const FORMS = [
     {name: 'sign-up', path: '/auth/sign-up', account: null, fields: {'#su-email': 'enter@authwall.test', '#su-user': 'enter', '#su-pass': 'pass1234', '#su-pass2': 'pass1234'}, enter: '#su-pass2', post: '/auth/sign-up'},
     {name: 'forgot password', path: '/auth/password-reset', account: null, fields: {'#pr-email': 'someone@authwall.test'}, enter: '#pr-email', post: '/auth/password-reset/request'},
@@ -31,7 +34,7 @@ const FORMS = [
     {name: 'add email', path: '/auth/profile', account: 'username', fields: {'#p-add-email-input': 'added@authwall.test'}, enter: '#p-add-email-input', post: '/auth/email/add'},
     {name: 'tokens', path: '/auth/personal-access-tokens', account: 'tokens', fields: {'#pat-label': 'My laptop'}, enter: '#pat-label', post: '/auth/personal-access-tokens'},
     {name: 'verify, add an address', path: '/auth/email-verify', account: 'username', fields: {'#ev-add-email': 'added@authwall.test'}, enter: '#ev-add-email', post: '/auth/email/add'},
-    {name: 'verify code', path: '/auth/email-verify/sent', account: null, code: '#ev-code-otp .otp-input', plain: '#ev-code', post: '/auth/email-verify/confirm'},
+    {name: 'verify code', path: '/auth/email-verify/sent', account: 'unconfirmed', code: '#ev-code-otp .otp-input', plain: '#ev-code', post: '/auth/email-verify/confirm'},
     {name: 'email change', path: '/auth/email-change/request', account: 'primary', fields: {'#ecr-email': 'moved@authwall.test'}, enter: '#ecr-email', post: '/auth/email-change/request'},
 ];
 
@@ -49,6 +52,22 @@ test.describe('the keyboard reaches every action', function () {
             await sign_up_with_primary(page);
             await page.route(v => v.pathname === '/auth/status', status_with_a_token);
             await page_open(page, path);
+            expect(await controls_unreached_find(page)).toEqual([]);
+        });
+    }
+
+    test('Tab reaches every control of /auth/email-verify, signed in with an address to confirm', async function ({page}) {
+        await sign_up_with_primary(page, {primary: false});
+        await page_open(page, '/auth/email-verify');
+        await expect(page.getByRole('heading', {name: 'Verify your email'})).toBeVisible();
+        expect(await controls_unreached_find(page)).toEqual([]);
+    });
+
+    for (const path of VIEWS_OF_WHAT_WAS_DONE) {
+        test(`Tab reaches every control of ${path}, drawn`, async function ({page}) {
+            await page_open(page, '/auth/sign-in');
+            await view_draw(page, path);
+            await expect(page).toHaveURL(path);
             expect(await controls_unreached_find(page)).toEqual([]);
         });
     }
@@ -76,6 +95,7 @@ test.describe('the keyboard reaches every action', function () {
     // The link stays put while the countdown beside it runs: drawn again
     // every second, it took the focus away from under the keyboard.
     test('Tab reaches "request another email", and the focus stays on it', async function ({page}) {
+        await sign_up_with_primary(page, {primary: false});
         await page.route(v => v.pathname === '/auth/status', status_with_a_resend_open);
         await page_open(page, '/auth/email-verify/sent');
         const resend = page.getByRole('button', {name: 'request another email'});
@@ -193,6 +213,9 @@ async function account_open(page, account)
 {
     if (account === 'primary') {
         await sign_up_with_primary(page);
+    }
+    else if (account === 'unconfirmed') {
+        await sign_up_with_primary(page, {primary: false});
     }
     else if (account === 'tokens') {
         await sign_up_with_primary(page);

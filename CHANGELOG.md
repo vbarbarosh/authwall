@@ -255,6 +255,11 @@
   there with no "Connect anyway" and no "Change anyway": copy the
   `p-not-mine` button, the `ask` word of the email change in `LINKS`,
   and the `not_mine` lines of `refresh_link_view`.
+- A theme's `spa.html` made from an earlier page still says what a link's
+  `?email=` says, and "Email updated" to whoever opens that page's
+  address. Copy the shipped page's lines from `OUTCOME_VIEWS` to
+  `render_told`, `navigate_after`, `show_magic_code`, `link_answer_read`,
+  and the lines that call them.
 - A theme's `spa.html` made from an earlier page still offers the
   password where only the mailed code connects an account, and is
   answered so. Copy `can_use_password` and `ways` of the shipped
@@ -540,6 +545,10 @@
   outside `/auth` that fails, a script's token or a page of the app, is
   answered `500` with its id where it was made: it was sent to the
   sign-in page with a session made for it, a cookie and a row.
+- A link to a page of Authwall's own carries no words of its sender's.
+  "Check your email" and the page of the code showed whatever the link's
+  `?email=` said, "your account is locked, call …" on the real site.
+  `?email=` fills the field of a form now, and only with an address.
 - An error page shows no stack, whatever `NODE_ENV` is: a 500 in plain
   text, "An error occurred" with the request's uid, the stack in the log.
   With no `NODE_ENV`, as a checkout runs, a fault on the sign-in page, or
@@ -1475,6 +1484,22 @@
   to it. It stayed on the page: the profile showed "(no name)" and
   "Loading…" for good, and the sign-out page told a person already
   signed out "You're signed in as" them.
+- A page opened by its address says only what is so. A bookmark or a link
+  to a page that tells of something done read "Email updated", "Email
+  verified!" or "We've sent a password reset link to your email" with
+  nothing changed and nothing sent, signed in or not. It opens the form
+  that does it now, the profile or sign-in. In the tab where it was done
+  the page stays through a reload, Back and Forward, and keeps the address
+  it names: the notice of a letter read "your email" once the phone had
+  reloaded it on the way back from the mail app. With every address
+  confirmed, "Verify your email" goes on to the page the person was held
+  on, or to the profile: it offered a letter that never went.
+- The page of a way in that is off, or one that mails where there is no
+  mailer, opens sign-in, or the profile of one who is signed in. Its
+  button led to sign-in with no word, or read "The request did not go
+  through (HTTP 404), try again". A sign-in link mailed before magic links
+  were turned off says "This link cannot be used here", where it asked to
+  reload the page and try again.
 - A sign-out from a link that names a page to come back to (`return`) comes
   back to it; the Sign out button posted without it, and the person was
   left on the sign-in form.

@@ -32,13 +32,16 @@ The UI contract does not cover:
 - `/auth/sessions` renders the sessions view for an authenticated user
 - `/auth/sign-out` renders the sign-out view for an authenticated user
 - `/auth/magic-link` renders the magic-link request view
-- `/auth/magic-link/sent` renders the magic-link sent view
+- `/auth/magic-link/sent` renders the magic-link sent view after a request in
+  the same tab, and the request view when opened by its address alone
 - `/auth/email-verify` renders the verify request view: for an account with
   an address to confirm it sends the link; for one with no address at all
   it asks for one and adds it, the link going to it; with `?change=1`, for
   one held by an unconfirmed address, it holds that address in the form for
-  the right one
-- `/auth/email-verify/sent` renders the verify sent view
+  the right one; for one whose addresses are all confirmed it goes on to its
+  return, or to the profile
+- `/auth/email-verify/sent` renders the verify sent view while a letter waits
+  for an address of the account, and the verify request view with none
 
 Unauthenticated navigation to authenticated routes may redirect to the sign-in
 route. Playwright should assert the user-visible outcome, not the internal
@@ -162,6 +165,15 @@ style and its scripts the same way, with a `CHECKED` of its own.
   verify sent view, which keeps the return; the right code lands on that route.
   Send and an address added on the verify request view keep its return too.
 - The magic-link request flow reaches the sent view after submission.
+- A view that says something was done (a letter sent, an address confirmed or
+  changed) is drawn in the history entry of the post that did it: a reload,
+  Back and Forward keep it, with the address it names. Its address alone
+  opens the view that does it, the profile or sign-in, and `?email=` fills a
+  form's field, with an address alone. The demo bar draws each as it is, and
+  a reload keeps it.
+- A view whose way in is off, or that mails where there is no mailer, opens
+  sign-in, or the profile of one who is signed in; a mailed link of it says
+  "This link cannot be used here".
 - Fresh and repeated magic-link requests show the same "Check your email" notice;
   it says that asking again within a minute sends nothing new and that a code
   works only in a browser that asked for it. Sending a new email keeps the address.

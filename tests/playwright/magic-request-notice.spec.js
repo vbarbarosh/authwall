@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const open_e2e_db = require('./open_e2e_db');
 const random_uid_user_identity = require('../../src/helpers/random/random_uid_user_identity');
+const view_draw = require('./view_draw');
 const {test, expect} = require('@playwright/test');
 
 const STATES = [
@@ -28,7 +29,15 @@ test.describe('magic request notice', function () {
                         flows: {magic_link: {mode}}, actions: {can_sign_up: false},
                     }});
                 });
-                await page.goto(`http://authwall.test/auth/magic-link/sent?email=${encodeURIComponent(state.email)}`);
+                await page.route('http://authwall.test/auth/magic-link/request', v => v.fulfill({json: {next: '/auth/magic-link/sent'}}));
+                await page.goto('http://authwall.test/auth/magic-link');
+                if (state.email) {
+                    await page.getByTestId('magic-request-email').fill(state.email);
+                    await page.getByTestId('magic-request-submit').click();
+                }
+                else {
+                    await view_draw(page, '/auth/magic-link/sent');
+                }
                 const notice = page.getByTestId('magic-sent-view');
                 await expect(notice).toBeVisible();
                 await expect(page.getByTestId('magic-notice-title')).toHaveText('Check your email');

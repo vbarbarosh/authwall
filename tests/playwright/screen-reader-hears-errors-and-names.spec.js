@@ -1,4 +1,5 @@
 const sign_up_with_primary = require('./sign_up_with_primary');
+const view_draw = require('./view_draw');
 const {test, expect} = require('@playwright/test');
 
 // One who listens to the page is told what it shows (AW-60): an error the
@@ -18,7 +19,7 @@ test.describe('a screen reader is told', function () {
         await page_open(page, '/auth/magic-link/confirm');
         await code_boxes_expect_named(page.getByRole('group', {name: 'Enter your code'}), 6);
 
-        await page_open(page, '/auth/email-verify/sent');
+        await view_draw(page, '/auth/email-verify/sent');
         await code_boxes_expect_named(page.getByRole('group', {name: 'Verification code'}), 6);
     });
 

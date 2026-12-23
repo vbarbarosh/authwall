@@ -1,4 +1,5 @@
 const sign_up_with_primary = require('./sign_up_with_primary');
+const view_draw = require('./view_draw');
 const {test, expect} = require('@playwright/test');
 
 const DOCS = 'http://127.0.0.1:3100';
@@ -41,9 +42,10 @@ test.describe('the focus shows on every control', function () {
     });
 
     test('on the magic link notice, and the verify notice', async function ({page}) {
-        await page_open(page, '/auth/magic-link/sent');
+        await page_open(page, '/auth/sign-in');
+        await view_draw(page, '/auth/magic-link/sent');
         expect(await focus_rings_find_faint(page, [{kind: 'ghost button', find: v => v.getByTestId('magic-notice-retry')}])).toEqual([]);
-        await page_open(page, '/auth/email-verify/sent');
+        await view_draw(page, '/auth/email-verify/sent');
         expect(await focus_rings_find_faint(page, [{kind: 'link in a blue notice', find: v => v.getByText('request another email', {exact: true})}])).toEqual([]);
     });
 

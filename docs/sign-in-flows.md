@@ -145,7 +145,7 @@ compatible with `AUTHWALL_MAGIC_LINK` — asking for `magic_code` while
 |---|---|
 | `/auth/magic-link` | Request a magic link or code |
 | `/auth/magic-link/confirm` | Confirm a link or submit a code |
-| `/auth/magic-link/sent` | "Check your email" notice, the same for a repeated request |
+| `/auth/magic-link/sent` | "Check your email" notice, the same for a repeated request; opened by its address alone, the request page |
 
 The request notice does not confirm that an email was sent. Repeating a request
 within 60 seconds of the address's email sends no new email and does not extend
