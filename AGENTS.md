@@ -15,6 +15,7 @@ Node.js 26, Express 5, knex over SQLite, MySQL or PostgreSQL, CommonJS.
 | `npm run test:unit` | `config/**/*.test.js` and `src/**/*.test.js`, next to the file they test |
 | `npm run test:api` | `tests/api/`, each run on its own temporary SQLite file, never `data/` |
 | `npm run test:e2e` | `tests/playwright/`, Chromium, Firefox and WebKit |
+| `npm run lint` | the rulebook's linter over the code (Lint, below) |
 | `bin/build` | the Docker image |
 | `bin/self-check [image]` | the image started and probed; `bin/build` ends with it |
 | `bin/build-docs` | the documentation site from `docs/` into `build/docs/` |
@@ -29,13 +30,13 @@ Node.js 26, Express 5, knex over SQLite, MySQL or PostgreSQL, CommonJS.
   `decisions.md`, `ui-contract.md`, `dictionary.md` and the flow notes.
 - This is an auth proxy: the attacker's point of view (below) is never skipped.
 
-<!-- rules: begin https://github.com/vbarbarosh/rules 33cf36275d1384ee5e60232cab779214b6290f0d 2026-11-20 -->
+<!-- rules: begin https://github.com/vbarbarosh/rules fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b 2026-12-23 -->
 
 ## Rules
 
 New code follows the rulebook, https://vbarbarosh.github.io/rules/docs/rules.html
 (the repository [vbarbarosh/rules](https://github.com/vbarbarosh/rules), taken at
-[`33cf362`](https://github.com/vbarbarosh/rules/tree/33cf36275d1384ee5e60232cab779214b6290f0d) on 2026-11-20).
+[`fc5901b`](https://github.com/vbarbarosh/rules/tree/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b) on 2026-12-23).
 Read the rules that touch your change before you make it, as they stand that
 day, for they change. The rule text lives there only; this file names the
 groups. Old code stays as it is.
@@ -55,7 +56,10 @@ Apply:
   the SPA and the docs site are written for the browsers of
   `.browserslistrc`, Safari 12 the oldest: their scripts are ES2019, their
   gaps stand in grids (`notes/ui-contract.md`, Oldest Browser).
-- **PROJ**: the layout, `bin/` verbs, `data/`, `config/`, the README.
+- **ERR-01 to ERR-03** ([errors.md](https://vbarbarosh.github.io/rules/docs/errors.html)):
+  `src/`, as Errors says below.
+- **PROJ**: the layout, `bin/` verbs, `data/`, `config/`, the README, the
+  pictures of `img/`.
 - **GIT**: every commit title.
 - **LOG**: `src/services/logger/` and every `logger.write`.
 - **SQL**: raw SQL in `knex.raw` (`src/helpers/`, `db/migrations/`); it must
@@ -70,25 +74,40 @@ Apply:
 Do not apply:
 
 - **VUE**: there is no Vue.
+- **VAR-20, VAR-21, FILE-27**: there is no PHP.
+- **ERR-04**: an error's answer has a shape of its own, which the SPA and
+  scripts read: `{error}` to a post of the page, the sentence alone as text
+  to a script; any other error is `An error occurred [req_…]`, the
+  request's uid.
 - **CSS-01 to CSS-11**: no utility classes, no Sass, no `#-` local classes.
 - **REL**: the release is a Docker image, pushed by the run of its `v*` tag;
   `bin/release` bumps, tags and pushes.
 - **DOC-01 to DOC-05, DOC-11 to DOC-14**: they cover the rules repository's
   own documents.
+- **ANIM** ([animations.md](https://vbarbarosh.github.io/rules/docs/animations.html)):
+  a view of the SPA is a page of its own, with its address; nothing slides.
+- **HIST, CMD** ([system.md](https://vbarbarosh.github.io/rules/docs/system.html)):
+  they are still settling; what an account does is kept in `auth_events`.
 
 ### Lint
 
 ```sh
-npx --yes github:vbarbarosh/rules#33cf36275d1384ee5e60232cab779214b6290f0d <the files you wrote>
+npm run lint
 ```
 
-The rulebook's linter, at the commit above, over the new code only;
-old code is not linted. It exits non-zero on any violation.
-It reads `.js` and `.css` files and the scripts and styles of a page:
-the SPA goes in whole, and only the lines you wrote must pass.
-A node script of `bin/`, with no extension, goes in as a `.js` copy.
-Read the rules the linter leaves out: naming, FMT-27, FMT-30, FMT-31,
-FMT-33 to FMT-37, FLOW-05, FLOW-13 and FN-17.
+The rulebook's linter over the code the rules cover: the `.js` and `.css`
+files, the node scripts of `bin/` and the SPA's script and styles.
+`package.json` takes it at the commit above. It exits non-zero on any
+violation; a change adds none. One file alone:
+
+```sh
+npx --yes github:vbarbarosh/rules#fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b <file>
+```
+
+Most rules it does not check. `bin/review` of a checkout of the rulebook
+(`npm ci` in it once), run in this folder, prints what the linter finds on
+the lines a diff adds and every rule of its files, the ones left to the
+reader marked (Review before the commit, below).
 
 ### Errors
 
@@ -105,12 +124,13 @@ What is expected of an agent: how it does the work, without the author having
 to say it each time. Handed to an agent as it is, "work like this". Kept apart
 from the rules, which say how the code looks.
 
-- [consequences_first.md](https://github.com/vbarbarosh/rules/blob/33cf36275d1384ee5e60232cab779214b6290f0d/agents/consequences_first.md) — before the first edit, picture what the change leads to, "what if this, what if that"; the entries below follow from it
-- [one_example_all_cases.md](https://github.com/vbarbarosh/rules/blob/33cf36275d1384ee5e60232cab779214b6290f0d/agents/one_example_all_cases.md) — one example stands for all cases like it: find them, change them all, say the consequences first
-- [every_state_before_done.md](https://github.com/vbarbarosh/rules/blob/33cf36275d1384ee5e60232cab779214b6290f0d/agents/every_state_before_done.md) — a UI is tried in every state (long, empty, one letter, absurd) before it is called done; its layout holds them all; the reply says what was decided and asks what is ambiguous
-- [every_point_of_view.md](https://github.com/vbarbarosh/rules/blob/33cf36275d1384ee5e60232cab779214b6290f0d/agents/every_point_of_view.md) — one task is several stories: the user's, the implementation's, the attacker's (and the operator's, the next developer's, the newcomer's); tell each before done; the screen follows the user's story
-- [data_as_a_picture.md](https://github.com/vbarbarosh/rules/blob/33cf36275d1384ee5e60232cab779214b6290f0d/agents/data_as_a_picture.md) — a reply that carries data shows it as a picture: ask what the data answers, take the kind of diagram the chooser gives, draw it as its page says, check it; no shape, no picture
-- [fixing.md](https://github.com/vbarbarosh/rules/blob/33cf36275d1384ee5e60232cab779214b6290f0d/agents/fixing.md) — a failure is made to happen on demand before a line of fix is written; the change goes to the cause, not to where it hurts; muting the report or loosening the test fixes nothing
+- [consequences_first.md](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/consequences_first.md) — before the first edit, picture what the change leads to, "what if this, what if that"; the entries below follow from it
+- [one_example_all_cases.md](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/one_example_all_cases.md) — one example stands for all cases like it: find them, change them all, say the consequences first
+- [every_state_before_done.md](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/every_state_before_done.md) — a UI is tried in every state (long, empty, one letter, absurd) before it is called done; its layout holds them all; the reply says what was decided and asks what is ambiguous
+- [every_point_of_view.md](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/every_point_of_view.md) — one task is several stories: the user's, the implementation's, the attacker's (and the operator's, the next developer's, the newcomer's); tell each before done; the screen follows the user's story
+- [data_as_a_picture.md](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/data_as_a_picture.md) — a reply that carries data shows it as a picture: ask what the data answers, take the kind of diagram the chooser gives, draw it as its page says, check it; no shape, no picture
+- [fixing.md](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/fixing.md) — a failure is made to happen on demand before a line of fix is written; the change goes to the cause, not to where it hurts; muting the report or loosening the test fixes nothing
+- [review_before_commit.md](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/review_before_commit.md) — before every commit the diff is read against the rules of its files, `bin/review` printing them; every finding is named by its rule's code and fixed
 
 - Probably the first thing to do: give a task to a real developer. The first
   thing they do is build, at least in their head, an understanding of the
@@ -122,7 +142,7 @@ A developer given a task does not start typing. They first picture what the
 change leads to: what if this, what if that. Only then do they start, and the
 work follows from that picture. An agent works the same way.
 
-![The task, the four "what if" questions asked before the first edit, and what each one shapes: the scope, what is said before the change, the states to test, the stories to tell](https://raw.githubusercontent.com/vbarbarosh/rules/33cf36275d1384ee5e60232cab779214b6290f0d/img/guides/consequences_first.svg)
+![The task, the four "what if" questions asked before the first edit, and what each one shapes: the scope, what is said before the change, the states to test, the stories to tell](https://raw.githubusercontent.com/vbarbarosh/rules/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/img/guides/consequences_first.svg)
 
 #### Why
 
@@ -139,9 +159,9 @@ costs the author a message, found one at a time.
    when the data is long, empty, absurd? What does the author not see from
    where they stand?
 2. **Let the answers shape the work.** They decide the scope (see
-   [One example, all cases](https://github.com/vbarbarosh/rules/blob/33cf36275d1384ee5e60232cab779214b6290f0d/agents/one_example_all_cases.md)), the states to
-   test (see [Every state before done](https://github.com/vbarbarosh/rules/blob/33cf36275d1384ee5e60232cab779214b6290f0d/agents/every_state_before_done.md)) and the
-   stories to tell (see [Every point of view](https://github.com/vbarbarosh/rules/blob/33cf36275d1384ee5e60232cab779214b6290f0d/agents/every_point_of_view.md)).
+   [One example, all cases](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/one_example_all_cases.md)), the states to
+   test (see [Every state before done](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/every_state_before_done.md)) and the
+   stories to tell (see [Every point of view](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/every_point_of_view.md)).
 3. **Tell the author what was found.** A consequence that makes the change a
    poor one is said before the change, with the better way. What was decided
    along the way is said for information. What is truly ambiguous is asked,
@@ -177,9 +197,9 @@ instance of it. The agent's job is to find the rest of that kind, not to fix
 the one instance and stop.
 
 This page is meant to be handed to an agent as it is: "work like this".
-It is one case of [Consequences first](https://github.com/vbarbarosh/rules/blob/33cf36275d1384ee5e60232cab779214b6290f0d/agents/consequences_first.md).
+It is one case of [Consequences first](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/consequences_first.md).
 
-![The author shows one dropdown that lags: fixing only that one leaves nine lagging; finding every case like it changes all of them, and the one left is named in the reply](https://raw.githubusercontent.com/vbarbarosh/rules/33cf36275d1384ee5e60232cab779214b6290f0d/img/guides/one_example_all_cases.svg)
+![The author shows one dropdown that lags: fixing only that one leaves nine lagging; finding every case like it changes all of them, and the one left is named in the reply](https://raw.githubusercontent.com/vbarbarosh/rules/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/img/guides/one_example_all_cases.svg)
 
 #### Why
 
@@ -239,9 +259,9 @@ discover it after.
 A piece of UI is not done when it looks right with the one text it was built
 with. It is done when it holds with every text and value it will be given.
 The agent tries those before saying "done", not the author after.
-It is one case of [Consequences first](https://github.com/vbarbarosh/rules/blob/33cf36275d1384ee5e60232cab779214b6290f0d/agents/consequences_first.md).
+It is one case of [Consequences first](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/consequences_first.md).
 
-![the close button pushed under a long alert message](https://raw.githubusercontent.com/vbarbarosh/rules/33cf36275d1384ee5e60232cab779214b6290f0d/agents/every-state-alert.png)
+![the close button pushed under a long alert message](https://raw.githubusercontent.com/vbarbarosh/rules/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/every-state-alert.png)
 
 The alert above was built with a short message. A long one took the whole
 row, and the close button wrapped to a line of its own, under the text. One
@@ -255,7 +275,7 @@ million. Each of those breaks a layout made for the sample, and each break
 costs the author a screenshot and a message. Trying the states takes the
 agent minutes; finding them one by one takes the author days.
 
-![One alert in six states: the sample, too long, missing, tiny, absurd and error; in each the text wraps inside and the close button stays top right](https://raw.githubusercontent.com/vbarbarosh/rules/33cf36275d1384ee5e60232cab779214b6290f0d/img/guides/every_state_before_done.svg)
+![One alert in six states: the sample, too long, missing, tiny, absurd and error; in each the text wraps inside and the close button stays top right](https://raw.githubusercontent.com/vbarbarosh/rules/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/img/guides/every_state_before_done.svg)
 
 #### The rule
 
@@ -313,9 +333,9 @@ is built, how someone would break it. An agent tells each story before
 calling the work done, and the screen follows the user's story, whatever the
 implementation does inside.
 
-It is one case of [Consequences first](https://github.com/vbarbarosh/rules/blob/33cf36275d1384ee5e60232cab779214b6290f0d/agents/consequences_first.md).
+It is one case of [Consequences first](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/consequences_first.md).
 
-![Send is pressed: on the left the comment is nowhere for 2 seconds, then it shows; on the right it shows at once marked Sending, and the mark goes when the server has it](https://raw.githubusercontent.com/vbarbarosh/rules/33cf36275d1384ee5e60232cab779214b6290f0d/drafts/optimistic-updates.gif)
+![Send is pressed: on the left the comment is nowhere for 2 seconds, then it shows; on the right it shows at once marked Sending, and the mark goes when the server has it](https://raw.githubusercontent.com/vbarbarosh/rules/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/drafts/optimistic-updates.gif)
 
 Above, a comment sent under a task. In the implementation's story it goes
 to the server, waits until it is filed, and comes back with the next
@@ -334,7 +354,7 @@ author finds each one by living that story, one message each.
 
 #### The points of view
 
-![One task, send a comment, and the stories around it: the user's, the implementation's and the attacker's told by the author; the operator's, the next developer's and the newcomer's suggested by the agent](https://raw.githubusercontent.com/vbarbarosh/rules/33cf36275d1384ee5e60232cab779214b6290f0d/img/guides/every_point_of_view.svg)
+![One task, send a comment, and the stories around it: the user's, the implementation's and the attacker's told by the author; the operator's, the next developer's and the newcomer's suggested by the agent](https://raw.githubusercontent.com/vbarbarosh/rules/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/img/guides/every_point_of_view.svg)
 
 
 Told by the author:
@@ -385,10 +405,10 @@ at a glance, where the same data as a paragraph takes a minute and still
 hides how its parts connect. The agent asks what the data answers, picks the
 kind of diagram for it, and draws that.
 
-It is one case of [Every point of view](https://github.com/vbarbarosh/rules/blob/33cf36275d1384ee5e60232cab779214b6290f0d/agents/every_point_of_view.md): the
+It is one case of [Every point of view](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/every_point_of_view.md): the
 author's story is what they see.
 
-![Six questions about the data, each with the kinds of picture that answer it: how it works, what it is made of, where it stands, what went wrong, how much and how often, what it changes](https://raw.githubusercontent.com/vbarbarosh/rules/33cf36275d1384ee5e60232cab779214b6290f0d/img/guides/data_as_a_picture.svg)
+![Six questions about the data, each with the kinds of picture that answer it: how it works, what it is made of, where it stands, what went wrong, how much and how often, what it changes](https://raw.githubusercontent.com/vbarbarosh/rules/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/img/guides/data_as_a_picture.svg)
 
 #### Why
 
@@ -423,6 +443,8 @@ itself. Text that holds data is the author's work left undone.
   (who talks to whom, in order),
   [flowchart](https://vbarbarosh.github.io/rules/docs/diagrams.html#flowchart)
   (what is decided where),
+  [wireflow](https://vbarbarosh.github.io/rules/docs/diagrams.html#wireflow)
+  (the screens a user passes),
   [state](https://vbarbarosh.github.io/rules/docs/diagrams.html#state)
   (what it can be, what moves it),
   [flywheel](https://vbarbarosh.github.io/rules/docs/diagrams.html#flywheel)
@@ -467,6 +489,10 @@ itself. Text that holds data is the author's work left undone.
   (what is planned when),
   [dashboard](https://vbarbarosh.github.io/rules/docs/diagrams.html#dashboard)
   (many parts at once),
+  [status cards](https://vbarbarosh.github.io/rules/docs/diagrams.html#statuscards)
+  (every item of a long list, in sections),
+  [status grid](https://vbarbarosh.github.io/rules/docs/diagrams.html#statusgrid)
+  (the same list by section and task),
   [versions](https://vbarbarosh.github.io/rules/docs/diagrams.html#versions)
   (which version runs where).
 - **What went wrong, and why?** A failure, a log:
@@ -533,7 +559,7 @@ loosening the test, fixes nothing.
 
 This page is meant to be handed to an agent as it is: "work like this".
 
-![The order of work on a failure, left to right: a failure is reported, its trace only a guess; reproduce it on demand; a red line, no line of fix before this; name the condition in one sentence; decide the response; wire it in at the cause, not where it hurts; only then the reporting](https://raw.githubusercontent.com/vbarbarosh/rules/33cf36275d1384ee5e60232cab779214b6290f0d/img/guides/fixing.svg)
+![The order of work on a failure, left to right: a failure is reported, its trace only a guess; reproduce it on demand; a red line, no line of fix before this; name the condition in one sentence; decide the response; wire it in at the cause, not where it hurts; only then the reporting](https://raw.githubusercontent.com/vbarbarosh/rules/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/img/guides/fixing.svg)
 
 #### Why
 
@@ -581,7 +607,7 @@ slower reproduction, not a substitute for one.
 the screen, a step that hangs: that is where the pain shows. Trace it back to
 what made it so, and change that.
 
-![A blocked install script made the tests red: the fix goes to the cause, allow the script, as the log's next line said; a longer limit on the tests is an anaesthetic, and so are a retry, a longer wait, a guard, a special case and a skipped test](https://raw.githubusercontent.com/vbarbarosh/rules/33cf36275d1384ee5e60232cab779214b6290f0d/img/guides/fixing_cause.svg)
+![A blocked install script made the tests red: the fix goes to the cause, allow the script, as the log's next line said; a longer limit on the tests is an anaesthetic, and so are a retry, a longer wait, a guard, a special case and a skipped test](https://raw.githubusercontent.com/vbarbarosh/rules/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/img/guides/fixing_cause.svg)
 
 - A change only where it shows (a longer limit, a retry, a longer wait, a
   guard, a special case, a test loosened or skipped) is an **anaesthetic**:
@@ -709,5 +735,45 @@ claim; without it, it would have become someone's afternoon.
   one?
 - Was the code path that produces it read, or only the screen that shows it?
 - If none of those hold, is it written as an unreproduced observation?
+
+### Review before the commit
+
+A change is not ready because ESLint passes. The linter checks a few dozen
+of the rulebook's rules; the rest only a reader holds a change to. Before
+every commit the agent reads its diff against the rules of the files it
+touches, and names each finding by its rule.
+
+It is one case of [Consequences first](https://github.com/vbarbarosh/rules/blob/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/agents/consequences_first.md): what the
+change must keep is looked at before it goes in, not after the author
+finds what it broke.
+
+![The diff, its rules from rules.jsonld, 255 for a.js, a.vue and the commit's title, ESLint on a few dozen and a review of the rest; the findings named NAME-17, CSS-11 and GIT-02, fixed, then the commit; below, ESLint passes and the commit follows at once, crossed out: the rules no check checks go unread](https://raw.githubusercontent.com/vbarbarosh/rules/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b/img/guides/review_before_commit.svg)
+
+#### Why
+
+An agent reads the rules once, as a page of three hundred, and by the
+commit it holds the few it used. ESLint passes, and the diff still names a
+function `process()`, aligns a header left over a column aligned right,
+writes a commit title in capitals: each a rule no program checks, each a
+message from the author to point it out. A change's rules are fewer, the
+ones its files take, and read against its own diff they are found by the
+one who wrote it.
+
+#### The rule
+
+1. **Get the diff's rules.** In the project's folder, `bin/review` of the
+   rulebook's checkout prints them: what the linter finds on the lines the
+   diff adds, the rules of the changed files and of the commit message,
+   then the diff. Without a checkout, the rules are the groups of
+   `docs/rules.jsonld` whose `files` take the changed paths.
+2. **Fix what the linter found** on the added lines.
+3. **Read the diff against each rule no check checks,** the ones marked
+   "No check". Only the lines the diff adds or changes: code it leaves as
+   it was is not rewritten for a rule (CORE-01).
+4. **Name each finding by its rule:** its code, the file and line, what is
+   wrong and the fix, `CSS-11 src/table.vue:12 the header aligns left, its
+   column right`. A rule that does not apply is passed over, not listed.
+5. **Fix every finding, then commit.** A finding left as it is goes in the
+   reply, with its code and the reason.
 
 <!-- rules: end -->
