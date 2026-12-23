@@ -1541,6 +1541,16 @@
   lists hold the same way, a long IPv6 address breaking across lines. A
   theme copied from an earlier `spa.html` keeps the old rows until it
   takes the new `item-body` and `item-actions` markup and styles.
+- The profile names a linked Google, GitHub or other provider's account by
+  its address there, as the provider gave it at the last sign-in. The row
+  read the number the provider keeps for the account,
+  `109876543210987654321`, which its owner never sees: with two Google
+  accounts nobody could tell which one was connected, or which one
+  Disconnect removes. An account whose provider gave no address keeps its
+  number, and so does one linked on 1.17.3 or earlier until its owner next
+  signs in with it. `GET /auth/status` sends the address as
+  `provider_email`. A theme copied from an earlier `spa.html` shows the
+  number until it takes the new `connection-value` line.
 - Signed in through the nginx or Caddy sidecar, a person is on the page
   asked, its query too. The recipes built the way back from the path
   alone, not encoded for a query: `/files/Tom&Jerry.pdf` came back as

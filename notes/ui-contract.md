@@ -169,7 +169,10 @@ style and its scripts the same way, with a `CHECKED` of its own.
   ask the same: the profile shows Connect anyway under its error banner, the
   link view of the change Change anyway under its disabled button. Nothing is
   removed before either.
-- The authenticated profile view exposes the connected identities section.
+- The authenticated profile view exposes the connected identities section. A
+  provider's row names its account by the address the provider gave,
+  `provider_email` of `/auth/status`, and by the provider's own id, `value`,
+  where it is null.
 - The authenticated sessions view exposes the current-device state.
 - The sign-out route is reachable after sign-in and can end the current session.
 - An account with no email address, held where a confirmed one is required, is

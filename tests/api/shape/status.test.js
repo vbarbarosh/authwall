@@ -98,6 +98,7 @@ describe('shape • status', function () {
                     type: String, // 'username',
                     value: String, // 'mocha',
                     value_normalized: String, // 'mocha',
+                    provider_email: null,
                     created_at: String, // '2026-04-17T23:37:00.732Z',
                     updated_at: String, // '2026-04-17T23:37:00.732Z',
                     verified_at: String, // '2026-04-17T23:37:00.732Z'
@@ -108,6 +109,7 @@ describe('shape • status', function () {
                     type: String, // 'email',
                     value: String, // 'mocha@authwall.test',
                     value_normalized: String, // 'mocha@authwall.test',
+                    provider_email: null,
                     created_at: String, // '2026-04-17T23:37:00.732Z',
                     updated_at: String, // '2026-04-17T23:37:00.732Z',
                     verified_at: String, // '2026-04-17T23:37:00.732Z'

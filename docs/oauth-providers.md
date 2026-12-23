@@ -29,7 +29,10 @@ A few behaviors are the same for every provider:
 - **Sign in vs. connect** — visiting `/auth/<provider>` signs the user in,
   creating an account on first use. From the profile page a signed-in user can
   instead *connect* a provider to their existing account; that path is rejected
-  if the provider account is already linked to a different user.
+  if the provider account is already linked to a different user. The profile
+  names a connected account by the address its provider gave at the last
+  sign-in, and by its number there when it gave none, or when that sign-in was
+  on 1.17.3 or earlier, which did not keep it.
   A first sign-in whose verified email another account already holds makes no
   account: the sign-in page asks the user to sign in to that account,
   then connect the provider from its profile.

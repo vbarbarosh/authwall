@@ -2263,7 +2263,7 @@ function render_user_data(s) {
         <div class="item-body">
           <div class="connection-detail">
             <div class="connection-label">${meta.label}</div>
-            <div class="connection-value">${escape_html(p.value || '')}</div>
+            <div class="connection-value">${escape_html(p.provider_email || p.value || '')}</div>
           </div>
           <div class="item-actions">
             ${p.primary_at ? '<span class="connection-status linked" data-testid="primary-badge">Primary</span>' : `<span class="connection-status ${status_cls}">${status_label}</span>`}
