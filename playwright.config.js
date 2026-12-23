@@ -41,7 +41,9 @@ module.exports = defineConfig({
     workers: process.env.CI ? 2 : undefined,
 
     // Reporter to use. See https://playwright.dev/docs/test-reporters
-    reporter: 'html',
+    // On GitHub a run's page names each test that failed, too: the log and
+    // the report open for those signed in alone.
+    reporter: process.env.GITHUB_ACTIONS ? [['html'], ['github']] : 'html',
 
     // Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions
     use: {
