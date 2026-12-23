@@ -2,6 +2,7 @@ const cli = require('@vbarbarosh/node-helpers/src/cli');
 const config = require('../../config');
 const db_from_knexvars = require('../../src/helpers/db_from_knexvars');
 const fs = require('fs');
+const knexvars_disk_not_awaited = require('../knexvars_disk_not_awaited');
 const os = require('os');
 const path = require('path');
 const spin_test_database = require('../spin_test_database');
@@ -12,6 +13,8 @@ cli(main);
 
 async function main()
 {
+    config.knexvars = knexvars_disk_not_awaited(config.knexvars);
+
     // Before the app migrates and seeds it (AW-105).
     const db = db_from_knexvars(config.knexvars);
     try {

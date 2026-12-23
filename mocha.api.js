@@ -19,6 +19,7 @@ const bootstrap_database = require('./src/helpers/bootstrap_database');
 const config = require('./config');
 const db_from_knexvars = require('./src/helpers/db_from_knexvars');
 const fs = require('fs');
+const knexvars_disk_not_awaited = require('./tests/knexvars_disk_not_awaited');
 const make_logger_fake = require('./src/services/logger/make_logger_fake');
 const make_logger_stdout = require('./src/services/logger/make_logger_stdout');
 const make_mailer_fake = require('./src/services/mailer/make_mailer_fake');
@@ -29,7 +30,7 @@ const spin_test_database = require('./tests/spin_test_database');
 const {Runnable} = require('mocha/lib/runnable');
 
 const data_dir = path.join(__dirname, 'data');
-const db = db_from_knexvars(config.knexvars);
+const db = db_from_knexvars(knexvars_disk_not_awaited(config.knexvars));
 const original_run = Runnable.prototype.run;
 const test_files_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'authwall-test-files-'));
 
