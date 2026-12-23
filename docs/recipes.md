@@ -51,20 +51,21 @@ docker run -d --name authwall -p 3000:3000 \
 
 [`AUTHWALL_SEED`](config.md#authwall_seed) creates users at startup, so an
 instance comes up with a known account instead of relying on whoever signs up
-first.
+first. The first line makes a password for it and keeps the seed in `seed.env`:
 
 ```sh
+test -e seed.env || echo "AUTHWALL_SEED=admin:$(openssl rand -hex 16):admin@myapp.test" > seed.env
 mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
 docker run -d --name authwall -p 3000:3000 \
+    --env-file seed.env \
     -e AUTHWALL_UPSTREAM_URL=http://internal:8080 \
-    -e AUTHWALL_SEED='admin:change-me:admin@myapp.test' \
     -e AUTHWALL_TRUST_PROXY=none \
     -v ./data/authwall:/app/data \
     vbarbarosh/authwall
 ```
 
-- the `admin` user exists on first boot; sign in with `admin` / `change-me`
-  and change the password from the profile
+- the `admin` user exists on first boot; sign in with `admin` and the
+  password in `seed.env`, and change it from the profile
 - already-existing users are left alone, so the variable is safe to keep set
   across restarts
 
@@ -75,10 +76,11 @@ A fixed set of people and nobody else: the seed makes their accounts, and
 another. No mail service needed.
 
 ```sh
+test -e seed.env || echo "AUTHWALL_SEED=alice:$(openssl rand -hex 16);bob:$(openssl rand -hex 16);carol:$(openssl rand -hex 16)" > seed.env
 mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
 docker run -d --name authwall -p 3000:3000 \
+    --env-file seed.env \
     -e AUTHWALL_UPSTREAM_URL=http://internal:8080 \
-    -e AUTHWALL_SEED='alice:change-me-1;bob:change-me-2;carol:change-me-3' \
     -e AUTHWALL_SIGN_UP=off \
     -e AUTHWALL_TRUST_PROXY=none \
     -v ./data/authwall:/app/data \
@@ -87,10 +89,11 @@ docker run -d --name authwall -p 3000:3000 \
 
 - the sign-in page has no **Create one** link and says nothing of
   registration; a sign-up sent anyway is refused, and no account is made
-- alice, bob and carol sign in with their usernames and passwords, and change
-  the password from the profile
-- to add someone, add them to the seed and restart; the accounts already
-  there are left as they are
+- alice, bob and carol sign in with their usernames and the passwords in
+  `seed.env`, and change them from the profile
+- to add someone, add them to `seed.env`, then `docker rm -f authwall` and
+  the last command again: a container keeps the seed it was made with; the
+  accounts already there are left as they are
 - taking a name out of the seed leaves its account, which still signs in:
   the person removes it from the profile, or you do:
   `docker exec authwall bin/account-remove carol` names the account and
@@ -109,9 +112,13 @@ CSV file, each password kept as its bcrypt hash. `./data/authwall/users.csv`:
 
 ```
 username,emails,display_name,password_hash
-alice,alice@myapp.test,Alice,$2b$12$5L5bc20D5Pw8ojbI/FiwPOih6AI08HsdR71vgglDpTTxe9X0rGX3e
-bob,bob@myapp.test,Bob,$2b$12$RGEFicUo.RhlLMoygJs43ebk4hyWYf2VQFTNRNd8X.YF290yPT3km
+alice,alice@myapp.test,Alice,<alice's hash>
+bob,bob@myapp.test,Bob,<bob's hash>
 ```
+
+A hash is what `docker run --rm -it vbarbarosh/authwall bin/password-hash`
+prints, the password typed twice at its prompt. The file as it stands above
+stops the start.
 
 ```sh
 mkdir -p data/authwall && sudo chown 1000:1000 data/authwall
@@ -122,13 +129,6 @@ docker run -d --name authwall -p 3000:3000 \
     -e AUTHWALL_TRUST_PROXY=none \
     -v ./data/authwall:/app/data \
     vbarbarosh/authwall
-```
-
-The two hashes above are `alice-pass-1` and `bob-pass-1`. A hash for someone
-new, the password typed twice at its prompt:
-
-```sh
-docker run --rm -it vbarbarosh/authwall bin/password-hash
 ```
 
 - the first line names the columns; one missing, one unknown or a plain
@@ -616,7 +616,7 @@ services:
       AUTHWALL_PUBLIC_URL: http://localhost:3000
       AUTHWALL_UPSTREAM_URL: http://app:8080
       AUTHWALL_DB: postgres://authwall:${DB_PASSWORD:?put DB_PASSWORD=<a password> in .env, as docs/getting-started.md says}@postgres/authwall
-      AUTHWALL_SEED: 'admin:change-me:admin@myapp.test'
+      AUTHWALL_SEED: 'admin:${ADMIN_PASSWORD:?put ADMIN_PASSWORD=<a password> in .env}:admin@myapp.test'
       AUTHWALL_PERSONAL_ACCESS_TOKENS: "true"
       AUTHWALL_WEBSOCKETS: "true"
       AUTHWALL_TRUST_PROXY: none
@@ -654,8 +654,9 @@ networks:
 ```
 
 - [`AUTHWALL_SEED`](config.md#authwall_seed) creates the `admin` user on first
-  boot; sign in with `admin` / `change-me` and change the password from the
-  profile
+  boot; its password is `ADMIN_PASSWORD`, from `.env` too: make one before the
+  first start, `echo "ADMIN_PASSWORD=$(openssl rand -hex 16)" >> .env`, sign in
+  with it and change it from the profile
 - [personal access tokens](config.md#authwall_personal_access_tokens) let
   signed-in users mint bearer tokens, and
   [`AUTHWALL_WEBSOCKETS`](config.md#authwall_websockets) proxies upgrades that

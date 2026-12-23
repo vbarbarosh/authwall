@@ -403,6 +403,13 @@
   `authwall` for Authwall's user and `root` for root, who could sign in
   from any host: a service added to the database's network, or its port
   published, let in whoever had read the file.
+- The recipes and the examples of a seed hold no password that works. A
+  recipe makes the first password itself and keeps it in `seed.env`, the
+  full stack takes `ADMIN_PASSWORD` from `.env` and does not start without
+  it, and a `users.csv` with the example's placeholders stops the start.
+  They seeded `admin:change-me`, and `alice` and `bob` with their passwords
+  written below: whoever had read the docs could sign in to an instance
+  started from one, until the person changed the password.
 - A wrong `AUTHWALL_SET_HEADERS` entry stops the start with its number and
   the form expected, `entry 2 must contain "=": Header-Name=value`, and
   prints no part of it. The error quoted the whole entry, the upstream's

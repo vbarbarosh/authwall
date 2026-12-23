@@ -786,7 +786,7 @@ Compact format — `username:password:emails`, with multiple users separated by 
   stops startup, named by its place in the seed and never quoted.
 
 ```sh
-AUTHWALL_SEED='admin:change-me:admin@myapp.test;ops:change-me:ops1@myapp.test,ops2@myapp.test'
+AUTHWALL_SEED='admin:<a password>:admin@myapp.test;ops:<another password>:ops1@myapp.test,ops2@myapp.test'
 ```
 
 JSON format — an array of objects:
@@ -798,7 +798,7 @@ JSON format — an array of objects:
 - `display_name` — optional string shown in the profile.
 
 ```sh
-AUTHWALL_SEED='[{"username":"admin","password":"change-me","display_name":"Admin","emails":["admin@myapp.test"]}]'
+AUTHWALL_SEED='[{"username":"admin","password":"<a password>","display_name":"Admin","emails":["admin@myapp.test"]}]'
 ```
 
 A JSON seed that does not parse, or is not an array of objects, stops startup
@@ -830,14 +830,14 @@ A CSV starts with a header row that names `username`, `emails` and
 
 ```
 username,emails,display_name,password_hash
-alice,alice@myapp.test,Alice,$2b$12$5L5bc20D5Pw8ojbI/FiwPOih6AI08HsdR71vgglDpTTxe9X0rGX3e
-bob,,,$2b$12$RGEFicUo.RhlLMoygJs43ebk4hyWYf2VQFTNRNd8X.YF290yPT3km
+alice,alice@myapp.test,Alice,<alice's hash>
+bob,,,<bob's hash>
 ```
 
 JSON, an array of objects with the same fields:
 
 ```
-[{"username": "alice", "emails": ["alice@myapp.test"], "password_hash": "$2b$12$5L5bc20D5Pw8ojbI/FiwPOih6AI08HsdR71vgglDpTTxe9X0rGX3e"}]
+[{"username": "alice", "emails": ["alice@myapp.test"], "password_hash": "<alice's hash>"}]
 ```
 
 Authwall does not start, and says why, when the CSV header misses a column,
@@ -1382,7 +1382,7 @@ start with two username/password users and refuse public registration:
 ```sh
 AUTHWALL_FLOWS=username
 AUTHWALL_SIGN_UP=false
-AUTHWALL_SEED='alice:replace-alice-password;bob:replace-bob-password'
+AUTHWALL_SEED="alice:<alice's password>;bob:<bob's password>"
 ```
 
 On startup, both users are created if missing and can sign in. Restarting does
