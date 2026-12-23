@@ -2030,9 +2030,11 @@
 
 - All dependencies at their latest on 2026-12-12: `@sentry/node` 11.27,
   `axios` 1.22.0, `sharp` 0.35.6, `mysql2` 3.26.6,
-  `@vbarbarosh/node-helpers` 3.80.2, `@vbarbarosh/type-helpers` 0.4.1;
-  `npm audit` of production clean (`minimatch` 11.0.12,
-  GHSA-3924-r96c-gp9w).
+  `@vbarbarosh/type-helpers` 0.4.1; `npm audit` of production clean
+  (`minimatch` 11.0.12, GHSA-3924-r96c-gp9w).
+- `@vbarbarosh/node-helpers` 3.80.3, which brings `axios` 1.21.1 in place
+  of 1.20.0: `npm audit` failed for that one, GHSA-6746-99mh-37fc, and a
+  release would have been refused. Authwall never loads that copy.
 - `proxy-addr`, which Authwall requires itself, is in `dependencies`,
   at 2.0.8 as before: it came only with `express`, and an `express`
   that dropped it would have stopped the start.
