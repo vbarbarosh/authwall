@@ -4,6 +4,13 @@ const als = require('../als');
 // seconds docker stop waits before it kills the process.
 const STOP_GRACE_MS = 5000;
 
+// How long a connection stays open with nothing asked on it: longer than a
+// proxy in front keeps its own, a minute and a half in Traefik, ten minutes
+// in Google Cloud's load balancer, fifteen in Cloudflare. Node's five seconds
+// closed it first, and a request the proxy sent just then was lost: the
+// person got the proxy's 502.
+const KEEP_ALIVE_MS = 920*1000;
+
 function express_run(app, port = 3000, host = 'localhost', ready = _ready)
 {
     // Taken here, in the caller's context. A stop with a request in flight
@@ -18,6 +25,7 @@ function express_run(app, port = 3000, host = 'localhost', ready = _ready)
         // it opens the same "::", and 0.0.0.0 on a machine whose kernel has
         // IPv6 off (ipv6.disable=1), where "::" by name is an EAFNOSUPPORT.
         const server = (host === '::') ? app.listen(port) : app.listen(port, host);
+        server.keepAliveTimeout = KEEP_ALIVE_MS;
         server.once('error', fail);
         server.once('listening', on_listening);
         server.once('close', function () {

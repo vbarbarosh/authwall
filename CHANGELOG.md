@@ -1456,6 +1456,13 @@
   screen: the page of a mailed link, "Confirm it is you" and the four of an
   email change had none. In a narrow window its links ran out of the bar, the
   first of them above the window; the bar grows with them.
+- A page or a form sent to the app just as the app closes an idle connection
+  is answered. It read `502 Upstream service unavailable` now and then, the
+  more often the farther the app: Authwall used a connection again for as
+  long as the app kept it, and now does within half a second alone. A load
+  balancer in front lost requests to Authwall the same way: a connection
+  idle for six seconds was closed, and now stays open for fifteen minutes,
+  longer than Traefik, Google Cloud's or Cloudflare keep theirs.
 - A form whose post never reaches Authwall says so, and its button comes
   back: no connection, or a proxy's error page such as a 502 or a 413. It
   showed success ("Profile saved.", the profile after a confirmation that

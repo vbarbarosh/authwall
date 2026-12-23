@@ -214,6 +214,12 @@ upstream is a reverse proxy that fans out to several domains. Use
 [`AUTHWALL_SET_HEADERS` / `AUTHWALL_UNSET_HEADERS`](config.md#authwall_set_headers)
 to add or strip headers on proxied requests.
 
+A connection to the upstream is used again within half a second, then Authwall
+closes it, before the upstream does; one from a proxy in front of Authwall
+stays open for fifteen minutes, longer than the usual proxies keep it. A
+request sent just as the other side closes an idle connection is lost: the
+person gets a `502`.
+
 ## Logging
 
 The Docker image defaults to [`AUTHWALL_LOGGER=stdout`](config.md#authwall_logger),

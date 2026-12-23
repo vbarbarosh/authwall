@@ -134,6 +134,12 @@ const SPA_FILE = `${PAGES_DIR}/spa.html`;
 // The methods that only read (RFC 9110, 9.2.1).
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
 
+// How long a connection to the app stands idle and is still used again. A
+// server closes an idle one after a time of its own, two seconds in gunicorn,
+// five in Node, Uvicorn and Apache, and a request sent on it before the news
+// of that is here is lost: the person got 502. Authwall's end closes first.
+const UPSTREAM_IDLE_MS = 500;
+
 async function create_app()
 {
     // A theme mounted without its page, or with one the user Authwall runs as
@@ -955,7 +961,7 @@ function ignore_socket_error()
 // answer is still a 502: that next read finds the connection closed.
 function upstream_agent_from_url(url)
 {
-    const out = new (url.startsWith('https:') ? https : http).Agent({keepAlive: true, maxFreeSockets: 64});
+    const out = new (url.startsWith('https:') ? https : http).Agent({keepAlive: true, maxFreeSockets: 64, timeout: UPSTREAM_IDLE_MS});
     const create_connection = out.createConnection;
     out.createConnection = function (options, done) {
         const socket = create_connection.call(out, options, done);
