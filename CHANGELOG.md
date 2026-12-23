@@ -942,6 +942,10 @@
   signed each other out: a browser keeps one cookie per name and host,
   whatever the port. Each Authwall keeps every `authwall.` cookie from its
   app, so neither app gets the other's session.
+- A mailed code filled in by the browser goes over the six boxes: a
+  confirmation's code, a magic link's, and the one that confirms an address.
+  The first box is named for a one-time code, where Safari offers one from
+  Mail; it kept the first digit alone.
 - [Errors](docs/errors.md): what a person sees when something goes wrong,
   how to find a request in the log by the id they send, what reaches
   Sentry, and how the code raises an error.

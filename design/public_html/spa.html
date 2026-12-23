@@ -3896,24 +3896,44 @@ document.querySelectorAll('.demo-btn[data-goto]').forEach(btn => {
 // ═══════════════════════════════════════════════════════════════════════════════
 function bind_otp_group(group) {
   const inputs = [...group.querySelectorAll('.otp-input')];
+
+  // The browser fills a mailed code in whole, into the first box: it takes
+  // all of it, and the digits go over the boxes.
+  if (inputs.length) {
+    inputs[0].autocomplete = 'one-time-code';
+    inputs[0].maxLength = inputs.length;
+  }
+
   inputs.forEach((input, i, all) => {
     if (input.dataset.otpBound) return;
     input.dataset.otpBound = '1';
-    input.addEventListener('input', () => {
-      input.value = input.value.replace(/\D/g, '').slice(0, 1);
-      if (input.value && i < all.length - 1) all[i + 1].focus();
+    input.addEventListener('input', event => {
+      // A digit typed takes the place of the one its box holds.
+      const text = /^\d$/.test(event.data) ? event.data : input.value;
+      input.value = '';
+      otp_digits_spread(all, i, text);
     });
     input.addEventListener('keydown', e => {
       if (e.key === 'Backspace' && !input.value && i > 0) all[i - 1].focus();
     });
     input.addEventListener('paste', e => {
       e.preventDefault();
-      const text = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
-      [...text].slice(0, all.length).forEach((ch, j) => { if (all[i + j]) all[i + j].value = ch; });
-      const next = all[Math.min(i + text.length, all.length - 1)];
-      if (next) next.focus();
+      otp_digits_spread(all, i, (e.clipboardData || window.clipboardData).getData('text'));
     });
   });
+}
+
+// The digits of a text, one a box from box `first` on; the focus goes to the
+// box after the last of them.
+function otp_digits_spread(inputs, first, text)
+{
+    const digits = text.replace(/\D/g, '').slice(0, inputs.length - first);
+    for (let i = 0; i < digits.length; ++i) {
+        inputs[first + i].value = digits[i];
+    }
+    if (digits) {
+        inputs[Math.min(first + digits.length, inputs.length - 1)].focus();
+    }
 }
 
 document.querySelectorAll('.otp-group').forEach(bind_otp_group);
