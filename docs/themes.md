@@ -61,7 +61,9 @@ field send its form, tell a screen reader each error, and name each code box.
 Restyle the focus as you like, and keep one on every link, button and field:
 the keyboard follows it.
 Keep the `<noscript>` line under the logo too, in words of your own:
-without JavaScript the page shows nothing else.
+without JavaScript the page shows nothing else. The empty line after it,
+`preloader-word`, stays too: the page says there that Authwall does not
+answer yet.
 Keep to what Safari 12 knows, the browser of iOS 12, for old phones:
 one `?.` or `??` in the script and the page stays at its logo there,
 and a `gap` in a flex row is passed over, so set gaps in a grid.

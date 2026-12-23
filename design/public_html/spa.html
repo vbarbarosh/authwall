@@ -509,6 +509,7 @@
     }
     #preloader.ready { opacity: 0; pointer-events: none; }
     .preloader-logo {
+      position: relative;
       display: flex; flex-direction: column; align-items: center;
     }
     .preloader-icon {
@@ -523,10 +524,14 @@
       font-size: 20px; font-weight: 700; letter-spacing: -.02em; color: var(--text);
     }
 
-    /* With no script, the page never leaves the preloader: it says why. */
-    .preloader-noscript {
-      margin: 0;
-      max-width: 280px;
+    /* Why the page is still at its preloader: no script, or no answer yet.
+       Out of the flow: the logo stands still as the words come. */
+    .preloader-word {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      width: 280px;
+      margin: 8px 0 0 -140px;
       color: var(--text-2);
       font-size: 15px;
       text-align: center;
@@ -547,7 +552,8 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
     </div>
     <span class="preloader-name">authwall</span>
-    <noscript><p class="preloader-noscript" data-testid="noscript-notice">Turn on JavaScript to sign in.</p></noscript>
+    <noscript><p class="preloader-word" data-testid="noscript-notice">Turn on JavaScript to sign in.</p></noscript>
+    <p id="preloader-word" class="preloader-word" role="status" data-testid="preloader-word"></p>
   </div>
 </div>
 
@@ -1735,9 +1741,50 @@ const SIGN_IN_ASKED = 'Authentication required';
 const OK_SHOWN_MS = 3000;
 const _ok_timer_by_id = new Map();
 
+// How long the page waits in silence for its first status, and how often it
+// asks for it again at most.
+const STATUS_SLOW_MS = 5000;
+const STATUS_RETRY_MS = 15000;
+
+// /auth/status as Authwall answers it: a proxy's error page or a gateway's
+// JSON is no answer. Taken for one, it offered every provider there is.
+async function status_fetch()
+{
+    const response = await fetch('/auth/status');
+    const status = response.ok ? await answer_from_response(response) : null;
+    if (!status || !status.flows) {
+        throw new Error(`No status from Authwall (HTTP ${response.status})`);
+    }
+    return status;
+}
+
+// The first status, which the page waits for behind its logo. It is asked for
+// till it comes: a restart, a database away or a lost connection passes, and
+// a page that asked once stood at its logo for good (AW-94). The person is
+// told after a failure, or once it takes long.
+async function status_fetch_first()
+{
+    const slow_timer = setTimeout(render_preloader_word, STATUS_SLOW_MS);
+    for (let wait_ms = 1000; ; wait_ms = Math.min(2*wait_ms, STATUS_RETRY_MS)) {
+        try {
+            const status = await status_fetch();
+            clearTimeout(slow_timer);
+            return status;
+        }
+        catch {
+            render_preloader_word();
+            await new Promise(v => setTimeout(v, wait_ms));
+        }
+    }
+}
+
+function render_preloader_word()
+{
+    document.getElementById('preloader-word').textContent = 'Authwall does not answer yet. This page opens by itself once it does.';
+}
+
 async function api_status() {
-  const r = await fetch('/auth/status');
-  _status = await r.json();
+  _status = _status ? await status_fetch() : await status_fetch_first();
   _csrf = _status.csrf_token;
   // The sign-in form posts itself: its token follows every status answer, as
   // a password reset changes it without a reload (AW-31).

@@ -72,6 +72,7 @@ The following `data-testid` values are the supported Playwright contract:
 - `signup-facebook`
 - `signup-twitter`
 - `signup-discord`
+- `preloader-word`
 - `profile-view`
 - `profile-connections`
 - `profile-remove-account`
@@ -189,6 +190,11 @@ style and its scripts the same way, with a `CHECKED` of its own.
   link view offers Sign in with password and Start a new account, the code
   view and the sign-in view Start a new account under the banner. Nothing is
   removed before Start a new account.
+- A page whose first question, `/auth/status`, Authwall does not answer says
+  so at its preloader, `preloader-word`, after a failure or five seconds. It
+  asks again after 1, 2, 4 and 8 seconds, then every 15, and opens by itself
+  once the answer comes. A proxy's page, a gateway's JSON and a portal's page
+  are no answer: Authwall's names its `flows`.
 - A provider connected from the profile, and the link of an email change,
   ask the same: the profile shows Connect anyway under its error banner, the
   link view of the change Change anyway under its disabled button. Nothing is

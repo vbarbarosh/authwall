@@ -1098,6 +1098,11 @@
   some systems has it. The other way he read "Invalid username or
   password", and anyone could sign up by it, a second José to the eye. An
   address the same, by a password, a link, a code or a reset.
+- A page opened while Authwall does not answer, during a restart or with
+  its database away, says so under its logo and opens by itself once it
+  does. It asked once and stayed at the logo for good. A gateway's error in
+  JSON is no answer either: it drew every provider's button, the ones turned
+  off too, and turned an open account page to sign-in.
 - A username or an address with 300 spaces around it is refused in words.
   With MySQL or PostgreSQL a sign-up with it, or a sign-in link asked for
   it, read "An error occurred".
