@@ -62,9 +62,13 @@ test.describe('the keyboard reaches every action', function () {
 
     test('I Tab to Upload photo and press Enter: the file chooser opens', async function ({page}) {
         await sign_up_with_primary(page);
+
+        // Listened for before the page opens: Playwright takes the place of
+        // the browser's own chooser a moment after it is asked, and an Enter
+        // pressed within it opens that one, which tells the test nothing.
+        const chooser = page.waitForEvent('filechooser');
         await page_open(page, '/auth/profile');
         await focus_tab_to(page, page.getByRole('button', {name: 'Upload photo'}));
-        const chooser = page.waitForEvent('filechooser');
         await page.keyboard.press('Enter');
         expect((await chooser).isMultiple()).toBe(false);
     });
