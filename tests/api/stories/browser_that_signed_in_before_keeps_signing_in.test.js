@@ -1,8 +1,10 @@
 const assert = require('assert');
 const browser_mark_cookie_name = require('../../../src/helpers/browser_mark_cookie_name');
 const config = require('../../../config');
+const const_email = require('../../../src/helpers/const/const_email');
 const db = require('../../../db');
 const users_remove = require('../../../src/helpers/models/users_remove');
+const wait_for_email = require('../../wait_for_email');
 
 const TOO_MANY = 'Too many requests, please try again later';
 const TOO_MANY_CODES = 'Too many attempts, please try again later';
@@ -79,10 +81,8 @@ describe('Browser that signed in before keeps signing in | stories', function ()
         await sign_in(phone, 'ann@corp.test', 'anns-pass-123');
         await browser_post(phone, '/auth/sign-out', {});
 
-        const mails_before = this.sent_emails.length;
         await browser_post(phone, '/auth/password-reset/request', {email: 'ann@corp.test'});
-        await this.wait_for_emails(mails_before + 1);
-        const {token} = this.sent_emails.at(-1).placeholders;
+        const {token} = (await wait_for_email(this.sent_emails, const_email.password_reset)).placeholders;
         await browser_post(phone, '/auth/password-reset/confirm', {token, password: 'anns-new-pass', password_confirm: 'anns-new-pass'});
         assert.strictEqual((await browser_get_json(phone, '/auth/status')).error, null);
 

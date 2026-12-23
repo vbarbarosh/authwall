@@ -2,12 +2,14 @@ const assert = require('assert');
 const axios = require('axios');
 const bin_run = require('../../bin_run');
 const config = require('../../../config');
+const const_email = require('../../../src/helpers/const/const_email');
 const db = require('../../../db');
 const fs = require('fs/promises');
 const fs_exists = require('@vbarbarosh/node-helpers/src/fs_exists');
 const fs_path_resolve = require('@vbarbarosh/node-helpers/src/fs_path_resolve');
 const os = require('os');
 const path = require('path');
+const wait_for_email = require('../../wait_for_email');
 
 const MADE_ON = 'made on \\w+ \\d+, \\d+ · \\d\\d:\\d\\d UTC';
 
@@ -36,6 +38,9 @@ describe('Account is removed by the administrator | stories', function () {
         assert.strictEqual(await fs_exists(photo), true);
         const bob = await db('users').where({slug: status.user_slug}).first();
         const events_before = await db('auth_events').orderBy('id').pluck('uid');
+
+        // The letter about the token leaves after its answer.
+        await wait_for_email(this.sent_emails, const_email.personal_access_token_created);
         this.sent_emails.splice(0);
 
         const run = await bin_run('account-remove', ['bob', '--yes']);

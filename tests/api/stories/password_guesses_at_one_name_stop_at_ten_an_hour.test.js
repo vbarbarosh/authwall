@@ -5,6 +5,7 @@ const const_auth_event_status = require('../../../src/helpers/const/const_auth_e
 const const_email = require('../../../src/helpers/const/const_email');
 const db = require('../../../db');
 const records_prune = require('../../../src/helpers/records_prune');
+const wait_for_email = require('../../wait_for_email');
 
 const TOO_MANY = 'Too many requests, please try again later';
 const WRONG = 'Invalid username or password';
@@ -83,8 +84,8 @@ describe('Password guesses at one name stop at ten an hour | stories', function 
         this.sent_emails.splice(0);
         await db('magic_links').update({created_at: new Date(Date.now() - 2*60*1000)});
         await this.http_post_json('/auth/magic-link/request', {email: 'ann@corp.test'});
-        await this.wait_for_emails(1);
-        await this.http_post_json('/auth/magic-link/confirm', {email: 'ann@corp.test', code: this.sent_emails.at(-1).placeholders.code});
+        const {code} = (await wait_for_email(this.sent_emails, const_email.magic_link)).placeholders;
+        await this.http_post_json('/auth/magic-link/confirm', {email: 'ann@corp.test', code});
         assert.strictEqual((await this.http_get_json('/auth/status')).authenticated, true);
     });
 
