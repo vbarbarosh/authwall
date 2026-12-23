@@ -2310,10 +2310,26 @@ function render_password_form(s)
     }
 }
 
-// The photo stored; Remove photo while there is one to remove.
+// The name stored, unless another is typed here and not saved yet: a success
+// of any form on the page draws it anew, and took the typed one (AW-163).
+// The field's default value holds the stored one.
+function refresh_name_field(status)
+{
+    const field = document.getElementById('p-name');
+    const is_typed = (field.value !== field.defaultValue);
+    field.defaultValue = status.display_name || '';
+    if (!is_typed) {
+        field.value = field.defaultValue;
+    }
+}
+
+// The photo stored, unless another is chosen and not saved yet: the next save
+// sends that one. Remove photo while there is one to remove.
 function refresh_avatar(status)
 {
-    refresh_avatar_photo(status, status.avatar_url);
+    if (!document.getElementById('p-avatar-file').files.length) {
+        refresh_avatar_photo(status, status.avatar_url);
+    }
     document.getElementById('p-avatar-remove').style.display = status.avatar_url ? '' : 'none';
 }
 
@@ -2368,8 +2384,7 @@ function render_user_data(s) {
     const user = s.providers.find(p => p.type === 'username');
     uid_el.textContent = (email && email.value) || (user && user.value) || '';
   }
-  const name_input = document.getElementById('p-name');
-  if (name_input) name_input.value = display;
+  refresh_name_field(s);
   render_password_form(s);
 
   // Connections
@@ -3233,17 +3248,23 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 // ── Profile — Save display name / avatar ─────────────────────────────────────
+// Firefox puts back what the fields held when the page is loaded again: a name
+// typed for the account of that time, a photo chosen with no sign of it.
+document.getElementById('p-name-form').reset();
+document.getElementById('p-avatar-file').value = '';
+
 document.getElementById('p-save').addEventListener('click', async () => {
   hide_error('p-save-error');
   hide_ok('p-save-ok');
   const display_name = document.getElementById('p-name').value;
   const file_input = document.getElementById('p-avatar-file');
+  const photo = file_input.files[0];
   set_loading('p-save', true);
   let result;
-  if (file_input && file_input.files.length > 0) {
+  if (photo) {
     const fd = new FormData();
     fd.append('display_name', display_name);
-    fd.append('avatar', file_input.files[0]);
+    fd.append('avatar', photo);
     result = await http_post_multipart('/auth/profile', fd);
   } else {
     result = await http_post_urlencoded('/auth/profile', { display_name });
@@ -3255,7 +3276,13 @@ document.getElementById('p-save').addEventListener('click', async () => {
     return;
   }
   show_ok('p-save-ok', 'p-save-error');
-  // refresh displayed name
+
+  // Saved: neither the photo nor the name waits for a save any more, unless
+  // it was changed again meanwhile.
+  if (file_input.files[0] === photo) {
+    file_input.value = '';
+  }
+  document.getElementById('p-name').defaultValue = display_name;
   if (_status) render_user_data(_status);
 });
 

@@ -214,6 +214,9 @@ style and its scripts the same way, with a `CHECKED` of its own.
   that save is kept: "This photo is too large: up to 5 MB" over the limit,
   "Invalid image" for one that cannot be read, "Invalid file type" for a file
   that is no image.
+- A name typed on the profile, or a photo chosen, waits for Save changes:
+  another form's success leaves the name in its field and the photo in sight.
+  Once saved, or the page loaded again, both show what is stored.
 - Tab reaches every control of a view, and Enter works each one: nothing but
   a link with its address or a button acts on a click. The keyboard signs out
   from the footer of the profile, sessions and tokens views.

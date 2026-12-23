@@ -1308,6 +1308,12 @@
   large: up to 5 MB" where "Invalid image" is, and Sentry receives nothing.
   It was answered "An error occurred [req_…]", and every such photo reached
   Sentry as an exception, `MulterError: File too large`.
+- A name typed on the profile stays till it is saved. The success of any
+  other form there (a password changed, the photo removed, a session signed
+  out) put the stored name back over it, without a word, and hid a photo
+  chosen and not saved yet, which the next save then sent, unseen. A photo
+  saved was sent again with every later save, and Firefox kept one chosen
+  through a reload with no sign of it (AW-163).
 - A profile photo that does not load, such as one a provider kept at an
   address that expired, or a file just chosen that is no picture, shows the
   initials, as with no photo. It showed a broken image.
