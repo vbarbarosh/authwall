@@ -199,6 +199,12 @@ style and its scripts the same way, with a `CHECKED` of its own.
   where it is null.
 - The authenticated sessions view exposes the current-device state.
 - The sign-out route is reachable after sign-in and can end the current session.
+- A sign-out and an account's removal load the sign-in view anew, in the place
+  of the page they were asked on: nothing of the account stays in the page, and
+  Back goes to the page before.
+- What a view had for its own time only goes with it: the passwords typed in it,
+  and a new access token, told once. Back shows the view without them, its other
+  fields as they were.
 - An account with no email address, held where a confirmed one is required, is
   asked on the verify view for an address; adding it sends the link there.
 - An account held by one unconfirmed address, which `/auth/status` names as

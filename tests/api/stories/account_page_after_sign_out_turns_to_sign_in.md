@@ -8,8 +8,9 @@ next and presses the browser's Back button, as people do, twice.
 
 Each of these turns to sign-in, as a visit does, at
 `/auth/sign-in?return=` and the address it was on. Ann signing in there
-again lands on her profile. The demo bar, for styling a theme, still shows
-every screen with nobody signed in, Back to it too.
+again lands on her profile. The sign-out page is not among them: sign-in
+took its place. The demo bar, for styling a theme, still shows every screen
+with nobody signed in, Back to it too.
 
 ## Why
 

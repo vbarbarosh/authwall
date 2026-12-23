@@ -326,6 +326,13 @@
   account's first sign-in has the everyday letter, and each of its other
   browsers is asked about once
   ([Sign-in from a new browser](docs/security.md#sign-in-from-a-new-browser)).
+- Back within Authwall's pages shows no new access token and no typed
+  password again. A view left was only hidden: a token its page had
+  called told once, and the password of a sign-up that waits for its
+  mail, stood there for whoever pressed Back at an unlocked computer, and
+  the token worked on after its owner signed out. A sign-out and an
+  account's removal load the sign-in page anew now: the one they were
+  asked on kept the account's name, its addresses and its devices.
 - `AUTHWALL_UNSET_HEADERS` removes a client's header in any spelling:
   `Remote-User` removes `Remote_User` too, over HTTP and WebSockets.
   `AUTHWALL_SET_HEADERS` replaces a client's `X_Team` like `X-Team`.

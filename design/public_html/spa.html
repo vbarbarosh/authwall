@@ -1635,12 +1635,28 @@ function sync_sign_in_form() {
 }
 
 function renderView(name) {
+  view_secrets_clear();
   document.querySelectorAll('[data-view]').forEach(el => el.classList.remove('active'));
   const target = document.querySelector('[data-view="' + name + '"]');
   if (target) target.classList.add('active');
   document.querySelectorAll('.demo-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.goto === name);
   });
+}
+
+// What the view being left had for its own time only goes with it: the
+// passwords typed there and the new access token, told once. A view left
+// stays in the page, hidden, and Back brought them out again for whoever
+// pressed it (AW-21).
+function view_secrets_clear()
+{
+    pat_dismiss_created();
+    for (const input of document.querySelectorAll('[data-view].active input[type="password"]')) {
+        input.value = '';
+
+        // As emptied by hand: a strength bar follows its field.
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+    }
 }
 
 // A view of the page, shown in place of the one before. The demo bar's is
@@ -1656,9 +1672,6 @@ function showView(name, pushState = true, demo = false)
     window.scrollTo(0, 0);
     renderView(name);
     sync_sign_in_form();
-    if (name === 'personal-access-tokens') {
-        pat_dismiss_created();
-    }
     if (name === 'pw-reset-confirm') {
         render_reset_link(null);
     }
@@ -1727,7 +1740,7 @@ async function api_status() {
   _status = await r.json();
   _csrf = _status.csrf_token;
   // The sign-in form posts itself: its token follows every status answer, as
-  // a sign-out or a password reset changes it without a reload (AW-31).
+  // a password reset changes it without a reload (AW-31).
   const si_csrf = document.getElementById('si-csrf');
   if (si_csrf) {
     si_csrf.value = _csrf || '';
@@ -3478,7 +3491,9 @@ document.getElementById('p-remove').addEventListener('click', async () => {
     return;
   }
   if (error) return show_error('p-remove-error-msg', 'p-remove-error', error);
-  navigate_after(final_url);
+
+  // A full load in this page's place, as after a sign-out.
+  window.location.replace(final_url);
 });
 
 // ── OAuth — Disconnect ───────────────────────────────────────────────────────
@@ -3800,10 +3815,16 @@ document.getElementById('so-submit').addEventListener('click', async () => {
   hide_error('so-error');
   set_loading('so-submit', true);
   const { final_url, error } = await http_post_urlencoded('/auth/sign-out' + return_search(), {});
-  set_loading('so-submit', false);
   // Not signed out until Authwall says so (M-14).
-  if (error) return show_error('so-error-msg', 'so-error', error);
-  navigate_after(final_url);
+  if (error) {
+    set_loading('so-submit', false);
+    return show_error('so-error-msg', 'so-error', error);
+  }
+
+  // A full load, for this page's views hold what they drew of the account
+  // (AW-56), and in this page's place: a browser that keeps the pages it
+  // leaves would show this one again on Back.
+  window.location.replace(final_url);
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════

@@ -48,9 +48,9 @@ test.describe('auth spa session', function () {
         await expect(page.getByTestId('signin-view')).toBeVisible();
     });
 
-    // AW-31: the sign-out changed the session's token without a reload; the
-    // form must post the new one.
-    test('signs in again right after signing out, without a reload', async function ({page}) {
+    // AW-31: the sign-out changes the session's token; the form must post the
+    // new one.
+    test('signs in again right after signing out', async function ({page}) {
         await sign_in_as_seeded_user(page);
         await page.goto('/auth/sign-out');
         await page.getByTestId('signout-submit').click();

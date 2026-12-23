@@ -21,13 +21,11 @@ test.describe('back after sign-out', function () {
 
     test('shows the sign-in view on the profile address', async function ({page}) {
         await page.goBack();
-        await page.goBack();
         await expect(page).toHaveURL(/\/auth\/(profile|sign-in)/);
         await expect(page.getByTestId('signin-view')).toBeVisible();
     });
 
     test('signs in again from there and lands on the profile', async function ({page}) {
-        await page.goBack();
         await page.goBack();
         await expect(page.getByTestId('signin-view')).toBeVisible();
         await expect(page).toHaveURL('/auth/sign-in?return=%2Fauth%2Fprofile');
@@ -39,9 +37,14 @@ test.describe('back after sign-out', function () {
         await expect(page.getByTestId('profile-view')).toBeVisible();
     });
 
-    test('shows the sign-in view on the sign-out address, one step back', async function ({page}) {
+    // Sign-in took the place of the sign-out page in the history: a browser
+    // that keeps the pages it leaves showed that one again, with the name of
+    // whoever signed out.
+    test('leaves no sign-out page to come back to', async function ({page}) {
         await page.goBack();
-        await expect(page).toHaveURL('/auth/sign-in?return=%2Fauth%2Fsign-out');
+        await expect(page).toHaveURL('/auth/sign-in?return=%2Fauth%2Fprofile');
+        await page.goForward();
+        await expect(page).toHaveURL('/auth/sign-in');
         await expect(page.getByTestId('signin-view')).toBeVisible();
         await expect(page.getByTestId('signout-view')).toBeHidden();
     });

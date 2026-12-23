@@ -17,7 +17,6 @@ test.describe('back after sign-out to an app page', function () {
 
     test('shows the sign-in view, not the app page', async function ({page}) {
         await page.goBack();
-        await page.goBack();
         await expect(page.getByTestId('signin-view')).toBeVisible();
     });
 
