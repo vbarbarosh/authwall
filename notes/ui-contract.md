@@ -236,6 +236,8 @@ style and its scripts the same way, with a `CHECKED` of its own.
 - Tab reaches every control of a view, and Enter works each one: nothing but
   a link with its address or a button acts on a click. The keyboard signs out
   from the footer of the profile, sessions and tokens views.
+- Every text reads at 4.5 to 1 or more against what is behind it, 3 to 1 when
+  large, a row under the pointer too; every field has an edge of 3 to 1.
 - Enter in a field sends its form, as its main button would, and nothing more
   while that post is on its way. Every form posts to its route, so a browser
   that sends one without the script puts nothing typed in an address.

@@ -1529,6 +1529,12 @@
   token's last use, in the log and to the app behind, as on the sessions
   page. Where Authwall listened on `::`, or a proxy wrote it so in
   `X-Forwarded-For`, they said `::ffff:203.0.113.7`.
+- Every field of the pages has an edge that shows, 3 to 1 against the card;
+  it was 1.24 to 1, and the boxes for a code, with no label and no
+  placeholder, hardly showed at all. The version link, the badges
+  "Unverified", "Linked" and "Expired", and the texts of a row under the
+  pointer read at 4.5 to 1 or more. A field with the focus has a thicker
+  indigo edge.
 - A copy that starts while another applies the migrations waits for it,
   up to a minute, and comes up: two copies started together on an empty
   database both do. On MySQL the second stopped on "Migration table is

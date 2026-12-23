@@ -22,19 +22,21 @@
       --border:      #e4e7ef;
       --border-2:    #d6dbe6;
       --border-focus:#4f46e5;
+      --border-field:#8b93a5;
+      --border-field-h:#6b7488;
       --primary:     #4f46e5;
       --primary-h:   #4338ca;
       --primary-t:   #ffffff;
       --primary-soft:#eef0fe;
       --accent-2:    #8b5cf6;
-      --danger:      #dc2626;
+      --danger:      #d11f1f;
       --danger-h:    #b91c1c;
       --success:     #16a34a;
       --warning:     #d97706;
       --warning-text:#92400e;
       --text:        #101627;
       --text-2:      #354054;
-      --text-muted:  #687184;
+      --text-muted:  #626b7e;
       --text-subtle: #646c7c;
       --radius:      16px;
       --radius-sm:   10px;
@@ -172,21 +174,24 @@
     input[type=password],
     input[type=tel],
     select {
-      height: 40px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      height: 40px; border: 1px solid var(--border-field); border-radius: var(--radius-sm);
       padding: 0 13px; font: inherit; font-size: 14px; color: var(--text);
       background: var(--surface); width: 100%;
       transition: border-color var(--transition), box-shadow var(--transition);
     }
-    input:hover { border-color: var(--border-2); }
+    input:hover { border-color: var(--border-field-h); }
 
-    /* A field with the focus: its border turns indigo, 5:1 against the grey
-       it was. The outline is clear, and forced colours, which drop the
-       shadow, draw it in the system's colour. */
+    /* A field with the focus: its border turns indigo and grows by a pixel
+       all round, 6:1 against the card it covers. The outline is clear, and
+       forced colours, which drop the shadow, draw it in the system's colour. */
     input:focus,
     select:focus {
-      border-color: var(--border-focus); box-shadow: var(--ring);
+      border-color: var(--border-focus); box-shadow: 0 0 0 1px var(--border-focus), var(--ring);
       outline: 2px solid transparent;
     }
+
+    /* Safari draws no shadow round a select: its outline is the thick edge. */
+    select:focus { outline-color: var(--border-focus); outline-offset: -1px; }
 
     input::placeholder { color: var(--text-subtle); }
 
