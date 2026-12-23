@@ -131,6 +131,12 @@ describe('Password guesses at one name stop at ten an hour | stories', function 
         await Promise.all(browsers.map((v, i) => sign_in_post(v, 'ann@corp.test', `guess-${i}`)));
 
         assert.ok(await passwords_count_compared() <= 10, `${await passwords_count_compared()} passwords compared`);
+
+        // Over a slow line to the database most of the burst waits its turn
+        // out, fewer than ten compared: later guesses bring them to ten, and
+        // no further.
+        await name_guess_ten('ann@corp.test');
+        assert.strictEqual(await passwords_count_compared(), 10);
         assert.strictEqual((await sign_in_from('192.0.2.1', 'ann@corp.test', 'anns-pass-123')).error, TOO_MANY);
     });
 
