@@ -33,6 +33,21 @@ describe('render_activity_summary', function () {
         });
     });
 
+    for (const [args, since] of [
+        [['--since', '2026-05-01', '--until', '2026-05-08', '--days', '1'], '2026-05-01'],
+        [['--days', '1', '--since', '2026-05-01', '--until', '2026-05-08'], '2026-05-01'],
+        [['--since=2026-05-01', '--until=2026-05-08', 'day'], '2026-05-01'],
+        [['--until', '2026-05-08', 'week'], '2026-05-01'],
+        [['--until', '2026-05-08', '--days=2'], '2026-05-06'],
+        [['3d', '--until', '2026-05-08'], '2026-05-05'],
+    ]) {
+        it(`calls a period with a start or an end of its own custom: ${args.join(' ')}`, function () {
+            const options = parse_activity_summary_args(args, new Date('2026-05-09T12:00:00.000Z'));
+            assert.strictEqual(options.label, 'custom period');
+            assert.deepStrictEqual([options.since, options.until], [new Date(since), new Date('2026-05-08')]);
+        });
+    }
+
     it('summarizes auth events into activity metrics', function () {
         const options = parse_activity_summary_args(['week'], new Date('2026-05-09T12:00:00.000Z'));
         const summary = summarize_activity_events([

@@ -1306,6 +1306,9 @@
   also stopped at "too many SQL variables" once 32,766 people were in the
   period, on PostgreSQL at 65,535. `bin/log-summary` stopped the first way
   over a day a scan tried as many different paths.
+- `bin/activity-summary` calls a period with a start or an end given a
+  custom one, in whatever order the options stand. With `--days 1` after
+  them, a week read "last day", in the text and in the JSON.
 - People signing up hold no one else up. Each password was hashed inside
   the sign-up's database transaction, and SQLite has one connection: with
   twenty sign-ups at once every page waited 3.5 seconds, the app's own

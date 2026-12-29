@@ -45,25 +45,21 @@ function parse_activity_summary_args(argv, now = new Date())
 
         if (arg === '--since') {
             options.since = parse_date_arg(args[++i], '--since');
-            options.label = 'custom period';
             continue;
         }
 
         if (arg.startsWith('--since=')) {
             options.since = parse_date_arg(arg.slice('--since='.length), '--since');
-            options.label = 'custom period';
             continue;
         }
 
         if (arg === '--until') {
             options.until = parse_date_arg(args[++i], '--until');
-            options.label = 'custom period';
             continue;
         }
 
         if (arg.startsWith('--until=')) {
             options.until = parse_date_arg(arg.slice('--until='.length), '--until');
-            options.label = 'custom period';
             continue;
         }
 
@@ -107,6 +103,11 @@ function parse_activity_summary_args(argv, now = new Date())
         throw new Error(`Unknown argument: ${arg}`);
     }
 
+    // A start or an end given makes the period one of its own, whatever stands
+    // after it: "last day" was said of a week.
+    if (options.since || (options.until !== now)) {
+        options.label = 'custom period';
+    }
     if (!options.since) {
         options.since = new Date(options.until.getTime() - options.days * day_ms);
     }
