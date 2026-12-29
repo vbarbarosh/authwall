@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 
+const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
+const assert_sqlite_file_there = require('../src/helpers/assert/assert_sqlite_file_there');
 const cli = require('@vbarbarosh/node-helpers/src/cli');
 const config = require('../config');
 const db_from_knexvars = require('../src/helpers/db_from_knexvars');
 const format_database = require('../src/helpers/format/format_database');
 const migrations_run_in_turn = require('../src/helpers/migrations_run_in_turn');
 
-cli(main);
+cli(main, v => console.error((v instanceof UserFriendlyError) ? v.message : v));
 
 // Rolls back the latest batch of the database AUTHWALL_DB names, as
 // bin/migrate applies them (M-11). The server applies each migration as a
@@ -22,6 +24,7 @@ async function main()
         process.exit(1);
     }
 
+    assert_sqlite_file_there(config.knexvars);
     const db = db_from_knexvars(config.knexvars);
     await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
 

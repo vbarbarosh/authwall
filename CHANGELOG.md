@@ -1552,6 +1552,10 @@
   which one first; they always worked on `data/db.sqlite3`, making it if it
   was missing. `bin/activity-summary` is in the image, so it runs in the
   container as the docs say. `bin/run_knex.js`, which never ran, is gone.
+- `bin/migrate-rollback`, `bin/activity-summary` and `bin/provider-connect`
+  say that the SQLite file `AUTHWALL_DB` names is not there, and make none.
+  A mistyped path left an empty file behind: the rollback found nothing to
+  roll back in it and exited 0, and the other two stopped at "no such table".
 - A password change, on the password form or the profile, is all or
   nothing: the new password is written in the same step that ends the
   other sessions, the links in flight and the personal access tokens. A

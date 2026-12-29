@@ -40,6 +40,7 @@ describe('Rollback names what goes and waits for --yes | stories', function () {
     it('bin/migrate-rollback on a database with nothing to roll back says so and exits 0, asked or not', async function () {
         await using dir = await make_temp_dir();
         const file = path.join(dir.path, 'app.sqlite3');
+        await fs.writeFile(file, '');
         for (const args of [[], ['--yes']]) {
             const run = await run_bin('migrate-rollback', args, file);
             assert.strictEqual(run.code, 0, run.output);

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 
+const UserFriendlyError = require('@vbarbarosh/node-helpers/src/errors/UserFriendlyError');
 const als = require('../src/helpers/als');
 const cli = require('@vbarbarosh/node-helpers/src/cli');
 const config = require('../config');
-const db_from_knexvars = require('../src/helpers/db_from_knexvars');
+const db_open_existing = require('../src/helpers/db_open_existing');
 const {
     load_activity_summary_events,
     parse_activity_summary_args,
@@ -12,7 +13,7 @@ const {
     usage,
 } = require('../src/helpers/render/render_activity_summary');
 
-cli(main);
+cli(main, v => console.error((v instanceof UserFriendlyError) ? v.message : v));
 
 async function main()
 {
@@ -23,7 +24,7 @@ async function main()
         return;
     }
 
-    const db = db_from_knexvars(config.knexvars);
+    const db = await db_open_existing(config.knexvars);
     await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
 
     const events = await als.run({db}, () => load_activity_summary_events(options))

@@ -15,6 +15,12 @@ A new dependency with an install script needs its own decision there,
 `npm install-scripts deny <package>` or `approve`: until then the image
 build stops at it.
 
+A command that works on what an Authwall has kept (`bin/migrate-rollback`,
+`bin/activity-summary`, `bin/provider-connect`, `bin/password-set` and
+`bin/account-remove`) refuses a SQLite file that is not there, and makes none:
+check the path in [`AUTHWALL_DB`](config.md#authwall_db), and in a container
+that the data folder is mounted.
+
 ## Running and development
 
 | Command         | What it does                                                                                       |
@@ -59,7 +65,8 @@ each migration as a batch of its own, so on a database it migrated, a
 rollback undoes the latest migration; on one `bin/migrate` made, the latest
 batch is every migration, and a rollback drops every table with its rows.
 So `bin/migrate-rollback` alone names the migrations that would go, the
-last applied first, rolls nothing back and exits 1. Through npm it is
+last applied first, rolls nothing back and exits 1; with nothing to roll
+back it says so and exits 0. Through npm it is
 `npm run migrate:rollback -- --yes`.
 
 On MySQL `bin/migrate` and `bin/migrate-rollback --yes` take the migrations'

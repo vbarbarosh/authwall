@@ -11,7 +11,7 @@ applied first, and says it rolled nothing back and how to: with `--yes`.
 It exits 1, and the database is as it was. `bin/migrate-rollback --yes`
 rolls the batch back. With nothing to roll back it says so and exits 0,
 `--yes` or not; any other argument is refused with its usage, and nothing
-changes.
+changes. A SQLite file that is not there is refused, and none is made.
 
 ## Why
 

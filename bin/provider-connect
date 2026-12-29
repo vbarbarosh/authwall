@@ -8,7 +8,7 @@ const const_auth_event = require('../src/helpers/const/const_auth_event');
 const const_auth_event_status = require('../src/helpers/const/const_auth_event_status');
 const const_user_identity = require('../src/helpers/const/const_user_identity');
 const db = require('../db');
-const db_from_knexvars = require('../src/helpers/db_from_knexvars');
+const db_open_existing = require('../src/helpers/db_open_existing');
 const format_database = require('../src/helpers/format/format_database');
 const format_date_pretty_24 = require('../src/helpers/format/format_date_pretty_24');
 const format_mail_user_agent = require('../src/helpers/format/format_mail_user_agent');
@@ -38,7 +38,7 @@ async function main()
         process.exit(1);
     }
 
-    const knex = db_from_knexvars(config.knexvars);
+    const knex = await db_open_existing(config.knexvars);
     await using _ = {[Symbol.asyncDispose]: () => knex.destroy()};
 
     console.log(`🗄️ ${format_database(config.knexvars)}`);
