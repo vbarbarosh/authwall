@@ -406,6 +406,10 @@
       width: 48px !important; height: 56px !important; text-align: center;
       font-size: 22px !important; font-weight: 700; letter-spacing: -.02em;
       padding: 0 !important; border-radius: var(--radius-sm) !important;
+
+      /* A row wider than its card, a long code's or on a small phone, narrows
+         to fit: the card would hide its ends. */
+      min-width: 0;
     }
 
     /* ── Notice ── */

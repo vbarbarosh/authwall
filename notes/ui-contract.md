@@ -282,7 +282,9 @@ second: the browser would leave each out, a dead button and no word of why.
   and a token copied are a status. Each code box is named "Digit 1 of 6", in
   a group named by the words above it.
 - A digit typed in a code box takes the place of the one it holds, and the
-  focus goes to the next box; a letter changes nothing.
+  focus goes to the next box; a letter changes nothing. A row of boxes wider
+  than its card narrows to fit, up to nine of them; a longer code has one
+  field.
 - A person who asked their system for less motion is carried nowhere: a view
   opens in place, and a script that scrolls asks `prefers-reduced-motion`
   before it says `smooth`, for a browser slides on that word whatever they

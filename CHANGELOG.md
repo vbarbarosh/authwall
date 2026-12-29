@@ -1473,6 +1473,10 @@
 - A wrong digit in the boxes of a mailed code is put right by a click on it
   and the right digit. The box kept the one it held, and took another only
   once Backspace had emptied it.
+- A code of 7 to 9 digits that confirms an address, `code_length` in
+  `config/settings.yaml`, has all its boxes in the card. Their row was wider
+  than it: the first and the last were cut off, and the focus on the last
+  moved the whole card aside.
 - A code typed for a sign-in asked while `AUTHWALL_MAGIC_LINK` was `link`,
   after a restart that turned codes on, reads "Invalid or expired code",
   as any wrong one, and counts as one for the IP address that typed it.
