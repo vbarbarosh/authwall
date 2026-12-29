@@ -68,6 +68,7 @@ async function main()
 
     copy_assets(output_dir);
     check_output_links(output_dir);
+    check_output_ids(output_dir);
 
     console.log(`Built docs into ${path.relative(repo_root, output_dir) || '.'}`);
 }
@@ -773,6 +774,27 @@ function check_output_links(output_dir)
 
     if (dead_links.length) {
         throw new Error(`Dead links in the built docs, by page:\n${dead_links.join('\n')}`);
+    }
+}
+
+// Every id of a page is given once. A link leads to the first of two, and so
+// does the search of the single page: it took away the sidebar's link to a
+// section it had found, for the id stood in the section above it too.
+function check_output_ids(output_dir)
+{
+    const ids_twice = [];
+    for (const page_file of page_files_from_dir(output_dir)) {
+        const ids_seen = new Set();
+        for (const [, id] of fs.readFileSync(page_file, 'utf8').matchAll(/\sid="([^"]*)"/g)) {
+            if (ids_seen.has(id)) {
+                ids_twice.push(`${path.relative(output_dir, page_file)}: ${id}`);
+            }
+            ids_seen.add(id);
+        }
+    }
+
+    if (ids_twice.length) {
+        throw new Error(`Ids given twice in the built docs, by page:\n${ids_twice.join('\n')}`);
     }
 }
 

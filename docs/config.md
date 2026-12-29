@@ -249,8 +249,6 @@ AUTHWALL_SENTRY_ENVIRONMENT=production
 AUTHWALL_SENTRY_TRACES_SAMPLE_RATE=0.05
 ```
 
-<a id="authwall_personal_access_tokens"></a>
-
 ## AUTHWALL_PERSONAL_ACCESS_TOKENS
 
 Enables personal access tokens for API clients.
@@ -321,8 +319,6 @@ Example:
 ```sh
 AUTHWALL_PERSONAL_ACCESS_TOKENS=true
 ```
-
-<a id="authwall_websockets"></a>
 
 ## AUTHWALL_WEBSOCKETS
 
