@@ -1470,6 +1470,9 @@
   `POST /auth/magic-link/confirm` now takes the address from the browser
   that asked when none is given,
   and a browser that asked for none is told so.
+- A wrong digit in the boxes of a mailed code is put right by a click on it
+  and the right digit. The box kept the one it held, and took another only
+  once Backspace had emptied it.
 - A code typed for a sign-in asked while `AUTHWALL_MAGIC_LINK` was `link`,
   after a restart that turned codes on, reads "Invalid or expired code",
   as any wrong one, and counts as one for the IP address that typed it.

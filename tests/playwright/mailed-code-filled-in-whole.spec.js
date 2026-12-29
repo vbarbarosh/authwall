@@ -30,20 +30,30 @@ test.describe('a mailed code filled in whole', function () {
         });
     }
 
-    // The first box takes six digits now, and still holds one.
-    test('a digit typed over the first one takes its place, a letter does nothing', async function ({page}) {
-        await page_open(page, '/auth/magic-link/confirm');
-        const boxes = '#mc-code .otp-input';
-        await page.locator(boxes).first().focus();
-        await page.keyboard.type('123456');
-        expect(await boxes_read(page, boxes)).toEqual(['1', '2', '3', '4', '5', '6']);
-        await page.locator(boxes).first().focus();
-        await page.keyboard.type('9');
-        expect(await boxes_read(page, boxes)).toEqual(['9', '2', '3', '4', '5', '6']);
-        await page.locator(boxes).first().focus();
-        await page.keyboard.type('x');
-        expect(await boxes_read(page, boxes)).toEqual(['9', '2', '3', '4', '5', '6']);
-    });
+    // A digit read wrong is put right where it stands: a click on its box and
+    // the right one. A letter there changes nothing, the focus neither.
+    for (const {name, path, boxes, code_send} of CODE_FORMS) {
+        test(`${name}: a digit typed over another takes its place, a letter does nothing`, async function ({page}) {
+            if (code_send) {
+                await code_send(page);
+            }
+            await page_open(page, path);
+            await page.locator(boxes).first().focus();
+            await page.keyboard.type('123456');
+            expect(await boxes_read(page, boxes)).toEqual(['1', '2', '3', '4', '5', '6']);
+            const digits = ['1', '2', '3', '4', '5', '6'];
+            for (let i = 0, end = digits.length; i < end; ++i) {
+                await page.locator(boxes).nth(i).click();
+                await page.keyboard.type('x');
+                expect(await boxes_read(page, boxes)).toEqual(digits);
+                await expect(page.locator(boxes).nth(i)).toBeFocused();
+                await page.keyboard.type('9');
+                digits[i] = '9';
+                expect(await boxes_read(page, boxes)).toEqual(digits);
+                await expect(page.locator(boxes).nth(Math.min(i + 1, end - 1))).toBeFocused();
+            }
+        });
+    }
 
 });
 

@@ -4659,7 +4659,6 @@ function otp_group_bind(group)
     // all of it, and the digits go over the boxes.
     if (inputs.length) {
         inputs[0].autocomplete = 'one-time-code';
-        inputs[0].maxLength = inputs.length;
     }
 
     for (let i = 0, end = inputs.length; i < end; ++i) {
@@ -4668,7 +4667,17 @@ function otp_group_bind(group)
             continue;
         }
         input.dataset.otpBound = '1';
+
+        // Room for more than the digit it holds: a full box refuses the next
+        // one, and no input event tells of it.
+        input.maxLength = end;
         input.addEventListener('input', function (event) {
+            // A letter changes nothing.
+            if (/^\D$/.test(event.data)) {
+                input.value = input.value.replace(/\D/g, '');
+                return;
+            }
+
             // A digit typed takes the place of the one its box holds.
             const text = /^\d$/.test(event.data) ? event.data : input.value;
             input.value = '';
