@@ -98,6 +98,7 @@ jobs:
     needs: release
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     concurrency:
@@ -107,8 +108,22 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+    # The docs stay with the newest release: one that ends after a newer one,
+    # or whose failed deploy is run again, put its older docs in their place
+    # (AW-219).
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        # Every branch and every tag, to find the newest.
+        fetch-depth: 0
+    - name: Find the newest v* tag on master
+      id: newest
+      run: |
+        tag=$(git for-each-ref --count=1 --merged=origin/master --sort=-version:refname --format='%(refname:short)' 'refs/tags/v*')
+        echo "tag=$tag" >> "$GITHUB_OUTPUT"
     - name: Configure GitHub Pages
+      if: steps.newest.outputs.tag == github.ref_name
       uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
     - name: Deploy the docs of this release
       id: deployment
+      if: steps.newest.outputs.tag == github.ref_name
       uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

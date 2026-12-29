@@ -123,10 +123,10 @@ takes its commit and its tag back, so the next run makes the same version. The
 version's, on `master`, and the newest `v*` tag there, the checks every push
 gets (`.github/workflows/node.js.yml`) run again on the tagged commit, and only
 then `bin/deploy` pushes the image, one release at a time, and the docs of the
-release go to GitHub Pages. `bin/deploy` refuses unless `HEAD` is the tag of
-`package.json`'s version and the working tree is clean. `bin/build` ends with
-`bin/self-check`, so an image that does not start, or lacks a tool the docs
-promise, is never pushed (PROJ-30).
+release go to GitHub Pages, unless a newer release is there. `bin/deploy`
+refuses unless `HEAD` is the tag of `package.json`'s version and the working
+tree is clean. `bin/build` ends with `bin/self-check`, so an image that does
+not start, or lacks a tool the docs promise, is never pushed (PROJ-30).
 
 The image is built once, by the checks, and that same image is pushed:
 

@@ -961,6 +961,9 @@
 - `latest` and the major tag stay with the newest release. One that ended
   after a newer one, its checks slower or its failed push run again, took
   both back to its own version; it goes out under that version alone.
+- The docs on GitHub Pages stay with the newest release. One that ended
+  after a newer one, or whose failed deploy of the docs was run again, put
+  its older docs in their place.
 - The workflows take every action by its commit, the image its base,
   `node:26-alpine`, by its digest, and CI npm 12.2.3: a tag moved to
   other code no longer runs unseen with the job's token, in the release
