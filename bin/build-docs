@@ -761,9 +761,13 @@ function check_output_links(output_dir)
 
     for (const page_file of page_files) {
         const html = fs.readFileSync(page_file, 'utf8');
+
+        // The diagrams' text alone: in prose, `click on "Revoke"` names a
+        // button, and leads nowhere.
+        const diagrams = Array.from(html.matchAll(/<pre class="mermaid">[\s\S]*?<\/pre>/g), v => v[0]).join('\n');
         const hrefs = [
             ...Array.from(html.matchAll(/\s(?:href|src)="([^"]*)"/g), v => text_from_escaped_html(v[1])),
-            ...Array.from(html.matchAll(/\bclick\s+[A-Za-z0-9_]+\s+(?:href\s+)?&quot;([^&]+)&quot;/g), v => text_from_escaped_html(v[1])),
+            ...Array.from(diagrams.matchAll(/\bclick\s+[A-Za-z0-9_]+\s+(?:href\s+)?&quot;([^&]+)&quot;/g), v => text_from_escaped_html(v[1])),
         ];
         for (const href of hrefs) {
             if (!is_output_link_alive(page_file, href, ids_by_file)) {
