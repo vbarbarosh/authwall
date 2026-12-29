@@ -39,7 +39,8 @@ New code follows the rulebook, https://vbarbarosh.github.io/rules/docs/rules.htm
 [`fc5901b`](https://github.com/vbarbarosh/rules/tree/fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b) on 2026-12-23).
 Read the rules that touch your change before you make it, as they stand that
 day, for they change. The rule text lives there only; this file names the
-groups. Old code stays as it is.
+groups. All the code passes the rulebook's linter (Lint, below); what the
+linter does not check stays in old code until its lines are next changed.
 
 ### The rule groups here
 
@@ -98,7 +99,8 @@ npm run lint
 The rulebook's linter over the code the rules cover: the `.js` and `.css`
 files, the node scripts of `bin/` and the SPA's script and styles.
 `package.json` takes it at the commit above. It exits non-zero on any
-violation; a change adds none. One file alone:
+violation, and all the code passes: what it names is the change's own.
+One file alone:
 
 ```sh
 npx --yes github:vbarbarosh/rules#fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b <file>
