@@ -112,7 +112,6 @@ bin/password-hash < password.txt
 ```
 
 ## Build and release
-| `bin/build-docs`                  | Build the documentation site from `docs/` into `build/docs/`; the release run publishes it to GitHub Pages.                                        |
 
 | Command                           | What it does                                                                                                                                       |
 |-----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -120,6 +119,7 @@ bin/password-hash < password.txt
 | `bin/self-check [image]`          | Start the image as a fresh deployment does and probe it: `/auth/health`, the sign-in page, `bin/password-hash`, `bin/activity-summary`, `bin/provider-connect`. |
 | `bin/release major\|minor\|patch` | Bump the version, commit it, tag it, and push the commit and the tag; the tag's run tests and releases.                                            |
 | `bin/deploy <image>`              | Push an image `bin/build` made, by its id, under its version, major, revision and `latest` tags; it builds nothing. The release run calls it.      |
+| `bin/build-docs`                  | Build the documentation site from `docs/` into `build/docs/`; the release run publishes it to GitHub Pages.                                        |
 
 `master` is the one branch, and a release is made from it only. `bin/release`
 refuses on another branch, on uncommitted changes, or when `master` is behind
