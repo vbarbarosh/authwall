@@ -17,7 +17,7 @@ describe('identity value shapes | security', function () {
 
     it('rejects an e-mail that is not a single plain address at sign-up and magic-link request', async function () {
         const crlf = String.fromCharCode(13, 10);
-        for (const email of ['<img src=x>@x.test', 'a@x.test, b@y.test', 'a@x.test' + crlf + 'Bcc: b@y.test']) {
+        for (const email of ['<img src=x>@x.test', 'a@x.test, b@y.test', `a@x.test${crlf}Bcc: b@y.test`]) {
             await this.http_post_json('/auth/sign-up', {email, password: 'pass123', password_confirm: 'pass123'});
             assert.strictEqual((await this.http_get_json('/auth/status')).error, 'Invalid email', email);
             await this.http_post_json('/auth/magic-link/request', {email});
@@ -30,7 +30,7 @@ describe('identity value shapes | security', function () {
         await this.sign_in({username: 'mocha', password: 'pass123'});
         await this.http_post_json('/auth/profile', {display_name: 'x'.repeat(101)});
         assert.match((await this.http_get_json('/auth/status')).error, /at most 100/);
-        await this.http_post_json('/auth/profile', {display_name: 'Jane' + crlf + 'Bcc: x@y.test Doe'});
+        await this.http_post_json('/auth/profile', {display_name: `Jane${crlf}Bcc: x@y.test Doe`});
         const status = await this.http_get_json('/auth/status');
         assert.strictEqual(status.error, null);
         assert.strictEqual(status.display_name, 'JaneBcc: x@y.test Doe');

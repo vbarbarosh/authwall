@@ -1,6 +1,7 @@
 const WebSocket = require('ws');
 const assert = require('assert');
 const child_process = require('child_process');
+const format_ms = require('@vbarbarosh/node-helpers/src/format_ms');
 const fs = require('fs/promises');
 const hold_port = require('../../hold_port');
 const http = require('http');
@@ -101,7 +102,7 @@ describe('Stop with WebSockets open exits 0 | stories', function () {
         const code = await Promise.race([authwall.exited, new Promise(v => setTimeout(() => v('still running'), 12000))]);
         const output = authwall.output();
         assert.strictEqual(code, 0, output.slice(-800));
-        assert.ok(Date.now() - time0 < 7000, `${Date.now() - time0} ms`);
+        assert.ok(Date.now() - time0 < 7000, format_ms(Date.now() - time0));
         assert.ok(output.includes('[express_run] closed'), output.slice(-800));
         await assert.rejects(reader.read());
     });

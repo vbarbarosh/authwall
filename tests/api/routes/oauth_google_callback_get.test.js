@@ -55,8 +55,8 @@ describe('GET /auth/google/callback', function () {
             authenticated: true,
             display_name: 'Test User',
         });
-        assert.ok(status.providers.find(v => v.type === 'oauth_google' && v.value === 'google-user-123'));
-        assert.ok(status.providers.find(v => v.type === 'email' && v.value === 'test@example.com'));
+        assert.ok(status.providers.find(v => (v.type === 'oauth_google') && (v.value === 'google-user-123')));
+        assert.ok(status.providers.find(v => (v.type === 'email') && (v.value === 'test@example.com')));
     });
 
     it('connects google account to existing session', async function () {
@@ -74,7 +74,7 @@ describe('GET /auth/google/callback', function () {
             error: null,
             authenticated: true,
         });
-        assert.ok(status.providers.find(v => v.type === 'oauth_google' && v.value_normalized === 'google-user-123'));
+        assert.ok(status.providers.find(v => (v.type === 'oauth_google') && (v.value_normalized === 'google-user-123')));
     });
 
     it('fails with missing oauth code', async function () {

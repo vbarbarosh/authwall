@@ -19,7 +19,8 @@ describe('App never reaches the database | stories', function () {
                 const others = Object.entries(stack.services).filter(v => v[0] !== name);
                 const sharing = others.filter(v => service_networks(v[1]).some(vv => db_networks.includes(vv)));
                 assert.deepStrictEqual(sharing.map(v => v[0]).filter(v => !v.startsWith('authwall')), [], `${file}: ${name}`);
-                assert.ok(db_networks.every(v => stack.networks?.[v]?.internal), `${file}: ${name} on ${db_networks}`);
+                const networks = stack.networks ?? {};
+                assert.ok(db_networks.every(v => networks[v]?.internal), `${file}: ${name} on ${db_networks}`);
                 checked.push(`${file}: ${name}`);
             }
         }

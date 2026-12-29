@@ -2,6 +2,7 @@ const assert = require('assert');
 const config = require('../../../config');
 const const_user_identity = require('../../../src/helpers/const/const_user_identity');
 const db = require('../../../db');
+const ignore = require('@vbarbarosh/node-helpers/src/ignore');
 const nock = require('nock').default;
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
@@ -51,9 +52,9 @@ describe('Confirmation covers the action that asked for it, once | stories', fun
         await this.confirm({password: 'anns-pass'});
 
         const {csrf_token} = await this.http_get_json('/auth/status');
-        const answers = await Promise.all([1, 2].map(() => this.client.post_json('/auth/personal-access-tokens', {_csrf: csrf_token, label: 'ci'}).catch(e => e.response?.data ?? null)));
+        const answers = await Promise.all([1, 2].map(() => this.client.post_json('/auth/personal-access-tokens', {_csrf: csrf_token, label: 'ci'}).catch(ignore)));
 
-        assert.strictEqual(answers.filter(v => /^awp_/.test(v?.token ?? '')).length, 1);
+        assert.strictEqual(answers.filter(v => /^awp_/.test(v?.token)).length, 1);
         assert.strictEqual((await db('personal_access_tokens')).length, 1);
         assert.strictEqual((await db('auth_events').where({event_type: 'personal_access_token_created'})).length, 1);
     });

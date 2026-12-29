@@ -20,9 +20,10 @@ describe('Mail server of her own brings the reset letter | stories', function ()
 
     this.timeout(30000);
 
-    const certificate = make_certificate();
     let dir;
     let sentry;
+
+    const certificate = make_certificate();
 
     beforeEach(async function () {
         dir = await fs.mkdtemp(path.join(os.tmpdir(), 'authwall-mail-server-'));
@@ -112,8 +113,9 @@ describe('Mail server of her own brings the reset letter | stories', function ()
     // The server lets Authwall in at the start and turns it away later, with
     // all it was sent in its words.
     it('tells Olga what the server said of a letter that did not leave, and nobody the mailbox', async function () {
-        const said = `535 5.7.8 ${MAILBOX.user} with ${MAILBOX.password} is locked, sent ${base64(`\0${MAILBOX.user}\0${MAILBOX.password}`)}`;
         let is_locked = false;
+
+        const said = `535 5.7.8 ${MAILBOX.user} with ${MAILBOX.password} is locked, sent ${base64(`\0${MAILBOX.user}\0${MAILBOX.password}`)}`;
         await using mail = await start_smtp_server({...MAILBOX, certificate, tls_mode: 'starttls', reply: v => (is_locked && (v.verb === 'AUTH')) ? said : undefined});
         const authwall = await start_authwall({dir, sentry, mail_port: mail.port});
         const told = 'Email delivery failed: Invalid login: 535 5.7.8 *** with *** is locked, sent ***';

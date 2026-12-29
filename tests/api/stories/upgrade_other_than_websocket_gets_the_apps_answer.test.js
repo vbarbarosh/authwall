@@ -5,13 +5,13 @@ const http = require('http');
 // See upgrade_other_than_websocket_gets_the_apps_answer.md.
 describe('Upgrade other than WebSocket gets the app\'s answer | stories', function () {
 
-    const H2C = {'Connection': 'Upgrade, HTTP2-Settings', 'Upgrade': 'h2c', 'HTTP2-Settings': 'AAMAAABkAARAAAAAAAIAAAAA'};
+    const h2c = {'Connection': 'Upgrade, HTTP2-Settings', 'Upgrade': 'h2c', 'HTTP2-Settings': 'AAMAAABkAARAAAAAAAIAAAAA'};
 
     // A GET as Java's HttpClient sends it over http://, offering HTTP/2: its
     // answer's status and body, or the error the call ended with.
     function get_offering_h2c(path, headers = {}) {
         return new Promise(function (resolve) {
-            const req = http.request(new URL(path, config.public_url), {headers: {...headers, ...H2C}});
+            const req = http.request(new URL(path, config.public_url), {headers: {...headers, ...h2c}});
             req.on('response', function (res) {
                 let body = '';
                 res.on('data', v => body += v);

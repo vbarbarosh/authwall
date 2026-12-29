@@ -6,7 +6,7 @@ const make_config = require('../../../config/make_config');
 describe('Second Authwall on the host name keeps its own sign-in | stories', function () {
 
     // Reports' session, as Ann's browser sends it to Tasks as well.
-    const REPORTS = 'authwall.sid=s%3Aawsess_reports.signature';
+    const reports = 'authwall.sid=s%3Aawsess_reports.signature';
 
     beforeEach(function () {
         config.cookie.name = 'authwall.tasks.sid';
@@ -14,24 +14,24 @@ describe('Second Authwall on the host name keeps its own sign-in | stories', fun
     });
 
     it('signs Ann in with its own cookie and leaves Reports\' as it is', async function () {
-        this.client.cookies.set('authwall.sid', REPORTS);
+        this.client.cookies.set('authwall.sid', reports);
         await this.sign_in({username: 'ann', password: 'anns-pass-123'});
         assert.match(this.client.cookies.get('authwall.tasks.sid'), /^authwall\.tasks\.sid=s%3A/);
-        assert.strictEqual(this.client.cookies.get('authwall.sid'), REPORTS);
+        assert.strictEqual(this.client.cookies.get('authwall.sid'), reports);
 
         this.client.cookies.delete('authwall.tasks.sid');
         assert.strictEqual((await this.http_get_json('/auth/status')).authenticated, false);
     });
 
     it('keeps every authwall. cookie from its app', async function () {
-        this.client.cookies.set('authwall.sid', REPORTS);
+        this.client.cookies.set('authwall.sid', reports);
         await this.sign_in({username: 'ann', password: 'anns-pass-123'});
         this.client.cookies.set('theme', 'theme=dark');
         const page = await this.http_get_json('/reports/q4');
         assert.strictEqual(page.headers.cookie, 'theme=dark');
 
         await this.http_get_json('/sets-a-cookie?cookie=authwall.sid%3Dfrom-the-app&cookie=theme%3Dlight');
-        assert.strictEqual(this.client.cookies.get('authwall.sid'), REPORTS);
+        assert.strictEqual(this.client.cookies.get('authwall.sid'), reports);
         assert.strictEqual(this.client.cookies.get('theme'), 'theme=light');
 
         const socket = await this.ws_roundtrip('/realtime', {headers: {Cookie: Array.from(this.client.cookies.values()).join('; '), Origin: config.public_url}});

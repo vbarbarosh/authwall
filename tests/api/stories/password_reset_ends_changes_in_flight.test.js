@@ -19,8 +19,8 @@ describe('Password reset ends changes in flight | stories', function () {
         await this.wait_for_emails(1);
         const {token} = this.sent_emails[0].placeholders;
         const mallorys = await make_visitors(20);
-        for (const visitor of mallorys) {
-            assert.ok(await sign_in(visitor, 'ann@authwall.test', 'anns-pass-123'));
+        for (const mallory of mallorys) {
+            assert.ok(await sign_in(mallory, 'ann@authwall.test', 'anns-pass-123'));
         }
 
         const resetting = this.http_post_json('/auth/password-reset/confirm', {token, password: 'anns-new-pass-456', password_confirm: 'anns-new-pass-456'});
@@ -34,8 +34,8 @@ describe('Password reset ends changes in flight | stories', function () {
 
         const [ann] = await make_visitors(1);
         assert.strictEqual(await sign_in(ann, 'ann@authwall.test', 'anns-new-pass-456'), true);
-        for (const visitor of mallorys) {
-            assert.strictEqual((await status_of(visitor)).authenticated, false);
+        for (const mallory of mallorys) {
+            assert.strictEqual((await status_of(mallory)).authenticated, false);
         }
     });
 

@@ -24,7 +24,7 @@ describe('Unwritable data folder stops the start | stories', function () {
             await fs.chmod(data, 0o555);
         });
         const run = await start(app.path);
-        assert.ok(!run.healthy && run.code !== 0, run.output.slice(-600));
+        assert.ok(!run.healthy && (run.code !== 0), run.output.slice(-600));
         assert.ok(run.output.includes(`The data folder ${app.data} cannot be written by user ${USER.uid}, which Authwall runs as: chown -R ${USER.uid}:${USER.gid} the data folder ${app.data}, or the host folder mounted there (docs/getting-started.md, Where data lives)`), run.output.slice(-600));
     });
 
@@ -34,7 +34,7 @@ describe('Unwritable data folder stops the start | stories', function () {
             await fs.chmod(path.join(data, 'uploads'), 0o555);
         });
         const run = await start(app.path);
-        assert.ok(!run.healthy && run.code !== 0, run.output.slice(-600));
+        assert.ok(!run.healthy && (run.code !== 0), run.output.slice(-600));
         assert.ok(run.output.includes(`The folder ${path.join(app.data, 'uploads')} cannot be written by user ${USER.uid}`), run.output.slice(-600));
     });
 
@@ -43,7 +43,7 @@ describe('Unwritable data folder stops the start | stories', function () {
             await fs.writeFile(path.join(data, 'secret.key'), `${'a'.repeat(32)}\n`, {mode: 0o000});
         });
         const run = await start(app.path);
-        assert.ok(!run.healthy && run.code !== 0, run.output.slice(-600));
+        assert.ok(!run.healthy && (run.code !== 0), run.output.slice(-600));
         assert.ok(run.output.includes(`The secret key ${path.join(app.data, 'secret.key')} cannot be read by user ${USER.uid}`), run.output.slice(-600));
     });
 
@@ -107,8 +107,9 @@ async function start(cwd)
     const env = {AUTHWALL_LOGGER: 'stdout', AUTHWALL_TRUST_PROXY: 'none', LISTEN: '127.0.0.1', PORT: String(port)};
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     return new Promise(function (resolve) {
-        const chunks = [];
         let healthy = false;
+
+        const chunks = [];
         const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd, env: {...clean_env, ...env}, ...NOBODY});
         child.stdout.on('data', v => chunks.push(v));
         child.stderr.on('data', v => chunks.push(v));

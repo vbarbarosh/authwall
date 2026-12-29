@@ -1,5 +1,5 @@
 const random_uid_user_identity = require('../../src/helpers/random/random_uid_user_identity');
-const {sign_in_as_seeded_user} = require('./helpers');
+const sign_in_as_seeded_user = require('./sign_in_as_seeded_user');
 const {test, expect} = require('@playwright/test');
 
 const TOKEN = 'awp_7Hk2Qm9xExampleTokenShownOnce0123456789';
@@ -81,7 +81,7 @@ test.describe('after a sign-out', function () {
 
         // The status late: nothing of the account is drawn while it is asked.
         await page.route('/auth/status', async function (route) {
-            await new Promise(resolve => setTimeout(resolve, 500));
+            await new Promise(v => setTimeout(v, 500));
             await route.continue();
         });
         await page.goBack();

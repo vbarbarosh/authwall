@@ -5,17 +5,17 @@ const db = require('../../../db');
 // See wrong_codes_have_a_budget.md.
 describe('Wrong codes have a budget per address and per IP | stories', function () {
 
-    const MINUTE = 60*1000;
+    const minute = 60*1000;
 
     // Moves every code of the table back in time: past the resend cooldown,
     // or past the hour the budget counts.
     async function age_codes(table, minutes) {
-        await db(table).update({created_at: new Date(Date.now() - minutes*MINUTE)});
+        await db(table).update({created_at: new Date(Date.now() - minutes*minute)});
     }
 
     // Moves every wrong guess back in time, past the hour the budget counts.
     async function age_guesses(minutes) {
-        await db('auth_events').update({created_at: new Date(Date.now() - minutes*MINUTE)});
+        await db('auth_events').update({created_at: new Date(Date.now() - minutes*minute)});
     }
 
     async function guess_magic_code(ctx, code) {
@@ -132,7 +132,7 @@ describe('Wrong codes have a budget per address and per IP | stories', function 
             await spend_the_budget(this);
 
             // 16 minutes on: the codes expired and the pending address is stale.
-            const before = new Date(Date.now() - 16*MINUTE);
+            const before = new Date(Date.now() - 16*minute);
             await db('email_verify_tokens').update({created_at: before, expires_at: before});
             await db('user_identities').update({created_at: before});
             await age_guesses(16);

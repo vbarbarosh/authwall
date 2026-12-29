@@ -267,8 +267,8 @@ function text_contrast_in_page(el, pseudo)
 // token made, a status.
 function blocks_without_role_find()
 {
-    const errors = [...document.querySelectorAll('.alert-error')].filter(v => v.getAttribute('role') !== 'alert');
-    const notices = [...document.querySelectorAll('.alert-success, #pat-copy-feedback')].filter(v => !v.matches('[role="status"]') && !v.querySelector('[role="status"]'));
+    const errors = Array.from(document.querySelectorAll('.alert-error')).filter(v => v.getAttribute('role') !== 'alert');
+    const notices = Array.from(document.querySelectorAll('.alert-success, #pat-copy-feedback')).filter(v => !v.matches('[role="status"]') && !v.querySelector('[role="status"]'));
     return [...errors, ...notices].map(v => v.id);
 }
 

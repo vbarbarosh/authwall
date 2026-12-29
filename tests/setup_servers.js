@@ -1,4 +1,3 @@
-const WebSocket = require('ws');
 const als = require('../src/helpers/als');
 const assert = require('assert');
 const assign_primary_email = require('../src/helpers/assign_primary_email');
@@ -13,19 +12,21 @@ const create_app = require('../src/create_app');
 const db = require('../db');
 const fs = require('fs/promises');
 const http = require('http');
+const make_echo_server = require('./make_echo_server');
 const normalize_email = require('../src/helpers/normalize/normalize_email');
 const normalize_username = require('../src/helpers/normalize/normalize_username');
 const promisify = require('../src/helpers/promisify');
 const random_uid_user_identity = require('../src/helpers/random/random_uid_user_identity');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 const users_create = require('../src/helpers/models/users_create');
+const ws_roundtrip = require('./ws_roundtrip');
 
-async function spin(ctx, _this, fn)
+async function setup_servers(ctx, _this, fn)
 {
     await als.run(ctx, async function () {
 
-        const echo_server = await create_echo_server();
-        await promisify(cb => echo_server.listen(0, '127.0.0.1', cb));
+        const echo_server = await make_echo_server();
+        await promisify(v => echo_server.listen(0, '127.0.0.1', v));
         config.upstream.url = `http://127.0.0.1:${echo_server.address().port}`;
 
         config.cookie.domain = _this._runnable.title.includes('[config.cookie.domain=.authwall.test]') ? '.authwall.test' : null;
@@ -37,7 +38,7 @@ async function spin(ctx, _this, fn)
         // The test's client is at 127.0.0.1 in both; "::" is what the image
         // listens on, and answers an IPv4 client too.
         const host = _this._runnable.title.includes('[listen=::]') ? '::' : '127.0.0.1';
-        await promisify(cb => server.listen(0, host, cb));
+        await promisify(v => server.listen(0, host, v));
         config.public_url = `http://127.0.0.1:${server.address().port}`;
 
         // Wire the WebSocket upgrade handler the same way bin/serve does.
@@ -47,7 +48,7 @@ async function spin(ctx, _this, fn)
         }
 
         _this.client = create_client(config.public_url);
-        _this.ws_roundtrip = (path, opts) => ws_roundtrip(config.public_url, path, opts);
+        _this.ws_roundtrip = ws_roundtrip.bind(null, config.public_url);
         _this.add_user = add_user;
         _this.sign_in = sign_in;
         _this.confirm = confirm;
@@ -57,7 +58,10 @@ async function spin(ctx, _this, fn)
         _this.post_with_the_session_alone = post_with_the_session_alone;
         _this.approve_email_change = approve_email_change;
         _this.assert_password = assert_password;
-        _this.http_get_json = (url) => _this.client.get_json(url);
+        _this.http_get_json = function (url) {
+            return _this.client.get_json(url);
+        };
+
         // The owner confirmed it is them a moment ago, every way, for the
         // action asked (routes/confirm.js): for a test whose subject is that
         // action, not the gate before it. What the action's request carries
@@ -88,131 +92,9 @@ async function spin(ctx, _this, fn)
             await fn();
         }
         finally {
-            await promisify(cb => server.close(cb));
-            await new Promise(resolve => echo_server.wss.close(resolve));
-            await promisify(cb => echo_server.close(cb));
-        }
-    });
-}
-
-async function create_echo_server()
-{
-    const server = http.createServer(function (req, res) {
-        // An app page that sets the cookies of its cookie parameters.
-        if (req.url.startsWith('/sets-a-cookie?')) {
-            res.writeHead(200, {'content-type': 'application/json', 'set-cookie': cookies_from_url(req.url)});
-            res.end(JSON.stringify({echo_server: 'authwall_testing_echo_server'}));
-            return;
-        }
-        // An upstream that resets mid-answer: its headers and one chunk, then
-        // the connection is gone (AW-76).
-        if (req.url === '/reset-mid-body') {
-            res.writeHead(200, {'content-type': 'text/plain'});
-            res.write('partial', () => res.socket.destroy());
-            return;
-        }
-        // An app that refuses an upload before reading it, as nginx does one
-        // over its client_max_body_size, and closes its connection.
-        if (req.url === '/refuses-uploads') {
-            res.writeHead(413, {'content-type': 'text/plain', connection: 'close'});
-            res.end('too big');
-            return;
-        }
-        const chunks = [];
-        req.on('data', chunk => chunks.push(chunk));
-        req.on('end', () => {
-            const body = Buffer.concat(chunks).toString();
-            res.writeHead(200, {'content-type': 'application/json'});
-            res.end(JSON.stringify({echo_server: 'authwall_testing_echo_server', method: req.method, url: req.url, headers: req.headers, body}));
-        });
-    });
-
-    // WebSocket echo: first announce the headers the upstream received (so tests
-    // can assert what Authwall forwarded on the upgrade), then echo each message.
-    // The app's cookies ride on its 101 at /sets-a-cookie, and on a 403 that
-    // refuses the upgrade at /refuses-with-a-cookie.
-    server.wss = new WebSocket.Server({
-        server,
-        verifyClient: function (info, callback) {
-            if (info.req.url.startsWith('/refuses-with-a-cookie?')) {
-                callback(false, 403, 'Forbidden', {'set-cookie': cookies_from_url(info.req.url)});
-                return;
-            }
-            callback(true);
-        },
-    });
-    server.wss.on('headers', function (headers, req) {
-        if (req.url.startsWith('/sets-a-cookie?')) {
-            for (const cookie of cookies_from_url(req.url)) {
-                headers.push(`Set-Cookie: ${cookie}`);
-            }
-        }
-    });
-    server.wss.on('connection', function (socket, req) {
-        socket.send(JSON.stringify({type: 'upstream_open', headers: req.headers}));
-        socket.on('message', function (data) {
-            socket.send(JSON.stringify({type: 'echo', data: data.toString()}));
-        });
-    });
-
-    return server;
-}
-
-// The Set-Cookie values an app page is asked for: /sets-a-cookie?cookie=a=1&cookie=b=2.
-function cookies_from_url(url)
-{
-    return new URL(url, 'http://upstream').searchParams.getAll('cookie');
-}
-
-// Open a WebSocket through Authwall, capture the headers the upstream received,
-// send one message, and resolve once it echoes back. On a rejected upgrade it
-// resolves with {opened: false, status} instead of throwing. Either answer's
-// Set-Cookie headers are in set_cookie.
-function ws_roundtrip(public_url, path, {token = null, headers = {}, message = 'ping', timeout_ms = 4000} = {})
-{
-    return new Promise(function (resolve) {
-        const request_headers = {...headers};
-        if (token) {
-            request_headers.Authorization = `Bearer ${token}`;
-        }
-        const socket = new WebSocket(public_url.replace(/^http/, 'ws') + path, {headers: request_headers});
-        const result = {opened: false, status: null, set_cookie: [], upstream_headers: null, echo: null, error: null};
-        const timer = setTimeout(finish, timeout_ms, 'timeout');
-
-        socket.on('upgrade', function (res) {
-            result.status = res.statusCode;
-            result.set_cookie = res.headers['set-cookie'] ?? [];
-        });
-        socket.on('open', () => result.opened = true);
-        socket.on('unexpected-response', function (req, res) {
-            result.status = res.statusCode;
-            result.set_cookie = res.headers['set-cookie'] ?? [];
-            finish(`non-101 ${res.statusCode}`);
-        });
-        socket.on('message', function (data) {
-            const msg = JSON.parse(data.toString());
-            if (msg.type === 'upstream_open') {
-                result.upstream_headers = msg.headers;
-                socket.send(message);
-            }
-            else if (msg.type === 'echo') {
-                result.echo = msg.data;
-                finish();
-            }
-        });
-        socket.on('error', err => finish(err.message));
-
-        function finish(error = null) {
-            if (finish.done) {
-                return;
-            }
-            finish.done = true;
-            clearTimeout(timer);
-            if (error && !result.error) {
-                result.error = error;
-            }
-            try { socket.close(); } catch {}
-            resolve(result);
+            await promisify(v => server.close(v));
+            await new Promise(v => echo_server.wss.close(v));
+            await promisify(v => echo_server.close(v));
         }
     });
 }
@@ -383,7 +265,7 @@ function create_client(base_url)
                 return res;
             }
 
-            if (res.status >= 300 && res.status < 400 && res.headers.location) {
+            if ((res.status >= 300) && (res.status < 400) && res.headers.location) {
                 current_method = 'get';
                 current_url = res.headers.location;
                 current_data = undefined;
@@ -408,7 +290,7 @@ async function append_form_value(form, key, value)
         return;
     }
 
-    if (value instanceof Blob || value instanceof File) {
+    if ((value instanceof Blob) || (value instanceof File)) {
         form.append(key, value);
         return;
     }
@@ -418,21 +300,11 @@ async function append_form_value(form, key, value)
         return;
     }
 
-    if (value && typeof value === 'object') {
-        const filename = value.filename ?? value.name ?? 'upload.bin';
-        const contentType = value.contentType ?? value.type ?? 'application/octet-stream';
-
-        if ('path' in value) {
-            const buffer = await fs.readFile(value.path);
-            form.append(key, new Blob([buffer], {type: contentType}), filename);
-            return;
-        }
-
-        const content = value.buffer ?? value.contents ?? value.content ?? value.value;
-        if (content !== undefined && (Buffer.isBuffer(content) || typeof content === 'string')) {
-            form.append(key, new Blob([content], {type: contentType}), filename);
-            return;
-        }
+    // A file on the disk: {path, filename, contentType}
+    if (value && (typeof value === 'object')) {
+        const buffer = await fs.readFile(value.path);
+        form.append(key, new Blob([buffer], {type: value.contentType}), value.filename);
+        return;
     }
 
     form.append(key, String(value));
@@ -600,8 +472,4 @@ async function assert_password({username, email, password})
     assert.ok(await bcrypt.compare(password, user.password_hash));
 }
 
-module.exports = {
-    create_echo_server,
-    spin,
-    ws_roundtrip,
-};
+module.exports = setup_servers;

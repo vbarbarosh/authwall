@@ -3,10 +3,10 @@ const config = require('../../config');
 const db_from_knexvars = require('../../src/helpers/db_from_knexvars');
 const fs = require('fs');
 const knexvars_disk_not_awaited = require('../knexvars_disk_not_awaited');
+const make_echo_server = require('../make_echo_server');
 const os = require('os');
 const path = require('path');
 const spin_test_database = require('../spin_test_database');
-const {create_echo_server} = require('../setup_servers');
 const {once} = require('events');
 
 cli(main);
@@ -30,7 +30,7 @@ async function main()
     // asked about them.
     config.service_keys_checked = false;
 
-    const upstream = await create_echo_server();
+    const upstream = await make_echo_server();
 
     const listening = once(upstream, 'listening');
     upstream.listen(0, '127.0.0.1');

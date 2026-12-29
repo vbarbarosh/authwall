@@ -7,12 +7,12 @@ const TOKEN = 'awp_7Hk2Qm9xVb4Tn8RcLw3Zs6YdFg1Jp5Ka';
 // field and read there, as a person would.
 test.describe('a new token is copied', function () {
 
-    const BUTTONS = [
+    const buttons = [
         {name: 'Copy token', told: 'Token copied', text: TOKEN},
         {name: 'Copy snippet', told: 'Snippet copied', text: `curl -H 'Authorization: Bearer ${TOKEN}' http://localhost:3000/auth/status`},
     ];
 
-    for (const {name, told, text} of BUTTONS) {
+    for (const {name, told, text} of buttons) {
         test(`${name}: what is pasted is what was shown`, async function ({page, context, browserName}) {
             // Chrome gives the clipboard to the page in front, the test's
             // own Chromium asks; the other two know no such permission.

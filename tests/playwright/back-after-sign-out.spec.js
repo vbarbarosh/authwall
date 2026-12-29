@@ -1,4 +1,4 @@
-const {sign_in_as_seeded_user} = require('./helpers');
+const sign_in_as_seeded_user = require('./sign_in_as_seeded_user');
 const {test, expect} = require('@playwright/test');
 
 // A person signs out and presses Back, as people do. The browser shows the

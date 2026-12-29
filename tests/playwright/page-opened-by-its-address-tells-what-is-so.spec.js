@@ -11,7 +11,7 @@ const MAGIC = {opens: '/auth/magic-link', title: 'Passwordless sign in'};
 const VERIFY = {opens: '/auth/email-verify', title: 'Verify your email'};
 const PROFILE = {opens: '/auth/profile', title: 'Your profile'};
 const SIGN_IN = {opens: '/auth/sign-in', title: 'Welcome back'};
-const SIGN_IN_TO_PROFILE = {opens: '/auth/sign-in?return=%2Fauth%2Fprofile', title: 'Welcome back'};
+const SIGN_IN_THEN_PROFILE = {opens: '/auth/sign-in?return=%2Fauth%2Fprofile', title: 'Welcome back'};
 const APP_PAGE = {opens: '/some/page', title: null};
 
 // A link to a page of Authwall's opens it for anyone, whatever was done. It
@@ -29,10 +29,10 @@ test.describe('a page opened by its address alone', function () {
             '/auth/email-verify': SIGN_IN,
             '/auth/email-verify/sent': SIGN_IN,
             '/auth/email-verify/sent?return=/some/page': {...SIGN_IN, opens: '/auth/sign-in?return=%2Fsome%2Fpage'},
-            '/auth/email-verify/success': SIGN_IN_TO_PROFILE,
-            '/auth/email-change/approve/sent': SIGN_IN_TO_PROFILE,
-            '/auth/email-change/sent': SIGN_IN_TO_PROFILE,
-            '/auth/email-change/success': SIGN_IN_TO_PROFILE,
+            '/auth/email-verify/success': SIGN_IN_THEN_PROFILE,
+            '/auth/email-change/approve/sent': SIGN_IN_THEN_PROFILE,
+            '/auth/email-change/sent': SIGN_IN_THEN_PROFILE,
+            '/auth/email-change/success': SIGN_IN_THEN_PROFILE,
         };
         expect(await pages_open(page, Object.keys(opened_by_path))).toEqual(opened_by_path);
     });

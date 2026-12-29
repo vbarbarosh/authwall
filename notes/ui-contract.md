@@ -316,7 +316,7 @@ or part of the page, named for what it checks. The smoke of the two states:
 - `tests/playwright/auth-session.spec.js`
 
 The `docs-*.spec.js` files check the documentation site. Shared helpers live
-in `tests/playwright/helpers.js`.
+in `tests/playwright/sign_in_as_seeded_user.js`.
 
 ## Test Ownership
 

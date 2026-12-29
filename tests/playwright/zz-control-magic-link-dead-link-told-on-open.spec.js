@@ -5,7 +5,7 @@ const {test, expect} = require('@playwright/test');
 test.describe('a dead sign-in link', function () {
 
     test('says so when it opens', async function ({page}) {
-        await page.goto('/auth/magic-link/confirm?token=' + 'ab'.repeat(32));
+        await page.goto(`/auth/magic-link/confirm?token=${'ab'.repeat(32)}`);
         await expect(page.getByText(/invalid .*(link|token)|(link|token) .*(expired|already used)/i)).toBeVisible();
     });
 

@@ -95,6 +95,7 @@ async function health_answer(host, port)
         return await res.text();
     }
     catch (error) {
-        return error.cause?.code ?? error.message;
+        const {code} = error.cause ?? {};
+        return code ?? error.message;
     }
 }

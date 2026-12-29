@@ -57,8 +57,8 @@ describe('GET /auth/twitter/callback', function () {
             display_name: 'Test User',
             avatar_url: 'https://example.com/twitter-avatar.jpg',
         });
-        assert.ok(status.providers.find(v => v.type === 'oauth_twitter' && v.value === '123456789'));
-        assert.ok(status.providers.find(v => v.type === 'email' && v.value === 'test@example.com'));
+        assert.ok(status.providers.find(v => (v.type === 'oauth_twitter') && (v.value === '123456789')));
+        assert.ok(status.providers.find(v => (v.type === 'email') && (v.value === 'test@example.com')));
     });
 
     it('connects X account to existing session', async function () {
@@ -75,7 +75,7 @@ describe('GET /auth/twitter/callback', function () {
             error: null,
             authenticated: true,
         });
-        assert.ok(status.providers.find(v => v.type === 'oauth_twitter' && v.value_normalized === '123456789'));
+        assert.ok(status.providers.find(v => (v.type === 'oauth_twitter') && (v.value_normalized === '123456789')));
     });
 
     it('fails with missing oauth code', async function () {

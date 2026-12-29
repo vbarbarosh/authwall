@@ -34,12 +34,12 @@ describe('Limited client behind nginx gets Authwall\'s 429 | stories', function 
 function nginx_auth_locations_from_text(text)
 {
     const out = [];
-    const locations = [...text.matchAll(/location (?:= )?(\S+) \{((?:[^{}]|\{[^{}]*\})*)\}/g)];
+    const locations = Array.from(text.matchAll(/location (?:= )?(\S+) \{((?:[^{}]|\{[^{}]*\})*)\}/g));
     for (const [, , body] of locations) {
         if (!/^\s*auth_request \//m.test(body)) {
             continue;
         }
-        const source_by_variable = Object.fromEntries([...body.matchAll(/auth_request_set \$(\w+) \$(\w+);/g)].map(v => [v[1], v[2]]));
+        const source_by_variable = Object.fromEntries(Array.from(body.matchAll(/auth_request_set \$(\w+) \$(\w+);/g)).map(v => [v[1], v[2]]));
         const page_by_status = {};
         for (const [, statuses, name] of body.matchAll(/error_page ([\d ]+) = (@\w+);/g)) {
             for (const status of statuses.trim().split(/ +/)) {

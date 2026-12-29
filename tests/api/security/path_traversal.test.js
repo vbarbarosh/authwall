@@ -9,16 +9,17 @@ function raw_get(target, headers = {})
 {
     const {hostname, port} = new URL(config.public_url);
     return new Promise(function (resolve, reject) {
-        const socket = net.connect(Number(port), hostname);
         let data = '';
+
+        const socket = net.connect(Number(port), hostname);
         socket.on('connect', function () {
             const lines = [`GET ${target} HTTP/1.1`, `Host: ${hostname}:${port}`, 'Connection: close'];
             for (const [k, v] of Object.entries(headers)) {
                 lines.push(`${k}: ${v}`);
             }
-            socket.write(lines.join('\r\n') + '\r\n\r\n');
+            socket.write(`${lines.join('\r\n')}\r\n\r\n`);
         });
-        socket.on('data', chunk => data += chunk);
+        socket.on('data', v => data += v);
         socket.on('error', reject);
         socket.on('close', function () {
             const [head, ...rest] = data.split('\r\n\r\n');
@@ -29,7 +30,11 @@ function raw_get(target, headers = {})
                 body = body.split('\r\n').filter((_, i) => i % 2 === 1).join('');
             }
             let json = null;
-            try { json = JSON.parse(body); } catch (error) {}
+            try {
+                json = JSON.parse(body);
+            }
+            catch {
+            }
             resolve({status, location, body, json});
         });
     });
@@ -73,9 +78,9 @@ describe('path traversal past public_paths | security', function () {
         '/favicon.ico/../admin',
     ];
 
-    for (const target of traversals) {
-        it(`requires sign-in for ${target}`, async function () {
-            const r = await raw_get(target);
+    for (const traversal of traversals) {
+        it(`requires sign-in for ${traversal}`, async function () {
+            const r = await raw_get(traversal);
             assert.strictEqual(r.status, 302, `expected a redirect, got ${r.status} ${r.body.slice(0, 80)}`);
             assert.match(r.location, /^\/auth\/sign-in\?return=/);
         });

@@ -42,8 +42,8 @@ describe('sign up via discord | scenarios', function () {
             display_name: 'Test User',
             avatar_url: 'https://cdn.discordapp.com/avatars/123456789123456789/discord-avatar-hash.png',
         });
-        assert.ok(status.providers.find(v => v.type === 'oauth_discord' && v.value === '123456789123456789').verified_at !== null);
-        assert.ok(status.providers.find(v => v.type === 'email' && v.value === 'test@example.com').verified_at !== null);
+        assert.ok(status.providers.find(v => (v.type === 'oauth_discord') && (v.value === '123456789123456789')).verified_at !== null);
+        assert.ok(status.providers.find(v => (v.type === 'email') && (v.value === 'test@example.com')).verified_at !== null);
     });
 
 });

@@ -24,26 +24,26 @@ describe('Reset mails no unverified address | stories', function () {
             config.personal_access_tokens.enabled = true;
         });
 
-    it('revokes personal access tokens when the password is reset', async function () {
-        const {user_id} = await this.sign_in({email: 'owner@authwall.test', password: 'pass123', verified: true});
-        await this.mark_confirmed({reason: 'pat_create'});
-        const created = await this.http_post_json('/auth/personal-access-tokens', {label: 'laptop'});
-        await this.http_post_json('/auth/sign-out');
-        this.client.cookies.clear();
-        await this.wait_for_emails(1);
-        this.sent_emails.splice(0);
+        it('revokes personal access tokens when the password is reset', async function () {
+            const {user_id} = await this.sign_in({email: 'owner@authwall.test', password: 'pass123', verified: true});
+            await this.mark_confirmed({reason: 'pat_create'});
+            const created = await this.http_post_json('/auth/personal-access-tokens', {label: 'laptop'});
+            await this.http_post_json('/auth/sign-out');
+            this.client.cookies.clear();
+            await this.wait_for_emails(1);
+            this.sent_emails.splice(0);
 
-        await this.http_post_json('/auth/password-reset/request', {email: 'owner@authwall.test'});
-        await this.wait_for_emails(1);
-        const {token} = this.sent_emails[0].placeholders;
-        await this.http_post_json('/auth/password-reset/confirm', {token, password: 'newpass123', password_confirm: 'newpass123'});
+            await this.http_post_json('/auth/password-reset/request', {email: 'owner@authwall.test'});
+            await this.wait_for_emails(1);
+            const {token} = this.sent_emails[0].placeholders;
+            await this.http_post_json('/auth/password-reset/confirm', {token, password: 'newpass123', password_confirm: 'newpass123'});
 
-        const row = await db('personal_access_tokens').where({user_id}).first();
-        assert.ok(row.revoked_at, 'token should be revoked');
+            const row = await db('personal_access_tokens').where({user_id}).first();
+            assert.ok(row.revoked_at, 'token should be revoked');
 
-        const r = await axios.get('/auth/status', {baseURL: config.public_url, headers: {Authorization: `Bearer ${created.token}`}, validateStatus: () => true});
-        assert.strictEqual(r.status, 401);
-    });
+            const r = await axios.get('/auth/status', {baseURL: config.public_url, headers: {Authorization: `Bearer ${created.token}`}, validateStatus: () => true});
+            assert.strictEqual(r.status, 401);
+        });
     });
 
 });

@@ -53,7 +53,7 @@ describe('Request with Expect gets every header rule | stories', function () {
     it('a signed-in POST with Expect reaches the app as one without', async function () {
         await this.sign_in({username: 'mocha', password: 'pass1234'});
         const {user_uid} = await this.client.get_session();
-        const cookie = [...this.client.cookies.values()].join('; ');
+        const cookie = Array.from(this.client.cookies.values()).join('; ');
 
         const plain = await upstream_headers_of('POST', '/private/page', {cookie});
         assert.strictEqual(plain['x-auth-user'], user_uid);

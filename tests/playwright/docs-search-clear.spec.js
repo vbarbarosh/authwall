@@ -5,12 +5,12 @@ const {test, expect} = require('@playwright/test');
 // stays out of sight, whatever its class says of its display.
 const DOCS = 'http://127.0.0.1:3100';
 
-const modes = [
+const MODES = [
     {name: 'classic', url: `${DOCS}/config.html`},
     {name: 'single-page', url: `${DOCS}/single/index.html`},
 ];
 
-for (const mode of modes) {
+for (const mode of MODES) {
     test.describe(`the search box's ✕ (${mode.name})`, function () {
 
         test.beforeEach(async function ({page}) {

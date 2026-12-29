@@ -45,8 +45,8 @@ describe('sign up via microsoft | scenarios', function () {
             display_name: 'Test User',
             avatar_url: null,
         });
-        assert.ok(status.providers.find(v => v.type === 'oauth_microsoft' && v.value === 'microsoft-user-123').verified_at !== null);
-        assert.ok(status.providers.find(v => v.type === 'email' && v.value === 'test@example.com').verified_at !== null);
+        assert.ok(status.providers.find(v => (v.type === 'oauth_microsoft') && (v.value === 'microsoft-user-123')).verified_at !== null);
+        assert.ok(status.providers.find(v => (v.type === 'email') && (v.value === 'test@example.com')).verified_at !== null);
     });
 
 });

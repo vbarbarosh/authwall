@@ -43,13 +43,13 @@ describe('Half-sent requests hold no one up | stories', function () {
         await this.sign_in({username: 'ann', password: 'anns-pass-123'});
         const cookie = Array.from(this.client.cookies.values()).join('; ');
 
-        const held = await hold_half_sent(256);
+        const sockets = await hold_half_sent(256);
         try {
             assert.strictEqual(await get_status('/private', {cookie}), 200);
             assert.strictEqual(await get_status('/favicon.ico'), 200);
         }
         finally {
-            for (const socket of held) {
+            for (const socket of sockets) {
                 socket.destroy();
             }
         }

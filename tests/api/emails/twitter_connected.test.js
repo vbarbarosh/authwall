@@ -1,12 +1,13 @@
 const assert = require('assert');
+const assert_oauth_connected_email = require('./assert_oauth_connected_email');
 const const_email = require('../../../src/helpers/const/const_email');
 const mock_twitter = require('../../mock_twitter');
-const {assert_oauth_connected_email, configure_oauth_provider} = require('./_oauth_email_test_helpers');
+const oauth_provider_configure = require('./oauth_provider_configure');
 
 describe('emails • twitter_connected', function () {
 
     beforeEach(function () {
-        configure_oauth_provider('twitter');
+        oauth_provider_configure('twitter');
     });
 
     it('should be sent after connecting an X account from profile', async function () {

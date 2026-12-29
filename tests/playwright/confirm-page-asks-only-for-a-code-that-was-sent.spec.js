@@ -166,11 +166,13 @@ async function address_remove(page)
 // Presses in one go, before the page can answer any.
 async function presses_make(button, count)
 {
-    await button.evaluate(function (el, n) {
+    await button.evaluate(click_times, count);
+
+    function click_times(el, n) {
         for (let i = 0; i < n; i++) {
             el.click();
         }
-    }, count);
+    }
 }
 
 // The posts to a path wait until released, counted as they leave.
@@ -213,9 +215,14 @@ async function outside_card_find(page)
 {
     return page.getByTestId('confirm-view').evaluate(function (view) {
         const card = view.querySelector('.card').getBoundingClientRect();
-        return [...view.querySelectorAll('p, button, input, a, strong')]
-            .filter(v => v.offsetParent !== null)
-            .filter(v => (v.getBoundingClientRect().left < card.left) || (v.getBoundingClientRect().right > card.right) || (v.scrollWidth > v.clientWidth + 1 && v.clientWidth > 0))
-            .map(v => v.id || v.textContent.trim().slice(0, 40));
+        const out = [];
+        for (const el of view.querySelectorAll('p, button, input, a, strong')) {
+            const {left, right} = el.getBoundingClientRect();
+            const is_cut = (el.scrollWidth > el.clientWidth + 1) && (el.clientWidth > 0);
+            if ((el.offsetParent !== null) && ((left < card.left) || (right > card.right) || is_cut)) {
+                out.push(el.id || el.textContent.trim().slice(0, 40));
+            }
+        }
+        return out;
     });
 }

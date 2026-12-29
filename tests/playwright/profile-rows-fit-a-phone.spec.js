@@ -10,10 +10,10 @@ function rows_find_problems(selector)
 {
     const boxes = '.avatar, .connection-logo, .session-icon, .connection-status, .session-badge, .btn, code';
     const width = document.documentElement.clientWidth;
-    const rows = [...document.querySelectorAll(selector)].filter(v => v.getClientRects().length > 0);
+    const rows = Array.from(document.querySelectorAll(selector)).filter(v => v.getClientRects().length > 0);
     const problems = [];
     function text_of(el) {
-        return [...el.childNodes].filter(v => v.nodeType === Node.TEXT_NODE).map(v => v.textContent).join('').trim();
+        return Array.from(el.childNodes).filter(v => v.nodeType === Node.TEXT_NODE).map(v => v.textContent).join('').trim();
     }
     function name_of(el) {
         return `${el.className || el.tagName.toLowerCase()} "${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 30)}"`;

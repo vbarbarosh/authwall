@@ -50,7 +50,7 @@ describe('Sign-in by mail or a provider comes back to the app it began on | stor
 
     // Ann asks for a sign-in link on a host, and opens it on her phone; the
     // link, and where it lands her.
-    async function sign_in_by_mailed_link(ctx, host, return_url) {
+    async function sign_in_with_mailed_link(ctx, host, return_url) {
         await post_on_host(ctx, ctx.client.cookies, host, urlmod('/auth/magic-link/request', {return: return_url}), {email: 'ann@mydomain.test'});
         const link = new URL(ctx.sent_emails.at(-1).placeholders.link);
         const phone = new Map();
@@ -81,7 +81,7 @@ describe('Sign-in by mail or a provider comes back to the app it began on | stor
     it('lands the mailed link asked for on the notes app on its page there', async function () {
         domains_set_up(this);
         await this.add_user({email: 'ann@mydomain.test'});
-        const {link, landing} = await sign_in_by_mailed_link(this, 'notes.mydomain.test', '/page?a=1');
+        const {link, landing} = await sign_in_with_mailed_link(this, 'notes.mydomain.test', '/page?a=1');
         assert.strictEqual(link.host, 'apps.mydomain.test');
         assert.strictEqual(link.searchParams.get('return'), 'http://notes.mydomain.test/page?a=1');
         assert.strictEqual(landing, 'http://notes.mydomain.test/page?a=1');
@@ -90,7 +90,7 @@ describe('Sign-in by mail or a provider comes back to the app it began on | stor
     it('keeps the port the browser used', async function () {
         domains_set_up(this);
         await this.add_user({email: 'ann@mydomain.test'});
-        const {landing} = await sign_in_by_mailed_link(this, 'notes.mydomain.test:3000', '/page');
+        const {landing} = await sign_in_with_mailed_link(this, 'notes.mydomain.test:3000', '/page');
         assert.strictEqual(landing, 'http://notes.mydomain.test:3000/page');
     });
 
@@ -102,7 +102,7 @@ describe('Sign-in by mail or a provider comes back to the app it began on | stor
     it('lands a sign-in begun on the public URL\'s own app on its path, as before', async function () {
         domains_set_up(this);
         await this.add_user({email: 'ann@mydomain.test'});
-        const {landing} = await sign_in_by_mailed_link(this, 'apps.mydomain.test', '/page');
+        const {landing} = await sign_in_with_mailed_link(this, 'apps.mydomain.test', '/page');
         assert.strictEqual(landing, '/page');
         assert.strictEqual(await sign_in_via_google(this, 'apps.mydomain.test', '/reports'), '/reports');
     });
@@ -110,7 +110,7 @@ describe('Sign-in by mail or a provider comes back to the app it began on | stor
     it('keeps a path asked on a host outside the cookie domain on the public URL\'s host', async function () {
         domains_set_up(this);
         await this.add_user({email: 'ann@mydomain.test'});
-        const {link, landing} = await sign_in_by_mailed_link(this, 'evil.test', '/page');
+        const {link, landing} = await sign_in_with_mailed_link(this, 'evil.test', '/page');
         assert.strictEqual(link.searchParams.get('return'), '/page');
         assert.strictEqual(landing, '/page');
         assert.strictEqual(await sign_in_via_google(this, 'mydomain.test.evil.test', '/reports'), '/reports');
@@ -119,7 +119,7 @@ describe('Sign-in by mail or a provider comes back to the app it began on | stor
     it('mails no return to a site outside the cookie domain, and Google lands such a return on /', async function () {
         domains_set_up(this);
         await this.add_user({email: 'ann@mydomain.test'});
-        const {link, landing} = await sign_in_by_mailed_link(this, 'notes.mydomain.test', 'http://mydomain.test.evil.test/x');
+        const {link, landing} = await sign_in_with_mailed_link(this, 'notes.mydomain.test', 'http://mydomain.test.evil.test/x');
         assert.strictEqual(link.searchParams.get('return'), null);
         assert.strictEqual(landing, '/');
         assert.strictEqual(await sign_in_via_google(this, 'notes.mydomain.test', 'https://notes.mydomain.test/x'), '/');
@@ -129,7 +129,7 @@ describe('Sign-in by mail or a provider comes back to the app it began on | stor
         domains_set_up(this);
         config.cookie.domain = null;
         await this.add_user({email: 'ann@mydomain.test'});
-        const {link} = await sign_in_by_mailed_link(this, 'notes.mydomain.test', '/page');
+        const {link} = await sign_in_with_mailed_link(this, 'notes.mydomain.test', '/page');
         assert.strictEqual(link.searchParams.get('return'), '/page');
         assert.strictEqual(await sign_in_via_google(this, 'notes.mydomain.test', '/reports'), '/reports');
     });

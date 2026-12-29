@@ -52,7 +52,7 @@ describe('Allow list admits only its Google address | stories', function () {
             authenticated: true,
             error: null,
         });
-        assert.ok(status.providers.find(v => v.type === 'email' && v.value === 'jonny@gmail.com'));
+        assert.ok(status.providers.find(v => (v.type === 'email') && (v.value === 'jonny@gmail.com')));
     });
 
     it('rejects bobby@gmail.com when no prior account exists', async function () {

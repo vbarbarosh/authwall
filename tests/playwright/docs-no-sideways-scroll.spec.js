@@ -193,19 +193,19 @@ function layout_of({items, frame, apart, edge = 'content'})
     const others = apart ? Array.from(document.querySelectorAll(apart)) : [];
     const outside = [];
     const overlaps = [];
-    for (let i = 0, ii = elements.length; i < ii; ++i) {
-        const rect = elements[i].getBoundingClientRect();
+    for (const [i, element] of elements.entries()) {
+        const rect = element.getBoundingClientRect();
         if ((rect.left < left - 1) || (rect.right > right + 1)) {
-            outside.push(elements[i].textContent.slice(0, 40));
+            outside.push(element.textContent.slice(0, 40));
         }
-        for (let j = i + 1, jj = elements.length; j < jj; ++j) {
-            if (is_overlap(rect, elements[j].getBoundingClientRect())) {
-                overlaps.push([elements[i].textContent.slice(0, 40), elements[j].textContent.slice(0, 40)]);
+        for (const element_after of elements.slice(i + 1)) {
+            if (is_overlap(rect, element_after.getBoundingClientRect())) {
+                overlaps.push([element.textContent.slice(0, 40), element_after.textContent.slice(0, 40)]);
             }
         }
         for (const other of others) {
             if (is_overlap(rect, other.getBoundingClientRect())) {
-                overlaps.push([elements[i].textContent.slice(0, 40), apart]);
+                overlaps.push([element.textContent.slice(0, 40), apart]);
             }
         }
     }

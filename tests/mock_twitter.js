@@ -24,7 +24,9 @@ function mock_twitter({email = 'test@example.com', user_info: user_info_override
         user_info.data.confirmed_email = email;
     }
     if (user_info_override) {
-        Object.keys(user_info).forEach(k => delete user_info[k]);
+        for (const key of Object.keys(user_info)) {
+            delete user_info[key];
+        }
         Object.assign(user_info, user_info_override);
     }
 
@@ -36,11 +38,11 @@ function mock_twitter({email = 'test@example.com', user_info: user_info_override
             'content-type': /application\/x-www-form-urlencoded/,
         },
     })
-        .post('/2/oauth2/token', body => {
+        .post('/2/oauth2/token', function (body) {
             const params = new URLSearchParams(body);
-            return params.get('grant_type') === 'authorization_code'
-                && params.get('code') === 'fake_code'
-                && params.get('redirect_uri') === 'mocha_twitter_redirect_url'
+            return (params.get('grant_type') === 'authorization_code')
+                && (params.get('code') === 'fake_code')
+                && (params.get('redirect_uri') === 'mocha_twitter_redirect_url')
                 && /^.{24,}$/.test(params.get('code_verifier') || '');
         })
         .reply(200, tokens);

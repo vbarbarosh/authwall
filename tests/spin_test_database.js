@@ -13,7 +13,8 @@ async function spin_test_database(db)
     }
     for (const table of ['knex_migrations', 'users']) {
         if (await db.schema.hasTable(table)) {
-            const name = db.client.config.connection?.filename ?? `the ${db.client.config.custom.label} database`;
+            const {filename} = db.client.config.connection ?? {};
+            const name = filename ?? `the ${db.client.config.custom.label} database`;
             throw new Error(`Refused: ${name} holds the table "${table}" and no "${MARK_TABLE}", so the test suites did not make it. Name an empty database in AUTHWALL_DB, unset it for a temporary SQLite file, or delete a test file an older run left.`);
         }
     }

@@ -19,8 +19,7 @@ describe('One-time tokens are consumed exactly once | stories', function () {
     // Each browser first gets a session and a CSRF token of its own; the
     // requests are then dispatched in one synchronous sweep, each capturing
     // its own cookie jar before the next swap.
-    async function race(ctx, count, fn)
-    {
+    async function browsers_race(ctx, count, fn) {
         const browsers = [];
         for (let i = 0; i < count; i++) {
             ctx.client.cookies = new Map();
@@ -40,9 +39,8 @@ describe('One-time tokens are consumed exactly once | stories', function () {
         const {token} = this.sent_emails.find(v => v.name === const_email.password_reset).placeholders;
 
         const passwords = ['first1', 'second2'];
-        await race(this, 2, (i, _csrf) => this.client.post_json('/auth/password-reset/confirm', {
-            _csrf, token, password: passwords[i], password_confirm: passwords[i],
-        }));
+        const url = '/auth/password-reset/confirm';
+        await browsers_race(this, 2, (i, _csrf) => this.client.post_json(url, {_csrf, token, password: passwords[i], password_confirm: passwords[i]}));
 
         assert.strictEqual((await db('auth_events').where({event_type: const_auth_event.password_reset_completed})).length, 1);
         const {password_hash} = await db('users').first();
@@ -54,7 +52,7 @@ describe('One-time tokens are consumed exactly once | stories', function () {
         await this.http_post_json('/auth/magic-link/request', {email: 'fresh@authwall.test'});
         const {token} = this.sent_emails.find(v => v.name === const_email.magic_link).placeholders;
 
-        await race(this, 2, (i, _csrf) => this.client.post_json_no_redirects(`${config.pages.magic_link_confirm}/open`, {_csrf, token}));
+        await browsers_race(this, 2, (i, _csrf) => this.client.post_json_no_redirects(`${config.pages.magic_link_confirm}/open`, {_csrf, token}));
 
         assert.strictEqual((await db('users')).length, 1);
         assert.strictEqual((await db('user_identities')).length, 1);
@@ -83,10 +81,10 @@ describe('One-time tokens are consumed exactly once | stories', function () {
         await this.sign_in({email: 'mocha@authwall.test', password: 'pass123', verified: false});
         await this.http_post_json('/auth/email-verify/request');
         await this.wait_for_emails(1);
-        const {link} = this.sent_emails.find(e => e.placeholders?.link).placeholders;
+        const {link} = this.sent_emails.find(v => v.placeholders?.link).placeholders;
         const token = new URL(link).searchParams.get('token');
 
-        await race(this, 2, (i, _csrf) => this.client.post_json_no_redirects(`${config.pages.email_verify_confirm}/open`, {_csrf, token}));
+        await browsers_race(this, 2, (i, _csrf) => this.client.post_json_no_redirects(`${config.pages.email_verify_confirm}/open`, {_csrf, token}));
 
         assert.strictEqual((await db('auth_events').where({event_type: const_auth_event.email_verified})).length, 1);
     });

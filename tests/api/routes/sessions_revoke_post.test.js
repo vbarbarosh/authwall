@@ -16,7 +16,9 @@ describe('POST /auth/sessions/revoke', function () {
 
         // From client A, revoke client B's session
         this.client.cookies = cookies_a;
-        const session_b = await (async () => { this.client.cookies = cookies_b; const s = await this.client.get_session(); this.client.cookies = cookies_a; return s; })();
+        this.client.cookies = cookies_b;
+        const session_b = await this.client.get_session();
+        this.client.cookies = cookies_a;
         await this.http_post_json('/auth/sessions/revoke', {uid: session_b.uid});
 
         const status_a = await this.http_get_json('/auth/status');

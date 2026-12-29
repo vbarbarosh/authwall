@@ -29,17 +29,17 @@ describe('Unwritable database stops the start | stories', function () {
     // What is made read-only, in the folder of the file: the file, or the
     // folder itself, so no journal can be made beside the file. A migration
     // still to apply meets the check first, not the driver's refusal.
-    for (const {title, read_only_path, mode, migration_to_apply} of [
-        {title: 'a read-only file', read_only_path: 'db.sqlite3', mode: 0o400, migration_to_apply: false},
-        {title: 'a file in a read-only directory', read_only_path: '.', mode: 0o500, migration_to_apply: false},
-        {title: 'a read-only file with a migration to apply', read_only_path: 'db.sqlite3', mode: 0o400, migration_to_apply: true},
+    for (const {title, read_only_path, mode, is_migration_pending} of [
+        {title: 'a read-only file', read_only_path: 'db.sqlite3', mode: 0o400, is_migration_pending: false},
+        {title: 'a file in a read-only directory', read_only_path: '.', mode: 0o500, is_migration_pending: false},
+        {title: 'a read-only file with a migration to apply', read_only_path: 'db.sqlite3', mode: 0o400, is_migration_pending: true},
     ]) {
         it(`stops the start, naming the SQLite file: ${title}`, async function () {
             await using dir = await make_temp_dir();
             const file = path.join(dir.path, 'db.sqlite3');
             const migrate = await run_node(['bin/migrate'], {AUTHWALL_DB: `sqlite://${file}`, AUTHWALL_SECRET: 'a'.repeat(32)});
             assert.strictEqual(migrate.code, 0, migrate.output);
-            if (migration_to_apply) {
+            if (is_migration_pending) {
                 const sqlite = new Database(file);
                 sqlite.exec('DELETE FROM knex_migrations WHERE id = (SELECT MAX(id) FROM knex_migrations)');
                 sqlite.close();
@@ -51,7 +51,7 @@ describe('Unwritable database stops the start | stories', function () {
             await fs.chmod(path.join(dir.path, read_only_path), mode);
             await using app = await make_app_copy(NOBODY);
             const run = await run_authwall(`sqlite://${file}`, NOBODY, app.path);
-            assert.ok(!run.healthy && run.code !== 0, run.output.slice(-600));
+            assert.ok(!run.healthy && (run.code !== 0), run.output.slice(-600));
             assert.ok(run.output.includes(`AUTHWALL_DB: the SQLite file ${file} cannot be written (check its owner and mode, and its folder's)`), run.output.slice(-600));
         });
     }
@@ -73,7 +73,7 @@ describe('Unwritable database stops the start | stories', function () {
             }
             await using app = await make_app_copy(NOBODY);
             const run = await run_authwall(`sqlite://${file}`, NOBODY, app.path);
-            assert.ok(!run.healthy && run.code !== 0, run.output.slice(-600));
+            assert.ok(!run.healthy && (run.code !== 0), run.output.slice(-600));
             assert.ok(run.output.includes(`AUTHWALL_DB: the SQLite file ${file} cannot be made (check that its folder is there, and the folder's owner and mode)`), run.output.slice(-600));
         });
     }
@@ -106,7 +106,7 @@ describe('Unwritable database stops the start | stories', function () {
         // The suite's own database, which the app refuses to every start but
         // the suites' (tests/start_on_test_database.js).
         const run = await run_authwall(url.href, null, ROOT, 'tests/start_on_test_database.js');
-        assert.ok(!run.healthy && run.code !== 0, run.output.slice(-600));
+        assert.ok(!run.healthy && (run.code !== 0), run.output.slice(-600));
         assert.ok(run.output.includes(`AUTHWALL_DB: user ${RO_USER} cannot write to database ${database} (check its grants, and that the database is not read-only)`), run.output.slice(-600));
         assert.ok(!run.output.includes(RO_PASSWORD), 'the password is printed');
     });
@@ -197,8 +197,9 @@ function run_node(args, env, user = null, cwd = ROOT)
 {
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     return new Promise(function (resolve) {
-        const chunks = [];
         let healthy = false;
+
+        const chunks = [];
         const child = child_process.spawn(process.execPath, args, {cwd, env: {...clean_env, ...env}, ...user});
         child.stdout.on('data', v => chunks.push(v));
         child.stderr.on('data', v => chunks.push(v));

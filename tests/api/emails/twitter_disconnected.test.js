@@ -1,10 +1,11 @@
+const assert_oauth_disconnected_email = require('./assert_oauth_disconnected_email');
 const const_email = require('../../../src/helpers/const/const_email');
-const {assert_oauth_disconnected_email, configure_oauth_provider} = require('./_oauth_email_test_helpers');
+const oauth_provider_configure = require('./oauth_provider_configure');
 
 describe('emails • twitter_disconnected', function () {
 
     beforeEach(function () {
-        configure_oauth_provider('twitter');
+        oauth_provider_configure('twitter');
     });
 
     it('should be sent after disconnecting an X account', async function () {

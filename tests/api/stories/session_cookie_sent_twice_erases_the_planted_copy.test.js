@@ -72,7 +72,8 @@ describe('Session cookie sent twice erases the planted copy | stories', function
         const {mallory, planted, own} = await two_sessions(this);
         const response = await fetch(`${config.public_url}/private/notes`, {headers: {Cookie: `${planted}; ${own}`}, redirect: 'manual'});
         const body = (response.status === 200) ? await response.json() : null;
-        assert.notStrictEqual(body?.headers?.['x-auth-user'], mallory);
+        const {headers = {}} = body ?? {};
+        assert.notStrictEqual(headers['x-auth-user'], mallory);
     });
 
     // The tester's control: one cookie reaches the app as its user.

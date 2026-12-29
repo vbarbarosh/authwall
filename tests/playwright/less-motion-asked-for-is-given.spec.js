@@ -1,5 +1,5 @@
+const sign_in_as_seeded_user = require('./sign_in_as_seeded_user');
 const {expect, test} = require('@playwright/test');
-const {sign_in_as_seeded_user} = require('./helpers');
 
 const DOCS = 'http://127.0.0.1:3100';
 const TOKEN = 'awp_7Hk2Qm9xExampleTokenShownOnce0123456789';

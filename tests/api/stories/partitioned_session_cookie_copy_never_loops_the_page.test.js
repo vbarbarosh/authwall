@@ -7,7 +7,7 @@ describe('Partitioned session cookie copy never loops the page | stories', funct
 
     // Chromium's own words about itself, sent on https and localhost: only
     // Chromium keeps a partitioned cookie apart from the person's own.
-    const CHROMIUM = '"Chromium";v="159", "Not/A)Brand";v="8"';
+    const chromium = '"Chromium";v="159", "Not/A)Brand";v="8"';
 
     // Mallory's session, and then Ann's own, each as "authwall.sid=…".
     async function two_sessions(_this) {
@@ -22,7 +22,7 @@ describe('Partitioned session cookie copy never loops the page | stories', funct
 
     it('erases a partitioned copy in Chromium, at Authwall\'s own path too, and opens the page again', async function () {
         const {planted, own} = await two_sessions(this);
-        const response = await fetch(`${config.public_url}/private/notes`, {headers: {'Cookie': `${planted}; ${own}`, 'Sec-CH-UA': CHROMIUM}, redirect: 'manual'});
+        const response = await fetch(`${config.public_url}/private/notes`, {headers: {'Cookie': `${planted}; ${own}`, 'Sec-CH-UA': chromium}, redirect: 'manual'});
         const erasers = response.headers.getSetCookie();
         assert.strictEqual(response.status, 302);
         assert.strictEqual(response.headers.get('location'), '/private/notes');
@@ -41,12 +41,13 @@ describe('Partitioned session cookie copy never loops the page | stories', funct
     });
 
     it('keeps every answer under nginx\'s 4 KB, erasing the rest in the next ones, and refuses a copy left with the way out', async function () {
+        let round = '';
+
         const host = 'notes.eu.team.example-company.com';
         const answers = [];
 
-        let round = '';
         for (let i = 0; i < 20; i++) {
-            const answer = await get_raw('/private/notes/2026/december', {'Host': host, 'Sec-CH-UA': CHROMIUM, 'Cookie': `authwall.sid=s%3Aa.x; authwall.sid=s%3Ab.y${round}`});
+            const answer = await get_raw('/private/notes/2026/december', {'Host': host, 'Sec-CH-UA': chromium, 'Cookie': `authwall.sid=s%3Aa.x; authwall.sid=s%3Ab.y${round}`});
             answers.push(answer);
             const next = answer.set_cookies.find(v => v.startsWith('authwall.erase=') && !v.startsWith('authwall.erase=;'));
             if ((answer.status !== 302) || !next) {
@@ -65,7 +66,7 @@ describe('Partitioned session cookie copy never loops the page | stories', funct
 
     it('counts no round written by anyone but Authwall', async function () {
         const {planted, own} = await two_sessions(this);
-        const response = await fetch(`${config.public_url}/private/notes`, {headers: {'Cookie': `${planted}; ${own}; authwall.erase=9.forged`, 'Sec-CH-UA': CHROMIUM}, redirect: 'manual'});
+        const response = await fetch(`${config.public_url}/private/notes`, {headers: {'Cookie': `${planted}; ${own}; authwall.erase=9.forged`, 'Sec-CH-UA': chromium}, redirect: 'manual'});
         const erasers = response.headers.getSetCookie();
         assert.strictEqual(response.status, 302);
         assert.ok(erasers.includes('authwall.sid=; Path=/; Max-Age=0; Secure; Partitioned'), erasers.join('\n'));
@@ -73,9 +74,9 @@ describe('Partitioned session cookie copy never loops the page | stories', funct
 
     it('forgets the round once the cookie is sent once, and never hands it to the app', async function () {
         const {ann, planted, own} = await two_sessions(this);
-        const first = await fetch(`${config.public_url}/private/notes`, {headers: {'Cookie': `${planted}; ${own}`, 'Sec-CH-UA': CHROMIUM}, redirect: 'manual'});
+        const first = await fetch(`${config.public_url}/private/notes`, {headers: {'Cookie': `${planted}; ${own}`, 'Sec-CH-UA': chromium}, redirect: 'manual'});
         const round = first.headers.getSetCookie().find(v => v.startsWith('authwall.erase=')).split(';')[0];
-        const response = await fetch(`${config.public_url}/private/notes`, {headers: {'Cookie': `${own}; ${round}`, 'Sec-CH-UA': CHROMIUM}, redirect: 'manual'});
+        const response = await fetch(`${config.public_url}/private/notes`, {headers: {'Cookie': `${own}; ${round}`, 'Sec-CH-UA': chromium}, redirect: 'manual'});
         const body = await response.json();
         assert.strictEqual(body.headers['x-auth-user'], ann);
         assert.ok(!String(body.headers.cookie ?? '').includes('authwall.erase'), body.headers.cookie);

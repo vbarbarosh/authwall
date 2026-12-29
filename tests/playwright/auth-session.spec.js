@@ -1,5 +1,5 @@
+const sign_in_as_seeded_user = require('./sign_in_as_seeded_user');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
-const {sign_in_as_seeded_user} = require('./helpers');
 const {test, expect} = require('@playwright/test');
 
 test.describe('auth spa session', function () {

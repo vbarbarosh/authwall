@@ -17,7 +17,7 @@ describe('POST /auth/email-verify/confirm/open', function () {
 
         await this.http_post_json('/auth/email-verify/request');
         await this.wait_for_emails(1);
-        const {link} = this.sent_emails.find(e => e.placeholders?.link).placeholders;
+        const {link} = this.sent_emails.find(v => v.placeholders?.link).placeholders;
         const token = new URL(link).searchParams.get('token');
 
         await this.open_link(urlmod(config.pages.email_verify_confirm, {token}));
@@ -37,7 +37,7 @@ describe('POST /auth/email-verify/confirm/open', function () {
 
         await this.http_post_json('/auth/email-verify/request');
         await this.wait_for_emails(1);
-        const {link} = this.sent_emails.find(e => e.placeholders?.link).placeholders;
+        const {link} = this.sent_emails.find(v => v.placeholders?.link).placeholders;
         const token = new URL(link).searchParams.get('token');
 
         await this.open_link(urlmod(config.pages.email_verify_confirm, {token}));
@@ -65,7 +65,7 @@ describe('POST /auth/email-verify/confirm/open', function () {
         await this.sign_in({email: 'mocha@authwall.test', password: 'pass123', verified: false});
         await this.http_post_json('/auth/email-verify/request');
         await this.wait_for_emails(1);
-        const {link} = this.sent_emails.find(e => e.placeholders?.link).placeholders;
+        const {link} = this.sent_emails.find(v => v.placeholders?.link).placeholders;
         const token = new URL(link).searchParams.get('token');
 
         await db('email_verify_tokens').update({expires_at: date_trunc_ms()});
@@ -81,7 +81,7 @@ describe('POST /auth/email-verify/confirm/open', function () {
         await this.http_post_json('/auth/email-verify/request');
         await this.wait_for_emails(1);
 
-        const {link} = this.sent_emails.find(e => e.placeholders?.link).placeholders;
+        const {link} = this.sent_emails.find(v => v.placeholders?.link).placeholders;
         const token = new URL(link).searchParams.get('token');
 
         await this.open_link(urlmod(config.pages.email_verify_confirm, {token}));

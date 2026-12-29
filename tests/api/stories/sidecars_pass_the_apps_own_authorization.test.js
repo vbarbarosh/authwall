@@ -10,7 +10,7 @@ const ROOT = path.resolve(__dirname, '../../..');
 // drop is exactly Authwall's own rule, for every kind of Authorization.
 describe('Sidecars pass the app\'s own Authorization | stories', function () {
 
-    const CASES = [
+    const authorizations = [
         'Bearer awp_0123456789',
         'bearer awp_0123456789',
         'BEARER   awp_0123456789',
@@ -32,8 +32,8 @@ describe('Sidecars pass the app\'s own Authorization | stories', function () {
     }
 
     function assert_same_rule(regexp) {
-        for (const value of CASES) {
-            assert.strictEqual(regexp.test(value), personal_access_token_from_authorization(value) !== null, value);
+        for (const authorization of authorizations) {
+            assert.strictEqual(regexp.test(authorization), personal_access_token_from_authorization(authorization) !== null, authorization);
         }
     }
 

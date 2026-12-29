@@ -42,7 +42,7 @@ const CHECKED = [
     // a click opens the menu too
     'pointerenter event',
     'pointerleave event',
-    // copy_text() asks for it first
+    // the Copy button asks for it first
     'writeText()',
 ];
 

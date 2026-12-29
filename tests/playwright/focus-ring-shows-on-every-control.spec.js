@@ -228,20 +228,20 @@ async function focus_sides_measure([before, after, inside])
     for (let py = Math.ceil(top + corner_y); py < bottom - corner_y; py++) {
         rows.push(py);
     }
-    for (const px of columns) {
+    for (const column of columns) {
         const changed = [];
         for (let py = 0; py < a.height; py++) {
-            if (is_changed(px, py)) {
+            if (is_changed(column, py)) {
                 changed.push(py);
             }
         }
         counts.top += changed.some(v => v < middle_y) ? 1 : 0;
         counts.bottom += changed.some(v => v > middle_y) ? 1 : 0;
     }
-    for (const py of rows) {
+    for (const row of rows) {
         const changed = [];
         for (let px = 0; px < a.width; px++) {
-            if (is_changed(px, py)) {
+            if (is_changed(px, row)) {
                 changed.push(px);
             }
         }

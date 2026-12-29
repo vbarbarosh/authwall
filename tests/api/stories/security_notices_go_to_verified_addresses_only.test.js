@@ -16,7 +16,7 @@ describe('Security notices go to verified addresses only | stories', function ()
 
         await this.http_post_json('/auth/sign-in', {username: 'squatter', password: 'pw12'});
         assert.strictEqual((await this.http_get_json('/auth/status')).authenticated, true);
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await new Promise(v => setTimeout(v, 50));
         assert.deepStrictEqual(this.sent_emails.map(v => v.name), []);
     });
 

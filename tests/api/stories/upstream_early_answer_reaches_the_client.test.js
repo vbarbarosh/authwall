@@ -1,5 +1,6 @@
 const assert = require('assert');
 const child_process = require('child_process');
+const format_ms = require('@vbarbarosh/node-helpers/src/format_ms');
 const fs = require('fs/promises');
 const hold_port = require('../../hold_port');
 const http = require('http');
@@ -44,10 +45,10 @@ describe('Upstream early answer reaches the client | stories', function () {
             req.once('data', () => req.socket.destroy());
         });
         await using authwall = await start_authwall(app.port);
-        const started = Date.now();
+        const time0 = Date.now();
         const answer = await post_upload(authwall.port, UPLOAD_SIZE);
         assert.deepStrictEqual(answer, {status: 502, body: 'Upstream service unavailable'});
-        assert.ok(Date.now() - started < 5000, `answered in ${Date.now() - started} ms`);
+        assert.ok(Date.now() - time0 < 5000, `answered in ${format_ms(Date.now() - time0)}`);
     });
 
     it('passes on the 413 of an app that reads the upload first', async function () {

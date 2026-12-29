@@ -7,7 +7,7 @@ const {expect, test} = require('@playwright/test');
 // there is what is checked.
 test.describe('landing after sign-in or sign-up', function () {
 
-    const WIKI = 'http://wiki.localhost:3000/page';
+    const wiki = 'http://wiki.localhost:3000/page';
 
     async function sign_in(page, path) {
         await page.goto(path);
@@ -43,15 +43,15 @@ test.describe('landing after sign-in or sign-up', function () {
     });
 
     test('a sign-up lands on a subdomain return', async function ({page}) {
-        const landing = page.waitForRequest(WIKI);
-        await sign_up(page, `/auth/sign-up?return=${encodeURIComponent(WIKI)}`);
+        const landing = page.waitForRequest(wiki);
+        await sign_up(page, `/auth/sign-up?return=${encodeURIComponent(wiki)}`);
         expect((await landing).isNavigationRequest()).toBe(true);
         await page.waitForURL(v => v.hostname === 'wiki.localhost');
     });
 
     test('the sign-in form lands on a subdomain return', async function ({page}) {
-        const landing = page.waitForRequest(WIKI);
-        await sign_in(page, `/auth/sign-in?return=${encodeURIComponent(WIKI)}`);
+        const landing = page.waitForRequest(wiki);
+        await sign_in(page, `/auth/sign-in?return=${encodeURIComponent(wiki)}`);
         expect((await landing).isNavigationRequest()).toBe(true);
         await page.waitForURL(v => v.hostname === 'wiki.localhost');
     });

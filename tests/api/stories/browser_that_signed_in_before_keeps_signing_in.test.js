@@ -122,8 +122,8 @@ describe('Browser that signed in before keeps signing in | stories', function ()
         }
 
         const phone = await browser_open('198.51.100.200');
-        assert.deepStrictEqual(await sign_in_by_code(this, phone, 'ann@corp.test'), {error: TOO_MANY_CODES, authenticated: false});
-        assert.deepStrictEqual(await sign_in_by_code(this, laptop, 'ann@corp.test'), {error: null, authenticated: true});
+        assert.deepStrictEqual(await sign_in_with_code(this, phone, 'ann@corp.test'), {error: TOO_MANY_CODES, authenticated: false});
+        assert.deepStrictEqual(await sign_in_with_code(this, laptop, 'ann@corp.test'), {error: null, authenticated: true});
     });
 
     it('lets Ann\'s laptop sign in beside a mark cookie a sibling host planted, full of other tokens', async function () {
@@ -204,7 +204,7 @@ async function sign_in_set_cookies(browser, username, password)
 }
 
 // A code asked in this browser and typed in it: what /auth/status then says.
-async function sign_in_by_code(ctx, browser, email)
+async function sign_in_with_code(ctx, browser, email)
 {
     await db('magic_links').update({created_at: new Date(Date.now() - 2*60*1000)});
     const mails_before = ctx.sent_emails.length;

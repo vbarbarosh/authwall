@@ -10,12 +10,12 @@ describe('Domain entry that is no domain stops the start | stories', function ()
 
     this.timeout(30000);
 
-    const FLOWS = {AUTHWALL_FLOWS: 'email', AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'true'};
+    const flows = {AUTHWALL_FLOWS: 'email', AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'true'};
 
     // The start's refusal of these settings, or null when they load.
     function refusal(vars) {
         try {
-            make_config({...process.env, ...FLOWS, ...vars});
+            make_config({...process.env, ...flows, ...vars});
             return null;
         }
         catch (error) {
@@ -26,7 +26,7 @@ describe('Domain entry that is no domain stops the start | stories', function ()
     it('stops the start, naming the variable and the entry', function () {
         const run = child_process.spawnSync(process.execPath, ['-e', 'require("./config")'], {
             cwd: ROOT,
-            env: {...process.env, ...FLOWS, AUTHWALL_DENIED_DOMAINS: '@evil.test'},
+            env: {...process.env, ...flows, AUTHWALL_DENIED_DOMAINS: '@evil.test'},
             encoding: 'utf8',
         });
         const output = run.stdout + run.stderr;

@@ -40,21 +40,23 @@ test.describe('auth spa anonymous', function () {
     });
 
     test('sign-up route hides email field when email password flow is disabled', async function ({page}) {
-        await page.route('/auth/status', route => route.fulfill({
-            contentType: 'application/json',
-            body: JSON.stringify({
-                error: null,
-                authenticated: false,
-                csrf_token: 'csrf',
-                flows: {
-                    password: {
-                        allow_username: true,
-                        allow_email: false,
-                        min_password_length: 8,
+        await page.route('/auth/status', function (route) {
+            return route.fulfill({
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    error: null,
+                    authenticated: false,
+                    csrf_token: 'csrf',
+                    flows: {
+                        password: {
+                            allow_username: true,
+                            allow_email: false,
+                            min_password_length: 8,
+                        },
                     },
-                },
-            }),
-        }));
+                }),
+            });
+        });
 
         await page.goto('/auth/sign-up');
 
@@ -64,15 +66,17 @@ test.describe('auth spa anonymous', function () {
     });
 
     test('email access rules hide username registration but retain username sign-in', async function ({page}) {
-        await page.route('/auth/status', route => route.fulfill({
-            json: {
-                error: null, authenticated: false, csrf_token: 'csrf',
-                flows: {password: {
-                    allow_username: true, allow_email: true,
-                    allow_username_sign_up: false, min_password_length: 8,
-                }},
-            },
-        }));
+        await page.route('/auth/status', function (route) {
+            return route.fulfill({
+                json: {
+                    error: null, authenticated: false, csrf_token: 'csrf',
+                    flows: {password: {
+                        allow_username: true, allow_email: true,
+                        allow_username_sign_up: false, min_password_length: 8,
+                    }},
+                },
+            });
+        });
         await page.goto('/auth/sign-up');
         await expect(page.getByTestId('signup-email-field')).toBeVisible();
         await expect(page.getByTestId('signup-username-field')).toBeHidden();
@@ -86,15 +90,17 @@ test.describe('auth spa anonymous', function () {
         // Username-only password sign-in under email access rules: username
         // registration is barred, email registration is off, no OAuth. The
         // sign-up card would render empty, so it must not be offered at all.
-        await page.route('/auth/status', route => route.fulfill({
-            json: {
-                error: null, authenticated: false, csrf_token: 'csrf',
-                flows: {password: {
-                    allow_username: true, allow_email: false,
-                    allow_username_sign_up: false, min_password_length: 8,
-                }},
-            },
-        }));
+        await page.route('/auth/status', function (route) {
+            return route.fulfill({
+                json: {
+                    error: null, authenticated: false, csrf_token: 'csrf',
+                    flows: {password: {
+                        allow_username: true, allow_email: false,
+                        allow_username_sign_up: false, min_password_length: 8,
+                    }},
+                },
+            });
+        });
         await page.goto('/auth/sign-up');
         await expect(page.getByTestId('signup-view')).toBeHidden();
         await expect(page.getByTestId('signin-form')).toBeVisible();
@@ -103,18 +109,20 @@ test.describe('auth spa anonymous', function () {
     });
 
     test('sign-up survives when only oauth can create an account', async function ({page}) {
-        await page.route('/auth/status', route => route.fulfill({
-            json: {
-                error: null, authenticated: false, csrf_token: 'csrf',
-                flows: {
-                    google: {},
-                    password: {
-                        allow_username: true, allow_email: false,
-                        allow_username_sign_up: false, min_password_length: 8,
+        await page.route('/auth/status', function (route) {
+            return route.fulfill({
+                json: {
+                    error: null, authenticated: false, csrf_token: 'csrf',
+                    flows: {
+                        google: {},
+                        password: {
+                            allow_username: true, allow_email: false,
+                            allow_username_sign_up: false, min_password_length: 8,
+                        },
                     },
                 },
-            },
-        }));
+            });
+        });
         await page.goto('/auth/sign-up');
         await expect(page.getByTestId('signup-view')).toBeVisible();
         await expect(page.getByTestId('signup-google')).toBeVisible();

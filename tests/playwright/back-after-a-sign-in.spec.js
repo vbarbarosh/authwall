@@ -1,4 +1,4 @@
-const {sign_in_as_seeded_user} = require('./helpers');
+const sign_in_as_seeded_user = require('./sign_in_as_seeded_user');
 const {test, expect} = require('@playwright/test');
 
 // A browser keeps the page it leaves, whole, what was typed in it too, and
@@ -11,9 +11,7 @@ test.use({channel: 'chromium', launchOptions: {ignoreDefaultArgs: ['--disable-ba
 
 test.describe('back, in a browser that keeps the pages it leaves,', function () {
 
-    test.skip(function ({browserName}) {
-        return browserName !== 'chromium';
-    }, 'only Chromium starts with it on');
+    test.skip(is_not_chromium, 'only Chromium starts with it on');
 
     test('after a sign-in shows no form with the password in it', async function ({page}) {
         await sign_in_as_seeded_user(page, {path: '/auth/sign-in?return=%2Fwiki%2Fsalaries'});
@@ -50,6 +48,11 @@ test.describe('back, in a browser that keeps the pages it leaves,', function () 
 
 });
 
+function is_not_chromium({browserName})
+{
+    return browserName !== 'chromium';
+}
+
 // Presses Back, and waits until another page stands whole in place of this
 // one. The page itself is asked: Playwright sees no load of a kept one.
 async function press_back(page)
@@ -63,7 +66,5 @@ async function press_back(page)
 
 function passwords_typed(page)
 {
-    return page.locator('input[type=password]').evaluateAll(function (inputs) {
-        return inputs.map(v => v.value).filter(Boolean);
-    });
+    return page.locator('input[type=password]').evaluateAll(v => v.map(vv => vv.value).filter(Boolean));
 }

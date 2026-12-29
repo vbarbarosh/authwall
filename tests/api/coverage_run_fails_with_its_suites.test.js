@@ -17,12 +17,8 @@ describe('A coverage run fails when a suite of it fails', function () {
             await using programs = await make_stand_ins(failing);
             const env = {...process.env, PATH: `${programs.path}:${process.env.PATH}`};
             const run = child_process.spawnSync('sh', ['-c', scripts['test:coverage']], {cwd: ROOT, encoding: 'utf8', env});
-            assert.deepStrictEqual(run.stdout.trim().split('\n'), [
-                'rimraf coverage/tmp',
-                'mocha --no-package --config mocha.unit.js',
-                'mocha --no-package --config mocha.api.js',
-                'c8 report',
-            ], run.stderr);
+            const steps = ['rimraf coverage/tmp', 'mocha --no-package --config mocha.unit.js', 'mocha --no-package --config mocha.api.js', 'c8 report'];
+            assert.deepStrictEqual(run.stdout.trim().split('\n'), steps, run.stderr);
             assert.strictEqual(run.status === 0, is_passed, run.stderr);
         });
     }

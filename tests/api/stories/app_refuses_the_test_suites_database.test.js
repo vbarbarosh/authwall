@@ -21,7 +21,7 @@ describe('App refuses the test suites\' database | stories', function () {
     it('stops the start on the database a test run made, naming it, before it adds Ben\'s three users (AW-129)', async function () {
         await using dir = await make_test_run_database();
         const run = await start_authwall(dir, 'src/index.js');
-        assert.ok(!run.healthy && run.code !== 0, run.output.slice(-600));
+        assert.ok(!run.healthy && (run.code !== 0), run.output.slice(-600));
         assert.ok(run.output.includes(`AUTHWALL_DB: SQLite 3 ${dir.db_file} holds the table "${const_test_database.mark_table}", so it is the test suites' own: their next run empties it, and an e2e run leaves accounts with known passwords in it. Name an empty database in AUTHWALL_DB`), run.output.slice(-600));
         assert.strictEqual(await users_count(dir), 0);
     });
@@ -77,8 +77,9 @@ function run_node(cwd, args, env)
 {
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     return new Promise(function (resolve) {
-        const chunks = [];
         let healthy = false;
+
+        const chunks = [];
         const child = child_process.spawn(process.execPath, args, {cwd, env: {...clean_env, ...env}});
         child.stdout.on('data', v => chunks.push(v));
         child.stderr.on('data', v => chunks.push(v));

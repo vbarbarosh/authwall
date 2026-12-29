@@ -57,8 +57,8 @@ async function account_open_in_three(page, browser, baseURL)
     const {username} = await sign_up_with_primary(page);
     const contexts = [];
     const pages = [];
-    for (const userAgent of [PHONE, LAPTOP]) {
-        const context = await browser.newContext({baseURL, userAgent});
+    for (const user_agent of [PHONE, LAPTOP]) {
+        const context = await browser.newContext({baseURL, userAgent: user_agent});
         contexts.push(context);
         const {csrf_token} = await (await context.request.get('/auth/status')).json();
         await context.request.post('/auth/sign-in', {form: {username, password: 'pass1234', _csrf: csrf_token}});

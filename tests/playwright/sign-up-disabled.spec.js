@@ -1,4 +1,4 @@
-const {sign_in_as_seeded_user} = require('./helpers');
+const sign_in_as_seeded_user = require('./sign_in_as_seeded_user');
 const {test, expect} = require('@playwright/test');
 
 const SIGN_IN_HEADER = /^\s*authwall\s*Welcome back\s*Sign in to continue to your application\.\s*$/;

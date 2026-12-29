@@ -94,7 +94,7 @@ describe('Allow list refuses a provider without a verified email | stories', fun
             authenticated: true,
             error: null,
         });
-        assert.ok(status.providers.find(v => v.type === 'email' && v.value === 'person@authwall.test'));
+        assert.ok(status.providers.find(v => (v.type === 'email') && (v.value === 'person@authwall.test')));
     });
 
     it('rejects github login when no verified email is provided and access rules are active', async function () {

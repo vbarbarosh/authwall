@@ -1,5 +1,5 @@
+const sign_in_as_seeded_user = require('./sign_in_as_seeded_user');
 const sign_up_with_primary = require('./sign_up_with_primary');
-const {sign_in_as_seeded_user} = require('./helpers');
 const {test, expect} = require('@playwright/test');
 
 // A script of the app behind Authwall writes someone else's session for one

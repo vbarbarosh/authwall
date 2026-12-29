@@ -13,8 +13,9 @@ describe('Failed mail holds no wait | stories', function () {
 
     // The mail service answers 500 to the next mail, and sends the ones after.
     function mail_fail_once() {
-        const original_send = als.mailer.send;
         let fail = true;
+
+        const original_send = als.mailer.send;
         mock.method(als.mailer, 'send', async function (params) {
             if (fail) {
                 fail = false;

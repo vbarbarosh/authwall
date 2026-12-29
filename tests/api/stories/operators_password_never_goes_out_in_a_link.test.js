@@ -10,7 +10,7 @@ describe('Operator\'s password never goes out in a link | stories', function () 
 
     this.timeout(30000);
 
-    const PROVIDERS = ['GOOGLE', 'GITHUB', 'MICROSOFT', 'FACEBOOK', 'TWITTER', 'DISCORD'];
+    const providers = ['GOOGLE', 'GITHUB', 'MICROSOFT', 'FACEBOOK', 'TWITTER', 'DISCORD'];
 
     // The start's refusal of these variables, or null when they load.
     function refusal(vars) {
@@ -37,11 +37,11 @@ describe('Operator\'s password never goes out in a link | stories', function () 
 
     it('stops the start on a user alone, and on a redirect URL with either', function () {
         assert.match(refusal({AUTHWALL_PUBLIC_URL: 'https://ann@auth.example.com'}), /^AUTHWALL_PUBLIC_URL must have no user and no password/);
-        for (const name of PROVIDERS) {
-            const slug = name.toLowerCase();
+        for (const provider of providers) {
+            const slug = provider.toLowerCase();
             for (const userinfo of ['ann:S3CRET@', 'ann@']) {
-                const message = refusal({[`AUTHWALL_${name}_REDIRECT_URL`]: `https://${userinfo}auth.example.com/auth/${slug}/callback`});
-                assert.strictEqual(message, `AUTHWALL_${name}_REDIRECT_URL must have no user and no password, such as https://auth.example.com/auth/${slug}/callback`);
+                const message = refusal({[`AUTHWALL_${provider}_REDIRECT_URL`]: `https://${userinfo}auth.example.com/auth/${slug}/callback`});
+                assert.strictEqual(message, `AUTHWALL_${provider}_REDIRECT_URL must have no user and no password, such as https://auth.example.com/auth/${slug}/callback`);
             }
         }
     });

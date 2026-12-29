@@ -80,7 +80,7 @@ describe('Second copy waits for the migrations | stories', function () {
         const file = path.join(dir.path, 'db.sqlite3');
         knex_tables_make_locked(file);
         const run = await run_authwall(['-e', START_WITHOUT_DELAYS], `sqlite://${file}`);
-        assert.ok(!run.healthy && run.code !== 0, format_run_output(run));
+        assert.ok(!run.healthy && (run.code !== 0), format_run_output(run));
         assert.ok(run.output.includes('⏳ Another copy is applying migrations (attempt 59/60)'), format_run_output(run));
         assert.ok(run.output.includes('The migrations lock is still held after 60 s: another copy is applying migrations, or one stopped in the middle of them; once no other copy is starting, release it with UPDATE knex_migrations_lock SET is_locked = 0'), format_run_output(run));
     });
@@ -217,10 +217,11 @@ async function run_authwall(args, authwall_db, on_wait = null)
     const env = {AUTHWALL_DB: authwall_db, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port)};
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     return new Promise(function (resolve) {
-        const stdout_chunks = [];
-        const stderr_chunks = [];
         let healthy = false;
         let is_waiting = false;
+
+        const stdout_chunks = [];
+        const stderr_chunks = [];
         const child = child_process.spawn(process.execPath, args, {cwd: ROOT, env: {...clean_env, ...env}});
         child.stdout.on('data', function (chunk) {
             stdout_chunks.push(chunk);

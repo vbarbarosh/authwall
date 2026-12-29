@@ -9,11 +9,11 @@ const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 // See mail_from_before_a_mode_switch_is_answered_in_words.md.
 describe('Mail from before a mode switch is answered in words | stories', function () {
 
-    const MINUTE = 60*1000;
+    const minute = 60*1000;
 
     // Moves the mails of the table back in time, past the wait for another.
     async function age_mails(table) {
-        await db(table).update({created_at: new Date(Date.now() - 2*MINUTE)});
+        await db(table).update({created_at: new Date(Date.now() - 2*minute)});
     }
 
     async function count_failures() {

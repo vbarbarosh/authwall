@@ -18,7 +18,7 @@ describe('A WebSocket needs sign-in on every path | stories', function () {
     }
 
     function browser_headers(ctx) {
-        return {Cookie: [...ctx.client.cookies.values()].join('; '), Origin: config.public_url};
+        return {Cookie: Array.from(ctx.client.cookies.values()).join('; '), Origin: config.public_url};
     }
 
     for (const path of ['/lib/live', '/landing/live']) {

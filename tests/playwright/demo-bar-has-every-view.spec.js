@@ -33,7 +33,7 @@ test.describe('the demo bar', function () {
         await page.goto('/auth/profile');
         await expect(page.locator('#preloader')).toHaveCount(0);
 
-        const views = await page.evaluate(() => [...document.querySelectorAll('[data-view]')].map(v => v.dataset.view));
+        const views = await page.evaluate(() => Array.from(document.querySelectorAll('[data-view]')).map(v => v.dataset.view));
         expect(views.length).toBeGreaterThan(20);
         for (const view of views) {
             await page.locator(`.demo-btn[data-goto="${view}"]`).click();

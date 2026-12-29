@@ -6,8 +6,8 @@ const path = require('path');
 // See empty_setting_is_the_default.md.
 describe('Empty setting is the default | stories', function () {
 
-    const CONFIG_DIR = path.join(__dirname, '../../../config');
-    const ENV = {
+    const config_dir = path.join(__dirname, '../../../config');
+    const env = {
         AUTHWALL_SECRET: '12345678901234567890123456789012',
         AUTHWALL_PUBLIC_URL: 'https://auth.example.com',
         AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080',
@@ -22,7 +22,7 @@ describe('Empty setting is the default | stories', function () {
             warnings.push(text);
         };
         try {
-            return {config: make_config({...ENV, ...vars}), warnings};
+            return {config: make_config({...env, ...vars}), warnings};
         }
         finally {
             console.warn = warn;
@@ -44,10 +44,12 @@ describe('Empty setting is the default | stories', function () {
     });
 
     it('every variable left empty gives the settings it gives unset', function () {
-        const settings_names = fs.readFileSync(path.join(CONFIG_DIR, 'settings.yaml'), 'utf8').match(/AUTHWALL_[A-Z0-9_]+/g);
-        const other_names = fs.readFileSync(path.join(CONFIG_DIR, 'authwall_env_vars.txt'), 'utf8').split(/\s+/).filter(Boolean);
+        const settings_names = fs.readFileSync(path.join(config_dir, 'settings.yaml'), 'utf8').match(/AUTHWALL_[A-Z0-9_]+/g);
+        const other_names = fs.readFileSync(path.join(config_dir, 'authwall_env_vars.txt'), 'utf8').split(/\s+/).filter(Boolean);
+
         // AUTHWALL_PUBLIC_PATHS apart: an empty list is a list, no public path.
-        const names = [...new Set([...settings_names, ...other_names, 'LISTEN', 'PORT'])].filter(v => !(v in ENV) && (v !== 'AUTHWALL_PUBLIC_PATHS'));
+        const names = Array.from(new Set([...settings_names, ...other_names, 'LISTEN', 'PORT'])).filter(v => !(v in env) && (v !== 'AUTHWALL_PUBLIC_PATHS'));
+
         // A key or an address with no default is not set as an empty text and
         // as none alike: the two are read as one.
         function text_from_config(config) {

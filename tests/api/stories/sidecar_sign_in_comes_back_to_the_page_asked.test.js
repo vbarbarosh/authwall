@@ -13,7 +13,7 @@ const DOCS = path.join(__dirname, '../../../docs');
 describe('Sidecar sign-in comes back to the page asked | stories', function () {
 
     function sidecar(client, headers) {
-        const cookie = [...client.cookies.values()].join('; ');
+        const cookie = Array.from(client.cookies.values()).join('; ');
         return axios.get('/auth/sidecar', {baseURL: config.public_url, headers: {...headers, cookie}, maxRedirects: 0, validateStatus: () => true});
     }
 

@@ -124,7 +124,7 @@ describe('GitHub account without email cannot set a password | stories', functio
 
         const status = await this.http_get_json('/auth/status');
         assert.ok(status.providers.find(v => v.type === 'oauth_github'));
-        assert.ok(status.providers.find(v => v.type === 'email' && v.verified_at !== null));
+        assert.ok(status.providers.find(v => (v.type === 'email') && (v.verified_at !== null)));
 
         // Now password setup should succeed. There is no existing password, so
         // current_password is not required — and the new one must actually work

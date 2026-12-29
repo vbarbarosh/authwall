@@ -14,7 +14,7 @@ describe('session', function () {
         await this.add_user({username: 'mocha', password: 'pass123'});
 
         await this.http_get_json('/auth/status');
-        const session1 =  await this.client.get_session();
+        const session1 = await this.client.get_session();
 
         await this.http_post_json('/auth/sign-in', {
             username: 'mocha',
@@ -186,7 +186,7 @@ describe('session', function () {
         const {user_id} = await this.add_user({email: 'mocha@authwall.test', password: 'pass123'});
 
         const status = [null, null, null];
-        const cookies = [new Map(), new Map(),new Map()];
+        const cookies = [new Map(), new Map(), new Map()];
 
         this.client.cookies = cookies[0];
         await this.http_post_json('/auth/sign-in', {username: 'mocha@authwall.test', password: 'pass123'});

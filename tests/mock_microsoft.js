@@ -23,9 +23,9 @@ function mock_microsoft({claims = {}} = {})
             email: 'test@example.com',
             xms_edov: true,
             ver: '2.0',
-            iat: Math.floor(Date.now() / 1000),
-            nbf: Math.floor(Date.now() / 1000),
-            exp: Math.floor(Date.now() / 1000) + 3600,
+            iat: Math.floor(Date.now()/1000),
+            nbf: Math.floor(Date.now()/1000),
+            exp: Math.floor(Date.now()/1000) + 3600,
             ...claims,
         });
     }
@@ -56,8 +56,12 @@ function mock_microsoft({claims = {}} = {})
 // token endpoint and does not check the signature (see oauth_id_token_claims).
 function fake_id_token(payload)
 {
-    const encode = v => Buffer.from(JSON.stringify(v)).toString('base64url');
-    return `${encode({alg: 'RS256', typ: 'JWT', kid: 'mocha'})}.${encode(payload)}.mocha-signature`;
+    return `${base64url_from_json({alg: 'RS256', typ: 'JWT', kid: 'mocha'})}.${base64url_from_json(payload)}.mocha-signature`;
+}
+
+function base64url_from_json(value)
+{
+    return Buffer.from(JSON.stringify(value)).toString('base64url');
 }
 
 module.exports = mock_microsoft;

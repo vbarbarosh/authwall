@@ -59,7 +59,7 @@ describe('Exact address rule admits no one else on its domain | stories', functi
             authenticated: true,
             error: null,
         });
-        assert.ok(status.providers.find(v => v.type === 'email' && v.value === 'alice@authwall.test'));
+        assert.ok(status.providers.find(v => (v.type === 'email') && (v.value === 'alice@authwall.test')));
     });
 
     it('rejects a Google login with an unlisted verified email', async function () {

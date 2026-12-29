@@ -34,7 +34,7 @@ async function run_google_flow(client, opts)
 
 function assert_has_email_provider(status, email)
 {
-    assert.ok(status.providers.find(v => v.type === 'email' && v.value === email));
+    assert.ok(status.providers.find(v => (v.type === 'email') && (v.value === email)));
 }
 
 function assert_has_no_google_provider(status)

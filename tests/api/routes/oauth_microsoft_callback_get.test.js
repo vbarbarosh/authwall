@@ -61,8 +61,8 @@ describe('GET /auth/microsoft/callback', function () {
             authenticated: true,
             display_name: 'Test User',
         });
-        assert.ok(status.providers.find(v => v.type === 'oauth_microsoft' && v.value === 'microsoft-user-123'));
-        assert.ok(status.providers.find(v => v.type === 'email' && v.value === 'test@example.com'));
+        assert.ok(status.providers.find(v => (v.type === 'oauth_microsoft') && (v.value === 'microsoft-user-123')));
+        assert.ok(status.providers.find(v => (v.type === 'email') && (v.value === 'test@example.com')));
     });
 
     it('connects microsoft account to existing session', async function () {
@@ -80,7 +80,7 @@ describe('GET /auth/microsoft/callback', function () {
             error: null,
             authenticated: true,
         });
-        assert.ok(status.providers.find(v => v.type === 'oauth_microsoft' && v.value_normalized === 'microsoft-user-123'));
+        assert.ok(status.providers.find(v => (v.type === 'oauth_microsoft') && (v.value_normalized === 'microsoft-user-123')));
     });
 
     // A tenant that returns no name claims at all. The given/family fallback

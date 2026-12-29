@@ -64,8 +64,9 @@ describe('Request sent as an idle connection closes is not lost | stories', func
 // as it is with a real server: closed unread, whatever it asked.
 async function start_app(handler)
 {
-    const idle_since_by_socket = new Map();
     let lost = 0;
+
+    const idle_since_by_socket = new Map();
     const server = http.createServer(function (req, res) {
         const idle_since = idle_since_by_socket.get(req.socket);
         if (idle_since && (Date.now() - idle_since >= APP_IDLE_MS)) {

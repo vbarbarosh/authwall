@@ -17,7 +17,7 @@ describe('App\'s own bearer token reaches the app | stories', function () {
     }
 
     function ann_cookie(ctx) {
-        return [...ctx.client.cookies.values()].join('; ');
+        return Array.from(ctx.client.cookies.values()).join('; ');
     }
 
     it('a public path takes the app\'s bearer token to the app, untouched', async function () {

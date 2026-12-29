@@ -90,11 +90,12 @@ async function run_to_its_end(args, {config, spec, signal})
     await fs.writeFile(config_file, config);
     await fs.writeFile(path.join(dir, 'one.spec.js'), spec);
 
+    let is_signal_sent = false;
+    let output = '';
+
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     const env = {...clean_env, TMPDIR: temp_dir, PLAYWRIGHT_TRANSFORM_CACHE_DIR: path.join(dir, 'playwright-cache')};
     const child = child_process.spawn(process.execPath, [...args, '--config', config_file], {cwd: dir, env, detached: true});
-    let is_signal_sent = false;
-    let output = '';
     for (const stream of [child.stdout, child.stderr]) {
         stream.setEncoding('utf8').on('data', function (chunk) {
             output += chunk;

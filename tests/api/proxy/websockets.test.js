@@ -55,7 +55,7 @@ describe('websocket proxy', function () {
         const r = await this.ws_roundtrip('/realtime', {});
         assert.strictEqual(r.opened, false);
         assert.strictEqual(r.status, 401);
-        assert(this.written_logs.some(v => {
+        assert(this.written_logs.some(function (v) {
             return v.includes('[ws_upgrade_reject] reason=missing_session_cookie')
                 && v.includes('cookie=missing');
         }));
@@ -84,7 +84,7 @@ describe('websocket proxy', function () {
         assert.strictEqual(r.opened, true, r.error);
         assert.strictEqual(r.echo, 'ping');
         assert.strictEqual(r.upstream_headers['x-auth-user'], sess.user_uid);
-        assert(this.written_logs.some(v => {
+        assert(this.written_logs.some(function (v) {
             return v.includes('[ws_upgrade]')
                 && v.includes('auth=session')
                 && v.includes(`requested_user="${sess.user_uid}"`)
@@ -116,7 +116,7 @@ describe('websocket proxy', function () {
         });
         assert.strictEqual(r.opened, false);
         assert.strictEqual(r.status, 401);
-        assert(this.written_logs.some(v => {
+        assert(this.written_logs.some(function (v) {
             return v.includes('[ws_upgrade_reject] reason=missing_origin_header')
                 && v.includes('cookie=session_cookie_present')
                 && v.includes('origin=missing');
@@ -133,7 +133,7 @@ describe('websocket proxy', function () {
         });
         assert.strictEqual(r.opened, false);
         assert.strictEqual(r.status, 401);
-        assert(this.written_logs.some(v => {
+        assert(this.written_logs.some(function (v) {
             return v.includes('[ws_upgrade_reject] reason=invalid_origin_header')
                 && v.includes('cookie=session_cookie_present')
                 && v.includes('origin_value="not a url"');
@@ -151,7 +151,7 @@ describe('websocket proxy', function () {
         });
         assert.strictEqual(r.opened, false);
         assert.strictEqual(r.status, 401);
-        assert(this.written_logs.some(v => {
+        assert(this.written_logs.some(function (v) {
             return v.includes('[ws_upgrade_reject] reason=origin_mismatch')
                 && v.includes('cookie=session_cookie_present')
                 && v.includes(`origin_expected=${JSON.stringify(expected_origin)}`)
@@ -168,7 +168,7 @@ describe('websocket proxy', function () {
         });
         assert.strictEqual(r.opened, false);
         assert.strictEqual(r.status, 401);
-        assert(this.written_logs.some(v => {
+        assert(this.written_logs.some(function (v) {
             return v.includes('[ws_upgrade_reject] reason=session_cookie_unsigned')
                 && v.includes('cookie=session_cookie_unsigned')
                 && v.includes('requested_user="someone"');
@@ -184,7 +184,7 @@ describe('websocket proxy', function () {
         });
         assert.strictEqual(r.opened, false);
         assert.strictEqual(r.status, 401);
-        assert(this.written_logs.some(v => {
+        assert(this.written_logs.some(function (v) {
             return v.includes('[ws_upgrade_reject] reason=session_cookie_bad_signature')
                 && v.includes('cookie=session_cookie_present');
         }));
@@ -196,9 +196,9 @@ describe('websocket proxy', function () {
         const token = 'awp_invalid';
         const app = await create_app();
         const server = http.createServer(app);
-        const upgraded = [];
+        const sockets = [];
         server.on('upgrade', function (req, socket) {
-            upgraded.push(socket);
+            sockets.push(socket);
             queueMicrotask(() => socket.emit('error', Object.assign(new Error('read ECONNRESET'), {code: 'ECONNRESET'})));
         });
         app.setup_server(server);
@@ -217,7 +217,7 @@ describe('websocket proxy', function () {
             assert.strictEqual(status, 200);
         }
         finally {
-            for (const socket of upgraded) {
+            for (const socket of sockets) {
                 socket.destroy();
             }
             server.closeAllConnections();
@@ -323,7 +323,7 @@ describe('websocket proxy', function () {
 
         // A WebSocket held open through the proxy; `closed` settles when either side closes it.
         async function open_ws(headers) {
-            const socket = new WebSocket(config.public_url.replace(/^http/, 'ws') + '/realtime', {headers});
+            const socket = new WebSocket(`${config.public_url.replace(/^http/, 'ws')}/realtime`, {headers});
             const closed = new Promise(v => socket.on('close', v));
             await new Promise(function (resolve, reject) {
                 socket.on('message', v => (JSON.parse(v.toString()).type === 'upstream_open') && resolve());

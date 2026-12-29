@@ -1,5 +1,5 @@
+const sign_in_as_seeded_user = require('./sign_in_as_seeded_user');
 const {expect, test} = require('@playwright/test');
-const {sign_in_as_seeded_user} = require('./helpers');
 
 // A page open to guests and signed-in people alike (/landing, in
 // AUTHWALL_OPTIONAL_AUTH_PATHS of playwright.config.js) links to

@@ -25,9 +25,8 @@ test.describe('the verify notice counts down', function () {
         for (const left of [51, 41, 31, 21, 11, 2, 1]) {
             texts.push(await text_at(page, SENT_AT + MINUTE - left*SECOND, '#ev-resend-copy'));
         }
-        expect(texts).toEqual(['51 seconds', '41 seconds', '31 seconds', '21 seconds', '11 seconds', '2 seconds', '1 second'].map(function (v) {
-            return `Didn't get an email? Check your spam folder. Or request another email in ${v}.`;
-        }));
+        const waits = ['51 seconds', '41 seconds', '31 seconds', '21 seconds', '11 seconds', '2 seconds', '1 second'];
+        expect(texts).toEqual(waits.map(v => `Didn't get an email? Check your spam folder. Or request another email in ${v}.`));
         await page.clock.runFor(SECOND);
         await expect(page.getByRole('button', {name: 'request another email'})).toBeVisible();
     });
@@ -37,9 +36,8 @@ test.describe('the verify notice counts down', function () {
         for (const left of [21*MINUTE, 11*MINUTE, MINUTE, 51*SECOND, SECOND, 0, -MINUTE]) {
             texts.push(await text_at(page, SENT_AT + 30*MINUTE - left, '#ev-expires-copy'));
         }
-        expect(texts).toEqual(['expire in 21 minutes', 'expire in 11 minutes', 'expire in 1 minute', 'expire in 51 seconds', 'expire in 1 second', 'have expired', 'have expired'].map(function (v) {
-            return `We've sent verification instructions to your email address. They ${v}.`;
-        }));
+        const ends = ['expire in 21 minutes', 'expire in 11 minutes', 'expire in 1 minute', 'expire in 51 seconds', 'expire in 1 second', 'have expired', 'have expired'];
+        expect(texts).toEqual(ends.map(v => `We've sent verification instructions to your email address. They ${v}.`));
     });
 
 });

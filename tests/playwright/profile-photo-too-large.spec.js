@@ -33,7 +33,7 @@ test.describe('a profile photo over the limit', function () {
                 const range = document.createRange();
                 range.setStart(node, node.length - 4);
                 range.setEnd(node, node.length);
-                return new Set([...range.getClientRects()].map(v => Math.round(v.top))).size;
+                return new Set(Array.from(range.getClientRects()).map(v => Math.round(v.top))).size;
             })).toBe(1);
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 

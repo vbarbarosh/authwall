@@ -61,7 +61,7 @@ async function start_authwall()
         url,
         [Symbol.asyncDispose]: async function () {
             child.kill('SIGTERM');
-            await new Promise(v => child.exitCode === null ? child.once('close', v) : v());
+            await new Promise(v => (child.exitCode === null) ? child.once('close', v) : v());
             await fs.rm(dir, {recursive: true, force: true});
         },
     };

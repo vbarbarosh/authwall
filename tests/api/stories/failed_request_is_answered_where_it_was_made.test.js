@@ -32,7 +32,7 @@ describe('A request that fails is answered where it was made | stories', functio
     }
 
     function cookie_of(ctx) {
-        return [...ctx.client.cookies.values()].join('; ');
+        return Array.from(ctx.client.cookies.values()).join('; ');
     }
 
     function app_request_send(method, path, headers) {

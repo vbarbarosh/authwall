@@ -65,8 +65,9 @@ async function start(cwd)
     const env = {AUTHWALL_DB: `sqlite://${fs_path_join(cwd, 'db.sqlite3')}`, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port)};
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     return new Promise(function (resolve) {
-        const chunks = [];
         let healthy = false;
+
+        const chunks = [];
         const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd, env: {...clean_env, ...env}});
         child.stdout.on('data', v => chunks.push(v));
         child.stderr.on('data', v => chunks.push(v));

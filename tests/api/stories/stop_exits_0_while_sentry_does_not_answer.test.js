@@ -23,8 +23,8 @@ describe('Stop exits 0 while Sentry does not answer | stories', function () {
         sockets = [];
     });
     afterEach(async function () {
-        for (const v of sockets) {
-            v.destroy();
+        for (const socket of sockets) {
+            socket.destroy();
         }
         await fs.rm(dir, {recursive: true, force: true});
     });
@@ -60,10 +60,10 @@ async function start_and_stop(sentry, dir)
         if (!await wait_for_authwall_ready(child)) {
             throw new Error('Authwall did not start');
         }
-        const t = Date.now();
+        const time0 = Date.now();
         child.kill('SIGTERM');
         const code = await Promise.race([exited, new Promise(v => setTimeout(() => v('still running'), 12000))]);
-        return {code, ms: Date.now() - t};
+        return {code, ms: Date.now() - time0};
     }
     finally {
         child.kill('SIGKILL');

@@ -6,8 +6,8 @@ const path = require('path');
 // See older_settings_file_stops_the_start.md.
 describe('An older settings file stops the start | stories', function () {
 
-    const SETTINGS_FILE = path.join(__dirname, '../../../config/settings.yaml');
-    const ENV = {
+    const settings_file = path.join(__dirname, '../../../config/settings.yaml');
+    const env = {
         AUTHWALL_SECRET: '12345678901234567890123456789012',
         AUTHWALL_PUBLIC_URL: 'https://auth.example.com',
         AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080',
@@ -16,7 +16,7 @@ describe('An older settings file stops the start | stories', function () {
     // The settings file of a version that had no AUTHWALL_SIGN_UP yet:
     // today's file without the lines that read it.
     function older_settings_text() {
-        const text = fs.readFileSync(SETTINGS_FILE, 'utf8');
+        const text = fs.readFileSync(settings_file, 'utf8');
         const out = text.replace('sign_up:\n  enabled: ${AUTHWALL_SIGN_UP}\n', '');
         assert.notStrictEqual(out, text);
         return out;
@@ -26,10 +26,10 @@ describe('An older settings file stops the start | stories', function () {
     function load(vars, settings_text) {
         const read = fs.readFileSync;
         fs.readFileSync = function (file, ...rest) {
-            return (file === SETTINGS_FILE) ? settings_text : read.call(fs, file, ...rest);
+            return (file === settings_file) ? settings_text : read.call(fs, file, ...rest);
         };
         try {
-            return make_config({...ENV, ...vars});
+            return make_config({...env, ...vars});
         }
         finally {
             fs.readFileSync = read;
@@ -50,7 +50,7 @@ describe('An older settings file stops the start | stories', function () {
     });
 
     it('a line written over with a value stops the start as well, and a line in a comment reads nothing', function () {
-        const text = fs.readFileSync(SETTINGS_FILE, 'utf8');
+        const text = fs.readFileSync(settings_file, 'utf8');
         const written_over = text.replace('  enabled: ${AUTHWALL_SIGN_UP}\n', '  # enabled: ${AUTHWALL_SIGN_UP}\n  enabled: true\n');
         assert.notStrictEqual(written_over, text);
         assert.throws(run, /^Error: config\/settings\.yaml does not read AUTHWALL_SIGN_UP: /);
@@ -61,7 +61,7 @@ describe('An older settings file stops the start | stories', function () {
     });
 
     it('today\'s file reads every variable Authwall knows', function () {
-        const text = fs.readFileSync(SETTINGS_FILE, 'utf8');
+        const text = fs.readFileSync(settings_file, 'utf8');
         const names = fs.readFileSync(path.join(__dirname, '../../../config/authwall_env_vars.txt'), 'utf8').split(/\s+/).filter(v => v.startsWith('AUTHWALL_'));
         for (const name of names) {
             // A value that is wrong for the variable is refused under the

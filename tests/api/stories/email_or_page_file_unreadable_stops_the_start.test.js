@@ -22,14 +22,14 @@ describe('Email or page file unreadable stops the start | stories', function () 
     it('stops the start with a mailer on when a template cannot be read, naming it', async function () {
         await using app = await make_app_copy('design/emails/magic-link.txt');
         const run = await start(app.path, {AUTHWALL_MAILER: 'fake'});
-        assert.ok(!run.healthy && run.code !== 0, run.output.slice(-600));
+        assert.ok(!run.healthy && (run.code !== 0), run.output.slice(-600));
         assert.ok(run.output.includes(`The email folder has files user ${USER.uid}, which Authwall runs as, cannot read: magic-link.txt: ${path.join(app.path, 'design/emails')} (give them to that user, or make them readable to it: docs/emails.md)`), run.output.slice(-600));
     });
 
     it('stops the start when the page folder\'s spa.html cannot be read, naming it', async function () {
         await using app = await make_app_copy('design/public_html/spa.html');
         const run = await start(app.path, {});
-        assert.ok(!run.healthy && run.code !== 0, run.output.slice(-600));
+        assert.ok(!run.healthy && (run.code !== 0), run.output.slice(-600));
         assert.ok(run.output.includes(`The page folder's spa.html cannot be read by user ${USER.uid}, which Authwall runs as: ${path.join(app.path, 'design/public_html/spa.html')}`), run.output.slice(-600));
     });
 
@@ -104,8 +104,9 @@ async function start(cwd, vars)
     const env = {AUTHWALL_DB: `sqlite://${path.join(cwd, 'db.sqlite3')}`, AUTHWALL_LOGGER: 'stdout', AUTHWALL_SECRET: 'a'.repeat(32), LISTEN: '127.0.0.1', PORT: String(port), ...vars};
     const clean_env = Object.fromEntries(Object.entries(process.env).filter(v => !v[0].startsWith('AUTHWALL_')));
     return new Promise(function (resolve) {
-        const chunks = [];
         let healthy = false;
+
+        const chunks = [];
         const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd, env: {...clean_env, ...env}, ...NOBODY});
         child.stdout.on('data', v => chunks.push(v));
         child.stderr.on('data', v => chunks.push(v));

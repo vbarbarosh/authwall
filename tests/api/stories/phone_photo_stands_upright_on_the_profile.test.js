@@ -10,18 +10,18 @@ const sharp = require('sharp');
 // bottom as seen; its pixels are stored turned the other way, with the tag.
 describe('Phone photo stands upright on the profile | stories', function () {
 
-    const W = 240;
-    const H = 320;
+    const width = 240;
+    const height = 320;
 
     function picture_as_seen() {
-        const px = Buffer.alloc(W*H*3);
-        for (let y = 0; y < H; y++) {
-            for (let x = 0; x < W; x++) {
-                const i = (y*W + x)*3;
-                px.set(y < H/2 ? [220, 20, 20] : [20, 20, 220], i);
+        const px = Buffer.alloc(width*height*3);
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                const i = (y*width + x)*3;
+                px.set((y < height/2) ? [220, 20, 20] : [20, 20, 220], i);
             }
         }
-        return sharp(px, {raw: {width: W, height: H, channels: 3}}).png().toBuffer();
+        return sharp(px, {raw: {width, height, channels: 3}}).png().toBuffer();
     }
 
     async function profile_photo(ctx, jpeg) {

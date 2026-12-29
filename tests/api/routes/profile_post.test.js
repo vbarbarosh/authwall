@@ -1,7 +1,7 @@
 const assert = require('assert');
 const config = require('../../../config');
-const db = require('../../../db');
 const const_email = require('../../../src/helpers/const/const_email');
+const db = require('../../../db');
 const fs = require('fs');
 
 // The multipart body is parsed before anything can reject the request, so a

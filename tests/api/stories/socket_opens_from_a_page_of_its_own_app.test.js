@@ -1,6 +1,6 @@
 const assert = require('assert');
 const config = require('../../../config');
-const {ws_roundtrip} = require('../../setup_servers');
+const ws_roundtrip = require('../../ws_roundtrip');
 
 // The sockets asked for, each as a page's browser asks: the host it names,
 // the page's origin. In one Authwall for apps.mydomain.test, its public
@@ -50,7 +50,7 @@ describe('A socket opens from a page of its own app | stories', function () {
 
     // A page's socket, as Ann's browser asks for it, with her cookie.
     function socket_open(ctx, server_url, headers) {
-        return ws_roundtrip(server_url, '/realtime', {headers: {...headers, Cookie: [...ctx.client.cookies.values()].join('; ')}});
+        return ws_roundtrip(server_url, '/realtime', {headers: {...headers, Cookie: Array.from(ctx.client.cookies.values()).join('; ')}});
     }
 
     function assert_refused(ctx, socket, reason) {

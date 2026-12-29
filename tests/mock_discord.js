@@ -26,13 +26,13 @@ function mock_discord({email = 'test@example.com', verified = true} = {})
             'content-type': /application\/x-www-form-urlencoded/,
         },
     })
-        .post('/api/oauth2/token', body => {
+        .post('/api/oauth2/token', function (body) {
             const params = new URLSearchParams(body);
-            return params.get('grant_type') === 'authorization_code'
-                && params.get('client_id') === 'mocha_discord_client_id'
-                && params.get('client_secret') === 'mocha_discord_client_secret'
-                && params.get('redirect_uri') === 'mocha_discord_redirect_url'
-                && params.get('code') === 'fake_code'
+            return (params.get('grant_type') === 'authorization_code')
+                && (params.get('client_id') === 'mocha_discord_client_id')
+                && (params.get('client_secret') === 'mocha_discord_client_secret')
+                && (params.get('redirect_uri') === 'mocha_discord_redirect_url')
+                && (params.get('code') === 'fake_code')
                 && /^.{24,}$/.test(params.get('code_verifier') || '');
         })
         .reply(200, tokens);

@@ -18,7 +18,7 @@ describe('Examples seed no published password | stories', function () {
                 files_checked.push(file);
             }
         }
-        assert.deepStrictEqual([...new Set(files_checked)].sort(), ['.env.example', 'docs/config.md', 'docs/recipes.md']);
+        assert.deepStrictEqual(Array.from(new Set(files_checked)).sort(), ['.env.example', 'docs/config.md', 'docs/recipes.md']);
     });
 
     it('shows no bcrypt hash of a password (AW-159)', function () {

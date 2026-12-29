@@ -21,7 +21,9 @@ describe('auth_events • session_revoked', function () {
 
         this.client.cookies = cookies_a;
         const status = await this.http_get_json('/auth/status');
-        const session_b_uid = await (async () => { this.client.cookies = cookies_b; const s = await this.client.get_session(); this.client.cookies = cookies_a; return s.uid; })();
+        this.client.cookies = cookies_b;
+        const {uid: session_b_uid} = await this.client.get_session();
+        this.client.cookies = cookies_a;
         await this.http_post_json('/auth/sessions/revoke', {uid: session_b_uid, _csrf: status.csrf_token});
 
         const events = await db('auth_events').where({event_type: const_auth_event.session_revoked}).orderBy('id');

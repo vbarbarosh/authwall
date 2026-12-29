@@ -1,5 +1,6 @@
 const assert = require('assert');
 const child_process = require('child_process');
+const format_ms = require('@vbarbarosh/node-helpers/src/format_ms');
 const hold_port = require('../../hold_port');
 const http = require('http');
 const make_knex = require('knex');
@@ -41,10 +42,10 @@ describe('Signed-in page waits for a connection on a small database | stories', 
         await using database = await make_small_database();
         const url = new URL(database.url);
         url.password = 'not-the-password';
-        const started = Date.now();
+        const time0 = Date.now();
         const line = await first_wait_line(url.href);
         assert.ok(/password authentication failed|Access denied/.test(line), line);
-        assert.ok(Date.now() - started < 15000, `${Date.now() - started}ms`);
+        assert.ok(Date.now() - time0 < 15000, format_ms(Date.now() - time0));
     });
 
 });
@@ -165,9 +166,10 @@ async function start_authwall(authwall_db, upstream_url)
 // ended.
 async function first_wait_line(authwall_db)
 {
+    let output = '';
+
     const port = await hold_port();
     const child = child_process.spawn(process.execPath, ['src/index.js'], {cwd: ROOT, env: authwall_env(authwall_db, port, 'http://127.0.0.1:9')});
-    let output = '';
     try {
         return await new Promise(function (resolve, reject) {
             child.stdout.on('data', function (chunk) {

@@ -10,7 +10,7 @@ const {test, expect} = require('@playwright/test');
 // tests/api/stories/old_sign_in_signs_in_again_at_verify.test.js.
 test.describe('Sign in again under a refused add', function () {
 
-    const FORMS = {
+    const forms = {
         verify: {
             path: '/auth/email-verify?return=%2Fprivate%2Fpage',
             field: '#ev-add-email',
@@ -37,7 +37,7 @@ test.describe('Sign in again under a refused add', function () {
     }
 
     // The status of each refusal the server answers an add with.
-    const REFUSAL_STATUS = {
+    const refusal_status = {
         'Sign in again before adding an email': 401,
         'Email already registered': 409,
     };
@@ -48,7 +48,7 @@ test.describe('Sign in again under a refused add', function () {
         await page.unroute('/auth/email/add**');
         // The verify form's add carries the page's return.
         await page.route('/auth/email/add**', async function (route) {
-            await route.fulfill({status: REFUSAL_STATUS[answer], json: {error: answer, ask_not_mine: null}});
+            await route.fulfill({status: refusal_status[answer], json: {error: answer, ask_not_mine: null}});
         });
     }
 
@@ -66,7 +66,7 @@ test.describe('Sign in again under a refused add', function () {
         await expect(page.locator(form.error)).toBeVisible();
     }
 
-    for (const [name, form] of Object.entries(FORMS)) {
+    for (const [name, form] of Object.entries(forms)) {
 
         for (const width of [320, 760]) {
             test(`${name}, ${width}px: the button stands under the answer, above the add`, async function ({page}) {

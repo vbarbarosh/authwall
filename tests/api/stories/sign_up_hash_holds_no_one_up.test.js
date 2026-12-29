@@ -28,10 +28,11 @@ describe('Sign-up hash holds no one up | stories', function () {
         config.bcrypt_rounds = 14;
         const hash_ms = await measure_ms(() => bcrypt.hash('how long one takes', config.bcrypt_rounds));
 
-        const sign_ups = newcomers.map(function ({cookies, body}) {
+        const sign_ups = [];
+        for (const {cookies, body} of newcomers) {
             this.client.cookies = cookies;
-            return this.client.post_json_no_redirects('/auth/sign-up', body);
-        }, this);
+            sign_ups.push(this.client.post_json_no_redirects('/auth/sign-up', body));
+        }
         await new Promise(v => setTimeout(v, hash_ms/4));
         this.client.cookies = ann;
         const page_ms = await measure_ms(() => this.client.get_json('/auth/status'));
@@ -60,7 +61,7 @@ async function newcomers_make(ctx, count)
 
 async function measure_ms(fn)
 {
-    const started = Date.now();
+    const time0 = Date.now();
     await fn();
-    return Date.now() - started;
+    return Date.now() - time0;
 }

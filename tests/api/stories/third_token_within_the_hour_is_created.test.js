@@ -63,7 +63,7 @@ async function token_create_confirmed(browser, label)
 {
     const asked = await token_create(browser, label);
     const {confirmation} = await browser_get_json(browser, '/auth/status');
-    await browser_post(browser, '/auth/confirm', {password: 'pass1234', confirmation_uid: confirmation?.uid ?? null});
+    await browser_post(browser, '/auth/confirm', {password: 'pass1234', confirmation_uid: confirmation ? confirmation.uid : null});
     return [asked, await token_create(browser, label)];
 }
 
@@ -137,7 +137,7 @@ async function start_authwall()
         url,
         [Symbol.asyncDispose]: async function () {
             child.kill('SIGTERM');
-            await new Promise(v => child.exitCode === null ? child.once('close', v) : v());
+            await new Promise(v => (child.exitCode === null) ? child.once('close', v) : v());
             await fs.rm(dir, {recursive: true, force: true});
         },
     };

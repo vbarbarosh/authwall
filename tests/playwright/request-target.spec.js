@@ -1,5 +1,5 @@
 const net = require('net');
-const {sign_in_as_seeded_user} = require('./helpers');
+const sign_in_as_seeded_user = require('./sign_in_as_seeded_user');
 const {test, expect} = require('@playwright/test');
 
 // A browser keeps the fragment to itself, so the 400 for "#" on the wire
@@ -53,8 +53,9 @@ test.describe('request target with a fragment', function () {
 function raw_get(target)
 {
     return new Promise(function (resolve, reject) {
-        const socket = net.connect(3000, '127.0.0.1');
         let data = '';
+
+        const socket = net.connect(3000, '127.0.0.1');
         socket.on('connect', () => socket.write(`GET ${target} HTTP/1.1\r\nHost: localhost:3000\r\nConnection: close\r\n\r\n`));
         socket.on('data', v => data += v);
         socket.on('error', reject);

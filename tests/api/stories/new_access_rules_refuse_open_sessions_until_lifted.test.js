@@ -34,7 +34,7 @@ describe('New access rules refuse open sessions until lifted | stories', functio
         const socket = await ctx.ws_roundtrip('/realtime', {headers: {Cookie: Array.from(ctx.client.cookies.values()).join('; '), Origin: config.public_url}});
         return {
             session: [session.status, session.headers.location ?? null],
-            bearer: [bearer.status, typeof bearer.data === 'string' ? bearer.data : 'proxied'],
+            bearer: [bearer.status, (typeof bearer.data === 'string') ? bearer.data : 'proxied'],
             sidecar: sidecar.status,
             socket: socket.opened,
         };
@@ -83,7 +83,7 @@ describe('New access rules refuse open sessions until lifted | stories', functio
     // Google sign-in, as that sign-in did (AW-120).
     describe('a Google account with no address of its own', function () {
 
-        const OPEN = {session: [200, null], bearer: [200, 'proxied'], sidecar: 200, socket: true};
+        const open = {session: [200, null], bearer: [200, 'proxied'], sidecar: 200, socket: true};
 
         beforeEach(function () {
             config.flows.google.enabled = true;
@@ -128,7 +128,7 @@ describe('New access rules refuse open sessions until lifted | stories', functio
             await this.mark_confirmed({reason: 'email_remove'});
             await this.http_post_json('/auth/email/remove', {});
             assert.deepStrictEqual((await this.http_get_json('/auth/status')).providers.map(v => v.type), [const_user_identity.oauth_google]);
-            assert.deepStrictEqual(await doors(this, token), OPEN);
+            assert.deepStrictEqual(await doors(this, token), open);
 
             restart_with_allowed_emails(['alice@corp.test']);
             assert.deepStrictEqual(await doors(this, token), {
@@ -140,13 +140,13 @@ describe('New access rules refuse open sessions until lifted | stories', functio
             assert.strictEqual(await fresh_google_sign_in(this, 'carol@corp.test'), 'Email is not allowed');
 
             restart_with_allowed_emails(['alice@corp.test', 'carol@corp.test']);
-            assert.deepStrictEqual(await doors(this, token), OPEN);
+            assert.deepStrictEqual(await doors(this, token), open);
         });
 
         it('Google gave Carol no address; a list set later refuses her at every door, as it refuses her sign-in', async function () {
             assert.strictEqual(await google_sign_in(this, null), null);
             const token = await create_token(this);
-            assert.deepStrictEqual(await doors(this, token), OPEN);
+            assert.deepStrictEqual(await doors(this, token), open);
 
             restart_with_allowed_emails(['carol@corp.test']);
             assert.deepStrictEqual(await doors(this, token), {
@@ -158,7 +158,7 @@ describe('New access rules refuse open sessions until lifted | stories', functio
             assert.strictEqual(await fresh_google_sign_in(this, null), 'A verified email is required');
 
             restart_with_allowed_emails([]);
-            assert.deepStrictEqual(await doors(this, token), OPEN);
+            assert.deepStrictEqual(await doors(this, token), open);
         });
 
         it('an account from before the addresses were kept signs in with Google once, and its token works again', async function () {
@@ -172,7 +172,7 @@ describe('New access rules refuse open sessions until lifted | stories', functio
             assert.deepStrictEqual((await doors(this, token)).bearer, [403, 'A verified email is required']);
 
             assert.strictEqual(await google_sign_in(this, 'carol@corp.test'), null);
-            assert.deepStrictEqual(await doors(this, token), OPEN);
+            assert.deepStrictEqual(await doors(this, token), open);
         });
 
     });

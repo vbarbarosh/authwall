@@ -88,7 +88,7 @@ describe('Disconnected Google account is asked to sign in and connect again | st
 
         const status3 = await this.http_get_json('/auth/status');
         assert.partialDeepStrictEqual(status3, {error: null, authenticated: true, user_uid: original_uid});
-        assert.ok(status3.providers.find(v => v.type === 'oauth_google' && v.value === 'google-sub-123'));
+        assert.ok(status3.providers.find(v => (v.type === 'oauth_google') && (v.value === 'google-sub-123')));
     });
 
 });

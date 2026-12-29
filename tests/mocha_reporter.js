@@ -4,4 +4,6 @@
 const is_run_by_github = Boolean(process.env.GITHUB_ACTIONS);
 delete process.env.GITHUB_ACTIONS;
 
-module.exports = is_run_by_github ? 'github-actions' : 'spec';
+const mocha_reporter = is_run_by_github ? 'github-actions' : 'spec';
+
+module.exports = mocha_reporter;

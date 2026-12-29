@@ -36,7 +36,7 @@ describe('inbound identity header strip', function () {
             const upstream = sess.upstream;
             assert.strictEqual(upstream['x-auth-user'], sess.user_uid);
             for (const name of ['x_auth_user', 'x-auth-role', 'x_auth_role', 'x-auth_groups',
-                                'x_auth-tenant', 'x_auth_anything']) {
+                'x_auth-tenant', 'x_auth_anything']) {
                 assert.strictEqual(name in upstream, false, `${name} reached the upstream`);
             }
         });
@@ -92,7 +92,7 @@ describe('inbound identity header strip', function () {
 
             const r = await this.ws_roundtrip(`/realtime?user=${sess.user_uid}`, {
                 headers: {Cookie: cookie, Origin: config.public_url,
-                          'X-Auth-User': 'dash', 'X_Auth_User': 'underscore'},
+                    'X-Auth-User': 'dash', 'X_Auth_User': 'underscore'},
             });
             assert.strictEqual(r.opened, true, r.error);
             assert.strictEqual(r.upstream_headers['x-auth-user'], sess.user_uid);

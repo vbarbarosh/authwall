@@ -11,9 +11,9 @@ const {test, expect} = require('@playwright/test');
 
 // The views of a visitor and of a signed-in account, as each is opened, and
 // those that say something was done, drawn.
-const VIEWS_SIGNED_OUT = ['/auth/sign-in', '/auth/sign-up', '/auth/password-reset', '/auth/password-reset/confirm?token=t', '/auth/password-reset/confirm?token=works', '/auth/magic-link', '/auth/magic-link/confirm', '/auth/email-verify/confirm?token=t'];
-const VIEWS_SIGNED_IN = ['/auth/profile', '/auth/sessions', '/auth/personal-access-tokens', '/auth/sign-out', '/auth/confirm', '/auth/email-change/request'];
-const VIEWS_OF_WHAT_WAS_DONE = ['/auth/password-reset/sent', '/auth/magic-link/sent', '/auth/email-verify/sent', '/auth/email-verify/success', '/auth/email-change/approve/sent', '/auth/email-change/sent', '/auth/email-change/success'];
+const PATHS_SIGNED_OUT = ['/auth/sign-in', '/auth/sign-up', '/auth/password-reset', '/auth/password-reset/confirm?token=t', '/auth/password-reset/confirm?token=works', '/auth/magic-link', '/auth/magic-link/confirm', '/auth/email-verify/confirm?token=t'];
+const PATHS_SIGNED_IN = ['/auth/profile', '/auth/sessions', '/auth/personal-access-tokens', '/auth/sign-out', '/auth/confirm', '/auth/email-change/request'];
+const PATHS_OF_WHAT_WAS_DONE = ['/auth/password-reset/sent', '/auth/magic-link/sent', '/auth/email-verify/sent', '/auth/email-verify/success', '/auth/email-change/approve/sent', '/auth/email-change/sent', '/auth/email-change/success'];
 
 // Each form of the page: where it is, what is typed, the field Enter is
 // pressed in, and where its post goes. `account` is the one it needs: none,
@@ -40,14 +40,14 @@ const FORMS = [
 
 test.describe('the keyboard reaches every action', function () {
 
-    for (const path of VIEWS_SIGNED_OUT) {
+    for (const path of PATHS_SIGNED_OUT) {
         test(`Tab reaches every control of ${path}`, async function ({page}) {
             await page_open(page, path);
             expect(await controls_unreached_find(page)).toEqual([]);
         });
     }
 
-    for (const path of VIEWS_SIGNED_IN) {
+    for (const path of PATHS_SIGNED_IN) {
         test(`Tab reaches every control of ${path}, signed in`, async function ({page}) {
             await sign_up_with_primary(page);
             await page.route(v => v.pathname === '/auth/status', status_with_a_token);
@@ -63,7 +63,7 @@ test.describe('the keyboard reaches every action', function () {
         expect(await controls_unreached_find(page)).toEqual([]);
     });
 
-    for (const path of VIEWS_OF_WHAT_WAS_DONE) {
+    for (const path of PATHS_OF_WHAT_WAS_DONE) {
         test(`Tab reaches every control of ${path}, drawn`, async function ({page}) {
             await page_open(page, '/auth/sign-in');
             await view_draw(page, path);
@@ -182,7 +182,7 @@ test.describe('a form sent with no script', function () {
             await account_open(page, form.account);
             await page.route(v => v.pathname === new URL(form.path, 'http://x').pathname, page_without_script);
             await page.goto(form.path);
-            const field = page.locator(form.enter ?? form.plain ?? form.code).first();
+            const field = page.locator(form.enter || form.plain || form.code).first();
             expect(await field.evaluate(form_of_field_show)).toEqual({method: 'post', action: form.post});
 
             await field.fill('typed-secret-1');
@@ -357,8 +357,8 @@ function view_controls_number()
 // forms the browser would not post, by what they hold.
 function page_controls_check()
 {
-    const clicks_on_other = [...document.querySelectorAll('[data-show-view], [data-action]')].filter(v => !v.matches('a[href], button')).map(v => v.outerHTML);
-    const forms_not_posted = [...document.forms].filter(v => (v.getAttribute('method') !== 'post') || !v.getAttribute('action')).map(v => v.id);
+    const clicks_on_other = Array.from(document.querySelectorAll('[data-show-view], [data-action]')).filter(v => !v.matches('a[href], button')).map(v => v.outerHTML);
+    const forms_not_posted = Array.from(document.forms).filter(v => (v.getAttribute('method') !== 'post') || !v.getAttribute('action')).map(v => v.id);
     return {clicks_on_other, forms_not_posted};
 }
 
@@ -377,14 +377,15 @@ function focus_move_to_top()
 // around it.
 function focus_probe_read()
 {
-    return document.activeElement?.closest('[data-tab-probe]')?.dataset.tabProbe ?? null;
+    const probe = document.activeElement?.closest('[data-tab-probe]');
+    return probe ? probe.dataset.tabProbe : null;
 }
 
 // In the page: enough presses of Tab to go once round every stop, from
 // wherever the focus starts, past the browser's own stop and back.
 function tab_stops_count()
 {
-    const stops = [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter(v => v.checkVisibility());
+    const stops = Array.from(document.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')).filter(v => v.checkVisibility());
     return stops.length + 3;
 }
 

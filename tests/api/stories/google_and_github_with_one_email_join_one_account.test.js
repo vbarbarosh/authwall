@@ -64,7 +64,7 @@ describe('Google and GitHub with one email join one account | stories', function
             authenticated: true,
         });
         assert.ok(status1.providers.find(v => v.type === 'oauth_google'));
-        assert.ok(status1.providers.find(v => v.type === 'email' && v.value === 'shared@example.com'));
+        assert.ok(status1.providers.find(v => (v.type === 'email') && (v.value === 'shared@example.com')));
 
         // Connect GitHub (which also has the same email)
         mock_github({email: 'shared@example.com'});
@@ -81,7 +81,7 @@ describe('Google and GitHub with one email join one account | stories', function
         });
         assert.ok(status2.providers.find(v => v.type === 'oauth_google'));
         assert.ok(status2.providers.find(v => v.type === 'oauth_github'));
-        assert.ok(status2.providers.find(v => v.type === 'email' && v.value === 'shared@example.com'));
+        assert.ok(status2.providers.find(v => (v.type === 'email') && (v.value === 'shared@example.com')));
 
         // All providers belong to the same user
         assert.strictEqual(status1.user_uid, status2.user_uid);

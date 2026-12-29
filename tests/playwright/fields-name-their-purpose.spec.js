@@ -23,5 +23,5 @@ test('every field a person types in says what it is for', async function ({page}
 function fields_purposes()
 {
     const fields = document.querySelectorAll('input[type="text"], input[type="email"], input[type="password"], input[type="tel"]:not(.otp-input)');
-    return Object.fromEntries([...fields].map(v => [v.id, v.getAttribute('autocomplete')]));
+    return Object.fromEntries(Array.from(fields).map(v => [v.id, v.getAttribute('autocomplete')]));
 }

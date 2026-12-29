@@ -44,8 +44,8 @@ describe('sign up via X | scenarios', function () {
             display_name: 'Test User',
             avatar_url: 'https://example.com/twitter-avatar.jpg',
         });
-        assert.ok(status.providers.find(v => v.type === 'oauth_twitter' && v.value === '123456789').verified_at !== null);
-        assert.ok(status.providers.find(v => v.type === 'email' && v.value === 'test@example.com').verified_at !== null);
+        assert.ok(status.providers.find(v => (v.type === 'oauth_twitter') && (v.value === '123456789')).verified_at !== null);
+        assert.ok(status.providers.find(v => (v.type === 'email') && (v.value === 'test@example.com')).verified_at !== null);
     });
 
 });

@@ -10,16 +10,16 @@ const records_prune = require('../../../src/helpers/records_prune');
 const DAY_MS = 24*60*60*1000;
 // Periods past the first date MySQL takes, the first PostgreSQL takes, and
 // the first a date can be, in turn
-const LONG_PERIODS = [800000, 2500000, 100030000, 1000000000];
+const DAYS_KEPT = [800000, 2500000, 100030000, 1000000000];
 
 // See long_retention_period_prunes_on_every_database.md. Each runs on the
 // database the suite runs on; a period too long for it threw on every
 // prune.
 describe('A long retention period prunes on every database | stories', function () {
 
-    for (const days of LONG_PERIODS) {
-        it(`what ended, kept ${days} days, stays, and the history older than a year goes`, async function () {
-            config.retention = {ended_days: days, history_days: 365};
+    for (const days_kept of DAYS_KEPT) {
+        it(`what ended, kept ${days_kept} days, stays, and the history older than a year goes`, async function () {
+            config.retention = {ended_days: days_kept, history_days: 365};
             await using made = await records_make();
 
             const removed = await records_prune(made.now);
@@ -28,8 +28,8 @@ describe('A long retention period prunes on every database | stories', function 
             assert.deepStrictEqual({sessions: removed.sessions, auth_events: removed.auth_events, log_files: removed.log_files}, {sessions: 0, auth_events: 1, log_files: 1});
         });
 
-        it(`the history, kept ${days} days, stays, and what ended two days ago goes`, async function () {
-            config.retention = {ended_days: 1, history_days: days};
+        it(`the history, kept ${days_kept} days, stays, and what ended two days ago goes`, async function () {
+            config.retention = {ended_days: 1, history_days: days_kept};
             await using made = await records_make();
 
             const removed = await records_prune(made.now);

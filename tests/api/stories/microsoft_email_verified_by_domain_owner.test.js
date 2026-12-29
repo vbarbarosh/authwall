@@ -12,8 +12,7 @@ describe('Microsoft email is verified only when its domain owner vouches for it 
         config.flows.microsoft.redirect_url = 'mocha_microsoft_redirect_url';
     });
 
-    async function sign_in_via_microsoft(ctx)
-    {
+    async function sign_in_via_microsoft(ctx) {
         await ctx.client.get_json_no_redirects('/auth/microsoft');
         const {oauth_state} = await ctx.client.get_session();
         await ctx.http_get_json(urlmod('/auth/microsoft/callback', {code: 'fake_code', state: oauth_state}));
@@ -64,7 +63,7 @@ describe('Microsoft email is verified only when its domain owner vouches for it 
         ['by an issuer outside login.microsoftonline.com', {iss: 'https://login.example.test/v2.0'}],
         ['for a tenant other than its issuer', {tid: '00000000-0000-0000-0000-000000000000'}],
         ['for a different subject than userinfo reports', {sub: 'someone-else'}],
-        ['after it expired', {exp: Math.floor(Date.now() / 1000) - 3600}],
+        ['after it expired', {exp: Math.floor(Date.now()/1000) - 3600}],
     ]) {
         it(`fails the sign-in on an ID token issued ${label}`, async function () {
             mock_microsoft({claims});

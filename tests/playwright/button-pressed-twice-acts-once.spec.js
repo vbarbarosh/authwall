@@ -9,12 +9,12 @@ const DAY = 24*60*60*1000;
 // said "Personal access token already revoked" of its own success (AW-62).
 test.describe('a button pressed twice acts once', function () {
 
-    const LISTS = [
+    const lists = [
         {name: 'token', path: '/auth/personal-access-tokens', post: '/auth/personal-access-tokens/revoke', id: 'pat-active', rows: v => v.personal_access_tokens},
         {name: 'session', path: '/auth/sessions', post: '/auth/sessions/revoke', id: 'sessions-others', rows: v => v.sessions},
     ];
 
-    for (const {name, path, post, id, rows} of LISTS) {
+    for (const {name, path, post, id, rows} of lists) {
         test(`a double click on Revoke ends the ${name} pointed at, and leaves the next`, async function ({page}) {
             const status = await account_with_rows_of_each_kind(page);
             const revoked = [];
@@ -42,7 +42,7 @@ test.describe('a button pressed twice acts once', function () {
         });
     }
 
-    const BUTTONS = [
+    const page_buttons = [
         {name: 'Remove, an address', path: '/auth/profile', post: '/auth/email/remove', find: v => row_of(v, 'second').getByRole('button', {name: 'Remove'})},
         {name: 'Connect, a provider', path: '/auth/profile', post: '/auth/google/connect', find: v => row_of(v, 'Google').getByRole('button', {name: 'Connect'})},
         {name: 'Disconnect, a provider', path: '/auth/profile', post: '/auth/github/disconnect', find: v => row_of(v, 'GitHub').getByRole('button', {name: 'Disconnect'})},
@@ -51,7 +51,7 @@ test.describe('a button pressed twice acts once', function () {
         {name: '"request another email"', path: '/auth/email-verify/sent', post: '/auth/email-verify/request', find: v => v.getByRole('button', {name: 'request another email'})},
     ];
 
-    for (const {name, path, post, find} of BUTTONS) {
+    for (const {name, path, post, find} of page_buttons) {
         test(`${name}: one post, and the button waits for its answer`, async function ({page}) {
             await account_with_rows_of_each_kind(page);
             const held = await posts_hold(page, post);

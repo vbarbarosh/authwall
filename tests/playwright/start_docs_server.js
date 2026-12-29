@@ -2,15 +2,15 @@
 // Started once by playwright.config.js (webServer), so the three browser
 // projects share one build instead of racing to write the same directory.
 const cli = require('@vbarbarosh/node-helpers/src/cli');
-const {execFileSync} = require('child_process');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
+const {execFileSync} = require('child_process');
 
 const repo_root = path.resolve(__dirname, '..', '..');
 const docs_root = path.join(repo_root, 'build', 'docs');
 const port = Number(process.env.DOCS_PORT || 3100);
-const types = {
+const TYPES = {
     '.html': 'text/html; charset=utf-8',
     '.js': 'text/javascript',
     '.css': 'text/css',
@@ -39,7 +39,7 @@ async function main()
                 res.end();
                 return;
             }
-            res.writeHead(200, {'content-type': types[path.extname(file)] || 'application/octet-stream'});
+            res.writeHead(200, {'content-type': TYPES[path.extname(file)] || 'application/octet-stream'});
             res.end(data);
         });
     });

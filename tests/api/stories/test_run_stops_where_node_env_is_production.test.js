@@ -91,7 +91,7 @@ async function read_tables(file)
 {
     const db = knex({...knexfile.sqlite, connection: {filename: file}});
     try {
-        const rows = await db.raw(`select name from sqlite_master where type = 'table'`);
+        const rows = await db.raw(`SELECT name FROM sqlite_master WHERE type = 'table'`);
         return rows.map(v => v.name);
     }
     finally {

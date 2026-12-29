@@ -25,7 +25,7 @@ describe('Link opened in another session verifies its owner only | stories', fun
         const {user_id: bob_user_id} = await this.sign_in({email: 'bob@authwall.test', password: 'pass123', verified: false});
         await this.http_post_json('/auth/email-verify/request');
         await this.wait_for_emails(1);
-        const {link} = this.sent_emails.find(e => e.placeholders?.link).placeholders;
+        const {link} = this.sent_emails.find(v => v.placeholders?.link).placeholders;
         const token = new URL(link).searchParams.get('token');
 
         // Opened outside Bob's own browser, the link hands his account to

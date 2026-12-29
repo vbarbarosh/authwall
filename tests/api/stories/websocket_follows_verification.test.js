@@ -15,7 +15,7 @@ describe('WebSocket follows the account\'s verification, as HTTP does | stories'
     });
 
     async function open_ws(headers) {
-        const socket = new WebSocket(config.public_url.replace(/^http/, 'ws') + '/realtime', {headers});
+        const socket = new WebSocket(`${config.public_url.replace(/^http/, 'ws')}/realtime`, {headers});
         const closed = new Promise(v => socket.on('close', v));
         await new Promise(function (resolve, reject) {
             socket.on('message', v => (JSON.parse(v.toString()).type === 'upstream_open') && resolve());

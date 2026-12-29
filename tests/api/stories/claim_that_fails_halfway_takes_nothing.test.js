@@ -236,7 +236,7 @@ function account_emails()
 async function holder_of(email_normalized)
 {
     const ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: email_normalized}).first();
-    return ident?.user_id ?? null;
+    return ident ? ident.user_id : null;
 }
 
 function provider_types(status)

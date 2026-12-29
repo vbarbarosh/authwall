@@ -28,7 +28,7 @@ test.describe('back after the account is removed', function () {
         // Picked from the Back button's list: the profile and the confirmation
         // stand between.
         await page.evaluate(() => window.history.go(-3));
-        await page.waitForURL(v => v.pathname !== '/auth/sign-in' || v.searchParams.get('return') === '/wiki/salaries');
+        await page.waitForURL(v => (v.pathname !== '/auth/sign-in') || (v.searchParams.get('return') === '/wiki/salaries'));
         await expect(page.getByTestId('signin-view')).toBeVisible();
         await expect(page).toHaveURL('/auth/sign-in?return=%2Fwiki%2Fsalaries');
     });

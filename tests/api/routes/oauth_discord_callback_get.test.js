@@ -55,8 +55,8 @@ describe('GET /auth/discord/callback', function () {
             display_name: 'Test User',
             avatar_url: 'https://cdn.discordapp.com/avatars/123456789123456789/discord-avatar-hash.png',
         });
-        assert.ok(status.providers.find(v => v.type === 'oauth_discord' && v.value === '123456789123456789'));
-        assert.ok(status.providers.find(v => v.type === 'email' && v.value === 'test@example.com'));
+        assert.ok(status.providers.find(v => (v.type === 'oauth_discord') && (v.value === '123456789123456789')));
+        assert.ok(status.providers.find(v => (v.type === 'email') && (v.value === 'test@example.com')));
     });
 
     it('connects discord account to existing session', async function () {
@@ -73,7 +73,7 @@ describe('GET /auth/discord/callback', function () {
             error: null,
             authenticated: true,
         });
-        assert.ok(status.providers.find(v => v.type === 'oauth_discord' && v.value_normalized === '123456789123456789'));
+        assert.ok(status.providers.find(v => (v.type === 'oauth_discord') && (v.value_normalized === '123456789123456789')));
     });
 
     it('does not add unverified discord emails', async function () {

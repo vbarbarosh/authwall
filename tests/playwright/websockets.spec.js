@@ -1,4 +1,4 @@
-const {sign_in_as_seeded_user} = require('./helpers');
+const sign_in_as_seeded_user = require('./sign_in_as_seeded_user');
 const {test, expect} = require('@playwright/test');
 
 test.describe('browser websockets', function () {
@@ -29,10 +29,12 @@ test.describe('browser websockets', function () {
 
 async function websocket_roundtrip(page, path)
 {
-    return page.evaluate(function ({path}) {
+    return page.evaluate(roundtrip, {path});
+
+    function roundtrip({path}) {
         return new Promise(function (resolve) {
             const url = new URL(path, window.location.href);
-            url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+            url.protocol = (url.protocol === 'https:') ? 'wss:' : 'ws:';
 
             const socket = new WebSocket(url.href);
             const result = {
@@ -77,9 +79,13 @@ async function websocket_roundtrip(page, path)
                 if (error && !result.error) {
                     result.error = error;
                 }
-                try { socket.close(); } catch {}
+                try {
+                    socket.close();
+                }
+                catch {
+                }
                 resolve(result);
             }
         });
-    }, {path});
+    }
 }

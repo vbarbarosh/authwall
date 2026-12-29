@@ -78,7 +78,7 @@ describe('An app\'s query value or a gateway\'s header stays out of the log and 
             `${authwall.url}/open/unsubscribe?${FILTERED}=`,
         ]);
         const span_headers = spans.flatMap(v => Object.keys(v.attributes)).filter(v => v.startsWith('http.request.header.'));
-        assert.deepStrictEqual([...new Set(span_headers)].sort(), ['http.request.header.host', 'http.request.header.referer', 'http.request.header.user-agent']);
+        assert.deepStrictEqual(Array.from(new Set(span_headers)).sort(), ['http.request.header.host', 'http.request.header.referer', 'http.request.header.user-agent']);
     });
 
     it('still shows Ben where a sign-in leads back, and a provider\'s reason', async function () {
@@ -145,7 +145,7 @@ async function start_sentry()
 // Until `sentry` holds `count` events, or 5s pass
 async function events_wait(sentry, count)
 {
-    for (let i = 0; i < 50 && sentry.items.filter(v => v.type === 'event').length < count; ++i) {
+    for (let i = 0; (i < 50) && (sentry.items.filter(v => v.type === 'event').length < count); ++i) {
         await new Promise(v => setTimeout(v, 100));
     }
 }

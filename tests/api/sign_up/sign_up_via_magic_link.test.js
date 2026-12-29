@@ -14,7 +14,7 @@ describe('sign up via magic link | scenarios', function () {
             error: null,
             authenticated: true,
         });
-        assert.ok(status.providers.find(v => v.type === 'email' && v.value === 'mocha@authwall.test').verified_at !== null);
+        assert.ok(status.providers.find(v => (v.type === 'email') && (v.value === 'mocha@authwall.test')).verified_at !== null);
     });
 
 });

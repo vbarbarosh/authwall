@@ -24,7 +24,7 @@ describe('magic-link request enumeration', function () {
                 const response = await this.client.post_json_no_redirects('/auth/magic-link/request', {_csrf: csrf_token, email});
                 assert.strictEqual(response.status, 302);
                 assert.strictEqual(response.headers.location, `/auth/magic-link/sent?email=${encodeURIComponent(email)}`);
-                assert.strictEqual(hash.mock.callCount() - before, mode === 'link' ? 0 : 1);
+                assert.strictEqual(hash.mock.callCount() - before, (mode === 'link') ? 0 : 1);
                 const challenge = await db('magic_links').where({email_normalized: email}).first();
                 assert.ok(challenge);
                 assert.strictEqual(Boolean(challenge.code_hash), mode !== 'link');
@@ -33,7 +33,7 @@ describe('magic-link request enumeration', function () {
                 const repeated = await this.client.post_json_no_redirects('/auth/magic-link/request', {_csrf: csrf_token, email});
                 assert.strictEqual(repeated.status, response.status);
                 assert.strictEqual(repeated.headers.location, response.headers.location);
-                assert.strictEqual(hash.mock.callCount() - before, mode === 'link' ? 0 : 2);
+                assert.strictEqual(hash.mock.callCount() - before, (mode === 'link') ? 0 : 2);
                 assert.strictEqual((await db('magic_links').where({email_normalized: email})).length, 1);
                 assert.deepStrictEqual(await db('magic_links').where({id: challenge.id}).first(), challenge);
                 assert.strictEqual((await this.client.get_session()).magic_link_id, challenge.id);

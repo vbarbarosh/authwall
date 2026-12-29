@@ -1,11 +1,12 @@
+const assert_oauth_connected_email = require('./assert_oauth_connected_email');
 const const_email = require('../../../src/helpers/const/const_email');
 const mock_microsoft = require('../../mock_microsoft');
-const {assert_oauth_connected_email, configure_oauth_provider} = require('./_oauth_email_test_helpers');
+const oauth_provider_configure = require('./oauth_provider_configure');
 
 describe('emails • microsoft_connected', function () {
 
     beforeEach(function () {
-        configure_oauth_provider('microsoft');
+        oauth_provider_configure('microsoft');
     });
 
     it('should be sent after connecting a Microsoft account from profile', async function () {

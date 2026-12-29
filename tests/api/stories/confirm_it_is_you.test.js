@@ -24,7 +24,7 @@ describe('Confirm it is you | stories', function () {
         nock('https://www.googleapis.com').get('/oauth2/v3/userinfo').reply(200, {sub, name: 'Google User', picture: null, email: null, email_verified: false});
         await ctx.client.get_json_no_redirects(route);
         const sess = await ctx.client.get_session();
-        const r = await ctx.client.get_json_no_redirects(urlmod('/auth/google/callback', {state: sess.oauth_state, code: 'fake_code'})).catch(error => error.response);
+        const r = await ctx.client.get_json_no_redirects(urlmod('/auth/google/callback', {state: sess.oauth_state, code: 'fake_code'})).catch(e => e.response);
         return r.headers.location;
     }
 

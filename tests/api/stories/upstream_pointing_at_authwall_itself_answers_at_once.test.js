@@ -34,9 +34,10 @@ describe('Upstream pointing at Authwall itself answers at once | stories', funct
     });
 
     it('never shows the password the upstream\'s address holds', async function () {
+        let answer = null;
+
         const port = await hold_port();
         const authwall = await start_authwall({LISTEN: '0.0.0.0', PORT: String(port), AUTHWALL_UPSTREAM_URL: `http://svc:S3cret@127.0.0.2:${port}`});
-        let answer = null;
         try {
             assert.strictEqual(await authwall.healthy, true);
             answer = await get_within(port, '/pub/x', 3000);

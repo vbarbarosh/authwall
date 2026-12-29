@@ -5,12 +5,12 @@ const {test, expect} = require('@playwright/test');
 // with it.
 const DOCS = 'http://127.0.0.1:3100';
 
-const modes = [
+const MODES = [
     {name: 'classic', url: `${DOCS}/config.html`, link: '.sidebar a[href="cli.html"]', opened: /\/cli\.html$/},
     {name: 'single-page', url: `${DOCS}/single/index.html`, link: '.sidebar a[href="#cli"]', opened: /\/single\/index\.html#cli$/},
 ];
 
-for (const mode of modes) {
+for (const mode of MODES) {
     test.describe(`docs from the keyboard (${mode.name})`, function () {
 
         test.beforeEach(async function ({page}) {

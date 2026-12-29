@@ -25,7 +25,7 @@ describe('Sidecars carry no socket and drop what the proxy drops | stories', fun
     // The X-Forwarded-… and X-Auth-… names an app or another gateway uses
     // for the client, the path or the user: Authwall's proxy drops them by
     // their prefix, and nginx, which drops by name alone, names each one.
-    const GATEWAY_HEADERS = [
+    const gateway_headers = [
         'X-Forwarded-Port', 'X-Forwarded-Prefix', 'X-Forwarded-Path', 'X-Forwarded-Uri', 'X-Forwarded-Method',
         'X-Forwarded-Server', 'X-Forwarded-Ssl', 'X-Forwarded-Scheme', 'X-Forwarded-Protocol', 'X-Forwarded-Client-Cert',
         'X-Forwarded-User', 'X-Forwarded-Email', 'X-Forwarded-Preferred-Username', 'X-Forwarded-Groups', 'X-Forwarded-Access-Token',
@@ -77,8 +77,8 @@ describe('Sidecars carry no socket and drop what the proxy drops | stories', fun
 
         it(`nginx, ${file}: the app gets none of the gateway headers a client sends`, function () {
             const app = uncommented(block(read(file), '    location / {'));
-            for (const name of GATEWAY_HEADERS) {
-                assert.match(app, new RegExp(`proxy_set_header ${name} "";`), name);
+            for (const gateway_header of gateway_headers) {
+                assert.match(app, new RegExp(`proxy_set_header ${gateway_header} "";`), gateway_header);
             }
         });
     }

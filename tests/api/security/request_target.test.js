@@ -8,9 +8,10 @@ function raw_request(lines)
 {
     const {hostname, port} = new URL(config.public_url);
     return new Promise(function (resolve, reject) {
-        const socket = net.connect(Number(port), hostname);
         let data = '';
-        socket.on('connect', () => socket.write([...lines, `Host: ${hostname}:${port}`].join('\r\n') + '\r\n\r\n'));
+
+        const socket = net.connect(Number(port), hostname);
+        socket.on('connect', () => socket.write(`${[...lines, `Host: ${hostname}:${port}`].join('\r\n')}\r\n\r\n`));
         socket.on('data', v => data += v);
         socket.on('error', reject);
         socket.on('close', () => resolve({status: Number((data.match(/^HTTP\/1\.1 (\d+)/) || [])[1]), data}));

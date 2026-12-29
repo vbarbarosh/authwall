@@ -13,7 +13,7 @@ describe('App behind Authwall never sees its session cookie | stories', function
 
     // A session id as Authwall signs it with its own secret.
     function signed(sid) {
-        return encodeURIComponent('s:' + cookie_signature.sign(sid, config.secrets.express_session));
+        return encodeURIComponent(`s:${cookie_signature.sign(sid, config.secrets.express_session)}`);
     }
 
     // A cookie Authwall signed, under the old name.
@@ -45,7 +45,7 @@ describe('App behind Authwall never sees its session cookie | stories', function
 
     it('a WebSocket reaches the app with the app\'s cookies only', async function () {
         await this.sign_in({username: 'mocha', password: 'pass1234'});
-        const cookie = [...this.client.cookies.values(), 'app=1'].join('; ');
+        const cookie = [...Array.from(this.client.cookies.values()), 'app=1'].join('; ');
 
         const r = await this.ws_roundtrip('/realtime', {headers: {Cookie: cookie, Origin: config.public_url}});
         assert.strictEqual(r.opened, true, r.error);

@@ -158,7 +158,7 @@ async function start_sentry()
 // Until `sentry` holds `count` events, or 5s pass
 async function events_wait(sentry, count)
 {
-    for (let i = 0; i < 50 && sentry.events.length < count; ++i) {
+    for (let i = 0; (i < 50) && (sentry.events.length < count); ++i) {
         await new Promise(v => setTimeout(v, 100));
     }
 }
@@ -194,9 +194,10 @@ async function start_authwall(sentry, dir, {mail_fails = false} = {})
 function event_exceptions(line)
 {
     try {
-        return JSON.parse(line).exception?.values?.map(v => v.value) ?? null;
+        const {exception} = JSON.parse(line);
+        return exception ? exception.values.map(v => v.value) : null;
     }
-    catch (error) {
+    catch {
         return null;
     }
 }

@@ -17,10 +17,11 @@ describe('A refused domain is refused before the address is looked up | stories'
 
     it('Mallory signs up with Ola\'s address and with nobody\'s: both read "Email domain is not allowed"', async function () {
         await this.add_user({email: 'ola@elsewhere.test', password: 'olas-pass-1'});
-        assert.deepStrictEqual({
+        const errors = {
             ola: await sign_up(this, 'ola@elsewhere.test'),
             nobody: await sign_up(this, 'nobody@elsewhere.test'),
-        }, {
+        };
+        assert.deepStrictEqual(errors, {
             ola: 'Email domain is not allowed',
             nobody: 'Email domain is not allowed',
         });

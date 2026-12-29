@@ -57,8 +57,8 @@ describe('GET /auth/facebook/callback', function () {
             display_name: 'Test User',
             avatar_url: 'https://example.com/facebook-avatar.jpg',
         });
-        assert.ok(status.providers.find(v => v.type === 'oauth_facebook' && v.value === 'facebook-user-123'));
-        assert.ok(status.providers.find(v => v.type === 'email' && v.value === 'test@example.com'));
+        assert.ok(status.providers.find(v => (v.type === 'oauth_facebook') && (v.value === 'facebook-user-123')));
+        assert.ok(status.providers.find(v => (v.type === 'email') && (v.value === 'test@example.com')));
     });
 
     it('connects facebook account to existing session', async function () {
@@ -76,7 +76,7 @@ describe('GET /auth/facebook/callback', function () {
             error: null,
             authenticated: true,
         });
-        assert.ok(status.providers.find(v => v.type === 'oauth_facebook' && v.value_normalized === 'facebook-user-123'));
+        assert.ok(status.providers.find(v => (v.type === 'oauth_facebook') && (v.value_normalized === 'facebook-user-123')));
     });
 
     it('fails with missing oauth code', async function () {

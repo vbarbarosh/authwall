@@ -1,4 +1,4 @@
-const {sign_in_as_seeded_user} = require('./helpers');
+const sign_in_as_seeded_user = require('./sign_in_as_seeded_user');
 const {test, expect} = require('@playwright/test');
 
 const UPLOAD_SIZE = 5*1024*1024;
@@ -24,7 +24,9 @@ test.describe('an app refusing an upload at once', function () {
 // what each got, its status and body, or the browser's error.
 async function uploads(page, rounds, at_once)
 {
-    return page.evaluate(async function ({rounds, at_once, size}) {
+    return page.evaluate(uploads_send, {rounds, at_once, size: UPLOAD_SIZE});
+
+    async function uploads_send({rounds, at_once, size}) {
         const body = new Uint8Array(size);
         const out = [];
         for (let i = 0; i < rounds; i++) {
@@ -41,5 +43,5 @@ async function uploads(page, rounds, at_once)
                 return `error ${error.message}`;
             }
         }
-    }, {rounds, at_once, size: UPLOAD_SIZE});
+    }
 }

@@ -13,7 +13,7 @@ describe('Password change ends sign-ins in flight | stories', function () {
     it('leaves no session signed in with the old password after a change [concurrent]', async function () {
         await this.sign_in({username: 'ann', password: 'anns-pass-123'});
         const mallorys = await make_visitors(60);
-        const signing_in = sign_in_one_by_one(mallorys, 'ann', 'anns-pass-123');
+        const signing_in = sign_in_in_turn(mallorys, 'ann', 'anns-pass-123');
         await new Promise(v => setTimeout(v, 40));
         await this.http_post_json('/auth/change-password', {current_password: 'anns-pass-123', password: 'anns-new-pass-456', password_confirm: 'anns-new-pass-456'});
         await Promise.all(signing_in);
@@ -27,7 +27,7 @@ describe('Password change ends sign-ins in flight | stories', function () {
         await this.wait_for_emails(1);
         const {token} = this.sent_emails[0].placeholders;
         const mallorys = await make_visitors(60);
-        const signing_in = sign_in_one_by_one(mallorys, 'ann@authwall.test', 'anns-pass-123');
+        const signing_in = sign_in_in_turn(mallorys, 'ann@authwall.test', 'anns-pass-123');
         await new Promise(v => setTimeout(v, 40));
         await this.http_post_json('/auth/password-reset/confirm', {token, password: 'anns-new-pass-456', password_confirm: 'anns-new-pass-456'});
         await Promise.all(signing_in);
@@ -37,7 +37,7 @@ describe('Password change ends sign-ins in flight | stories', function () {
     it('ends every session signed in before the change [concurrent]', async function () {
         await this.sign_in({username: 'ann', password: 'anns-pass-123'});
         const mallorys = await make_visitors(60);
-        await Promise.all(sign_in_one_by_one(mallorys, 'ann', 'anns-pass-123'));
+        await Promise.all(sign_in_in_turn(mallorys, 'ann', 'anns-pass-123'));
         assert.strictEqual(await count_signed_in(mallorys), 60);
         await this.http_post_json('/auth/change-password', {current_password: 'anns-pass-123', password: 'anns-new-pass-456', password_confirm: 'anns-new-pass-456'});
         assert.strictEqual(await count_signed_in(mallorys), 0);
@@ -75,7 +75,7 @@ function make_visitor()
 }
 
 // Each visitor's sign-in, 2 ms after the one before: a promise of each.
-function sign_in_one_by_one(visitors, username, password)
+function sign_in_in_turn(visitors, username, password)
 {
     return visitors.map(async function (visitor, i) {
         await new Promise(v => setTimeout(v, i*2));

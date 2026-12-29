@@ -3,17 +3,19 @@ const {test, expect} = require('@playwright/test');
 test.describe('auth spa google-only error', function () {
 
     test('shows sign-in error even when password flow is hidden', async function ({page}) {
-        await page.route('/auth/status', route => route.fulfill({
-            contentType: 'application/json',
-            body: JSON.stringify({
-                error: 'Email is not allowed',
-                authenticated: false,
-                csrf_token: 'csrf',
-                flows: {
-                    google: {},
-                },
-            }),
-        }));
+        await page.route('/auth/status', function (route) {
+            return route.fulfill({
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    error: 'Email is not allowed',
+                    authenticated: false,
+                    csrf_token: 'csrf',
+                    flows: {
+                        google: {},
+                    },
+                }),
+            });
+        });
 
         await page.goto('/auth/sign-in');
 

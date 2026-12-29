@@ -28,9 +28,10 @@ const NOTES_APP = `<!DOCTYPE html>
 // for Facebook beside it.
 test.describe('a sign-in with Facebook leaves its fragment behind', function () {
 
-    const servers = [];
     let db;
     let facebook_url;
+
+    const servers = [];
 
     test.beforeAll(async function () {
         config.upstream.url = await listen(notes_app);

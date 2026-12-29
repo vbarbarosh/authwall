@@ -44,8 +44,8 @@ describe('sign up via facebook | scenarios', function () {
             display_name: 'Test User',
             avatar_url: 'https://example.com/facebook-avatar.jpg',
         });
-        assert.ok(status.providers.find(v => v.type === 'oauth_facebook' && v.value === 'facebook-user-123').verified_at !== null);
-        assert.strictEqual(status.providers.find(v => v.type === 'email' && v.value === 'test@example.com').verified_at, null);
+        assert.ok(status.providers.find(v => (v.type === 'oauth_facebook') && (v.value === 'facebook-user-123')).verified_at !== null);
+        assert.strictEqual(status.providers.find(v => (v.type === 'email') && (v.value === 'test@example.com')).verified_at, null);
     });
 
 });
