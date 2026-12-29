@@ -54,7 +54,7 @@ exports.up = async function (knex) {
  * @returns { Promise<void> }
  */
 exports.down = async function (knex) {
-    for (const ident of await names_find(knex, v => is_composed_from_typed(v))) {
+    for (const ident of await names_find(knex, v => is_typed_decomposed(v))) {
         await name_give(knex, ident, name_typed(ident));
     }
 };
@@ -64,8 +64,9 @@ exports.down = async function (knex) {
 // batch at a time.
 async function names_find(knex, is_wanted)
 {
-    const out = [];
     let id = 0;
+
+    const out = [];
     while (true) {
         const rows = await knex('user_identities').whereIn('type', ['email', 'username']).where('id', '>', id).orderBy('id').limit(BATCH_SIZE)
             .select('id', 'user_id', 'type', 'value', 'value_normalized', 'verified_at');
@@ -91,7 +92,7 @@ async function name_give(knex, ident, value_normalized)
 async function user_uid(knex, user_id)
 {
     const user = await knex('users').where({id: user_id}).first('uid');
-    return user?.uid ?? null;
+    return user ? user.uid : null;
 }
 
 function is_composed(name)
@@ -99,7 +100,7 @@ function is_composed(name)
     return name === name.normalize('NFC');
 }
 
-function is_composed_from_typed(ident)
+function is_typed_decomposed(ident)
 {
     const typed = name_typed(ident);
     return (typed !== ident.value_normalized) && (typed.normalize('NFC') === ident.value_normalized);

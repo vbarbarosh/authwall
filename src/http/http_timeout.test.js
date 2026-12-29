@@ -22,11 +22,12 @@ describe('src/http timeouts', function () {
         axios.interceptors.request.eject(interceptor);
     });
 
-    for (const [name, call] of [
-        ['http_get_json', options => http_get_json('https://slow.test/x', options)],
-        ['http_post_json', options => http_post_json('https://slow.test/x', {}, options)],
-        ['http_post_urlencoded', options => http_post_urlencoded('https://slow.test/x', {}, options)],
-    ]) {
+    const callers = [
+        {name: 'http_get_json', call: v => http_get_json('https://slow.test/x', v)},
+        {name: 'http_post_json', call: v => http_post_json('https://slow.test/x', {}, v)},
+        {name: 'http_post_urlencoded', call: v => http_post_urlencoded('https://slow.test/x', {}, v)},
+    ];
+    for (const {name, call} of callers) {
         it(`${name} sends a 15 s timeout by default`, async function () {
             await assert.rejects(call());
             assert.strictEqual(captured.timeout, 15000);

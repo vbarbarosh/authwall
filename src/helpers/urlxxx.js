@@ -33,7 +33,7 @@ function urlxxx(url)
 
 function redact_query(url, depth)
 {
-    if (typeof url !== 'string' || !url) {
+    if ((typeof url !== 'string') || !url) {
         return url;
     }
 

@@ -5,7 +5,7 @@ function email_without_tag(email_normalized)
     const at = email_normalized.lastIndexOf('@');
     const local = email_normalized.slice(0, at);
     const plus = local.indexOf('+', 1);
-    return plus === -1 ? email_normalized : `${local.slice(0, plus)}${email_normalized.slice(at)}`;
+    return (plus === -1) ? email_normalized : `${local.slice(0, plus)}${email_normalized.slice(at)}`;
 }
 
 module.exports = email_without_tag;

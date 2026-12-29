@@ -49,17 +49,13 @@ async function exchange_code_for_tokens(code, code_verifier, options)
     // Body-only credentials (`client_secret_post`) are rejected with 401 + WWW-Authenticate: Basic.
 
     const basic = Buffer.from(`${config.flows.twitter.client_id}:${config.flows.twitter.client_secret}`).toString('base64');
-    const tokens = await http_post_urlencoded('https://api.x.com/2/oauth2/token', {
+    const body = {
         grant_type: 'authorization_code',
         redirect_uri: config.flows.twitter.redirect_url,
         code,
         code_verifier,
-    }, {
-        ...options,
-        headers: {Authorization: `Basic ${basic}`},
-    });
-
-    return tokens;
+    };
+    return http_post_urlencoded('https://api.x.com/2/oauth2/token', body, {...options, headers: {Authorization: `Basic ${basic}`}});
 }
 
 async function fetch_user_info(tokens)

@@ -9,14 +9,13 @@ const make_config = require('./make_config');
 describe('make_config AUTHWALL_PUBLIC_URL', function () {
 
     it('refuses a value that is not a URL', function () {
-        assert.throws(function () {
-            make_config({
-                AUTHWALL_SECRET: '12345678901234567890123456789012',
-                AUTHWALL_PUBLIC_URL: 'not a url',
-                AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080',
-                AUTHWALL_FLOWS: 'username',
-            });
-        }, /AUTHWALL_PUBLIC_URL/);
+        const env = {
+            AUTHWALL_SECRET: '12345678901234567890123456789012',
+            AUTHWALL_PUBLIC_URL: 'not a url',
+            AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080',
+            AUTHWALL_FLOWS: 'username',
+        };
+        assert.throws(() => make_config(env), /AUTHWALL_PUBLIC_URL/);
     });
 
     it('accepts a valid URL', function () {

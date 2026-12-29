@@ -24,6 +24,9 @@ const IDLE_MS = 30*1000;
 // https://nodemailer.com/smtp/pooled/
 function make_mailer_smtp()
 {
+    let letters_under_way = 0;
+    let is_disposed = false;
+
     const server = parse_smtp_url(config.mailer.smtp.url);
     const from = parse_smtp_from(config.mailer.smtp.from);
     const connection_options = connection_options_from_server(server);
@@ -40,8 +43,6 @@ function make_mailer_smtp()
         disableFileAccess: true,
         disableUrlAccess: true,
     });
-    let letters_under_way = 0;
-    let is_disposed = false;
 
     return {
         // Every address goes apart from its name, in the letter and in the
@@ -227,9 +228,8 @@ function words_hide_sign_in(words, {user, password})
     if (password.length > user.length) {
         patterns.reverse();
     }
-    return words
-        .replace(/[A-Za-z0-9+/]+={0,2}/g, v => is_sign_in_base64(v, {user, password}) ? '***' : v)
-        .replace(new RegExp(patterns.join('|'), 'giu'), '***');
+    const words_without_base64 = words.replace(/[A-Za-z0-9+/]+={0,2}/g, v => is_sign_in_base64(v, {user, password}) ? '***' : v);
+    return words_without_base64.replace(new RegExp(patterns.join('|'), 'giu'), '***');
 }
 
 // AUTH LOGIN sends the user and the password each alone, AUTH PLAIN the two

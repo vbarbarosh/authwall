@@ -52,7 +52,7 @@ const authwall_env_vars_file = fs_path_resolve(__dirname, 'authwall_env_vars.txt
 const known_authwall_env_names = load_authwall_env_names();
 // The variables read below from the environment itself; every other one
 // reaches the configuration through a ${NAME} of the settings file.
-const env_names_read_here = ['AUTHWALL_DB', 'AUTHWALL_FLOWS', 'AUTHWALL_LOGGER', 'AUTHWALL_OPTIONAL_AUTH_PATHS', 'AUTHWALL_PUBLIC_PATHS', 'AUTHWALL_SECRET', 'AUTHWALL_TRUST_PROXY'];
+const ENV_NAMES_READ_HERE = ['AUTHWALL_DB', 'AUTHWALL_FLOWS', 'AUTHWALL_LOGGER', 'AUTHWALL_OPTIONAL_AUTH_PATHS', 'AUTHWALL_PUBLIC_PATHS', 'AUTHWALL_SECRET', 'AUTHWALL_TRUST_PROXY'];
 
 // Every Docker recipe mounts a host folder at data/, and the image runs as
 // its node user: a folder Docker made as root for a missing mount, or one of
@@ -84,7 +84,7 @@ function make_config(input = {})
         throw new Error('AUTHWALL_SEED and AUTHWALL_SEED_FILE are both set: the seed users come from one of them');
     }
 
-    const config = {
+    const out = {
         sign_up: make(settings.sign_up, {
             enabled: {type: 'bool', default: true, before: strict_bool('AUTHWALL_SIGN_UP')},
         }),
@@ -324,27 +324,27 @@ function make_config(input = {})
         }),
     };
 
-    config.upstream.set_headers = parse_set_headers(config.upstream.set_headers);
-    config.upstream.unset_headers = parse_unset_headers(config.upstream.unset_headers);
+    out.upstream.set_headers = parse_set_headers(out.upstream.set_headers);
+    out.upstream.unset_headers = parse_unset_headers(out.upstream.unset_headers);
 
-    config.mailer.provider = resolve_mailer_provider(config.mailer);
-    validate_mailer(config.mailer);
+    out.mailer.provider = resolve_mailer_provider(out.mailer);
+    validate_mailer(out.mailer);
 
-    if (config.mailer.provider === 'fake' && (settings.mailer?.provider !== 'fake')) {
-        config.mailer.enabled = false;
+    if ((out.mailer.provider === 'fake') && (settings.mailer?.provider !== 'fake')) {
+        out.mailer.enabled = false;
     }
 
-    config.sentry.enabled = Boolean(config.sentry.dsn);
+    out.sentry.enabled = Boolean(out.sentry.dsn);
 
-    Object.assign(config.flows.magic_link, parse_magic_link_setting(config.flows.magic_link.mode, {mailer_enabled: config.mailer.enabled}));
-    Object.assign(config.confirm_email, parse_magic_link_setting(config.confirm_email.mode, {
-        mailer_enabled: config.mailer.enabled,
+    Object.assign(out.flows.magic_link, parse_magic_link_setting(out.flows.magic_link.mode, {mailer_enabled: out.mailer.enabled}));
+    Object.assign(out.confirm_email, parse_magic_link_setting(out.confirm_email.mode, {
+        mailer_enabled: out.mailer.enabled,
         env_name: 'AUTHWALL_CONFIRM_EMAIL',
     }));
     // Off, a sign-up asks to confirm nothing; an address added later is still
     // confirmed, by its link alone: no page shows a box for a code then.
-    if (!config.confirm_email.enabled) {
-        config.confirm_email.mode = 'link';
+    if (!out.confirm_email.enabled) {
+        out.confirm_email.mode = 'link';
     }
 
     // A provider is on with all three of its variables and off with none of
@@ -353,7 +353,7 @@ function make_config(input = {})
     // flows to their automatic choice, which opened the password form and its
     // sign-up in its place.
     for (const [name, label] of [['google', 'Google'], ['github', 'GitHub'], ['microsoft', 'Microsoft'], ['facebook', 'Facebook'], ['twitter', 'X'], ['discord', 'Discord']]) {
-        const flow = config.flows[name];
+        const flow = out.flows[name];
         const missing = ['client_id', 'client_secret', 'redirect_url'].filter(v => !flow[v]);
         if (!flow.enabled || !missing.length) {
             continue;
@@ -367,47 +367,46 @@ function make_config(input = {})
     }
 
     const flows_settings = {
-        password_enabled: config.flows.password.enabled,
-        username_enabled: config.flows.password.allow_username,
-        email_enabled: config.flows.password.allow_email,
-        magic_link_enabled: config.flows.magic_link.enabled,
-        magic_link_mode: config.flows.magic_link.mode,
-        mailer_enabled: config.mailer.enabled,
-        google_enabled: config.flows.google.enabled,
-        github_enabled: config.flows.github.enabled,
-        microsoft_enabled: config.flows.microsoft.enabled,
-        facebook_enabled: config.flows.facebook.enabled,
-        twitter_enabled: config.flows.twitter.enabled,
-        discord_enabled: config.flows.discord.enabled,
+        password_enabled: out.flows.password.enabled,
+        username_enabled: out.flows.password.allow_username,
+        email_enabled: out.flows.password.allow_email,
+        magic_link_enabled: out.flows.magic_link.enabled,
+        magic_link_mode: out.flows.magic_link.mode,
+        mailer_enabled: out.mailer.enabled,
+        google_enabled: out.flows.google.enabled,
+        github_enabled: out.flows.github.enabled,
+        microsoft_enabled: out.flows.microsoft.enabled,
+        facebook_enabled: out.flows.facebook.enabled,
+        twitter_enabled: out.flows.twitter.enabled,
+        discord_enabled: out.flows.discord.enabled,
     };
     const flows = parse_flows_setting(env.AUTHWALL_FLOWS, flows_settings);
-    Object.assign(config.flows.password, flows.password);
-    Object.assign(config.flows.magic_link, flows.magic_link);
-    Object.assign(config.flows.google, flows.google);
-    Object.assign(config.flows.github, flows.github);
-    Object.assign(config.flows.microsoft, flows.microsoft);
-    Object.assign(config.flows.facebook, flows.facebook);
-    Object.assign(config.flows.twitter, flows.twitter);
-    Object.assign(config.flows.discord, flows.discord);
+    Object.assign(out.flows.password, flows.password);
+    Object.assign(out.flows.magic_link, flows.magic_link);
+    Object.assign(out.flows.google, flows.google);
+    Object.assign(out.flows.github, flows.github);
+    Object.assign(out.flows.microsoft, flows.microsoft);
+    Object.assign(out.flows.facebook, flows.facebook);
+    Object.assign(out.flows.twitter, flows.twitter);
+    Object.assign(out.flows.discord, flows.discord);
 
-    resolve_email_verification_required(config);
-    validate_email_verification_required(config);
+    resolve_email_verification_required(out);
+    validate_email_verification_required(out);
+
     // The AUTHWALL_FLOWS that turns flows off, named by a refusal as a way
     // out only when the start with it gets through.
-    function flows_off(names) {
-        return flows_off_that_start(env, config, flows_settings, names);
-    }
-    validate_email_access_rules(config, flows_off);
+    const flows_off = flows_off_that_start.bind(null, env, out, flows_settings);
+    validate_email_access_rules(out, flows_off);
 
-    if (config.cookie.same_site === 'none' && !config.cookie.secure) {
+    if ((out.cookie.same_site === 'none') && !out.cookie.secure) {
         throw new Error('cookie.same_site=none requires cookie.secure=true');
     }
-    assert_strict_cookie_without_providers(config, flows_off);
-    assert_secure_cookie_over_https(config);
-    assert_cookie_domain_holds_public_host(config, public_url_given);
-    assert_upstream_not_authwall(config);
+    assert_strict_cookie_without_providers(out, flows_off);
+    assert_secure_cookie_over_https(out);
+    assert_cookie_domain_holds_public_host(out, public_url_given);
+    assert_upstream_not_authwall(out);
 
-    return config;
+    return out;
 }
 
 // A provider's sign-in comes back by a navigation the provider's page
@@ -661,7 +660,7 @@ function validate_authwall_env_names(env, settings_text)
 // for nothing.
 function assert_env_read(env, settings_parsed)
 {
-    const read = new Set([...env_names_read_here, ...yaml_var_names(settings_parsed)]);
+    const read = new Set([...ENV_NAMES_READ_HERE, ...yaml_var_names(settings_parsed)]);
     const unread = Object.keys(env).filter(v => v.startsWith('AUTHWALL_') && !read.has(v) && !is_unset(env[v])).sort();
     if (unread.length) {
         throw new Error(`config/settings.yaml does not read ${unread.join(', ')}: the file is older than this Authwall, or its line was replaced. Put the line of this version's file back, or unset the variable`);
@@ -754,12 +753,13 @@ function validate_email_verification_required(config)
 // contradictory AUTHWALL_CONFIRM_EMAIL_REQUIRED already does.
 function validate_email_access_rules(config, flows_off)
 {
-    const configured = [
-        ['AUTHWALL_ALLOWED_EMAILS', config.access.allowed_emails],
-        ['AUTHWALL_ALLOWED_DOMAINS', config.access.allowed_domains],
-        ['AUTHWALL_DENIED_EMAILS', config.access.denied_emails],
-        ['AUTHWALL_DENIED_DOMAINS', config.access.denied_domains],
-    ].filter(([_, values]) => values.length).map(([name]) => name);
+    const values_by_name = {
+        AUTHWALL_ALLOWED_EMAILS: config.access.allowed_emails,
+        AUTHWALL_ALLOWED_DOMAINS: config.access.allowed_domains,
+        AUTHWALL_DENIED_EMAILS: config.access.denied_emails,
+        AUTHWALL_DENIED_DOMAINS: config.access.denied_domains,
+    };
+    const configured = Object.keys(values_by_name).filter(v => values_by_name[v].length);
     if (!configured.length) {
         return;
     }
@@ -835,7 +835,7 @@ function email_flow_enabled(config)
 
 function oauth_flow_enabled(config)
 {
-    return ['google', 'github', 'microsoft', 'facebook', 'twitter', 'discord'].some(name => config.flows[name].enabled);
+    return ['google', 'github', 'microsoft', 'facebook', 'twitter', 'discord'].some(v => config.flows[v].enabled);
 }
 
 // The AUTHWALL_FLOWS that turns these flows off, when the start with it
@@ -869,7 +869,7 @@ function flows_off_that_start(env, config, flows_settings, names)
 
 function resolve_mailer_provider(mailer)
 {
-    if (mailer.provider && mailer.provider !== 'auto') {
+    if (mailer.provider && (mailer.provider !== 'auto')) {
         return mailer.provider;
     }
 

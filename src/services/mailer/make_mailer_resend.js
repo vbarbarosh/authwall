@@ -60,7 +60,8 @@ function make_mailer_resend()
 function throw_resend_error(error)
 {
     const response = error.response?.data;
-    const message = response?.message || response?.error?.message || error.message;
+    const refusal = response ?? {};
+    const message = refusal.message || refusal.error?.message || error.message;
     throw new Error(`Email delivery failed: ${message}\n\n${JSON.stringify(response ?? {message: error.message})}`);
 }
 

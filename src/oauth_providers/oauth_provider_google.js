@@ -48,16 +48,15 @@ function build_authorization_url(state, code_challenge, code_challenge_method)
 
 async function exchange_code_for_tokens(code, code_verifier, options)
 {
-    const tokens = await http_post_urlencoded('https://oauth2.googleapis.com/token', {
+    const body = {
         client_id: config.flows.google.client_id,
         client_secret: config.flows.google.client_secret,
         redirect_uri: config.flows.google.redirect_url,
         grant_type: 'authorization_code',
         code,
         code_verifier,
-    }, options);
-
-    return tokens;
+    };
+    return http_post_urlencoded('https://oauth2.googleapis.com/token', body, options);
 }
 
 async function fetch_user_info(tokens)

@@ -16,22 +16,18 @@ describe('parse_authwall_seed', function () {
     // AW-128: the password was cut at its ":" and the rest read as the addresses.
     it('refuses a compact entry of more than three fields by its place, without quoting it', function () {
         const seed = 'ops:pass-2:;admin:Winter:PASSWORD-1:admin@myapp.test';
-        assert.throws(function () {
-            parse_authwall_seed(seed);
-        }, function (e) {
-            assert.strictEqual(e.message, 'AUTHWALL_SEED: entry 2 has more than three fields; a password with ":" or ";" in it goes in the JSON form');
-            assert.ok(!String(e.stack).includes('PASSWORD'), e.stack);
+        assert.throws(() => parse_authwall_seed(seed), function (error) {
+            assert.strictEqual(error.message, 'AUTHWALL_SEED: entry 2 has more than three fields; a password with ":" or ";" in it goes in the JSON form');
+            assert.ok(!String(error.stack).includes('PASSWORD'), error.stack);
             return true;
         });
     });
 
     it('refuses a compact entry with no ":" by its place, without quoting it', function () {
         const seed = 'admin:Winter-PASSWORD-1:a@myapp.test;b@myapp.test';
-        assert.throws(function () {
-            parse_authwall_seed(seed);
-        }, function (e) {
-            assert.strictEqual(e.message, 'AUTHWALL_SEED: entry 2 has no ":"; an entry is username:password:emails, and "," separates its addresses');
-            assert.ok(!String(e.stack).includes('myapp'), e.stack);
+        assert.throws(() => parse_authwall_seed(seed), function (error) {
+            assert.strictEqual(error.message, 'AUTHWALL_SEED: entry 2 has no ":"; an entry is username:password:emails, and "," separates its addresses');
+            assert.ok(!String(error.stack).includes('myapp'), error.stack);
             return true;
         });
     });
@@ -46,20 +42,16 @@ describe('parse_authwall_seed', function () {
     // AW-127: an uncaught JSON.parse error printed the seed, passwords and all.
     it('refuses JSON that does not parse without quoting it', function () {
         const seed = '[{"username":"admin","password":"Winter-PASSWORD-1" "emails":[]}]';
-        assert.throws(function () {
-            parse_authwall_seed(seed);
-        }, function (e) {
-            assert.strictEqual(e.message, 'AUTHWALL_SEED: not valid JSON');
-            assert.ok(!String(e.stack).includes('PASSWORD'), e.stack);
+        assert.throws(() => parse_authwall_seed(seed), function (error) {
+            assert.strictEqual(error.message, 'AUTHWALL_SEED: not valid JSON');
+            assert.ok(!String(error.stack).includes('PASSWORD'), error.stack);
             return true;
         });
     });
 
     it('refuses a JSON seed that is not an array of objects', function () {
         for (const seed of ['[1, 2]', '[null]', '[["admin", "Winter-PASSWORD-1"]]']) {
-            assert.throws(function () {
-                parse_authwall_seed(seed);
-            }, /^Error: AUTHWALL_SEED: a JSON seed is an array of objects$/, seed);
+            assert.throws(() => parse_authwall_seed(seed), /^Error: AUTHWALL_SEED: a JSON seed is an array of objects$/, seed);
         }
     });
 
@@ -74,11 +66,9 @@ describe('parse_authwall_seed', function () {
             [[{username: 'ops', password: 'pass-1'}, {username: 'admin', password: long}], 'config/settings.yaml seed_users: user 2'],
         ];
         for (const [seed, place] of cases) {
-            assert.throws(function () {
-                parse_authwall_seed(seed);
-            }, function (e) {
-                assert.strictEqual(e.message, `${place} has a password of more than 72 bytes, of which bcrypt reads 72: what comes after would not count; use a shorter one`);
-                assert.ok(!String(e.stack).includes('PASSWORD'), e.stack);
+            assert.throws(() => parse_authwall_seed(seed), function (error) {
+                assert.strictEqual(error.message, `${place} has a password of more than 72 bytes, of which bcrypt reads 72: what comes after would not count; use a shorter one`);
+                assert.ok(!String(error.stack).includes('PASSWORD'), error.stack);
                 return true;
             });
         }

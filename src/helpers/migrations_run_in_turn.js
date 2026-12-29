@@ -26,7 +26,7 @@ async function migrations_run_in_turn(db, log, fn)
     }
     const connection = await db.client.acquireRawConnection();
     try {
-        await migrations_lock_by_name_get(db, connection);
+        await migrations_named_lock_get(db, connection);
         await migrations_lock_left_release(db, log);
         const in_part_before = await migrations_in_part_list(db);
         try {
@@ -111,7 +111,7 @@ async function is_galera_node(db)
 // start waits, as it waits for knex's lock, and bin/migrate stops. A copy
 // whose host went down holds it until MySQL finds its connection gone; the
 // start's message then names IS_USED_LOCK and KILL.
-async function migrations_lock_by_name_get(db, connection)
+async function migrations_named_lock_get(db, connection)
 {
     const name = await db.first(db.raw("LEFT(CONCAT('authwall_migrations:', DATABASE()), 64) AS name")).connection(connection).then(v => v.name);
     const taken = await db.first(db.raw('GET_LOCK(?, 0) AS taken', [name])).connection(connection).then(v => v.taken);

@@ -19,9 +19,9 @@ const MAX_LENGTH_TYPED = 255;
 // itself asks for (RFC 6532), whichever is typed.
 function normalize_email(email)
 {
-    const typed = String(email||'');
+    const typed = String(email || '');
     const s = typed.trim().toLowerCase().normalize('NFC');
-    if (!s || s.length > 254 || typed.length > MAX_LENGTH_TYPED || HIDDEN_BY_COMPOSING.test(typed) || !SHAPE.test(s) || has_control_chars(s)) {
+    if (!s || (s.length > 254) || (typed.length > MAX_LENGTH_TYPED) || HIDDEN_BY_COMPOSING.test(typed) || !SHAPE.test(s) || has_control_chars(s)) {
         return null;
     }
     const at = s.lastIndexOf('@');
@@ -36,7 +36,7 @@ function normalize_email(email)
         if (!base) {
             return null;
         }
-        return base + '@' + domain;
+        return `${base}@${domain}`;
     }
     return s;
 }
@@ -45,7 +45,7 @@ function has_control_chars(s)
 {
     for (let i = 0; i < s.length; ++i) {
         const c = s.charCodeAt(i);
-        if (c < 32 || c === 127) {
+        if ((c < 32) || (c === 127)) {
             return true;
         }
     }

@@ -15,14 +15,16 @@ function record_confirmation(req, kind)
     const same_ask = (confirmation_key(req.session.confirmed_for) === confirmation_key(asked));
     const given = same_ask ? recent_confirmation_kinds(req) : [];
     const now = new Date().toJSON();
-    const times = Object.fromEntries(given.map(v => [v, req.session.confirmed_times?.[v] ?? req.session.confirmed_at]));
+    const times_before = req.session.confirmed_times ?? {};
+    const times = Object.fromEntries(given.map(v => [v, times_before[v] ?? req.session.confirmed_at]));
     times[kind] = now;
     req.session.confirmed_at = now;
     req.session.confirmed_for = asked;
     req.session.confirmed_with = Object.keys(times);
     req.session.confirmed_times = times;
     browser_key_give(req);
-    return Object.keys(times).length >= (asked?.factors ?? 1);
+    const {factors = 1} = asked ?? {};
+    return Object.keys(times).length >= factors;
 }
 
 module.exports = record_confirmation;

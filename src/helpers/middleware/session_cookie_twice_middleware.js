@@ -89,7 +89,7 @@ function stray_session_cookie_erasers(hostname, segments, partitioned)
         paths.push(path, `${path}/`);
     }
 
-    const own_domain = config.cookie.domain?.replace(/^\./, '') ?? null;
+    const own_domain = config.cookie.domain ? config.cookie.domain.replace(/^\./, '') : null;
     const secure = config.cookie.secure ? '; Secure' : '';
     const out = [];
     for (const domain of domains) {
@@ -110,9 +110,9 @@ function stray_session_cookie_erasers(hostname, segments, partitioned)
 // and the line's end counted; none when there is nothing to erase.
 function in_rounds(erasers)
 {
-    const out = [];
-
     let bytes = ERASE_BYTES;
+
+    const out = [];
     for (const eraser of erasers) {
         const size = eraser.length + 14;
         if (bytes + size > ERASE_BYTES) {

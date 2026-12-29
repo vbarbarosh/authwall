@@ -12,9 +12,7 @@ describe('strict_link_url', function () {
 
     it('refuses a user or a password, never printing them', function () {
         for (const value of ['https://ann:S3CRET@auth.example.com/auth/google/callback', 'https://ann@auth.example.com/', 'https://:S3CRET@auth.example.com/']) {
-            assert.throws(() => check_redirect_url(value), function (error) {
-                return (error.message === 'AUTHWALL_GOOGLE_REDIRECT_URL must have no user and no password, such as https://auth.example.com/auth/google/callback') && !error.message.includes('S3CRET');
-            }, value);
+            assert.throws(() => check_redirect_url(value), {message: 'AUTHWALL_GOOGLE_REDIRECT_URL must have no user and no password, such as https://auth.example.com/auth/google/callback'}, value);
         }
     });
 

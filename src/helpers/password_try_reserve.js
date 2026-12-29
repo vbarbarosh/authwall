@@ -39,8 +39,9 @@ const POLL_MAX_MS = 60;
 // records_prune.
 async function password_try_reserve(req, name, ident)
 {
-    const wait_until = Date.now() + WAIT_MS;
     let mark;
+
+    const wait_until = Date.now() + WAIT_MS;
     while (true) {
         const uid = random_uid_password_try();
         await db('password_tries').insert({uid, identity_type: name.type, identity_value_normalized: name.value_normalized, created_at: new Date()});
@@ -62,8 +63,8 @@ async function password_try_reserve(req, name, ident)
         await timers.setTimeout(random_int(POLL_MIN_MS, POLL_MAX_MS));
     }
 
-    const account = await db('users').where({id: ident?.user_id ?? 0}).first('uid');
-    als.logger.write(`[password_try_refused] user_uid=${account?.uid ?? null} ip=${log_value_from_string(String(req.ip))}`);
+    const account = await db('users').where({id: ident ? ident.user_id : 0}).first('uid');
+    als.logger.write(`[password_try_refused] user_uid=${account ? account.uid : null} ip=${log_value_from_string(String(req.ip))}`);
     throw new TooManyRequests();
 }
 

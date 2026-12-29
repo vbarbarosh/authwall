@@ -12,7 +12,8 @@ const insert_auth_event = require('../insert_auth_event');
 async function assert_confirmation_shown(req, shown_uid, method)
 {
     const confirmation = confirmation_from_session(req.session);
-    if ((confirmation?.uid ?? null) === shown_uid) {
+    const {uid = null} = confirmation ?? {};
+    if (uid === shown_uid) {
         return;
     }
     await insert_auth_event({

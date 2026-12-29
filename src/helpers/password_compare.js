@@ -2,12 +2,12 @@ const bcrypt = require('bcrypt');
 const config = require('../../config');
 const random_base62 = require('./random/random_base62');
 
-// The cost a bcrypt hash was made at, as it writes it: $2b$12$….
-const BCRYPT_COST = /^\$2[aby]?\$(\d\d)\$/;
-
 // A hash of a random value, made at the cost set now: no password is its,
 // and comparing one with it takes the time an account's hash takes.
 let stand_in_hash = null;
+
+// The cost a bcrypt hash was made at, as it writes it: $2b$12$….
+const BCRYPT_COST = /^\$2[aby]?\$(\d\d)\$/;
 
 // Whether the password is the one the hash was made of, answered in the time
 // of a compare at the cost set now (AUTHWALL_BCRYPT_ROUNDS), whatever the
@@ -25,7 +25,8 @@ async function password_compare(password, password_hash)
         await bcrypt.compare(password, stand_in_hash);
         return false;
     }
-    const cost = Number(BCRYPT_COST.exec(password_hash)?.[1] ?? config.bcrypt_rounds);
+    const match = BCRYPT_COST.exec(password_hash);
+    const cost = match ? Number(match[1]) : config.bcrypt_rounds;
     if (cost >= config.bcrypt_rounds) {
         return bcrypt.compare(password, password_hash);
     }

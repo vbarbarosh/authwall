@@ -23,7 +23,7 @@ describe('return_url_from_request', function () {
         return {host, query: {return: value}};
     }
 
-    const CASES = [
+    const cases = [
         ['notes.mydomain.test', '/page?a=1', 'https://notes.mydomain.test/page?a=1'],
         ['notes.mydomain.test:3000', '/page', 'https://notes.mydomain.test:3000/page'],
         ['NOTES.mydomain.test', '/page', 'https://notes.mydomain.test/page'],
@@ -34,7 +34,7 @@ describe('return_url_from_request', function () {
         ['notes.mydomain.test', '//evil.test/x', null],
         ['notes.mydomain.test', undefined, null],
     ];
-    for (const [host, value, expected] of CASES) {
+    for (const [host, value, expected] of cases) {
         it(`takes ${JSON.stringify(value)} asked on ${host} for ${JSON.stringify(expected)}`, function () {
             assert.strictEqual(return_url_from_request(request_of(host, value)), expected);
         });

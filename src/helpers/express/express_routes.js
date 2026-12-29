@@ -1,7 +1,6 @@
 function express_routes(app, routes, prepend = [])
 {
-    for (let i = 0, ii = routes.length; i < ii; ++i) {
-        const route = routes[i];
+    for (const route of routes) {
         if (route.routes) {
             express_routes(app, route.routes, prepend.concat(route.prepend || []));
             continue;

@@ -71,8 +71,9 @@ async function rows_delete_before(table, columns, cutoff)
 // in the folder is not Authwall's and stays.
 async function day_logs_delete_before(cutoff)
 {
-    const cutoff_day = cutoff.toISOString().slice(0, 10);
     let total = 0;
+
+    const cutoff_day = cutoff.toISOString().slice(0, 10);
     for (const name of await fs.promises.readdir(config.logs_dir)) {
         const match = name.match(DAY_LOG_FILE);
         if (match && (match[1] < cutoff_day)) {

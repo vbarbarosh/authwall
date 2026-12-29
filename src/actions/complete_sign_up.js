@@ -13,7 +13,7 @@ const send_email_nothrow = require('../helpers/send_email_nothrow');
 const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
-const welcome_and_confirm_email_mode_to_email = {
+const WELCOME_EMAIL_BY_MODE = {
     link: const_email.welcome_and_confirm_email_without_code,
     code: const_email.welcome_and_confirm_email_without_link,
     link_and_code: const_email.welcome_and_confirm_email,
@@ -51,8 +51,8 @@ async function complete_sign_up(req, res, user, token, ident, auth_event_custom 
         // The account stands when its welcome fails; the link in it goes, so
         // the verify page's Resend sends at once.
         try {
-            await send_email_or_remove_row({
-                name: welcome_and_confirm_email_mode_to_email[config.confirm_email.mode],
+            const mail = {
+                name: WELCOME_EMAIL_BY_MODE[config.confirm_email.mode],
                 user,
                 to: email_and_name,
                 placeholders: {
@@ -62,7 +62,8 @@ async function complete_sign_up(req, res, user, token, ident, auth_event_custom 
                     code,
                     expires_minutes: config.confirm_email.expires_minutes,
                 },
-            }, 'email_verify_tokens', {token_hash: crypto_hash_sha256(token).toString('base64url')});
+            };
+            await send_email_or_remove_row(mail, 'email_verify_tokens', {token_hash: crypto_hash_sha256(token).toString('base64url')});
         }
         catch (error) {
             report_error(error);

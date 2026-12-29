@@ -181,10 +181,7 @@ async function callback_get(oauth_provider, req, res)
     const user_info = await oauth_provider.fetch_user_info(tokens);
     const sub = oauth_sub(user_info.sub);
 
-    let ident = await db('user_identities').where({
-        type: oauth_provider.user_identity_type,
-        value_normalized: sub,
-    }).first();
+    let ident = await db('user_identities').where({type: oauth_provider.user_identity_type, value_normalized: sub}).first();
 
     const oauth_intent = oauth_intent_from_state(state);
     if (oauth_intent === const_oauth_intent.confirm) {
@@ -224,7 +221,7 @@ async function callback_get(oauth_provider, req, res)
         // The profile asks as the sign-in page does, before the owner is
         // asked to confirm: "Connect anyway" comes through the provider
         // once more with the uid of the ask.
-        const not_mine_emails = oauth_not_mine?.emails ?? [];
+        const not_mine_emails = oauth_not_mine ? oauth_not_mine.emails : [];
         await ask_before_an_account_is_removed(oauth_provider, req, verified_emails, not_mine_emails, {
             user_id: req.session.user_id,
             params: {connect: 1},
@@ -317,7 +314,7 @@ async function callback_get(oauth_provider, req, res)
                 for (const verified_email of verified_emails) {
                     const not_mine = not_mine_emails.includes(verified_email.email_normalized);
                     out.push(await release_pending_email(req, verified_email.email_normalized, {user_id: req.session.user_id, proof: true, keep_account: !not_mine}));
-                    await db('user_identities').insert({
+                    const row = {
                         uid: random_uid_user_identity(),
                         user_id: req.session.user_id,
                         type: const_user_identity.email,
@@ -326,7 +323,9 @@ async function callback_get(oauth_provider, req, res)
                         created_at: now,
                         updated_at: now,
                         verified_at: now,
-                    }).onConflict(['type', 'value_normalized']).ignore();
+                    };
+                    await db('user_identities').insert(row).onConflict(['type', 'value_normalized']).ignore();
+
                     // The same address, still pending on this account, is the
                     // one the provider vouches for: it counts now (AW-51).
                     await db('user_identities')
@@ -399,9 +398,9 @@ async function callback_get(oauth_provider, req, res)
         });
     }
     else {
-        await assert_emails_held_by_no_account(oauth_provider, req, verified_emails, sub);
+        await assert_emails_unheld(oauth_provider, req, verified_emails, sub);
         assert_sign_up_enabled();
-        const not_mine_emails = oauth_not_mine?.emails ?? [];
+        const not_mine_emails = oauth_not_mine ? oauth_not_mine.emails : [];
         await ask_before_an_account_is_removed(oauth_provider, req, verified_emails, not_mine_emails, {
             params: oauth_return_url ? {return: oauth_return_url} : {},
             message: oauth_provider.error_account_would_be_removed,
@@ -441,7 +440,7 @@ async function callback_get(oauth_provider, req, res)
                 // Every verified address, the provider's primary first: the
                 // oldest becomes the account's primary.
                 for (const verified_email of verified_emails) {
-                    await db('user_identities').insert({
+                    const row = {
                         uid: random_uid_user_identity(),
                         user_id,
                         type: const_user_identity.email,
@@ -450,7 +449,8 @@ async function callback_get(oauth_provider, req, res)
                         created_at: now,
                         updated_at: now,
                         verified_at: now,
-                    }).onConflict(['type', 'value_normalized']).ignore();
+                    };
+                    await db('user_identities').insert(row).onConflict(['type', 'value_normalized']).ignore();
                 }
                 if (verified_emails.length) {
                     await assign_primary_email(user_id);
@@ -459,7 +459,7 @@ async function callback_get(oauth_provider, req, res)
                 // one does.
                 const pending_email = pending_emails[0];
                 if (!verified_emails.length && pending_email) {
-                    await db('user_identities').insert({
+                    const row = {
                         uid: random_uid_user_identity(),
                         user_id,
                         type: const_user_identity.email,
@@ -468,7 +468,8 @@ async function callback_get(oauth_provider, req, res)
                         created_at: now,
                         updated_at: now,
                         verified_at: null,
-                    }).onConflict(['type', 'value_normalized']).ignore();
+                    };
+                    await db('user_identities').insert(row).onConflict(['type', 'value_normalized']).ignore();
                 }
                 return out;
             });
@@ -581,7 +582,7 @@ async function provider_identity_find_committed(oauth_provider, sub)
 // id, or they had a password before the passwords went off. The page then
 // says to ask the administrator, who connects this provider account by the
 // event recorded here (bin/provider-connect).
-async function assert_emails_held_by_no_account(oauth_provider, req, verified_emails, sub)
+async function assert_emails_unheld(oauth_provider, req, verified_emails, sub)
 {
     const users = await db('users').whereIn('id', db('user_identities')
         .select('user_id')
@@ -693,7 +694,12 @@ async function confirm_with_provider(oauth_provider, req, res, ident, shown_uid)
     await insert_auth_event({req, ident, event_type: const_auth_event.identity_confirmed, custom});
     // An action that wants a second way to confirm (account removal) comes
     // back to the confirmation page for it.
-    res.redirect(enough ? (confirmation_from_session(req.session)?.next ?? config.pages.profile) : config.pages.confirm);
+    if (!enough) {
+        res.redirect(config.pages.confirm);
+        return;
+    }
+    const {next = config.pages.profile} = confirmation_from_session(req.session) ?? {};
+    res.redirect(next);
 }
 
 // Whether the owner can be asked for a code: it goes to the primary
@@ -726,7 +732,7 @@ async function returns_primary_email(user_id, oauth_provider, verified_emails)
 // on the unique constraint.
 function oauth_sub(value)
 {
-    if (typeof value !== 'string' && typeof value !== 'number') {
+    if ((typeof value !== 'string') && (typeof value !== 'number')) {
         throw new ProviderAccountIdMissing();
     }
 

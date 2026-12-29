@@ -9,7 +9,7 @@ const return_url_from_request = require('../helpers/return_url_from_request');
 const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
-const magic_link_mode_to_email = {
+const MAGIC_LINK_EMAIL_BY_MODE = {
     link: const_email.magic_link_without_code,
     code: const_email.magic_link_without_link,
     link_and_code: const_email.magic_link,
@@ -25,7 +25,7 @@ async function complete_magic_link_request(req, res, email, code, token)
     // nothing, so a failure reaches the browser and the error handler.
     if (config.sign_up.enabled) {
         const ident = await db('user_identities').where({type: const_user_identity.email, value_normalized: await name_normalized_find(const_user_identity.email, email)}).first();
-        await send_magic_link_email(ident?.value ?? email.trim(), code, token, return_url);
+        await send_magic_link_email(ident ? ident.value : email.trim(), code, token, return_url);
         res.redirect(urlmod(config.pages.magic_link_notice, {email}));
         return;
     }
@@ -60,8 +60,8 @@ async function send_magic_link_email(email, code, token, return_url)
     const token_hash = crypto_hash_sha256(token).toString('base64url');
     const magic_link = await db('magic_links').where({token_hash}).first('email_normalized', 'code_hash');
     const mail_rows_where = magic_link?.code_hash ? {email_normalized: magic_link.email_normalized, code_hash: magic_link.code_hash} : {token_hash};
-    await send_email_or_remove_row({
-        name: magic_link_mode_to_email[config.flows.magic_link.mode],
+    const mail = {
+        name: MAGIC_LINK_EMAIL_BY_MODE[config.flows.magic_link.mode],
         to: {email},
         placeholders: {
             display_name: '',
@@ -69,7 +69,8 @@ async function send_magic_link_email(email, code, token, return_url)
             code,
             token,
         },
-    }, 'magic_links', mail_rows_where);
+    };
+    await send_email_or_remove_row(mail, 'magic_links', mail_rows_where);
 }
 
 module.exports = complete_magic_link_request;

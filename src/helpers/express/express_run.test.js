@@ -19,9 +19,10 @@ describe('express_run', function () {
     });
 
     it('calls ready after listening and setup, and resolves on close', async function () {
-        const app = express();
         let setup_server;
         let ready_count = 0;
+
+        const app = express();
         app.setup_server = function (server) {
             setup_server = server;
         };
@@ -82,9 +83,10 @@ describe('express_run', function () {
     });
 
     it('closes the server and rejects when setup throws', async function () {
-        const app = express();
         let started;
         let ready_count = 0;
+
+        const app = express();
         app.setup_server = function (server) {
             started = server;
             throw new Error('setup failed');

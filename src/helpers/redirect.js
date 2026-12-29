@@ -10,7 +10,8 @@ const allowed_return_url = require('./allowed_return_url');
 // address has a fragment of its own, empty where the page asked for has none.
 function redirect(req, res, default_url = '/')
 {
-    const url = allowed_return_url(req.query.return) ?? allowed_return_url(res.locals.return_url) ?? default_url;
+    const return_url = allowed_return_url(req.query.return) ?? allowed_return_url(res.locals.return_url);
+    const url = return_url ?? default_url;
     res.redirect((res.locals.adds_fragment && !url.includes('#')) ? `${url}#` : url);
 }
 

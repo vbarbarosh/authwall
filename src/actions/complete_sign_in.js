@@ -53,7 +53,7 @@ async function complete_sign_in(req, res, user, ident, auth_event_custom)
             date: format_date_pretty_24(new Date()),
             ip: req.session.ip ?? 'n/a',
             ua: format_mail_user_agent(req.session.ua),
-            reset_link: config.public_url + urlmod(config.pages.password_reset_request, {email: email_and_name?.email}),
+            reset_link: config.public_url + urlmod(config.pages.password_reset_request, {email: email_and_name.email}),
             sessions_link: config.public_url + config.pages.sessions,
         },
     });

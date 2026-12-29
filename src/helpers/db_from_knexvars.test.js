@@ -60,9 +60,11 @@ describe('db_from_knexvars', function () {
         await using _ = {[Symbol.asyncDispose]: () => db.destroy()};
         await db.raw('CREATE TABLE parents (id INTEGER PRIMARY KEY)');
         await db.raw('CREATE TABLE children (parent_id INTEGER REFERENCES parents (id) DEFERRABLE INITIALLY DEFERRED)');
-        await assert.rejects(db.transaction(async function (trx) {
+
+        async function orphan_insert(trx) {
             await trx('children').insert({parent_id: 1});
-        }), {message: 'COMMIT; - FOREIGN KEY constraint failed'});
+        }
+        await assert.rejects(db.transaction(orphan_insert), {message: 'COMMIT; - FOREIGN KEY constraint failed'});
         await db.transaction(async function (trx) {
             await trx('parents').insert({id: 2});
             await trx('children').insert({parent_id: 2});

@@ -11,10 +11,14 @@ function compile_trust_proxy(val)
         return val;
     }
     if (val === true) {
-        return () => true;
+        return function () {
+            return true;
+        };
     }
     if (typeof val === 'number') {
-        return (addr, i) => i < val;
+        return function (addr, i) {
+            return i < val;
+        };
     }
     if (typeof val === 'string') {
         val = val.split(/ *, */);

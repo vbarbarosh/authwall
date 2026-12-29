@@ -55,16 +55,20 @@ describe('make_logger_daily', function () {
         const stdout = [];
         const saved_stderr_write = process.stderr.write;
         const saved_stdout_write = process.stdout.write;
-        process.stderr.write = s => stderr.push(s);
-        process.stdout.write = s => stdout.push(s);
+        process.stderr.write = function (text) {
+            return stderr.push(text);
+        };
+        process.stdout.write = function (text) {
+            return stdout.push(text);
+        };
 
         try {
             const logger = make_logger_daily();
             logger.write('before');
 
             const deadline = Date.now() + 1000;
-            while (!stderr.length && Date.now() < deadline) {
-                await new Promise(resolve => setImmediate(resolve));
+            while (!stderr.length && (Date.now() < deadline)) {
+                await new Promise(v => setImmediate(v));
             }
 
             logger.write('after');

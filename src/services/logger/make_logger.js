@@ -52,8 +52,8 @@ const inst = cuid2.init();
 function make_logger(params = {})
 {
     const parent_uid = params.parent_uid ?? null;
-    const decorate = params.decorate ?? (s => s);
-    const append = params.append ?? (s => console.log(s));
+    const decorate = params.decorate ?? message_as_written;
+    const append = params.append ?? line_print;
     const group_uid = params.group_uid ?? inst();
 
     const out = {
@@ -75,6 +75,16 @@ function make_logger(params = {})
     return out;
 }
 
+function message_as_written(message)
+{
+    return message;
+}
+
+function line_print(line)
+{
+    console.log(line);
+}
+
 // function format_line(group_uid, message)
 // {
 //     const s = message.trim();
@@ -93,12 +103,12 @@ function make_logger(params = {})
 
 function format_line(group_uid, message)
 {
-    const s = message.trim();
-
-    // collect leading tags: [..][..]...
     let i = 0;
     let tags = '';
 
+    const s = message.trim();
+
+    // collect leading tags: [..][..]...
     while (s[i] === '[') {
         const j = s.indexOf(']', i);
         if (j === -1) {
@@ -114,7 +124,7 @@ function format_line(group_uid, message)
     }
 
     const rest = s.slice(i);
-    return `[${group_uid}]` + tags + (rest ? ' ' + rest : '');
+    return `[${group_uid}]${tags}${rest ? ` ${rest}` : ''}`;
 }
 
 module.exports = make_logger;

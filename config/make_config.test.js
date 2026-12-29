@@ -146,12 +146,13 @@ describe('make_config', function () {
     });
 
     it('refuses AUTHWALL_SEED and AUTHWALL_SEED_FILE together', function () {
-        assert.throws(() => make_config({
+        const env = {
             AUTHWALL_SECRET: '12345678901234567890123456789012',
             AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080',
             AUTHWALL_SEED: 'alice:alice-pass-1',
             AUTHWALL_SEED_FILE: '/nonexistent/users.csv',
-        }), /AUTHWALL_SEED and AUTHWALL_SEED_FILE are both set/);
+        };
+        assert.throws(() => make_config(env), /AUTHWALL_SEED and AUTHWALL_SEED_FILE are both set/);
     });
 
     it('configures Sentry when AUTHWALL_SENTRY_DSN is set', function () {
@@ -240,14 +241,12 @@ describe('make_config', function () {
     });
 
     it('rejects explicit email confirmation mode without a configured mailer', function () {
-        assert.throws(
-            () => make_config({
-                AUTHWALL_SECRET: '12345678901234567890123456789012',
-                AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080',
-                AUTHWALL_CONFIRM_EMAIL: 'code',
-            }),
-            /AUTHWALL_CONFIRM_EMAIL=code requires a configured mailer/
-        );
+        const env = {
+            AUTHWALL_SECRET: '12345678901234567890123456789012',
+            AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080',
+            AUTHWALL_CONFIRM_EMAIL: 'code',
+        };
+        assert.throws(() => make_config(env), /AUTHWALL_CONFIRM_EMAIL=code requires a configured mailer/);
     });
 
     describe('a mail server of its own', function () {
@@ -319,15 +318,13 @@ describe('make_config', function () {
     });
 
     it('rejects explicit email verification enable without email flow', function () {
-        assert.throws(
-            () => make_config({
-                AUTHWALL_SECRET: '12345678901234567890123456789012',
-                AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080',
-                AUTHWALL_FLOWS: 'username',
-                AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'true',
-            }),
-            /AUTHWALL_CONFIRM_EMAIL_REQUIRED requires the email flow or Facebook to be enabled/
-        );
+        const env = {
+            AUTHWALL_SECRET: '12345678901234567890123456789012',
+            AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080',
+            AUTHWALL_FLOWS: 'username',
+            AUTHWALL_CONFIRM_EMAIL_REQUIRED: 'true',
+        };
+        assert.throws(() => make_config(env), /AUTHWALL_CONFIRM_EMAIL_REQUIRED requires the email flow or Facebook to be enabled/);
     });
 
     it('rejects invalid access-list emails instead of silently dropping them', function () {
@@ -342,32 +339,28 @@ describe('make_config', function () {
     });
 
     it('rejects unrecognized AUTHWALL env vars', function () {
-        assert.throws(
-            () => make_config({
-                AUTHWALL_SECRET: '12345678901234567890123456789012',
-                AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080',
-                AUTHWALL_UPSTRAEM_URL: 'http://typo.test',
-            }),
-            /Unrecognized AUTHWALL env var\(s\): AUTHWALL_UPSTRAEM_URL/
-        );
+        const env = {
+            AUTHWALL_SECRET: '12345678901234567890123456789012',
+            AUTHWALL_UPSTREAM_URL: 'http://127.0.0.1:8080',
+            AUTHWALL_UPSTRAEM_URL: 'http://typo.test',
+        };
+        assert.throws(() => make_config(env), /Unrecognized AUTHWALL env var\(s\): AUTHWALL_UPSTRAEM_URL/);
     });
 
     // AW-126: dropped with a warning, a half set-up provider left the
     // password form and its sign-up to take its place.
     it('refuses a provider with one or two of its three variables, naming the missing ones', function () {
-        assert.throws(function () {
-            make_config({
-                AUTHWALL_SECRET: '12345678901234567890123456789012',
-                AUTHWALL_GOOGLE_CLIENT_ID: 'id',
-                AUTHWALL_GOOGLE_REDIRECT_URL: 'https://myapp.test/auth/google/callback',
-            });
-        }, /Google sign-in is half set up: AUTHWALL_GOOGLE_CLIENT_SECRET is missing/);
-        assert.throws(function () {
-            make_config({
-                AUTHWALL_SECRET: '12345678901234567890123456789012',
-                AUTHWALL_TWITTER_CLIENT_SECRET: 'secret',
-            });
-        }, /X sign-in is half set up: AUTHWALL_TWITTER_CLIENT_ID and AUTHWALL_TWITTER_REDIRECT_URL are missing/);
+        const google = {
+            AUTHWALL_SECRET: '12345678901234567890123456789012',
+            AUTHWALL_GOOGLE_CLIENT_ID: 'id',
+            AUTHWALL_GOOGLE_REDIRECT_URL: 'https://myapp.test/auth/google/callback',
+        };
+        const twitter = {
+            AUTHWALL_SECRET: '12345678901234567890123456789012',
+            AUTHWALL_TWITTER_CLIENT_SECRET: 'secret',
+        };
+        assert.throws(() => make_config(google), /Google sign-in is half set up: AUTHWALL_GOOGLE_CLIENT_SECRET is missing/);
+        assert.throws(() => make_config(twitter), /X sign-in is half set up: AUTHWALL_TWITTER_CLIENT_ID and AUTHWALL_TWITTER_REDIRECT_URL are missing/);
     });
 
     it('leaves a provider off with none of its variables, and on with all three', function () {

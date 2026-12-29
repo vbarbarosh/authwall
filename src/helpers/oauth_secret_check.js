@@ -14,9 +14,10 @@ const MADE_UP_CODE_VERIFIER = 'a'.repeat(43);
 // refuses them, false and a line in the log when it says neither.
 async function oauth_secret_check(oauth_provider)
 {
+    let refusal;
+
     const provider = oauth_provider.user_identity_type;
     const signal = AbortSignal.timeout(DEADLINE_MS);
-    let refusal;
     try {
         refusal = await oauth_secret_refusal(oauth_provider, {signal});
     }
@@ -39,7 +40,8 @@ async function oauth_secret_refusal(oauth_provider, options)
 {
     const answer = await oauth_secret_ask(oauth_provider, options);
     // Facebook's error is an object, the others' a word.
-    const word = answer.error?.message ?? answer.error;
+    const {message} = answer.error ?? {};
+    const word = message ?? answer.error;
     if (oauth_provider.secret_refused_words.includes(word)) {
         return [word, answer.error_description].filter(Boolean).join(': ');
     }
@@ -61,10 +63,11 @@ async function oauth_secret_ask(oauth_provider, options)
         return await oauth_provider.exchange_code_for_tokens(MADE_UP_CODE, MADE_UP_CODE_VERIFIER, options);
     }
     catch (error) {
-        if (!error.response?.data?.error) {
+        const {data} = error.response ?? {};
+        if (!data?.error) {
             throw error;
         }
-        return error.response.data;
+        return data;
     }
 }
 

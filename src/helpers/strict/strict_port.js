@@ -9,7 +9,7 @@ function strict_port(env_name, value)
         return undefined;
     }
     const n = Number(String(value).trim());
-    if (!Number.isInteger(n) || n < 1 || n > 65535) {
+    if (!Number.isInteger(n) || (n < 1) || (n > 65535)) {
         throw new Error(`${env_name} must be a port number in [1, 65535], got ${JSON.stringify(value)}`);
     }
     return n;

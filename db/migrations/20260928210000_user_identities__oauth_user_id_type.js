@@ -9,12 +9,24 @@
  */
 exports.up = async function (knex) {
     if (knex.client.config.custom.name === 'mysql') {
-        await knex.raw(`alter table user_identities
-            add column oauth_user_id int unsigned generated always as (if(type like 'oauth\\\\_%', user_id, null)) virtual after user_id,
-            add unique index user_identities_oauth_user_id_type_unique (oauth_user_id, type)`);
+        await knex.raw(`
+            ALTER TABLE
+                user_identities
+            ADD COLUMN
+                oauth_user_id INT UNSIGNED GENERATED ALWAYS AS (IF(type LIKE 'oauth\\\\_%', user_id, NULL)) VIRTUAL AFTER user_id,
+            ADD UNIQUE INDEX
+                user_identities_oauth_user_id_type_unique (oauth_user_id, type)
+        `);
         return;
     }
-    await knex.raw('create unique index user_identities_oauth_user_id_type_unique on user_identities (user_id, type) where type like \'oauth\\_%\' escape \'\\\'');
+    await knex.raw(`
+        CREATE UNIQUE INDEX
+            user_identities_oauth_user_id_type_unique
+        ON
+            user_identities (user_id, type)
+        WHERE
+            type LIKE 'oauth\\_%' ESCAPE '\\'
+    `);
 };
 
 /**
@@ -23,10 +35,20 @@ exports.up = async function (knex) {
  */
 exports.down = async function (knex) {
     if (knex.client.config.custom.name === 'mysql') {
-        await knex.raw('alter table user_identities drop index user_identities_oauth_user_id_type_unique, drop column oauth_user_id');
+        await knex.raw(`
+            ALTER TABLE
+                user_identities
+            DROP INDEX
+                user_identities_oauth_user_id_type_unique,
+            DROP COLUMN
+                oauth_user_id
+        `);
         return;
     }
-    await knex.raw('drop index user_identities_oauth_user_id_type_unique');
+    await knex.raw(`
+        DROP INDEX
+            user_identities_oauth_user_id_type_unique
+    `);
 };
 
 /**

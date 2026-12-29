@@ -9,7 +9,7 @@ const random_hex = require('@vbarbarosh/node-helpers/src/random_hex');
 async function create_email_verify_token(user_id, email_normalized, now = new Date())
 {
     const token = random_hex();
-    const code = config.confirm_email.mode === 'link' ? null : random_code(config.confirm_email.code_length);
+    const code = (config.confirm_email.mode === 'link') ? null : random_code(config.confirm_email.code_length);
 
     await db('email_verify_tokens').insert({
         user_id,

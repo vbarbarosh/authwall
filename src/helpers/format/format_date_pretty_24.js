@@ -1,4 +1,4 @@
-const months = [
+const MONTHS = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
 ];
@@ -7,9 +7,9 @@ const months = [
 // read in any zone; the server's own zone would pass for the reader's.
 function format_date_pretty_24(date)
 {
-    const d = !date ? new Date() : (date instanceof Date ? date : new Date(date));
+    const d = !date ? new Date() : ((date instanceof Date) ? date : new Date(date));
 
-    const month = months[d.getUTCMonth()];
+    const month = MONTHS[d.getUTCMonth()];
     const day = d.getUTCDate();
     const year = d.getUTCFullYear();
 

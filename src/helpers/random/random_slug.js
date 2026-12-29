@@ -1,18 +1,16 @@
 const crypto = require('crypto');
 
-const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
-const base = alphabet.length;
-const max = Math.floor(256 / base) * base;
+const ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
+const BASE = ALPHABET.length;
+const MAX = Math.floor(256/BASE)*BASE;
 
 function random_slug(len = 16)
 {
     let out = '';
     while (out.length < len) {
-        const buf = crypto.randomBytes(len - out.length);
-        for (let i = 0, ii = buf.length; i < ii; ++i) {
-            const byte = buf[i];
-            if (byte < max) {
-                out += alphabet[byte % base];
+        for (const byte of crypto.randomBytes(len - out.length)) {
+            if (byte < MAX) {
+                out += ALPHABET[byte % BASE];
                 if (out.length === len) {
                     return out;
                 }

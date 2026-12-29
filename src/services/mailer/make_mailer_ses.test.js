@@ -48,14 +48,14 @@ describe('make_mailer_ses', function () {
             .reply(200, {MessageId: 'ses-message-id'});
 
         using mailer = make_mailer_ses({now: () => new Date('2024-01-02T03:04:05Z')});
-        const out = await mailer.send({
+        const answer = await mailer.send({
             to: 'jane@example.com',
             to_name: 'Jane, Jr.',
             subject: 'Subject',
             text: 'Hello',
         });
 
-        assert.deepStrictEqual(out, {MessageId: 'ses-message-id'});
+        assert.deepStrictEqual(answer, {MessageId: 'ses-message-id'});
         assert.equal(nock.isDone(), true);
     });
 
@@ -76,15 +76,14 @@ describe('make_mailer_ses', function () {
     });
 
     it('check_key: SES takes a key that may read the account, its question signed', async function () {
-        nock('https://email.us-east-1.amazonaws.com', {
-            reqheaders: {
-                authorization: 'AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20240102/us-east-1/ses/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date;x-amz-security-token, Signature=eff045a984cbb1ca7d3379dac6c8d271a93dce18bf6b40d1d19c7f38f530d7fc',
-                'content-type': 'application/json',
-                'x-amz-content-sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-                'x-amz-date': '20240102T030405Z',
-                'x-amz-security-token': 'session-token',
-            },
-        }).get('/v2/email/account').reply(200, {SendingEnabled: true});
+        const reqheaders = {
+            authorization: 'AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20240102/us-east-1/ses/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date;x-amz-security-token, Signature=eff045a984cbb1ca7d3379dac6c8d271a93dce18bf6b40d1d19c7f38f530d7fc',
+            'content-type': 'application/json',
+            'x-amz-content-sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+            'x-amz-date': '20240102T030405Z',
+            'x-amz-security-token': 'session-token',
+        };
+        nock('https://email.us-east-1.amazonaws.com', {reqheaders}).get('/v2/email/account').reply(200, {SendingEnabled: true});
 
         using mailer = make_mailer_ses({now: () => new Date('2024-01-02T03:04:05Z')});
 

@@ -35,7 +35,7 @@ function parse_trust_proxy(value)
         try {
             compile_trust_proxy([entry]);
         }
-        catch (error) {
+        catch {
             throw new Error(`AUTHWALL_TRUST_PROXY: ${JSON.stringify(entry)} is not an address, a subnet or a preset (loopback, linklocal, uniquelocal)`);
         }
     }
@@ -48,7 +48,7 @@ function old_value_replacement(word)
     if (word === 'true') {
         return 'any';
     }
-    if (word === 'false' || /^0+$/.test(word)) {
+    if ((word === 'false') || /^0+$/.test(word)) {
         return 'none';
     }
     if (/^\d+$/.test(word)) {

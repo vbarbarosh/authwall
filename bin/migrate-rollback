@@ -72,5 +72,5 @@ async function migrations_last_batch_read(db)
         .where('batch', v => v.max('batch').from(table))
         .orderBy('id', 'desc')
         .select('name', 'batch');
-    return [rows[0]?.batch ?? 0, rows.map(v => v.name)];
+    return [rows.length ? rows[0].batch : 0, rows.map(v => v.name)];
 }

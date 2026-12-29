@@ -1,7 +1,7 @@
 const assert = require('assert');
 const is_relative_url = require('./is_relative_url');
 
-const tests = [
+const TESTS = [
     // valid
     ['/', true],
     ['/foo', true],
@@ -30,10 +30,10 @@ const tests = [
 ];
 
 describe('is_relative_url', function () {
-    tests.forEach(function ([url, expected]) {
+    for (const [url, expected] of TESTS) {
         it(`${url} → ${expected}`, function () {
             const actual = is_relative_url(url);
             assert.deepStrictEqual(actual, expected);
         });
-    });
+    }
 });

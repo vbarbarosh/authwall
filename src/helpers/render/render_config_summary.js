@@ -6,7 +6,7 @@ const SMTP_TLS_WORDS = {at_once: 'TLS', starttls: 'STARTTLS', off: 'no TLS'};
 
 function render_config_summary(config)
 {
-    return flat([
+    const lines = flat([
         '⚙️ Config summary',
         `🌐 Server: ${config.public_url} → ${config.listen}:${config.port} (${config.logger} logger)`,
         `🧭 Upstream: ${config.upstream.mode} → ${redact_url(config.upstream.url)}${format_headers(config)}`,
@@ -21,15 +21,16 @@ function render_config_summary(config)
         `📭 Mailer: ${format_mailer(config.mailer)}`,
         `🪪 Access: ${format_access_summary(config.access)}`,
         format_access(config.access).map(v => `  ${v}`),
-        "🚪 Public paths (" + config.public_paths.length + "):",
+        `🚪 Public paths (${config.public_paths.length}):`,
         format_public_paths(config.public_paths).map(v => `  ${v}`),
-        "🌓 Optional auth paths (" + config.optional_auth_paths.length + "):",
+        `🌓 Optional auth paths (${config.optional_auth_paths.length}):`,
         format_public_paths(config.optional_auth_paths).map(v => `  ${v}`),
         '👤 Seed users:',
         format_seed_users(config.seed_users).map(v => `  ${v}`),
         `🗂️ Storage: logs=${config.logs_dir}, uploads=${config.uploads_dir}`,
         `🧹 Retention: ended records ${format_retention_days(config.retention.ended_days)}, history and day logs ${format_retention_days(config.retention.history_days)}`,
-    ]).map(v => `[config] ${v}`);
+    ]);
+    return lines.map(v => `[config] ${v}`);
 }
 
 function format_retention_days(days)
@@ -75,7 +76,7 @@ function format_headers(config)
 
 function format_flows(flows)
 {
-    const out = [];
+    const lines = [];
 
     if (flows.password.enabled) {
         const modes = [];
@@ -85,31 +86,31 @@ function format_flows(flows)
         if (flows.password.allow_email) {
             modes.push('email');
         }
-        out.push(`- password: ${modes.join('+') || 'disabled'}, min ${flows.password.min_password_length}`);
+        lines.push(`- password: ${modes.join('+') || 'disabled'}, min ${flows.password.min_password_length}`);
     }
     if (flows.magic_link.enabled) {
-        out.push(`- magic link: ${flows.magic_link.mode}`);
+        lines.push(`- magic link: ${flows.magic_link.mode}`);
     }
     if (flows.google.enabled) {
-        out.push(`- Google OAuth${flows.google.redirect_url ? `: ${flows.google.redirect_url}` : ''}`);
+        lines.push(`- Google OAuth${flows.google.redirect_url ? `: ${flows.google.redirect_url}` : ''}`);
     }
     if (flows.github.enabled) {
-        out.push(`- GitHub OAuth${flows.github.redirect_url ? `: ${flows.github.redirect_url}` : ''}`);
+        lines.push(`- GitHub OAuth${flows.github.redirect_url ? `: ${flows.github.redirect_url}` : ''}`);
     }
     if (flows.microsoft.enabled) {
-        out.push(`- Microsoft OAuth${flows.microsoft.redirect_url ? `: ${flows.microsoft.redirect_url}` : ''}`);
+        lines.push(`- Microsoft OAuth${flows.microsoft.redirect_url ? `: ${flows.microsoft.redirect_url}` : ''}`);
     }
     if (flows.facebook.enabled) {
-        out.push(`- Facebook OAuth${flows.facebook.redirect_url ? `: ${flows.facebook.redirect_url}` : ''}`);
+        lines.push(`- Facebook OAuth${flows.facebook.redirect_url ? `: ${flows.facebook.redirect_url}` : ''}`);
     }
     if (flows.twitter.enabled) {
-        out.push(`- X OAuth${flows.twitter.redirect_url ? `: ${flows.twitter.redirect_url}` : ''}`);
+        lines.push(`- X OAuth${flows.twitter.redirect_url ? `: ${flows.twitter.redirect_url}` : ''}`);
     }
     if (flows.discord.enabled) {
-        out.push(`- Discord OAuth${flows.discord.redirect_url ? `: ${flows.discord.redirect_url}` : ''}`);
+        lines.push(`- Discord OAuth${flows.discord.redirect_url ? `: ${flows.discord.redirect_url}` : ''}`);
     }
 
-    return out.length ? out : ['- none'];
+    return lines.length ? lines : ['- none'];
 }
 
 function format_mailer(mailer)
@@ -166,7 +167,7 @@ function format_access_summary(access)
 
 function join_words(values)
 {
-    return values.length === 1 ? values[0] : `${values.slice(0, -1).join(', ')} and ${values.at(-1)}`;
+    return (values.length === 1) ? values[0] : `${values.slice(0, -1).join(', ')} and ${values.at(-1)}`;
 }
 
 function format_access(access)

@@ -29,14 +29,14 @@ describe('make_mailer_mailjet', function () {
             .reply(200, {Messages: [{Status: 'success', To: [{MessageID: 123}]}]});
 
         using mailer = make_mailer_mailjet();
-        const out = await mailer.send({
+        const answer = await mailer.send({
             to: 'jane@example.com',
             to_name: 'Jane Doe',
             subject: 'Subject',
             text: 'Hello',
         });
 
-        assert.deepStrictEqual(out, {
+        assert.deepStrictEqual(answer, {
             Messages: [{Status: 'success', To: [{MessageID: 123}]}],
         });
 

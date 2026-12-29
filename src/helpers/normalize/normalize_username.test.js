@@ -19,7 +19,7 @@ describe('normalize_username', function () {
     it('rejects markup, quotes, "@", control characters and over-long values', function () {
         const tab = String.fromCharCode(9);
         const newline = String.fromCharCode(10);
-        for (const v of ['<img src=x onerror=alert(1)>', 'a>b', "it's", 'say "hi"', 'a&b', 'a@b', 'a' + tab + 'b', 'a' + newline + 'b', 'x'.repeat(65)]) {
+        for (const v of ['<img src=x onerror=alert(1)>', 'a>b', "it's", 'say "hi"', 'a&b', 'a@b', `a${tab}b`, `a${newline}b`, 'x'.repeat(65)]) {
             assert.strictEqual(normalize_username(v), null, JSON.stringify(v));
         }
     });

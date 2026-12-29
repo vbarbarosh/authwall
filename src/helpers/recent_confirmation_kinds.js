@@ -9,13 +9,14 @@ const CONFIRMED_WINDOW_MS = 10*60*1000;
 // without the key of the browser that gave them (is_recently_confirmed).
 function recent_confirmation_kinds(req, now = Date.now())
 {
-    const times = req.session?.confirmed_times ?? {};
+    const session = req.session ?? {};
+    const times = session.confirmed_times ?? {};
     const out = [];
     if (!has_browser_key(req)) {
         return out;
     }
-    for (const kind of req.session?.confirmed_with ?? []) {
-        const at = times[kind] ?? req.session.confirmed_at;
+    for (const kind of session.confirmed_with ?? []) {
+        const at = times[kind] ?? session.confirmed_at;
         if (at && ((now - new Date(at).getTime()) < CONFIRMED_WINDOW_MS)) {
             out.push(kind);
         }

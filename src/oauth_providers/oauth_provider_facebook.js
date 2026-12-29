@@ -54,26 +54,25 @@ function build_authorization_url(state, code_challenge, code_challenge_method)
 // proxy logs, the SDK's HTTP breadcrumbs, and provider-side request logs.
 async function exchange_code_for_tokens(code, code_verifier)
 {
-    const tokens = await http_post_urlencoded('https://graph.facebook.com/v22.0/oauth/access_token', {
+    return http_post_urlencoded('https://graph.facebook.com/v22.0/oauth/access_token', {
         client_id: config.flows.facebook.client_id,
         client_secret: config.flows.facebook.client_secret,
         redirect_uri: config.flows.facebook.redirect_url,
         code,
         code_verifier,
     });
-
-    return tokens;
 }
 
 // The app's own token, which Facebook gives for the ID and secret alone.
 // https://developers.facebook.com/docs/facebook-login/guides/access-tokens
 function fetch_app_tokens(options)
 {
-    return http_post_urlencoded('https://graph.facebook.com/v22.0/oauth/access_token', {
+    const body = {
         client_id: config.flows.facebook.client_id,
         client_secret: config.flows.facebook.client_secret,
         grant_type: 'client_credentials',
-    }, options);
+    };
+    return http_post_urlencoded('https://graph.facebook.com/v22.0/oauth/access_token', body, options);
 }
 
 // Facebook returns "the primary email on the profile" and never says whether
@@ -85,11 +84,12 @@ async function fetch_user_info(tokens)
     const user_info = await http_get_json(urlmod('https://graph.facebook.com/v22.0/me', {fields: 'id,name,email,picture'}), {
         headers: {Authorization: `Bearer ${tokens.access_token}`},
     });
+    const {data: picture} = user_info.picture ?? {};
 
     return {
         sub: user_info.id,
         name: user_info.name || null,
-        avatar: user_info.picture?.data?.url || null,
+        avatar: picture?.url || null,
         verified_emails: [],
         pending_emails: [user_info.email].filter(Boolean),
     };

@@ -12,10 +12,10 @@ async function session_email_verification(user_id)
         .orderBy('id')
         .first();
 
-    return {
-        email: ident?.value ?? null,
-        email_verified_at: ident?.verified_at ? new Date(ident.verified_at).toJSON() : null,
-    };
+    if (!ident) {
+        return {email: null, email_verified_at: null};
+    }
+    return {email: ident.value, email_verified_at: ident.verified_at ? new Date(ident.verified_at).toJSON() : null};
 }
 
 module.exports = session_email_verification;

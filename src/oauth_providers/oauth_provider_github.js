@@ -47,15 +47,14 @@ function build_authorization_url(state, code_challenge, code_challenge_method)
 
 async function exchange_code_for_tokens(code, code_verifier, options)
 {
-    const tokens = await http_post_json('https://github.com/login/oauth/access_token', {
+    const body = {
         client_id: config.flows.github.client_id,
         client_secret: config.flows.github.client_secret,
         redirect_uri: config.flows.github.redirect_url,
         code,
         code_verifier,
-    }, options);
-
-    return tokens;
+    };
+    return http_post_json('https://github.com/login/oauth/access_token', body, options);
 }
 
 async function fetch_user_info(tokens)

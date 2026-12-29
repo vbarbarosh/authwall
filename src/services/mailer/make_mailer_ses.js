@@ -4,7 +4,7 @@ const http_get_json = require('../../http/http_get_json');
 const http_post_json = require('../../http/http_post_json');
 const ignore = require('@vbarbarosh/node-helpers/src/ignore');
 
-function make_mailer_ses({now = () => new Date()} = {})
+function make_mailer_ses({now = date_now} = {})
 {
     return {
         // The address alone, as SES has always been handed it: never a
@@ -78,12 +78,18 @@ function make_mailer_ses({now = () => new Date()} = {})
                 if (type.startsWith('AccessDeniedException')) {
                     return null;
                 }
-                const message = data?.message ?? error.message;
+                const {message: ses_message} = data ?? {};
+                const message = ses_message ?? error.message;
                 return `Amazon SES refuses the key in AUTHWALL_SES_KEY and AUTHWALL_SES_SECRET: ${type.split(':')[0]}: ${message.split('\n')[0]}`;
             }
         },
         [Symbol.dispose]: ignore,
     };
+}
+
+function date_now()
+{
+    return new Date();
 }
 
 function sign_ses_request({method, url, body, region, key, secret, session_token, now})
@@ -104,7 +110,7 @@ function sign_ses_request({method, url, body, region, key, secret, session_token
         headers['x-amz-security-token'] = session_token;
     }
 
-    const canonical_headers = Object.keys(headers).sort().map(k => `${k}:${canonicalize_header_value(headers[k])}\n`).join('');
+    const canonical_headers = Object.keys(headers).sort().map(v => `${v}:${canonicalize_header_value(headers[v])}\n`).join('');
     const signed_headers = Object.keys(headers).sort().join(';');
     const canonical_request = [
         method,
@@ -115,7 +121,7 @@ function sign_ses_request({method, url, body, region, key, secret, session_token
         payload_hash,
     ].join('\n');
     const credential_scope = `${date_stamp}/${region}/${service}/aws4_request`;
-    const string_to_sign = [
+    const signature_text = [
         'AWS4-HMAC-SHA256',
         amz_date,
         credential_scope,
@@ -123,7 +129,7 @@ function sign_ses_request({method, url, body, region, key, secret, session_token
     ].join('\n');
 
     const signing_key = get_signature_key(secret, date_stamp, region, service);
-    const signature = crypto.createHmac('sha256', signing_key).update(string_to_sign, 'utf8').digest('hex');
+    const signature = crypto.createHmac('sha256', signing_key).update(signature_text, 'utf8').digest('hex');
     return {
         ...headers,
         Authorization: `AWS4-HMAC-SHA256 Credential=${key}/${credential_scope}, SignedHeaders=${signed_headers}, Signature=${signature}`,
@@ -156,8 +162,9 @@ function format_amz_date(date)
 function throw_ses_error(error)
 {
     const response = error.response?.data;
-    const type = response?.__type || response?.Code || response?.code;
-    const message = response?.message || response?.Message || error.message;
+    const refusal = response ?? {};
+    const type = refusal.__type || refusal.Code || refusal.code;
+    const message = refusal.message || refusal.Message || error.message;
     throw new Error(`Email delivery failed: ${type ? `${type}: ` : ''}${message}\n\n${JSON.stringify(response ?? {message: error.message})}`, {cause: error});
 }
 

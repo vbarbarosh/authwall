@@ -14,7 +14,7 @@ const db = new Proxy(function () {}, {
                     throw new Error('db.transaction(fn) must not accept arguments');
                 }
                 // Nested transactions: always create a savepoint
-                return als.db.transaction(trx => als.run({db: trx}, fn));
+                return als.db.transaction(v => als.run({db: v}, fn));
             };
         }
         const target = als.db;

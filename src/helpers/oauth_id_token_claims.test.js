@@ -4,12 +4,16 @@ const oauth_id_token_claims = require('./oauth_id_token_claims');
 const ISSUER = /^https:\/\/login\.microsoftonline\.com\/([0-9a-f-]{36})\/v2\.0$/;
 const TENANT = '11111111-2222-3333-4444-555555555555';
 const NOW = new Date('2026-09-06T12:00:00Z');
-const seconds = Math.floor(NOW.getTime() / 1000);
+const seconds = Math.floor(NOW.getTime()/1000);
 
 function jwt(claims)
 {
-    const encode = v => Buffer.from(JSON.stringify(v)).toString('base64url');
-    return `${encode({alg: 'RS256', typ: 'JWT'})}.${encode(claims)}.signature`;
+    return `${base64url_from_json({alg: 'RS256', typ: 'JWT'})}.${base64url_from_json(claims)}.signature`;
+}
+
+function base64url_from_json(value)
+{
+    return Buffer.from(JSON.stringify(value)).toString('base64url');
 }
 
 function valid(overrides = {})

@@ -26,7 +26,8 @@ function make_mailer_mailjet()
                 ],
             };
             const out = await http_post_json('https://api.mailjet.com/v3.1/send', data, params).catch(throw_mailjet_error);
-            const message = out?.Messages?.[0];
+            const {Messages: messages} = out ?? {};
+            const message = messages?.[0];
             if (!message) {
                 throw new Error(`Email delivery failed: Invalid Mailjet response\n\n${JSON.stringify(out)}`);
             }
@@ -62,7 +63,7 @@ function make_mailer_mailjet()
 
 function parse_mailjet_email_address(input)
 {
-    if (typeof input !== 'string' || !input.trim()) {
+    if ((typeof input !== 'string') || !input.trim()) {
         throw new Error('Missing email input');
     }
 
@@ -91,9 +92,8 @@ function parse_mailjet_email_address(input)
 function throw_mailjet_error(error)
 {
     const response = error.response?.data;
-    const details = Array.isArray(response?.ErrorInfo)
-        ? response.ErrorInfo.join('; ')
-        : response?.ErrorMessage;
+    const {ErrorInfo: error_info, ErrorMessage: error_message} = response ?? {};
+    const details = Array.isArray(error_info) ? error_info.join('; ') : error_message;
     const message = details || error.message;
     throw new Error(`Email delivery failed: ${message}\n\n${JSON.stringify(response ?? {message: error.message})}`, {cause: error});
 }

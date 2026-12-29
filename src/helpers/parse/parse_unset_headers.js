@@ -7,11 +7,7 @@ function parse_unset_headers(value)
         return [];
     }
 
-    return String(value)
-        .split(';')
-        .map(v => v.trim())
-        .filter(Boolean)
-        .map(parse_unset_header);
+    return String(value).split(';').map(v => v.trim()).filter(Boolean).map(parse_unset_header);
 }
 
 // An entry may hold a value by mistake, written Name=value as the set list

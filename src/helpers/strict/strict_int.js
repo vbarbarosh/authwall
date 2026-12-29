@@ -12,7 +12,7 @@ function strict_int(env_name, {min = Number.MIN_SAFE_INTEGER, max = Number.MAX_S
             return undefined;
         }
         const n = Number(String(value).trim());
-        if (!Number.isInteger(n) || n < min || n > max) {
+        if (!Number.isInteger(n) || (n < min) || (n > max)) {
             throw new Error(`${env_name} must be an integer in [${min}, ${max}], got ${JSON.stringify(value)}`);
         }
         return n;

@@ -15,9 +15,7 @@ function resolve_yaml_vars_int(seen, input, vars = {})
         if (match && !Object.hasOwn(vars, match[1])) {
             return UNSET;
         }
-        return input.replace(/\$\{([^}]+)}/g, function (_, name) {
-            return Object.hasOwn(vars, name) ? vars[name] : '';
-        });
+        return input.replace(/\$\{([^}]+)}/g, (_, name) => Object.hasOwn(vars, name) ? vars[name] : '');
     }
 
     if (Array.isArray(input)) {
@@ -25,20 +23,18 @@ function resolve_yaml_vars_int(seen, input, vars = {})
             return input;
         }
         seen.add(input);
-        for (let i = 0, ii = input.length; i < ii; ++i) {
+        for (let i = 0, end = input.length; i < end; ++i) {
             input[i] = resolve_yaml_vars_int(seen, input[i], vars);
         }
         return input;
     }
 
-    if (input && typeof input === 'object') {
+    if (input && (typeof input === 'object')) {
         if (seen.has(input)) {
             return input;
         }
         seen.add(input);
-        const entries = Object.entries(input);
-        for (let i = 0, ii = entries.length; i < ii; ++i) {
-            const [key, value] = entries[i];
+        for (const [key, value] of Object.entries(input)) {
             const resolved = resolve_yaml_vars_int(seen, value, vars);
             if (resolved === UNSET) {
                 delete input[key];

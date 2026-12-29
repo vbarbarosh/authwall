@@ -1,7 +1,7 @@
 const assert = require('assert');
 const format_email_address = require('./format_email_address');
 
-const tests = [
+const TESTS = [
     ['foo@bar.com', 'foo@bar.com'],
 
     [{name: '', email: 'foo@bar.com'}, 'foo@bar.com'],
@@ -39,10 +39,10 @@ const tests = [
 ];
 
 describe('format_email_address', function () {
-    tests.forEach(function ([input, expected]) {
+    for (const [input, expected] of TESTS) {
         it(`${JSON.stringify(input)} → ${expected}`, function () {
             const actual = format_email_address(input);
             assert.equal(actual, expected);
         });
-    });
+    }
 });

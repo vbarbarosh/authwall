@@ -8,7 +8,7 @@ const path_matches = require('./path_matches');
 function is_public_path(path)
 {
     const canonical = canonical_path(path);
-    return canonical !== null && path_matches(config.public_paths, canonical);
+    return (canonical !== null) && path_matches(config.public_paths, canonical);
 }
 
 module.exports = is_public_path;

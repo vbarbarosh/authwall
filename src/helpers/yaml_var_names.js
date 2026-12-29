@@ -4,7 +4,7 @@
 function yaml_var_names(input, seen = new Set())
 {
     if (typeof input === 'string') {
-        return [...input.matchAll(/\$\{([^}]+)}/g)].map(v => v[1]);
+        return Array.from(input.matchAll(/\$\{([^}]+)}/g), v => v[1]);
     }
     if (input && (typeof input === 'object') && !seen.has(input)) {
         seen.add(input);

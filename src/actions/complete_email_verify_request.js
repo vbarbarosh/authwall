@@ -8,7 +8,7 @@ const insert_auth_event = require('../helpers/insert_auth_event');
 const send_email_or_remove_row = require('../helpers/send_email_or_remove_row');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 
-const confirm_email_mode_to_email = {
+const CONFIRM_EMAIL_BY_MODE = {
     link: const_email.confirm_email_without_code,
     code: const_email.confirm_email_without_link,
     link_and_code: const_email.confirm_email,
@@ -21,8 +21,8 @@ async function complete_email_verify_request(req, res, user_id, ident, token, co
     // A link that failed to leave does not hold Resend. No name: the address
     // is not confirmed and may be a stranger's, and the name is the account's
     // own words, mailed from Authwall's address.
-    await send_email_or_remove_row({
-        name: confirm_email_mode_to_email[config.confirm_email.mode],
+    const mail = {
+        name: CONFIRM_EMAIL_BY_MODE[config.confirm_email.mode],
         to: {email: ident.value},
         placeholders: {
             display_name: '',
@@ -30,7 +30,8 @@ async function complete_email_verify_request(req, res, user_id, ident, token, co
             code,
             expires_minutes: config.confirm_email.expires_minutes,
         },
-    }, 'email_verify_tokens', {token_hash: crypto_hash_sha256(token).toString('base64url')});
+    };
+    await send_email_or_remove_row(mail, 'email_verify_tokens', {token_hash: crypto_hash_sha256(token).toString('base64url')});
 
     await insert_auth_event({
         req,

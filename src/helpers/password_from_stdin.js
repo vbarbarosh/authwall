@@ -36,9 +36,9 @@ async function password_from_terminal(script, done)
 function lines_from_terminal(prompts)
 {
     return new Promise(function (resolve) {
-        const lines = [];
-
         let typed = '';
+
+        const lines = [];
         process.stdin.setRawMode(true);
         process.stdin.setEncoding('utf8');
         process.stdin.on('data', on_data);

@@ -41,7 +41,7 @@ function problems_from_commit_title(title)
         out.push({rule: 'GIT-02', text: `it has capitals, in ${words_with_capitals.join(' ')}: a title is all lowercase, names included`});
     }
 
-    const length = [...title].length;
+    const length = Array.from(title).length;
     if (length > 72) {
         out.push({rule: 'GIT-03', text: `it is ${length} characters, ${length - 72} too many: a title is 72 at most, and what does not fit goes in the body, after a blank line`});
     }

@@ -1,6 +1,7 @@
 const BadRequest = require('../helpers/errors/classes/BadRequest');
 const UserNotFound = require('../helpers/errors/classes/UserNotFound');
 const auth_middleware = require('../helpers/middleware/auth_middleware');
+const clamp = require('@vbarbarosh/node-helpers/src/clamp');
 const config = require('../../config');
 const const_auth_event = require('../helpers/const/const_auth_event');
 const const_email = require('../helpers/const/const_email');
@@ -43,7 +44,7 @@ async function account_remove_post(req, res)
         config.mailer.enabled && identities.some(v => v.primary_at),
         (user.password_hash === null) && identities.some(v => v.type.startsWith('oauth_') && v.verified_at && config.flows[v.type.slice('oauth_'.length)]?.enabled),
     ];
-    const factors = Math.max(1, Math.min(2, ways.filter(Boolean).length));
+    const factors = clamp(1, 2, ways.filter(Boolean).length);
     await require_confirmation(req, {reason: 'account_remove', next: config.pages.profile, message: 'Confirm it is you before removing your account', factors});
 
     // Where to tell the owner, read before the account goes (AW-40).

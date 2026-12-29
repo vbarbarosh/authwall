@@ -9,7 +9,7 @@ function strict_float(env_name, {min = -Infinity, max = Infinity} = {})
             return undefined;
         }
         const n = Number(String(value).trim());
-        if (!Number.isFinite(n) || n < min || n > max) {
+        if (!Number.isFinite(n) || (n < min) || (n > max)) {
             throw new Error(`${env_name} must be a number in [${min}, ${max}], got ${JSON.stringify(value)}`);
         }
         return n;

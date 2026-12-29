@@ -1,3 +1,4 @@
+const clamp = require('@vbarbarosh/node-helpers/src/clamp');
 const confirm_code_find = require('./confirm_code_find');
 const const_confirm_code = require('./const/const_confirm_code');
 const db = require('../../db');
@@ -28,7 +29,7 @@ async function confirm_code_status(session)
 // so a row just written can be ahead of the clock.
 function seconds_from_ms(ms, max_ms)
 {
-    return Math.ceil(Math.min(Math.max(ms, 0), max_ms)/SECOND);
+    return Math.ceil(clamp(0, max_ms, ms)/SECOND);
 }
 
 module.exports = confirm_code_status;

@@ -11,8 +11,9 @@ const DEADLINE_MS = 5*1000;
 // false, and a line in the log, and it is asked the next time.
 async function mail_key_check()
 {
-    const signal = AbortSignal.timeout(DEADLINE_MS);
     let refusal;
+
+    const signal = AbortSignal.timeout(DEADLINE_MS);
     try {
         refusal = await als.mailer.check_key({signal});
     }

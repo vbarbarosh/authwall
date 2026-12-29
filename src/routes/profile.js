@@ -186,7 +186,7 @@ async function profile_post(req, res)
 
     // Remove photo: the initials come back, and the stored photo is no longer
     // served. Its file goes with the rest of the save, below.
-    if (!req.file && req.body.remove_avatar === '1') {
+    if (!req.file && (req.body.remove_avatar === '1')) {
         update.avatar_url = null;
     }
 

@@ -8,8 +8,8 @@ function ipv4_from_mapped_ipv6(address)
     if (!net.isIPv6(address)) {
         return null;
     }
-    const hostname = URL.parse(`http://[${address}]/`)?.hostname ?? '';
-    const groups = hostname.match(/^\[::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/);
+    const url = URL.parse(`http://[${address}]/`);
+    const groups = url && url.hostname.match(/^\[::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/);
     if (!groups) {
         return null;
     }

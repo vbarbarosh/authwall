@@ -68,7 +68,7 @@ async function send_confirm_code(req)
     // A code that failed to leave holds no wait: asked again at once, it is
     // sent.
     const user = await db('users').where({id: user_id}).first();
-    await send_email_or_remove_row({
+    const mail = {
         name: const_email.confirm_code,
         to: {name: user.display_name, email: primary.value},
         placeholders: {
@@ -78,7 +78,8 @@ async function send_confirm_code(req)
             expires_minutes: CODE_MINUTES,
             reset_link: config.public_url + urlmod(config.pages.password_reset_request, {email: primary.value}),
         },
-    }, 'confirm_codes', {user_id, code_hash});
+    };
+    await send_email_or_remove_row(mail, 'confirm_codes', {user_id, code_hash});
 }
 
 module.exports = send_confirm_code;

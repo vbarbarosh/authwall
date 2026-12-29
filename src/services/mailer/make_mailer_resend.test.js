@@ -30,14 +30,14 @@ describe('make_mailer_resend', function () {
 
         using mailer = make_mailer_resend();
 
-        const out = await mailer.send({
+        const answer = await mailer.send({
             to: 'jane@example.com',
             to_name: 'Jane Doe',
             subject: 'Subject',
             text: 'Hello',
         });
 
-        assert.deepStrictEqual(out, {id: 'resend-message-id'});
+        assert.deepStrictEqual(answer, {id: 'resend-message-id'});
         assert.equal(nock.isDone(), true);
     });
 

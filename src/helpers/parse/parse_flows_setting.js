@@ -28,7 +28,7 @@ function parse_flows_setting(value, {
 } = {})
 {
     const normalized = String(value ?? 'auto').trim().toLowerCase();
-    if (!normalized || normalized === 'auto') {
+    if (!normalized || (normalized === 'auto')) {
         return auto({password_enabled, username_enabled, email_enabled, magic_link_enabled, magic_link_mode, mailer_enabled, google_enabled, github_enabled, microsoft_enabled, facebook_enabled, twitter_enabled, discord_enabled});
     }
 
@@ -41,7 +41,7 @@ function parse_flows_setting(value, {
         throw new Error(`AUTHWALL_FLOWS contains unsupported value(s): ${invalid.join(', ')}`);
     }
 
-    const needs_mailer = requested.some(v => v === 'email' || v.startsWith('magic_'));
+    const needs_mailer = requested.some(v => (v === 'email') || v.startsWith('magic_'));
     if (needs_mailer && !mailer_enabled) {
         throw new Error('AUTHWALL_FLOWS requires a configured mailer when email or magic-link flows are enabled');
     }
@@ -79,8 +79,8 @@ function parse_flows_setting(value, {
     const magic_link = requested.includes('magic_link') || requested.includes('magic_link_and_code');
     const magic_code = requested.includes('magic_code') || requested.includes('magic_link_and_code');
     const magic_enabled = magic_link || magic_code;
-    const configured_magic_link = magic_link_mode === 'link' || magic_link_mode === 'link_and_code';
-    const configured_magic_code = magic_link_mode === 'code' || magic_link_mode === 'link_and_code';
+    const configured_magic_link = (magic_link_mode === 'link') || (magic_link_mode === 'link_and_code');
+    const configured_magic_code = (magic_link_mode === 'code') || (magic_link_mode === 'link_and_code');
     if (magic_link && !configured_magic_link) {
         throw new Error(`AUTHWALL_FLOWS requested magic link, but configured magic-link mode is ${magic_link_mode}`);
     }
@@ -96,7 +96,7 @@ function parse_flows_setting(value, {
         },
         magic_link: {
             enabled: magic_enabled,
-            mode: !magic_enabled ? 'link_and_code' : magic_link && magic_code ? 'link_and_code' : magic_link ? 'link' : 'code',
+            mode: !magic_enabled ? 'link_and_code' : (magic_link && magic_code) ? 'link_and_code' : magic_link ? 'link' : 'code',
         },
         google: {
             enabled: requested.includes('google'),

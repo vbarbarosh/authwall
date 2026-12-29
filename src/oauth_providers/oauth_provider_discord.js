@@ -45,16 +45,15 @@ function build_authorization_url(state, code_challenge, code_challenge_method)
 
 async function exchange_code_for_tokens(code, code_verifier, options)
 {
-    const tokens = await http_post_urlencoded('https://discord.com/api/oauth2/token', {
+    const body = {
         client_id: config.flows.discord.client_id,
         client_secret: config.flows.discord.client_secret,
         redirect_uri: config.flows.discord.redirect_url,
         grant_type: 'authorization_code',
         code,
         code_verifier,
-    }, options);
-
-    return tokens;
+    };
+    return http_post_urlencoded('https://discord.com/api/oauth2/token', body, options);
 }
 
 async function fetch_user_info(tokens)
@@ -67,7 +66,7 @@ async function fetch_user_info(tokens)
         sub: user_info.id,
         name: user_info.global_name || user_info.username || null,
         avatar: avatar_url(user_info),
-        verified_emails: user_info.verified && user_info.email ? [user_info.email] : [],
+        verified_emails: (user_info.verified && user_info.email) ? [user_info.email] : [],
     };
 }
 

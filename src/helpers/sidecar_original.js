@@ -8,7 +8,7 @@ function sidecar_original(req, read)
 {
     const raws = ['x-original-uri', 'x-forwarded-uri'].flatMap(v => req.headersDistinct[v] ?? []);
     const values = raws.map(v => read(String(v)));
-    if (!values.length || values.some(v => v === null || v !== values[0])) {
+    if (!values.length || values.some(v => (v === null) || (v !== values[0]))) {
         return null;
     }
     return values[0];

@@ -9,7 +9,7 @@ const SKEW_SECONDS = 60;
 
 function oauth_id_token_claims(id_token, {client_id, issuer, now = new Date()})
 {
-    const parts = typeof id_token === 'string' ? id_token.split('.') : [];
+    const parts = (typeof id_token === 'string') ? id_token.split('.') : [];
     if (parts.length !== 3) {
         throw new Error('ID token is not a JWT');
     }
@@ -18,10 +18,10 @@ function oauth_id_token_claims(id_token, {client_id, issuer, now = new Date()})
     try {
         claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
     }
-    catch (error) {
+    catch {
         throw new Error('ID token payload is not JSON');
     }
-    if (!claims || typeof claims !== 'object') {
+    if (!claims || (typeof claims !== 'object')) {
         throw new Error('ID token payload is not an object');
     }
 
@@ -29,15 +29,15 @@ function oauth_id_token_claims(id_token, {client_id, issuer, now = new Date()})
     if (!audiences.includes(client_id)) {
         throw new Error('ID token was issued for another client');
     }
-    if (typeof claims.iss !== 'string' || !issuer.test(claims.iss)) {
+    if ((typeof claims.iss !== 'string') || !issuer.test(claims.iss)) {
         throw new Error('ID token was issued by an unexpected issuer');
     }
 
-    const seconds = Math.floor(now.getTime() / 1000);
-    if (typeof claims.exp !== 'number' || claims.exp + SKEW_SECONDS <= seconds) {
+    const seconds = Math.floor(now.getTime()/1000);
+    if ((typeof claims.exp !== 'number') || (claims.exp + SKEW_SECONDS <= seconds)) {
         throw new Error('ID token has expired');
     }
-    if (typeof claims.nbf === 'number' && claims.nbf - SKEW_SECONDS > seconds) {
+    if ((typeof claims.nbf === 'number') && (claims.nbf - SKEW_SECONDS > seconds)) {
         throw new Error('ID token is not yet valid');
     }
 

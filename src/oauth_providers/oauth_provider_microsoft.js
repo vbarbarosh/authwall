@@ -48,7 +48,7 @@ function build_authorization_url(state, code_challenge, code_challenge_method)
 
 async function exchange_code_for_tokens(code, code_verifier)
 {
-    const tokens = await http_post_urlencoded('https://login.microsoftonline.com/common/oauth2/v2.0/token', {
+    return http_post_urlencoded('https://login.microsoftonline.com/common/oauth2/v2.0/token', {
         client_id: config.flows.microsoft.client_id,
         client_secret: config.flows.microsoft.client_secret,
         redirect_uri: config.flows.microsoft.redirect_url,
@@ -56,8 +56,6 @@ async function exchange_code_for_tokens(code, code_verifier)
         code,
         code_verifier,
     });
-
-    return tokens;
 }
 
 async function fetch_user_info(token)
@@ -99,7 +97,7 @@ function verified_emails(token, user_info)
         throw new Error('Microsoft ID token subject does not match the userinfo subject');
     }
 
-    return claims.xms_edov === true && claims.email ? [claims.email] : [];
+    return ((claims.xms_edov === true) && claims.email) ? [claims.email] : [];
 }
 
 // Microsoft's userinfo endpoint returns the OIDC `name` claim, same as every

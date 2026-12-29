@@ -51,7 +51,7 @@ function allowed_return_url(value)
         }
 
         // Subdomain of base hostname: *.base.hostname
-        if (url.hostname.endsWith('.' + base.hostname)) {
+        if (url.hostname.endsWith(`.${base.hostname}`)) {
             return value;
         }
 

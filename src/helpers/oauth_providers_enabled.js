@@ -6,7 +6,7 @@ const oauth_provider_google = require('../oauth_providers/oauth_provider_google'
 const oauth_provider_microsoft = require('../oauth_providers/oauth_provider_microsoft');
 const oauth_provider_twitter = require('../oauth_providers/oauth_provider_twitter');
 
-const oauth_provider_by_flow = {
+const OAUTH_PROVIDER_BY_FLOW = {
     github: oauth_provider_github,
     google: oauth_provider_google,
     microsoft: oauth_provider_microsoft,
@@ -17,7 +17,7 @@ const oauth_provider_by_flow = {
 
 function oauth_providers_enabled()
 {
-    return Object.keys(oauth_provider_by_flow).filter(v => config.flows[v].enabled).map(v => oauth_provider_by_flow[v]);
+    return Object.keys(OAUTH_PROVIDER_BY_FLOW).filter(v => config.flows[v].enabled).map(v => OAUTH_PROVIDER_BY_FLOW[v]);
 }
 
 module.exports = oauth_providers_enabled;

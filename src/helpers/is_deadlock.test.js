@@ -3,7 +3,7 @@ const is_deadlock = require('./is_deadlock');
 
 // What mysql2 and pg set as error.code: the MySQL error name and the
 // PostgreSQL SQLSTATE.
-const tests = [
+const TESTS = [
     ['MySQL, a deadlock', {code: 'ER_LOCK_DEADLOCK'}, true],
     ['PostgreSQL, a deadlock', {code: '40P01'}, true],
     ['MySQL, a lock wait timeout', {code: 'ER_LOCK_WAIT_TIMEOUT'}, false],
@@ -16,7 +16,7 @@ const tests = [
 ];
 
 describe('is_deadlock', function () {
-    for (const [label, error, expected] of tests) {
+    for (const [label, error, expected] of TESTS) {
         it(`${label} → ${expected}`, function () {
             assert.strictEqual(is_deadlock(error), expected);
         });

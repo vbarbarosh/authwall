@@ -5,7 +5,7 @@ describe('make_logger', function () {
 
     it('logs a message', function () {
         const lines = [];
-        using logger = make_logger({append: s => lines.push(s)});
+        using logger = make_logger({append: v => lines.push(v)});
 
         logger.write('hello');
 
@@ -16,7 +16,7 @@ describe('make_logger', function () {
 
     it('spawn creates new group_uid', function () {
         const lines = [];
-        using logger = make_logger({append: s => lines.push(s)});
+        using logger = make_logger({append: v => lines.push(v)});
 
         logger.write('a');
         using child = logger.spawn();
@@ -44,7 +44,7 @@ describe('make_logger', function () {
 
     it('decorate modifies message', function () {
         const lines = [];
-        using logger = make_logger({append: s => lines.push(s), decorate: s => s + '!'});
+        using logger = make_logger({append: v => lines.push(v), decorate: v => `${v}!`});
 
         logger.write('hello');
 
@@ -55,7 +55,7 @@ describe('make_logger', function () {
 
     it('does not add extra space if message starts with [', function () {
         const lines = [];
-        using logger = make_logger({append: s => lines.push(s)});
+        using logger = make_logger({append: v => lines.push(v)});
 
         logger.write('[x]');
 
@@ -66,7 +66,7 @@ describe('make_logger', function () {
 
     it('adds timestamp to each line', function () {
         const lines = [];
-        using logger = make_logger({append: s => lines.push(`[2021/01/01 01:01:01]${s}`)});
+        using logger = make_logger({append: v => lines.push(`[2021/01/01 01:01:01]${v}`)});
 
         logger.write('foo');
         logger.write('bar');
@@ -79,7 +79,7 @@ describe('make_logger', function () {
 
     it('adds delta to each line', function () {
         const lines = [];
-        const logger = make_logger({append: s => lines.push(s), decorate: s => `[+0.1234s]${s}`});
+        const logger = make_logger({append: v => lines.push(v), decorate: v => `[+0.1234s]${v}`});
 
         logger.write('foo');
         logger.write('bar');

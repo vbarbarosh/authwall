@@ -4,7 +4,8 @@ const redact_url = require('../redact_url');
 // label, then the file or the URL with its secrets hidden.
 function format_database(knexvars)
 {
-    const label = knexvars.custom?.label || knexvars.custom?.name || knexvars.client;
+    const {label: custom_label, name} = knexvars.custom ?? {};
+    const label = custom_label || name || knexvars.client;
     const connection = knexvars.connection;
     if (typeof connection === 'string') {
         return `${label} ${redact_url(connection)}`;

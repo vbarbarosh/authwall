@@ -10,13 +10,17 @@ describe('make_failure_counter', function () {
 
     it('blocks once max failures are recorded', function () {
         const limiter = make_failure_counter(3, 60000);
-        for (let i = 0; i < 3; i++) limiter.record_failure('1.1.1.1');
+        for (let i = 0; i < 3; i++) {
+            limiter.record_failure('1.1.1.1');
+        }
         assert.strictEqual(limiter.is_blocked('1.1.1.1'), true);
     });
 
     it('does not block at max minus one', function () {
         const limiter = make_failure_counter(3, 60000);
-        for (let i = 0; i < 2; i++) limiter.record_failure('1.1.1.1');
+        for (let i = 0; i < 2; i++) {
+            limiter.record_failure('1.1.1.1');
+        }
         assert.strictEqual(limiter.is_blocked('1.1.1.1'), false);
     });
 
@@ -33,7 +37,7 @@ describe('make_failure_counter', function () {
         limiter.record_failure('1.1.1.1');
         limiter.record_failure('1.1.1.1');
         assert.strictEqual(limiter.is_blocked('1.1.1.1'), true);
-        await new Promise(resolve => setTimeout(resolve, 10));
+        await new Promise(v => setTimeout(v, 10));
         assert.strictEqual(limiter.is_blocked('1.1.1.1'), false);
     });
 
@@ -41,7 +45,7 @@ describe('make_failure_counter', function () {
         const limiter = make_failure_counter(1, 60000);
         limiter.record_failure('1.1.1.1');
         const retry = limiter.retry_after_seconds('1.1.1.1');
-        assert.ok(retry > 0 && retry <= 60, `expected 1..60, got ${retry}`);
+        assert.ok((retry > 0) && (retry <= 60), `expected 1..60, got ${retry}`);
     });
 
     it('returns 0 retry_after_seconds for unknown keys', function () {
@@ -64,7 +68,9 @@ describe('make_failure_counter', function () {
 
     it('is bypassed when disabled', function () {
         const limiter = make_failure_counter(1, 60000, false);
-        for (let i = 0; i < 5; i++) limiter.record_failure('1.1.1.1');
+        for (let i = 0; i < 5; i++) {
+            limiter.record_failure('1.1.1.1');
+        }
         assert.strictEqual(limiter.is_blocked('1.1.1.1'), false);
         assert.strictEqual(limiter.retry_after_seconds('1.1.1.1'), 0);
     });

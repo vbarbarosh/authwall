@@ -8,7 +8,7 @@ const path_matches = require('./path_matches');
 function is_optional_auth_path(path)
 {
     const canonical = canonical_path(path);
-    return canonical !== null && path_matches(config.optional_auth_paths, canonical);
+    return (canonical !== null) && path_matches(config.optional_auth_paths, canonical);
 }
 
 module.exports = is_optional_auth_path;

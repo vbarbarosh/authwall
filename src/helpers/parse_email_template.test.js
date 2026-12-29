@@ -1,7 +1,7 @@
 const assert = require('assert');
 const parse_email_template = require('./parse_email_template');
 
-const tests = [
+const TESTS = [
     {
         label: '#1',
         template: `Subject: Welcome!
@@ -66,12 +66,12 @@ https://127.0.0.1:3000/auth/sign-in
 ];
 
 describe('parse_email_template', function () {
-    tests.forEach(function ({label, template, placeholders, expected}) {
+    for (const {label, template, placeholders, expected} of TESTS) {
         it(label, function () {
             const actual = parse_email_template(template, placeholders);
             assert.deepStrictEqual(actual, expected);
         });
-    });
+    }
 
     it('brackets that hold a placeholder nobody gave a value stop the letter, as any does', function () {
         assert.throws(() => parse_email_template('Subject: Hello\n\nYour X account ({{email}}) was connected.\n'), {message: 'Missing placeholder: email'});

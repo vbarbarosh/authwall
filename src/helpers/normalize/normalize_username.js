@@ -16,11 +16,11 @@ const MAX_LENGTH_TYPED = 255;
 // characters composed.
 function normalize_username(username)
 {
-    const typed = String(username||'');
+    const typed = String(username || '');
     const trimmed = typed.trim();
     const s = trimmed.normalize('NFC');
     const length = Math.min(trimmed.length, s.length);
-    if (!s || length > MAX_LENGTH || typed.length > MAX_LENGTH_TYPED || FORBIDDEN.test(typed) || FORBIDDEN.test(s) || has_control_chars(s)) {
+    if (!s || (length > MAX_LENGTH) || (typed.length > MAX_LENGTH_TYPED) || FORBIDDEN.test(typed) || FORBIDDEN.test(s) || has_control_chars(s)) {
         return null;
     }
     return s;
@@ -30,7 +30,7 @@ function has_control_chars(s)
 {
     for (let i = 0; i < s.length; ++i) {
         const c = s.charCodeAt(i);
-        if (c < 32 || c === 127) {
+        if ((c < 32) || (c === 127)) {
             return true;
         }
     }

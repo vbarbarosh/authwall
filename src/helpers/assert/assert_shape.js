@@ -3,17 +3,17 @@ const assert = require('assert');
 function assert_shape(actual, shape)
 {
     // array_of(...)
-    if (shape && shape.__type === 'array_of') {
+    if (shape && (shape.__type === 'array_of')) {
         assert.ok(Array.isArray(actual), 'Expected array');
 
-        for (let i = 0, ii = actual.length; i < ii; i++) {
-            assert_shape(actual[i], shape.shape);
+        for (const item of actual) {
+            assert_shape(item, shape.shape);
         }
         return;
     }
 
     // enum(...)
-    if (shape && shape.__type === 'enum') {
+    if (shape && (shape.__type === 'enum')) {
         const ok = shape.values.some(function (v) {
             try {
                 assert.deepStrictEqual(actual, v);

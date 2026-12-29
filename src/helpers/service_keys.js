@@ -10,9 +10,8 @@ const oauth_secret_check = require('./oauth_secret_check');
 function service_keys()
 {
     // Microsoft tells nothing of a secret without a code of its own.
-    const out = oauth_providers_enabled().filter(v => v.error_secret_refused).map(function (oauth_provider) {
-        return {...oauth_key(oauth_provider), check: () => oauth_secret_check(oauth_provider)};
-    });
+    const out = oauth_providers_enabled().filter(v => v.error_secret_refused).map(v => ({...oauth_key(v), check: () => oauth_secret_check(v)}));
+
     // The fake mailer has no key to ask about.
     if (als.mailer.check_key) {
         out.push({...mail_key(), check: mail_key_check});

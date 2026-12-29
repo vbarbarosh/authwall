@@ -15,7 +15,7 @@ const NUL = String.fromCharCode(0);
 // for a signed-in user, but never without authentication.
 function canonical_path(input)
 {
-    if (typeof input !== 'string' || input[0] !== '/') {
+    if ((typeof input !== 'string') || (input[0] !== '/')) {
         return null;
     }
 
@@ -23,7 +23,7 @@ function canonical_path(input)
     try {
         decoded = decodeURIComponent(input);
     }
-    catch (error) {
+    catch {
         return null;
     }
 
@@ -38,7 +38,7 @@ function canonical_path(input)
     // changes anything, the path was not canonical. Tomcat and Jetty drop
     // ";params" from each segment first, so "/lib/..;/admin" is "/admin".
     const bare = decoded.split('/').map(v => v.split(';')[0]).join('/');
-    if (path.posix.normalize(decoded) !== decoded || path.posix.normalize(bare) !== bare) {
+    if ((path.posix.normalize(decoded) !== decoded) || (path.posix.normalize(bare) !== bare)) {
         return null;
     }
 

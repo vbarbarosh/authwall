@@ -25,9 +25,7 @@ describe('strict_http_url', function () {
     });
 
     it('never prints the value, which may hold a password', function () {
-        assert.throws(() => check_upstream_url('http//ann:S3CRET@internal:8080'), function (error) {
-            return !error.message.includes('S3CRET');
-        });
+        assert.throws(() => check_upstream_url('http//ann:S3CRET@internal:8080'), v => !v.message.includes('S3CRET'));
     });
 
 });

@@ -42,7 +42,7 @@ function is_accepted(fn)
         fn();
         return true;
     }
-    catch (error) {
+    catch {
         return false;
     }
 }
