@@ -1,5 +1,5 @@
 const assert = require('assert');
-const make_rate_limit_middleware = require('./rate_limit_middleware');
+const make_rate_limit_middleware = require('./make_rate_limit_middleware');
 
 describe('make_rate_limit_middleware', function () {
 
@@ -8,10 +8,12 @@ describe('make_rate_limit_middleware', function () {
     }
 
     function collect_next() {
-        const errors = [];
-        const next = (err) => errors.push(err ?? null);
-        next.errors = errors;
+        next.errors = [];
         return next;
+
+        function next(error) {
+            next.errors.push(error ?? null);
+        }
     }
 
     it('allows requests under the limit', function () {
@@ -42,6 +44,7 @@ describe('make_rate_limit_middleware', function () {
         const req_b = make_req('2.2.2.2');
         middleware(req_a, {}, collect_next());
         middleware(req_a, {}, collect_next());
+
         // req_a is now at limit; req_b should still be allowed
         const next_a = collect_next();
         middleware(req_a, {}, next_a);
@@ -51,22 +54,22 @@ describe('make_rate_limit_middleware', function () {
         assert.strictEqual(next_b.errors[0], null);
     });
 
-    it('resets count after window expires', function () {
+    it('resets count after window expires', async function () {
         const middleware = make_rate_limit_middleware(2, 1);
         const req = make_req();
         middleware(req, {}, collect_next());
         middleware(req, {}, collect_next());
+
         // exceed limit
         const blocked = collect_next();
         middleware(req, {}, blocked);
         assert.ok(blocked.errors[0] instanceof Error);
+
         // wait for window to expire
-        return new Promise(resolve => setTimeout(() => {
-            const next = collect_next();
-            middleware(req, {}, next);
-            assert.strictEqual(next.errors[0], null);
-            resolve();
-        }, 10));
+        await new Promise(v => setTimeout(v, 10));
+        const next = collect_next();
+        middleware(req, {}, next);
+        assert.strictEqual(next.errors[0], null);
     });
 
     // 10,000: the most clients a limit holds at once (make_client_counter).

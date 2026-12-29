@@ -1,7 +1,7 @@
 const als = require('./als');
 const config = require('../../config');
-const get_user_email_and_name = require('./models/get_user_email_and_name');
 const is_file_outside_folder = require('./is_file_outside_folder');
+const mail_recipient_find = require('./mail_recipient_find');
 const parse_email_file = require('./parse_email_file');
 const path = require('path');
 
@@ -14,9 +14,9 @@ async function send_email(params)
         throw new Error('Email delivery is disabled');
     }
 
-    const {name, to, user_id, user, placeholders, verified_only = false} = params;
+    const {name, user_id, user, placeholders} = params;
 
-    const email_and_name = to ?? await get_user_email_and_name(user_id ?? user.id, {verified_only});
+    const email_and_name = await mail_recipient_find(params);
     if (!email_and_name) {
         throw new Error(`User user_id=${user_id ?? user.id} has no associated email`);
     }

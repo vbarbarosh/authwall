@@ -1,10 +1,12 @@
 const assert = require('assert');
-const {sanitize_sentry_breadcrumb, sanitize_sentry_event, sanitize_sentry_span} = require('./sentry');
+const sentry_breadcrumb_sanitize = require('./sentry_breadcrumb_sanitize');
+const sentry_event_sanitize = require('./sentry_event_sanitize');
+const sentry_span_sanitize = require('./sentry_span_sanitize');
 
 describe('sentry', function () {
 
     it('removes sensitive request data before sending events', function () {
-        const event = sanitize_sentry_event({
+        const event = sentry_event_sanitize({
             request: {
                 url: 'https://authwall.test/auth/github/callback?code=abc&state=def&return=/profile',
                 query_string: 'code=abc&state=def&return=/profile',
@@ -36,7 +38,7 @@ describe('sentry', function () {
     // parse — the old sanitizer caught the throw and returned it unredacted,
     // so live tokens reached Sentry on the most common path.
     it('redacts a relative request url', function () {
-        const event = sanitize_sentry_event({
+        const event = sentry_event_sanitize({
             request: {
                 url: '/auth/magic-link/confirm?token=cf0bbd31074e5df6',
             },
@@ -47,14 +49,14 @@ describe('sentry', function () {
 
     it('redacts a token inside a return URL (AW-116)', function () {
         const url = '/auth/sign-in?return=%2Fauth%2Femail-verify%2Fconfirm%3Ftoken%3Dcf0bbd31074e5df6';
-        const event = sanitize_sentry_event({request: {url, headers: {referer: `https://authwall.test${url}`}}});
+        const event = sentry_event_sanitize({request: {url, headers: {referer: `https://authwall.test${url}`}}});
 
         assert.strictEqual(JSON.stringify(event).includes('cf0bbd31074e5df6'), false);
         assert.strictEqual(event.request.url, '/auth/sign-in?return=%2Fauth%2Femail-verify%2Fconfirm%3Ftoken%3D%255BFiltered%255D');
     });
 
     it('redacts the Referer header instead of dropping it', function () {
-        const event = sanitize_sentry_event({
+        const event = sentry_event_sanitize({
             request: {
                 url: '/auth/status',
                 headers: {
@@ -74,7 +76,7 @@ describe('sentry', function () {
     // and an app has headers of its own for its keys; no list of names to
     // drop knows them all.
     it('keeps the headers the request log writes, and no other', function () {
-        const event = sanitize_sentry_event({
+        const event = sentry_event_sanitize({
             request: {
                 url: '/app/report',
                 headers: {
@@ -103,7 +105,7 @@ describe('sentry', function () {
     });
 
     it('keeps the same headers of a span, and no other', function () {
-        const span = sanitize_sentry_span({
+        const span = sentry_span_sanitize({
             name: 'GET /app/report',
             attributes: {
                 'url.path': '/app/report',
@@ -125,7 +127,7 @@ describe('sentry', function () {
     // query string included — a provider token exchange made with GET has
     // the client secret and the authorization code in there.
     it('redacts breadcrumb urls, queries and messages', function () {
-        const breadcrumb = sanitize_sentry_breadcrumb({
+        const breadcrumb = sentry_breadcrumb_sanitize({
             category: 'http',
             message: 'GET https://graph.facebook.com/oauth/access_token?client_secret=s3cret&code=abc',
             data: {
@@ -144,7 +146,7 @@ describe('sentry', function () {
 
     // v11 names the query of an http breadcrumb url.query, without the "?".
     it('redacts a breadcrumb url.query', function () {
-        const breadcrumb = sanitize_sentry_breadcrumb({
+        const breadcrumb = sentry_breadcrumb_sanitize({
             category: 'http',
             data: {
                 url: 'https://graph.facebook.com/oauth/access_token',
@@ -158,7 +160,7 @@ describe('sentry', function () {
     // v11 streams spans instead of sending a transaction event, with the
     // request url, its query and the request headers as attributes.
     it('redacts span urls, queries and the Referer header', function () {
-        const span = sanitize_sentry_span({
+        const span = sentry_span_sanitize({
             name: 'GET /auth/github/callback',
             attributes: {
                 'url.full': 'https://authwall.test/auth/github/callback?code=abc&state=def&return=/profile',
@@ -181,14 +183,14 @@ describe('sentry', function () {
     // MySQL names the value a unique index refused; its error says the same
     // without it (db_from_knexvars.js). What another span says stays.
     it('drops why a query failed from its span, and from no other', function () {
-        const query = sanitize_sentry_span({
+        const query = sentry_span_sanitize({
             name: 'insert `user_identities`',
             attributes: {
                 'db.system.name': 'mysql',
                 'sentry.status.message': 'Duplicate entry \'email-ann@authwall.test\' for key \'user_identities.uid\'',
             },
         });
-        const request = sanitize_sentry_span({
+        const request = sentry_span_sanitize({
             name: 'POST https://oauth2.googleapis.com/token',
             attributes: {'sentry.status.message': 'connect ECONNREFUSED'},
         });
@@ -200,11 +202,11 @@ describe('sentry', function () {
     it('leaves a span without attributes as it is', function () {
         const span = {name: 'select `users`'};
 
-        assert.strictEqual(sanitize_sentry_span(span), span);
+        assert.strictEqual(sentry_span_sanitize(span), span);
     });
 
     it('redacts breadcrumbs attached to an event', function () {
-        const event = sanitize_sentry_event({
+        const event = sentry_event_sanitize({
             breadcrumbs: [
                 {category: 'http', data: {url: '/auth/magic-link/confirm?token=cf0bbd31074e5df6'}},
                 {category: 'console', message: 'plain'},

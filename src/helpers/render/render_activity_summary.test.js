@@ -1,32 +1,30 @@
+const activity_summary_args_parse = require('./activity_summary_args_parse');
+const activity_summary_from_events = require('./activity_summary_from_events');
 const assert = require('assert');
-const {
-    parse_activity_summary_args,
-    render_activity_summary,
-    summarize_activity_events,
-    usage,
-} = require('./render_activity_summary');
+const render_activity_summary = require('./render_activity_summary');
+const render_activity_summary_usage = require('./render_activity_summary_usage');
 
 describe('render_activity_summary', function () {
 
     it('parses common period arguments', function () {
         const now = new Date('2026-05-09T12:00:00.000Z');
 
-        assert.deepStrictEqual(period(parse_activity_summary_args([], now)), {
+        assert.deepStrictEqual(period(activity_summary_args_parse([], now)), {
             label: 'last day',
             since: '2026-05-08T12:00:00.000Z',
             until: '2026-05-09T12:00:00.000Z',
         });
-        assert.deepStrictEqual(period(parse_activity_summary_args(['several-days'], now)), {
+        assert.deepStrictEqual(period(activity_summary_args_parse(['several-days'], now)), {
             label: 'last several days',
             since: '2026-05-06T12:00:00.000Z',
             until: '2026-05-09T12:00:00.000Z',
         });
-        assert.deepStrictEqual(period(parse_activity_summary_args(['week'], now)), {
+        assert.deepStrictEqual(period(activity_summary_args_parse(['week'], now)), {
             label: 'last week',
             since: '2026-05-02T12:00:00.000Z',
             until: '2026-05-09T12:00:00.000Z',
         });
-        assert.deepStrictEqual(period(parse_activity_summary_args(['--days=2'], now)), {
+        assert.deepStrictEqual(period(activity_summary_args_parse(['--days=2'], now)), {
             label: 'last 2 days',
             since: '2026-05-07T12:00:00.000Z',
             until: '2026-05-09T12:00:00.000Z',
@@ -42,22 +40,23 @@ describe('render_activity_summary', function () {
         [['3d', '--until', '2026-05-08'], '2026-05-05'],
     ]) {
         it(`calls a period with a start or an end of its own custom: ${args.join(' ')}`, function () {
-            const options = parse_activity_summary_args(args, new Date('2026-05-09T12:00:00.000Z'));
+            const options = activity_summary_args_parse(args, new Date('2026-05-09T12:00:00.000Z'));
             assert.strictEqual(options.label, 'custom period');
             assert.deepStrictEqual([options.since, options.until], [new Date(since), new Date('2026-05-08')]);
         });
     }
 
     it('summarizes auth events into activity metrics', function () {
-        const options = parse_activity_summary_args(['week'], new Date('2026-05-09T12:00:00.000Z'));
-        const summary = summarize_activity_events([
+        const options = activity_summary_args_parse(['week'], new Date('2026-05-09T12:00:00.000Z'));
+        const events = [
             event({event_type: 'sign_up', user_id: 1, user_email: 'alice@example.com', session_uid: 's1', identity_type: 'email', identity_value: 'Alice@Example.com', identity_value_normalized: 'alice@example.com', ip: '10.0.0.1', created_at: '2026-05-03T10:15:00.000Z'}),
             event({event_type: 'sign_in', user_id: 1, user_email: 'alice@example.com', session_uid: 's1', identity_type: 'oauth_google', identity_value: '1141xxx', identity_value_normalized: '1141xxx', ip: '10.0.0.1', created_at: '2026-05-03T11:15:00.000Z'}),
             event({event_type: 'sign_in', event_status: 'failure', identity_type: 'email', identity_value: 'bob@example.com', ip: '10.0.0.2', created_at: '2026-05-03T11:20:00.000Z'}),
             event({event_type: 'change_me_email_not_authorized', event_status: 'failure', ip: '10.0.0.3', created_at: '2026-05-03T11:25:00.000Z'}),
             event({event_type: 'password_reset_requested', event_status: 'noop', user_id: 1, ip: '10.0.0.1', created_at: '2026-05-04T12:00:00.000Z'}),
             event({event_type: 'identity_added', user_id: 1, session_uid: 's1', identity_type: 'google', ip: '10.0.0.1', created_at: '2026-05-05T12:00:00.000Z'}),
-        ], options);
+        ];
+        const summary = activity_summary_from_events(events, options);
 
         assert.strictEqual(summary.total, 6);
         assert.strictEqual(summary.statuses.success, 3);
@@ -162,12 +161,12 @@ describe('render_activity_summary', function () {
 
     it('renders a day of 200,000 failed sign-ins, each on its line, the totals last', function () {
         this.timeout(20000);
-        const options = parse_activity_summary_args(['day'], new Date('2026-05-09T12:00:00.000Z'));
+        const options = activity_summary_args_parse(['day'], new Date('2026-05-09T12:00:00.000Z'));
         const events = [];
         for (let i = 1; i <= 200000; ++i) {
             events.push(event({event_status: 'failure', identity_type: 'username', identity_value: `guess${i}`, ip: `198.51.100.${i % 250}`, created_at: '2026-05-09T02:00:00.000Z'}));
         }
-        const lines = render_activity_summary(summarize_activity_events(events, options));
+        const lines = render_activity_summary(activity_summary_from_events(events, options));
 
         assert.strictEqual(lines.filter(v => /^  🚨 .* sign_in  failure .* guess\d+ /.test(v)).length, 200000);
         assert.deepStrictEqual(lines.slice(-5), [
@@ -180,8 +179,8 @@ describe('render_activity_summary', function () {
     });
 
     it('renders an empty period clearly', function () {
-        const options = parse_activity_summary_args(['day'], new Date('2026-05-09T12:00:00.000Z'));
-        const lines = render_activity_summary(summarize_activity_events([], options));
+        const options = activity_summary_args_parse(['day'], new Date('2026-05-09T12:00:00.000Z'));
+        const lines = render_activity_summary(activity_summary_from_events([], options));
 
         assert.deepStrictEqual(lines, [
             'Authwall activity summary',
@@ -191,7 +190,7 @@ describe('render_activity_summary', function () {
     });
 
     it('provides cli usage', function () {
-        assert.match(usage().join('\n'), /bin\/activity-summary week/);
+        assert.match(render_activity_summary_usage().join('\n'), /bin\/activity-summary week/);
     });
 
 });

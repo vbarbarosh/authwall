@@ -1,15 +1,12 @@
 #!/usr/bin/env node
 
-// ⚠️ Sentry must initialize before `require('express')`
-const config = require('../config');
-const sentry = require('./services/sentry');
-const sessions_anonymous_trim = require('./helpers/session/sessions_anonymous_trim');
-sentry.init_sentry(config);
+require('./services/sentry/sentry_before_express');
 
 const als = require('./helpers/als');
 const bootstrap_database = require('./helpers/bootstrap_database');
 const bootstrap_users = require('./helpers/bootstrap_users');
 const cli = require('@vbarbarosh/node-helpers/src/cli');
+const config = require('../config');
 const create_app = require('./create_app');
 const db_from_knexvars = require('./helpers/db_from_knexvars');
 const express_run = require('./helpers/express/express_run');
@@ -25,8 +22,10 @@ const pkg = require('../package.json');
 const records_prune = require('./helpers/records_prune');
 const render_config_summary = require('./helpers/render/render_config_summary');
 const report_error = require('./helpers/errors/report_error');
+const sentry_close = require('./services/sentry/sentry_close');
 const service_keys = require('./helpers/service_keys');
 const service_keys_refusals = require('./helpers/service_keys_refusals');
+const sessions_anonymous_trim = require('./helpers/session/sessions_anonymous_trim');
 
 const KEYS_CHECK_EVERY_MS = 24*60*60*1000;
 const PRUNE_EVERY_MS = 60*60*1000;
@@ -37,7 +36,7 @@ cli(main);
 async function main()
 {
     // Closed last: what ends before it may still report to it
-    await using _sentry = {[Symbol.asyncDispose]: sentry.close_sentry};
+    await using _sentry = {[Symbol.asyncDispose]: sentry_close};
 
     // A database that allows fewer connections than the pool's max turns
     // the next one away: the request then waits for a connection the pool

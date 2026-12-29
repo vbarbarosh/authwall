@@ -31,7 +31,7 @@ const insert_auth_event = require('../helpers/insert_auth_event');
 const is_password_reset_mail_recent = require('../helpers/is_password_reset_mail_recent');
 const is_sign_up_mail_recent = require('../helpers/is_sign_up_mail_recent');
 const is_unique_violation = require('../helpers/is_unique_violation');
-const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
+const make_rate_limit_middleware = require('../helpers/middleware/make_rate_limit_middleware');
 const name_normalized_find = require('../helpers/name_normalized_find');
 const normalize_email = require('../helpers/normalize/normalize_email');
 const normalize_username = require('../helpers/normalize/normalize_username');
@@ -86,13 +86,14 @@ async function sign_in_post(req, res)
         throw new BadRequest('Missing fields');
     }
 
+    let ident;
+
     const is_email = username.includes('@');
     const ident_unsafe = {
         type: is_email ? const_user_identity.email : const_user_identity.username,
         value: username,
         value_normalized: null,
     };
-    let ident;
     if (is_email) {
         const email_normalized = normalize_email(username);
         ident_unsafe.value_normalized = email_normalized;
@@ -128,7 +129,7 @@ async function sign_in_post(req, res)
 
     // In one time for every name, so that it tells nobody which names have
     // an account (password_compare).
-    const ok = await password_compare(password, user?.password_hash ?? null);
+    const ok = await password_compare(password, user ? user.password_hash : null);
 
     if (!user || !ok) {
         await insert_auth_event_sign_in_failure({req, ident: ident ?? ident_unsafe, custom: {reason: !user ? 'user_not_found' : 'invalid_password'}});
@@ -218,10 +219,11 @@ async function sign_up_post(req, res)
 
     const password_hash = await bcrypt.hash(password, config.bcrypt_rounds);
     try {
-        const now = new Date();
         let user;
         let ident;
         let user_removed = null;
+
+        const now = new Date();
         await db.transaction(async function () {
             user = await users_create({password_hash});
             if (email_normalized) {

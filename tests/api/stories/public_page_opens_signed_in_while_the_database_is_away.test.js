@@ -4,8 +4,10 @@ const axios = require('axios');
 const config = require('../../../config');
 const db = require('../../../db');
 const http = require('http');
+const make_personal_access_token_secret = require('../../../src/helpers/make_personal_access_token_secret');
+const personal_access_token_hash = require('../../../src/helpers/personal_access_token_hash');
+const personal_access_token_prefix = require('../../../src/helpers/personal_access_token_prefix');
 const random_uid_personal_access_token = require('../../../src/helpers/random/random_uid_personal_access_token');
-const {create_personal_access_token_secret, personal_access_token_hash, personal_access_token_prefix} = require('../../../src/helpers/personal_access_tokens');
 
 // A held request ends in an error here, not at the suite's own limit.
 const ANSWER_LIMIT_MS = 8000;
@@ -84,7 +86,7 @@ describe('Public page opens signed in while the database is away | stories', fun
     // A row, not the page's post: that one looks its owner up for a
     // mail after its answer, a query among those a test counts.
     async function create_token(user_id) {
-        const token = create_personal_access_token_secret();
+        const token = make_personal_access_token_secret();
         const now = new Date();
         await db('personal_access_tokens').insert({
             uid: random_uid_personal_access_token(),

@@ -1,6 +1,6 @@
 const als = require('../als');
+const sentry_report_error = require('../../services/sentry/sentry_report_error');
 const urlxxx = require('../urlxxx');
-const {report_to_sentry} = require('../../services/sentry');
 
 // The one error handler's log line and its Sentry event. error_handler
 // gives every error it answers; work that goes on past an error with no
@@ -23,7 +23,7 @@ function report_error(error, req = null)
     catch {
         als.logger.write(`[error_handler] ⚠️ ${JSON.stringify(error.stack).slice(1, -1)}${req ? ` url=${urlxxx(req.url)} originalUrl=${urlxxx(req.originalUrl)}` : ''}`);
     }
-    report_to_sentry(error);
+    sentry_report_error(error);
 }
 
 module.exports = report_error;

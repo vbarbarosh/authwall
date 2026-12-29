@@ -1,9 +1,10 @@
+const activity_summary_args_parse = require('../../../src/helpers/render/activity_summary_args_parse');
+const activity_summary_events_load = require('../../../src/helpers/render/activity_summary_events_load');
 const assert = require('assert');
 const const_auth_event = require('../../../src/helpers/const/const_auth_event');
 const const_auth_event_status = require('../../../src/helpers/const/const_auth_event_status');
 const const_user_identity = require('../../../src/helpers/const/const_user_identity');
 const db = require('../../../db');
-const {load_activity_summary_events, parse_activity_summary_args} = require('../../../src/helpers/render/render_activity_summary');
 
 // Called directly, not through HTTP: only bin/activity-summary uses it.
 describe('Activity summary of many people | auth_events', function () {
@@ -20,8 +21,8 @@ describe('Activity summary of many people | auth_events', function () {
         await email_insert(ben_id, 'ben@old.test', null);
         await email_insert(ben_id, 'ben@new.test', null);
 
-        const options = parse_activity_summary_args(['day'], new Date(now.getTime() + 1000));
-        const events = await load_activity_summary_events(options);
+        const options = activity_summary_args_parse(['day'], new Date(now.getTime() + 1000));
+        const events = await activity_summary_events_load(options);
         assert.strictEqual(new Set(events.map(v => v.user_id)).size, 66306);
         const email_by_user_id = Object.fromEntries(events.filter(v => v.user_email).map(v => [v.user_id, v.user_email]));
         assert.deepStrictEqual(email_by_user_id, {[ann_id]: 'ann@new.test', [ben_id]: 'ben@old.test'});

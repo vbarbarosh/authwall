@@ -24,8 +24,8 @@ const error_handler = require('./helpers/errors/error_handler');
 const express = require('express');
 const express_fingerprint = require('./helpers/express/express_fingerprint');
 const express_routes = require('./helpers/express/express_routes');
-const express_static_inside = require('./helpers/express/express_static_inside');
 const express_session = require('express-session');
+const express_static_inside = require('./helpers/express/express_static_inside');
 const file_read_state = require('./helpers/file_read_state');
 const format_hrtime0 = require('./helpers/format/format_hrtime0');
 const fs_exists = require('@vbarbarosh/node-helpers/src/fs_exists');
@@ -58,6 +58,7 @@ const redirect = require('./helpers/redirect');
 const release_from_page = require('./helpers/release_from_page');
 const report_error = require('./helpers/errors/report_error');
 const save_session = require('./helpers/session/save_session');
+const sentry_request_context = require('./services/sentry/sentry_request_context');
 const session_cookie_count = require('./helpers/session/session_cookie_count');
 const session_cookie_twice_middleware = require('./helpers/middleware/session_cookie_twice_middleware');
 const session_email_verification = require('./helpers/models/session_email_verification');
@@ -67,7 +68,8 @@ const target_path = require('./helpers/target_path');
 const text_fields_middleware = require('./helpers/middleware/text_fields_middleware');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 const urlxxx = require('./helpers/urlxxx');
-const {sentry_request_context} = require('./services/sentry');
+const user_id_from_request = require('./helpers/user_id_from_request');
+const user_uid_from_request = require('./helpers/user_uid_from_request');
 
 const LOGGED_HEADERS = new Set([
     'user-agent',
@@ -162,7 +164,7 @@ async function create_app()
     // none, and goes on.
     const page_release = release_from_page(await fs_read_utf8(SPA_FILE));
     if (page_release !== pkg.version) {
-        als.logger.write(`[theme_page_from_another_release] ⚠️ page=${page_release === null ? 'none' : log_value_from_string(page_release)} server=${pkg.version} make the theme again from this release's spa.html: docs/themes.md`);
+        als.logger.write(`[theme_page_from_another_release] ⚠️ page=${(page_release === null) ? 'none' : log_value_from_string(page_release)} server=${pkg.version} make the theme again from this release's spa.html: docs/themes.md`);
     }
 
     // With a mailer on, every template is looked for, whatever flows are
@@ -226,7 +228,7 @@ async function create_app()
         req.uid = random_uid('req_');
         const logger = als.logger.spawn({group_uid: req.uid, decorate: v => `[+${format_hrtime0(hrtime0, 4)}] ${v}`});
 
-        const headers = Object.fromEntries(Object.keys(req.headers).filter(v => LOGGED_HEADERS.has(v)).map(k => [k, req.headers[k]]));
+        const headers = Object.fromEntries(Object.keys(req.headers).filter(v => LOGGED_HEADERS.has(v)).map(v => [v, req.headers[v]]));
         if (headers.referer) {
             // The reset and magic-link pages carry their token in the address
             // bar, so every request they make repeats it in Referer.
@@ -524,12 +526,12 @@ async function create_app()
     });
     app.use(function (req, res, next) {
         const {pathname} = new URL(req.url, 'http://0.0.0.0');
-        if (pathname === '/auth' || pathname.startsWith('/auth/')) {
+        if ((pathname === '/auth') || pathname.startsWith('/auth/')) {
             next();
             return;
         }
         const forwarded = {ip: req.ip, proto: req.protocol, host: req.host};
-        const user_uid = is_public_path(target_path(req.originalUrl)) ? null : authenticated_user_uid(req);
+        const user_uid = is_public_path(target_path(req.originalUrl)) ? null : user_uid_from_request(req);
         upstream_request_connection_headers_drop(req.headers);
         upstream_headers_set(req.headers, forwarded, user_uid);
         // The 'error' handler answers or destroys the response; next() would answer twice (AW-76).
@@ -539,10 +541,10 @@ async function create_app()
     });
 
     if (config.websockets.enabled) {
-        const handle_ws_upgrade = make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lease);
+        const ws_upgrade_answer = make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lease);
         app.setup_server = function (server) {
             server.shouldUpgradeCallback = is_websocket_upgrade;
-            server.on('upgrade', handle_ws_upgrade);
+            server.on('upgrade', ws_upgrade_answer);
         };
         // A stop: the server's close waits for every upgraded socket, and
         // closeAllConnections reaches none of them. The lease holds them
@@ -594,7 +596,7 @@ function cors_preflight_answer(req, res)
 async function sign_in_required(req, res, next)
 {
     try {
-        const user_id = authenticated_user_id(req);
+        const user_id = user_id_from_request(req);
         const path = target_path(req.originalUrl);
 
         if (is_public_path(path) || (!user_id && is_optional_auth_path(path))) {
@@ -715,19 +717,9 @@ function make_personal_access_token_auth(bearer_miss_limiter)
     };
 }
 
-function authenticated_user_id(req)
-{
-    return req.auth?.user_id ?? req.session?.user_id ?? null;
-}
-
-function authenticated_user_uid(req)
-{
-    return req.auth?.user_uid ?? req.session?.user_uid ?? null;
-}
-
 function make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lease)
 {
-    return async function handle_ws_upgrade(req, socket, head) {
+    return async function ws_upgrade_answer(req, socket, head) {
         // Node drops its own listener once a socket is upgraded; a client reset
         // during the awaits below must not end the process (AW-30).
         socket.on('error', ignore_socket_error);
@@ -743,7 +735,7 @@ function make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lea
 
             const {pathname} = new URL(req.url, 'http://localhost');
 
-            if (pathname === '/auth' || pathname.startsWith('/auth/')) {
+            if ((pathname === '/auth') || pathname.startsWith('/auth/')) {
                 throw new WebSocketNotFound();
             }
 
@@ -793,11 +785,12 @@ function make_ws_upgrade_handler(proxy, bearer_miss_limiter, trust_proxy, ws_lea
 // Closed at a stop, it destroys them all, and every socket added after.
 function make_ws_lease(interval_ms)
 {
-    const entries = new Map();
     let timer = null;
     let running = false;
     let again = false;
     let closed = false;
+
+    const entries = new Map();
 
     return {add, check, close};
 
@@ -829,7 +822,7 @@ function make_ws_lease(interval_ms)
         }
     }
 
-    function check() {
+    async function check() {
         if (!entries.size) {
             return;
         }
@@ -838,15 +831,19 @@ function make_ws_lease(interval_ms)
             return;
         }
         running = true;
-        check_now().catch(function (error) {
+        try {
+            await check_now();
+        }
+        catch (error) {
             report_error(error);
-        }).finally(function () {
+        }
+        finally {
             running = false;
             if (again) {
                 again = false;
                 check();
             }
-        });
+        }
     }
 
     // A socket lives while its credential does and its account may still
@@ -985,7 +982,7 @@ function upstream_agent_from_url(url)
 // True for the error of a write into a connection the other end has closed.
 function is_refused_write(error)
 {
-    return (error?.code === 'EPIPE') || (error?.code === 'ECONNRESET');
+    return ['EPIPE', 'ECONNRESET'].includes(error?.code);
 }
 
 // Every header rule is applied to the request's own headers before the proxy
@@ -1065,8 +1062,18 @@ function set_forwarded_headers(headers, ip, proto, host)
     headers['X-Forwarded-Proto'] = proto;
     if (host) {
         headers['X-Forwarded-Host'] = host;
-        headers['X-Forwarded-Port'] = /:(\d+)$/.exec(host)?.[1] ?? (proto === 'https' ? '443' : '80');
+        headers['X-Forwarded-Port'] = port_from_host(host, proto);
     }
+}
+
+// The port a host names, or the scheme's own.
+function port_from_host(host, proto)
+{
+    const match = /:(\d+)$/.exec(host);
+    if (match) {
+        return match[1];
+    }
+    return (proto === 'https') ? '443' : '80';
 }
 
 // The upstream never sees Authwall's session cookie (AW-19): no cookie of
@@ -1087,7 +1094,7 @@ function strip_authwall_cookies(headers)
             return false;
         }
         if (name === const_cookie.legacy_session) {
-            return !signed_by_authwall(part.slice(index + 1).trim());
+            return !is_authwall_signature(part.slice(index + 1).trim());
         }
         return part.trim() !== '';
     });
@@ -1099,13 +1106,13 @@ function strip_authwall_cookies(headers)
     }
 }
 
-function signed_by_authwall(value)
+function is_authwall_signature(value)
 {
     let decoded;
     try {
         decoded = decodeURIComponent(value);
     }
-    catch (error) {
+    catch {
         return false;
     }
     return decoded.startsWith('s:') && (cookie_signature.unsign(decoded.slice(2), config.secrets.express_session) !== false);
@@ -1290,7 +1297,7 @@ async function authenticate_ws_session(req, ip, host)
     try {
         custom = JSON.parse(session.custom);
     }
-    catch (error) {
+    catch {
         return ws_auth_reject('invalid_session_data', req);
     }
 
@@ -1343,7 +1350,7 @@ function ws_auth_details(req, auth_user_uid, auth_kind)
     try {
         requested_user = new URL(req.url, 'http://localhost').searchParams.get('user');
     }
-    catch (error) {
+    catch {
     }
 
     const details = [
@@ -1374,7 +1381,7 @@ function ws_cookie_summary(cookie_header)
     try {
         decoded = decodeURIComponent(value);
     }
-    catch (error) {
+    catch {
         return 'session_cookie_bad_encoding';
     }
 
@@ -1410,7 +1417,7 @@ function ws_session_cookie(cookie_header)
     try {
         decoded = decodeURIComponent(value);
     }
-    catch (error) {
+    catch {
         return {uid: null, reason: 'session_cookie_bad_encoding'};
     }
 
@@ -1443,7 +1450,7 @@ function ws_origin_rejection(req, host)
     try {
         parsed_origin = new URL(origin).origin;
     }
-    catch (error) {
+    catch {
         return {reason: 'invalid_origin_header', details: `origin_value=${JSON.stringify(origin)}`};
     }
 
@@ -1520,11 +1527,9 @@ function clean_headers(req, res, next)
     // ⚠️ Take special care not to special headers
     // curl http://localhost:3000/foo/bar -H X-Auth-User:foo -H 'Cookie: authwall.sid=<your session cookie>'
     // curl http://localhost:3000/bypass/foo/bar -H X-Auth-User:foo
-    const keys = Object.keys(req.headers);
-    for (let i = 0, ii = keys.length; i < ii; ++i) {
-        const s = keys[i];
-        if (is_inbound_identity_header(s)) {
-            delete req.headers[s];
+    for (const key of Object.keys(req.headers)) {
+        if (is_inbound_identity_header(key)) {
+            delete req.headers[key];
         }
     }
     next();

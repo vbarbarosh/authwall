@@ -3,7 +3,7 @@ const axios = require('axios');
 const config = require('../../../config');
 const const_auth_event = require('../../../src/helpers/const/const_auth_event');
 const db = require('../../../db');
-const {personal_access_token_hash} = require('../../../src/helpers/personal_access_tokens');
+const personal_access_token_hash = require('../../../src/helpers/personal_access_token_hash');
 
 describe('personal_access_tokens', function () {
 
@@ -73,15 +73,10 @@ describe('personal_access_tokens', function () {
                 uid: created.personal_access_token.uid,
             });
 
-            const events = await db('auth_events').whereIn('event_type', [
-                const_auth_event.personal_access_token_created,
-                const_auth_event.personal_access_token_revoked,
-            ]).orderBy('id');
+            const event_types = [const_auth_event.personal_access_token_created, const_auth_event.personal_access_token_revoked];
+            const events = await db('auth_events').whereIn('event_type', event_types).orderBy('id');
 
-            assert.deepStrictEqual(events.map(v => v.event_type), [
-                const_auth_event.personal_access_token_created,
-                const_auth_event.personal_access_token_revoked,
-            ]);
+            assert.deepStrictEqual(events.map(v => v.event_type), event_types);
             assert.deepStrictEqual(events.map(v => v.event_status), ['success', 'success']);
             assert.partialDeepStrictEqual(JSON.parse(events[0].custom), {
                 personal_access_token_uid: created.personal_access_token.uid,
@@ -295,7 +290,7 @@ describe('personal_access_tokens', function () {
                 });
 
                 const status = await this.http_get_json('/auth/status');
-                const uids = status.personal_access_tokens.map(t => t.uid);
+                const uids = status.personal_access_tokens.map(v => v.uid);
                 assert.ok(uids.includes(keep.personal_access_token.uid));
                 assert.ok(!uids.includes(drop.personal_access_token.uid), 'revoked token should not appear in /auth/status');
             });
@@ -322,7 +317,7 @@ describe('personal_access_tokens', function () {
                     validateStatus: v => v < 500,
                 });
 
-                assert.ok(r.status >= 300 && r.status < 400, `expected redirect, got ${r.status}`);
+                assert.ok((r.status >= 300) && (r.status < 400), `expected redirect, got ${r.status}`);
                 const after = await db('personal_access_tokens').count('* as c').first();
                 assert.strictEqual(Number(after.c), Number(before.c));
             });
@@ -345,7 +340,7 @@ describe('personal_access_tokens', function () {
                     validateStatus: v => v < 500,
                 });
 
-                assert.ok(r.status >= 300 && r.status < 400, `expected redirect, got ${r.status}`);
+                assert.ok((r.status >= 300) && (r.status < 400), `expected redirect, got ${r.status}`);
                 const row = await db('personal_access_tokens').where({uid: created.personal_access_token.uid}).first();
                 assert.strictEqual(row.revoked_at, null);
             });
@@ -369,7 +364,7 @@ describe('personal_access_tokens', function () {
                     validateStatus: v => v < 500,
                 });
 
-                assert.ok(r.status >= 300 && r.status < 400, `expected redirect, got ${r.status}`);
+                assert.ok((r.status >= 300) && (r.status < 400), `expected redirect, got ${r.status}`);
                 const session_after = await db('sessions').where({uid: session_before.uid}).first();
                 assert.ok(session_after, 'session should still exist');
             });
@@ -403,7 +398,7 @@ describe('personal_access_tokens', function () {
                 assert.strictEqual(blocked.status, 429);
                 assert.strictEqual(blocked.data, 'Too many failed authentication attempts, please try again later');
                 const retry_after = Number(blocked.headers['retry-after']);
-                assert.ok(retry_after > 0 && retry_after <= 15 * 60, `Retry-After should be 1..900, got ${blocked.headers['retry-after']}`);
+                assert.ok((retry_after > 0) && (retry_after <= 15*60), `Retry-After should be 1..900, got ${blocked.headers['retry-after']}`);
             });
         });
 

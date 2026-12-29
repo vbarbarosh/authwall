@@ -12,10 +12,10 @@ const is_landing_asked = require('../is_landing_asked');
 const personal_access_token_from_authorization = require('../personal_access_token_from_authorization');
 const report_error = require('./report_error');
 const save_session = require('../session/save_session');
+const sentry_report_error = require('../../services/sentry/sentry_report_error');
 const target_origin_form = require('../target_origin_form');
 const target_path = require('../target_path');
 const urlxxx = require('../urlxxx');
-const {report_to_sentry} = require('../../services/sentry');
 
 // The one place an error ends: it is logged, sent to Sentry, and answered.
 async function error_handler(error, req, res, next)
@@ -124,7 +124,7 @@ async function error_handler(error, req, res, next)
     catch (error) {
         // The answer failed too, the session's save on a database gone, say.
         als.logger.write(`[error_handler_failed] ⚠️ ${JSON.stringify({stack: error.stack, url: urlxxx(req.url)})}`);
-        report_to_sentry(error);
+        sentry_report_error(error);
         send_server_error(req, res);
     }
 }

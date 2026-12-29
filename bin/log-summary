@@ -1,32 +1,30 @@
 #!/usr/bin/env node
 
 const cli = require('@vbarbarosh/node-helpers/src/cli');
-const {
-    load_log_summary_requests,
-    parse_log_summary_args,
-    render_log_summary,
-    summarize_log_requests,
-    usage,
-} = require('../src/helpers/render/render_log_summary');
+const log_summary_args_parse = require('../src/helpers/render/log_summary_args_parse');
+const log_summary_from_requests = require('../src/helpers/render/log_summary_from_requests');
+const log_summary_requests_load = require('../src/helpers/render/log_summary_requests_load');
+const render_log_summary = require('../src/helpers/render/render_log_summary');
+const render_log_summary_usage = require('../src/helpers/render/render_log_summary_usage');
 
 cli(main);
 
 async function main()
 {
-    const options = parse_log_summary_args(process.argv.slice(2));
+    const options = log_summary_args_parse(process.argv.slice(2));
 
     if (options.help) {
-        process.stdout.write(usage().join('\n') + '\n');
+        process.stdout.write(`${render_log_summary_usage().join('\n')}\n`);
         return;
     }
 
-    const requests = load_log_summary_requests(options);
-    const summary = summarize_log_requests(requests, options);
+    const requests = log_summary_requests_load(options);
+    const summary = log_summary_from_requests(requests, options);
 
     if (options.json) {
-        process.stdout.write(JSON.stringify(summary, null, 2) + '\n');
+        process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
         return;
     }
 
-    process.stdout.write(render_log_summary(summary, options).join('\n') + '\n');
+    process.stdout.write(`${render_log_summary(summary, options).join('\n')}\n`);
 }

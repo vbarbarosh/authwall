@@ -23,5 +23,5 @@ one: the requests Authwall passes to the app behind, and the ones it
 sends to a sign-in provider and to the mail service. `baggage` names
 Authwall's version, its Sentry environment and the public key of its
 DSN, with tracing on the sampling too, and whoever received the request
-read them. `tracePropagationTargets: []` in `init_sentry` names no host
+read them. `tracePropagationTargets: []` in `sentry_init` names no host
 to send them to.

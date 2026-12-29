@@ -23,7 +23,7 @@ const db = require('../../db');
 const has_other_way_in = require('../helpers/has_other_way_in');
 const insert_auth_event = require('../helpers/insert_auth_event');
 const is_code_budget_spent = require('../helpers/is_code_budget_spent');
-const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
+const make_rate_limit_middleware = require('../helpers/middleware/make_rate_limit_middleware');
 const random_hex = require('@vbarbarosh/node-helpers/src/random_hex');
 const redirect = require('../helpers/redirect');
 const release_pending_email = require('../helpers/release_pending_email');
@@ -120,7 +120,7 @@ async function email_verify_open_get(req, res)
     const ident = await db('user_identities')
         .where({user_id: record.user_id, type: const_user_identity.email, value_normalized: record.email_normalized})
         .first();
-    const email = ident?.value ?? null;
+    const email = ident ? ident.value : null;
     const elsewhere = (req.session?.user_id !== record.user_id);
     // An address confirmed since the link was mailed, by a newer mail's code
     // say, is a way in itself: its account is not handed over, and "Not my
@@ -166,7 +166,8 @@ async function email_verify_open_post(req, res)
     // account waits for the link in a browser signed in to it
     // (is_account_kept).
     const user_id = record.user_id;
-    const elsewhere = (req.session?.user_id !== user_id);
+    const {user_id: user_id_signed_in = null} = req.session ?? {};
+    const elsewhere = (user_id_signed_in !== user_id);
     if (elsewhere && await is_account_kept(record) && req.body.not_mine) {
         // "Not my account": whoever reads the mailbox says the account that
         // added the address is someone else's, so the address leaves it and
@@ -176,7 +177,7 @@ async function email_verify_open_post(req, res)
             if (!await consume_one_time_token('email_verify_tokens', record.id, now)) {
                 throw new Unauthorized('Invalid or expired verification link');
             }
-            return release_pending_email(req, record.email_normalized, {user_id: req.session?.user_id ?? null, proof: true, not_mine: true, now});
+            return release_pending_email(req, record.email_normalized, {user_id: user_id_signed_in, proof: true, not_mine: true, now});
         });
         await user_uploads_remove(user_removed);
         res.redirect(config.pages.sign_up);
@@ -229,11 +230,7 @@ async function email_verify_open_post(req, res)
         }
     });
 
-    const ident = await db('user_identities').where({
-        user_id,
-        type: const_user_identity.email,
-        value_normalized: record.email_normalized,
-    }).first();
+    const ident = await db('user_identities').where({user_id, type: const_user_identity.email, value_normalized: record.email_normalized}).first();
 
     if (new_owner) {
         // Against the account handed over: this browser has no session of

@@ -1,6 +1,6 @@
 const assert = require('assert');
 const make_failure_counter = require('./make_failure_counter');
-const make_rate_limit_middleware = require('./rate_limit_middleware');
+const make_rate_limit_middleware = require('./make_rate_limit_middleware');
 
 // One person on IPv6 holds a whole /64, and some proxies write a port into
 // X-Forwarded-For: each such address was a fresh count (AW-07).

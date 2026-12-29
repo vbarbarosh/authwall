@@ -5,7 +5,9 @@ const make_client_counter = require('./make_client_counter');
 function make_rate_limit_middleware(max, window_ms, enabled = config.rate_limiting.enabled)
 {
     if (!enabled) {
-        return function rate_limit_middleware(req, res, next) { next(); };
+        return function rate_limit_middleware(req, res, next) {
+            next();
+        };
     }
 
     const counter = make_client_counter(max, window_ms, enabled);

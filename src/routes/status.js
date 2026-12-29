@@ -24,6 +24,7 @@ const sidecar_original = require('../helpers/sidecar_original');
 const target_origin_form = require('../helpers/target_origin_form');
 const target_path = require('../helpers/target_path');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
+const user_id_from_request = require('../helpers/user_id_from_request');
 
 const SESSIONS_LISTED = 20;
 
@@ -42,7 +43,8 @@ async function status_get(req, res)
     // easily than a browser. Its answer keeps the browser's shape, with the
     // browser session's fields, the sessions and the tokens left empty.
     const bearer = !!req.auth?.personal_access_token_uid;
-    const user_id = req.auth?.user_id ?? req.session?.user_id ?? null;
+    const user_id = user_id_from_request(req);
+
     // A browser's session starts here, where the token its forms send back
     // is handed out: a request that takes none, a gateway's check or a
     // file of a page, writes no sessions row, and spends no id.
@@ -232,7 +234,7 @@ async function get_confirm_email_status(user_id, identities)
         return null;
     }
 
-    const ident = identities.find(v => v.type === const_user_identity.email && !v.verified_at);
+    const ident = identities.find(v => (v.type === const_user_identity.email) && !v.verified_at);
     if (!ident) {
         return null;
     }
@@ -250,7 +252,7 @@ async function get_confirm_email_status(user_id, identities)
         return null;
     }
 
-    const resend_available_at = new Date(new Date(record.created_at).getTime() + config.confirm_email.resend_cooldown_seconds * 1000);
+    const resend_available_at = new Date(new Date(record.created_at).getTime() + config.confirm_email.resend_cooldown_seconds*1000);
     return {
         expires_at: new Date(record.expires_at).toJSON(),
         resend_available_at: resend_available_at.toJSON(),
@@ -295,15 +297,15 @@ async function sidecar_get(req, res)
 
     // Public paths: admitted without an identity header, even for a signed-in
     // user, exactly as the proxy omits X-Auth-User for them.
-    if (original_path !== null && is_public_path(original_path)) {
+    if ((original_path !== null) && is_public_path(original_path)) {
         res.status(200).send();
         return;
     }
 
-    const user_id = req.auth?.user_id ?? req.session?.user_id ?? null;
+    const user_id = user_id_from_request(req);
     if (!user_id) {
         // Optional-auth paths are reachable anonymously (no identity header).
-        if (original_path !== null && is_optional_auth_path(original_path)) {
+        if ((original_path !== null) && is_optional_auth_path(original_path)) {
             res.status(200).send();
             return;
         }
@@ -339,7 +341,7 @@ async function sidecar_get(req, res)
         return;
     }
 
-    res.setHeader('X-Auth-User',  user.uid);
+    res.setHeader('X-Auth-User', user.uid);
     res.status(200).send();
 }
 

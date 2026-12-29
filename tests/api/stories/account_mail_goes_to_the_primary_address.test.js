@@ -1,3 +1,5 @@
+const activity_summary_args_parse = require('../../../src/helpers/render/activity_summary_args_parse');
+const activity_summary_events_load = require('../../../src/helpers/render/activity_summary_events_load');
 const assert = require('assert');
 const config = require('../../../config');
 const const_email = require('../../../src/helpers/const/const_email');
@@ -5,7 +7,6 @@ const db = require('../../../db');
 const nock = require('nock').default;
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
 const wait_for_email = require('../../wait_for_email');
-const {load_activity_summary_events, parse_activity_summary_args} = require('../../../src/helpers/render/render_activity_summary');
 
 // See account_mail_goes_to_the_primary_address.md.
 describe('Account mail goes to the primary address | stories', function () {
@@ -42,7 +43,7 @@ describe('Account mail goes to the primary address | stories', function () {
         await connect_google(this, 'ann@gmail.test');
         await change_email(this, 'ann@new.test');
 
-        const events = await load_activity_summary_events(parse_activity_summary_args(['day'], new Date(Date.now() + 1000)));
+        const events = await activity_summary_events_load(activity_summary_args_parse(['day'], new Date(Date.now() + 1000)));
         const names = new Set(events.filter(v => v.user_id === user_id).map(v => v.user_email));
         assert.deepStrictEqual(Array.from(names), ['ann@new.test']);
     });

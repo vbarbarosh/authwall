@@ -1,5 +1,5 @@
 const config = require('../../config');
-const get_user_email_and_name = require('./models/get_user_email_and_name');
+const mail_recipient_find = require('./mail_recipient_find');
 const report_error = require('./errors/report_error');
 const send_email = require('./send_email');
 
@@ -14,8 +14,7 @@ async function send_email_nothrow(params)
     }
 
     try {
-        const {to, user_id, user, verified_only = false} = params;
-        const email_and_name = to ?? (await get_user_email_and_name(user_id ?? user.id, {verified_only}));
+        const email_and_name = await mail_recipient_find(params);
         if (!email_and_name) {
             return;
         }

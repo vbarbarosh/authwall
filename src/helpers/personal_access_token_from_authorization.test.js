@@ -1,11 +1,11 @@
 const assert = require('assert');
+const make_personal_access_token_secret = require('./make_personal_access_token_secret');
 const personal_access_token_from_authorization = require('./personal_access_token_from_authorization');
-const {create_personal_access_token_secret} = require('./personal_access_tokens');
 
 describe('personal_access_token_from_authorization', function () {
 
     it('reads a token of Authwall\'s own form, as Authwall makes them', function () {
-        const token = create_personal_access_token_secret();
+        const token = make_personal_access_token_secret();
         assert.strictEqual(personal_access_token_from_authorization(`Bearer ${token}`), token);
         assert.strictEqual(personal_access_token_from_authorization(`bearer   ${token} `), token);
         assert.strictEqual(personal_access_token_from_authorization('Bearer awp_unknown'), 'awp_unknown');

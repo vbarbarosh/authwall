@@ -14,16 +14,14 @@ const format_date_pretty_24 = require('../helpers/format/format_date_pretty_24')
 const get_user_email_and_name = require('../helpers/models/get_user_email_and_name');
 const insert_auth_event = require('../helpers/insert_auth_event');
 const make_client_counter = require('../helpers/middleware/make_client_counter');
+const make_personal_access_token_secret = require('../helpers/make_personal_access_token_secret');
 const normalize_text = require('../helpers/normalize/normalize_text');
+const personal_access_token_hash = require('../helpers/personal_access_token_hash');
+const personal_access_token_prefix = require('../helpers/personal_access_token_prefix');
 const random_uid_personal_access_token = require('../helpers/random/random_uid_personal_access_token');
 const require_confirmation = require('../helpers/require_confirmation');
 const send_email_nothrow = require('../helpers/send_email_nothrow');
 const urlmod = require('@vbarbarosh/node-helpers/src/urlmod');
-const {
-    create_personal_access_token_secret,
-    personal_access_token_hash,
-    personal_access_token_prefix,
-} = require('../helpers/personal_access_tokens');
 
 const MAX_LABEL_LENGTH = 100;
 const SECOND = 1000;
@@ -62,7 +60,7 @@ async function personal_access_tokens_post(req, res)
         throw new TooManyRequests();
     }
     await require_confirmation(req, {reason: 'pat_create', next: config.pages.personal_access_tokens, message: 'Confirm it is you before creating a token'});
-    const token = create_personal_access_token_secret();
+    const token = make_personal_access_token_secret();
     const now = new Date();
     const row = {
         uid: random_uid_personal_access_token(),
@@ -187,12 +185,12 @@ async function personal_access_tokens_revoke_post(req, res)
 
 function parse_expires_at(value)
 {
-    if (value === undefined || value === null || value === '') {
+    if ((value === undefined) || (value === null) || (value === '')) {
         return null;
     }
 
     const days = Number(value);
-    if (!Number.isInteger(days) || days < 1 || days > 3650) {
+    if (!Number.isInteger(days) || (days < 1) || (days > 3650)) {
         throw new BadRequest('Invalid token expiration');
     }
 

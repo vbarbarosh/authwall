@@ -2,9 +2,10 @@ const assert = require('assert');
 const axios = require('axios');
 const config = require('../../../config');
 const fs = require('fs/promises');
+const log_summary_from_requests = require('../../../src/helpers/render/log_summary_from_requests');
+const log_summary_requests_load = require('../../../src/helpers/render/log_summary_requests_load');
 const os = require('os');
 const path = require('path');
-const {load_log_summary_requests, summarize_log_requests} = require('../../../src/helpers/render/render_log_summary');
 
 // See log_summary_names_the_address_authwall_took.md. The test's client
 // stands for the proxy in front of Authwall, at 127.0.0.1: the addresses it
@@ -58,7 +59,7 @@ describe('Log summary names the address Authwall took | stories', function () {
             '[2026-12-01T10:00:00.001Z][req_old][+0.0010s][res_close] 200 "OK" pending=0',
             '',
         ].join('\n'));
-        const rows = summarize_log_requests(load_log_summary_requests({file})).rows;
+        const rows = log_summary_from_requests(log_summary_requests_load({file})).rows;
         assert.deepStrictEqual(rows.map(v => v.ip), ['127.0.0.1']);
     });
 
@@ -75,7 +76,7 @@ async function summary_rows_from_logs(written_logs)
     await using dir = await make_temp_dir();
     const file = path.join(dir.path, 'app-2026-12-01.log');
     await fs.writeFile(file, written_logs.map(v => `[${new Date().toJSON()}]${v}\n`).join(''));
-    return summarize_log_requests(load_log_summary_requests({file})).rows.map(v => ({ip: v.ip, status: v.status, request: v.request, counter: v.counter}));
+    return log_summary_from_requests(log_summary_requests_load({file})).rows.map(v => ({ip: v.ip, status: v.status, request: v.request, counter: v.counter}));
 }
 
 async function make_temp_dir()

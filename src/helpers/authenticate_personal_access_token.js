@@ -2,8 +2,8 @@ const account_access_refusal = require('./account_access_refusal');
 const config = require('../../config');
 const db = require('../../db');
 const normalize_text = require('./normalize/normalize_text');
+const personal_access_token_hash = require('./personal_access_token_hash');
 const session_email_verification = require('./models/session_email_verification');
-const {personal_access_token_hash} = require('./personal_access_tokens');
 
 const TOUCH_MIN_INTERVAL_MS = 5*60*1000;
 // The sizes of personal_access_tokens.last_used_ip and last_used_ua.
@@ -59,7 +59,7 @@ async function authenticate_personal_access_token({token, ip = null, ua = null, 
 async function touch(personal_access_token, {ip, ua, now})
 {
     const last_used_at = personal_access_token.last_used_at && new Date(personal_access_token.last_used_at);
-    if (last_used_at && now.getTime() - last_used_at.getTime() < TOUCH_MIN_INTERVAL_MS) {
+    if (last_used_at && (now.getTime() - last_used_at.getTime() < TOUCH_MIN_INTERVAL_MS)) {
         return;
     }
 

@@ -23,7 +23,7 @@ const db = require('../../db');
 const insert_auth_event = require('../helpers/insert_auth_event');
 const is_deadlock = require('../helpers/is_deadlock');
 const is_unique_violation = require('../helpers/is_unique_violation');
-const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
+const make_rate_limit_middleware = require('../helpers/middleware/make_rate_limit_middleware');
 const normalize_email = require('../helpers/normalize/normalize_email');
 const pending_email_find_to_release = require('../helpers/pending_email_find_to_release');
 const random_hex = require('@vbarbarosh/node-helpers/src/random_hex');
@@ -161,7 +161,7 @@ async function email_change_request_post(req, res)
     // An approval that failed to leave holds no wait: the change is asked
     // again at once.
     const user = await db('users').where({id: user_id}).first();
-    await send_email_or_remove_row({
+    const mail = {
         name: const_email.email_change_approve,
         to: {name: user.display_name, email: primary.value},
         placeholders: {
@@ -171,7 +171,8 @@ async function email_change_request_post(req, res)
             expires_minutes: 30,
             token: approve_token,
         },
-    }, 'email_change_tokens', {approve_token_hash: crypto_hash_sha256(approve_token).toString('base64url')});
+    };
+    await send_email_or_remove_row(mail, 'email_change_tokens', {approve_token_hash: crypto_hash_sha256(approve_token).toString('base64url')});
     redirect(req, res, config.pages.email_change_approval_notice);
 }
 
@@ -192,7 +193,7 @@ async function insert_change_in_wait_event(req, email, email_normalized)
 async function email_change_approve_open_get(req, res)
 {
     const {error, email_change} = await find_email_change_to_approve(req.query.token, new Date());
-    res.send({error, email: email_change?.email ?? null});
+    res.send({error, email: email_change ? email_change.email : null});
 }
 
 // POST /auth/email-change/approve/open (body)
@@ -238,11 +239,11 @@ async function email_change_confirm_open_get(req, res)
     const now = new Date();
     const {error, email_change} = await find_email_change_to_confirm(req.query.token, now);
     // The page asks whose the account is before a button can remove it.
-    if (email_change && await is_account_removed_by_change(email_change, now)) {
+    if (email_change && await is_account_removed_on_change(email_change, now)) {
         res.send({error: ERROR_CHANGE_WOULD_REMOVE_ACCOUNT, email: email_change.email, not_mine: true});
         return;
     }
-    res.send({error, email: email_change?.email ?? null});
+    res.send({error, email: email_change ? email_change.email : null});
 }
 
 // POST /auth/email-change/confirm/open (body)
@@ -272,7 +273,7 @@ async function email_change_confirm_open_post(req, res)
     // account would go with it is asked about first, and goes on the
     // person's "not my account" alone.
     const not_mine = Boolean(req.body.not_mine);
-    if (!not_mine && await is_account_removed_by_change(email_change, now)) {
+    if (!not_mine && await is_account_removed_on_change(email_change, now)) {
         throw new AccountWouldBeRemoved(ERROR_CHANGE_WOULD_REMOVE_ACCOUNT);
     }
 
@@ -305,7 +306,7 @@ async function email_change_confirm_open_post(req, res)
 // holds the new address unconfirmed and has nothing else to sign in with.
 // It may be the person's own. Asked only of who holds the link, mailed to
 // that address.
-async function is_account_removed_by_change(email_change, now)
+async function is_account_removed_on_change(email_change, now)
 {
     const pending_email = await pending_email_find_to_release(email_change.email_normalized, {user_id: email_change.user_id, proof: true, now});
     return Boolean(pending_email?.removes_account);

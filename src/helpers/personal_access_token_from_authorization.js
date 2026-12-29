@@ -1,5 +1,5 @@
 // The personal access token an Authorization header carries, when it is one
-// of Authwall's own: "Bearer awp_…", the form create_personal_access_token_secret
+// of Authwall's own: "Bearer awp_…", the form make_personal_access_token_secret
 // gives. Any other value, another scheme or a bearer token of another form,
 // is the app's: null.
 function personal_access_token_from_authorization(authorization)

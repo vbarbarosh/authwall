@@ -25,7 +25,7 @@ const db = require('../../db');
 const insert_auth_event = require('../helpers/insert_auth_event');
 const is_sign_in_code_budget_spent = require('../helpers/is_sign_in_code_budget_spent');
 const is_unique_violation = require('../helpers/is_unique_violation');
-const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
+const make_rate_limit_middleware = require('../helpers/middleware/make_rate_limit_middleware');
 const name_normalized_find = require('../helpers/name_normalized_find');
 const normalize_email = require('../helpers/normalize/normalize_email');
 const pending_email_find_to_release = require('../helpers/pending_email_find_to_release');
@@ -131,11 +131,11 @@ async function magic_link_open_get(req, res)
     const now = new Date();
     const {error, magic_link} = await find_magic_link_to_open(req.query.token, now);
     // The page asks whose the account is before a button can remove it.
-    if (magic_link && await is_account_removed_by_proof(magic_link, now)) {
+    if (magic_link && await is_account_removed_on_proof(magic_link, now)) {
         res.send({error: new AccountWouldBeRemoved().message, email: magic_link.email, sign_in: true, not_mine: true});
         return;
     }
-    res.send({error, email: magic_link?.email ?? null});
+    res.send({error, email: magic_link ? magic_link.email : null});
 }
 
 // POST /auth/magic-link/confirm/open (body)
@@ -150,7 +150,7 @@ async function magic_link_open_post(req, res)
     await authorize_email(magic_link.email_normalized);
 
     const not_mine = Boolean(req.body.not_mine);
-    if (!not_mine && await is_account_removed_by_proof(magic_link, now)) {
+    if (!not_mine && await is_account_removed_on_proof(magic_link, now)) {
         req.session.ask_not_mine = {href: null};
         throw new AccountWouldBeRemoved();
     }
@@ -220,7 +220,7 @@ async function magic_link_confirm_post(req, res)
     }
 
     const not_mine = Boolean(req.body.not_mine);
-    if (!not_mine && await is_account_removed_by_proof(magic_link, now)) {
+    if (!not_mine && await is_account_removed_on_proof(magic_link, now)) {
         // The code was right: its try is given back, for the answer brings
         // the same code again.
         await db('magic_links').where({id: magic_link.id}).update({attempts: db.raw('attempts - 1')});
@@ -280,7 +280,7 @@ async function magic_link_code_share(req, magic_link, email)
 async function magic_link_email_of_session(req)
 {
     const magic_link = await db('magic_links').where({id: req.session.magic_link_id ?? 0}).first('email');
-    return magic_link?.email ?? null;
+    return magic_link ? magic_link.email : null;
 }
 
 async function find_magic_link_to_open(token, now)
@@ -357,10 +357,11 @@ async function prove_mailbox_once(req, magic_link, now, {not_mine})
         return null;
     }
 
+    let user_removed = null;
+
     // The account that held the address in a spelling of its own when the
     // link was mailed may be gone since: a new one holds the composed one.
     const email_normalized = await name_normalized_find(const_user_identity.email, magic_link.email_normalized);
-    let user_removed = null;
 
     const out = await db.transaction(async function () {
         const consumed = await db('magic_links').whereIn('id', rows.map(v => v.id)).whereNull('used_at').update({used_at: now, updated_at: now});
@@ -399,7 +400,7 @@ async function prove_mailbox_once(req, magic_link, now, {not_mine})
 // address: the page asks whose it is, and removes it on "not my account"
 // alone. Asked only past the proof, so it tells nothing to someone who does
 // not read the mailbox.
-async function is_account_removed_by_proof(magic_link, now)
+async function is_account_removed_on_proof(magic_link, now)
 {
     if (!config.sign_up.enabled) {
         return false;

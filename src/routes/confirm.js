@@ -14,7 +14,7 @@ const consume_one_time_token = require('../helpers/consume_one_time_token');
 const csrf_middleware = require('../helpers/middleware/csrf_middleware');
 const db = require('../../db');
 const insert_auth_event = require('../helpers/insert_auth_event');
-const make_rate_limit_middleware = require('../helpers/middleware/rate_limit_middleware');
+const make_rate_limit_middleware = require('../helpers/middleware/make_rate_limit_middleware');
 const record_confirmation = require('../helpers/record_confirmation');
 const redirect = require('../helpers/redirect');
 const release_confirmation_try = require('../helpers/release_confirmation_try');
@@ -70,7 +70,7 @@ async function confirm_post(req, res)
 
     const now = new Date();
     const tried = await reserve_confirmation_try(req, user_id, method, now);
-    const ok = (method === 'code') ? await confirm_by_code(req, code, now) : await bcrypt.compare(password, user.password_hash);
+    const ok = (method === 'code') ? await confirm_code_consume(req, code, now) : await bcrypt.compare(password, user.password_hash);
     if (!ok) {
         throw new Unauthorized((method === 'code') ? 'Invalid or expired code' : 'Password is incorrect');
     }
@@ -84,7 +84,7 @@ async function confirm_post(req, res)
     redirect(req, res, config.pages.profile);
 }
 
-async function confirm_by_code(req, code, now)
+async function confirm_code_consume(req, code, now)
 {
     const record = await confirm_code_find(req.session, now);
     if (!record) {
