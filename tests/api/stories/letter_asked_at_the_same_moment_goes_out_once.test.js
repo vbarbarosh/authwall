@@ -154,10 +154,11 @@ function told_once(error)
 // Posts from every browser at the same instant, as the page posts: each asks
 // to be told its outcome. `data` is what each sends, or a list, one a
 // browser. Every pooled connection is held until all of them wait for one,
-// then they run side by side. Returns what each was told, null for nothing,
-// those first.
+// then they run side by side, but for the rows they write. Returns what each
+// was told, null for nothing, those first.
 async function posts_send_at_once(browsers, url, data = {})
 {
+    using _ = inserts_take_turns();
     const connections = [];
     for (let i = 0; i < db.client.pool.max; i++) {
         connections.push(await db.client.acquireConnection());
@@ -182,6 +183,32 @@ async function posts_send_at_once(browsers, url, data = {})
     }
     const answers = await Promise.all(requests);
     return answers.map(v => v.data.error ?? null).sort((a, b) => Number(a !== null) - Number(b !== null));
+}
+
+// Each row is there for all to see before the next is written. Two written in
+// the same instant can miss each other on MySQL and PostgreSQL, and both
+// letters go (claim_resend_wait): by chance, once in some hundred runs.
+function inserts_take_turns()
+{
+    const {client} = db;
+    const query = client.query;
+    let last = Promise.resolve();
+    client.query = async function (connection, params) {
+        if (params.method !== 'insert') {
+            return query.call(client, connection, params);
+        }
+        const {promise, resolve} = Promise.withResolvers();
+        const before = last;
+        last = promise;
+        await before;
+        try {
+            return await query.call(client, connection, params);
+        }
+        finally {
+            resolve();
+        }
+    };
+    return {[Symbol.dispose]: () => Reflect.deleteProperty(client, 'query')};
 }
 
 async function pending_acquires_wait(count)

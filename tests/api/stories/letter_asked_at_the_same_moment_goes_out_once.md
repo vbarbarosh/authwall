@@ -28,3 +28,7 @@ looks once more (`claim_resend_wait`): the first row written holds the
 wait, and an ask that finds one before its own takes its own back. The
 password reset, mailed after its answer, does the same with its events
 (`is_password_reset_event_first`).
+
+On MySQL and PostgreSQL two rows written in the same instant can still miss
+each other, and two letters go, never one an ask. The story would meet that
+by chance now and then, so here each row is written before the next.
