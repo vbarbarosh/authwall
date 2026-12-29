@@ -11,7 +11,7 @@ scriptname=`basename $script`
 cd $scriptdir/..
 
 # Pushes an image bin/build made, and bin/self-check passed, under the
-# release's four tags. It builds nothing: the release run builds the image
+# release's tags. It builds nothing: the release run builds the image
 # once, starts it, scans it, and pushes that same image by its id (AW-205).
 #
 #   bin/deploy <image>    the image id, as `docker image inspect -f '{{.Id}}'` gives it
@@ -54,12 +54,28 @@ if [[ $image_version != "$version" || $image_revision != "$revision" ]]; then
     exit 1
 fi
 
-docker tag "$image" vbarbarosh/authwall
-docker tag "$image" vbarbarosh/authwall:$version
-docker tag "$image" vbarbarosh/authwall:$major
-docker tag "$image" vbarbarosh/authwall:$revision
+# The major tag goes to the newest release of that major, latest to the
+# newest of all. A release that ends after a newer one, its checks slower or
+# its failed push run again, took both back to its own version (AW-219).
+function newest_release
+{
+    git for-each-ref --count=1 --merged=origin/master --sort=-version:refname --format='%(refname:short)' "refs/tags/$1"
+}
+newest=$(newest_release 'v*')
+newest_of_major=$(newest_release "v$major.*")
 
-docker push vbarbarosh/authwall
+docker tag "$image" vbarbarosh/authwall:$version
+docker tag "$image" vbarbarosh/authwall:$revision
 docker push vbarbarosh/authwall:$version
-docker push vbarbarosh/authwall:$major
 docker push vbarbarosh/authwall:$revision
+
+if [[ $tag == "$newest_of_major" ]]; then
+    docker tag "$image" vbarbarosh/authwall:$major
+    docker push vbarbarosh/authwall:$major
+fi
+if [[ $tag == "$newest" ]]; then
+    docker tag "$image" vbarbarosh/authwall
+    docker push vbarbarosh/authwall
+else
+    echo "👉 latest stays with $newest, a newer release"
+fi

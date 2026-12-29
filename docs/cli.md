@@ -139,6 +139,10 @@ The image is built once, by the checks, and that same image is pushed:
    It is the one job that holds the Docker Hub token, and it installs
    nothing and runs no test or build. `bin/deploy` refuses an image whose
    version and revision labels are not the tag's, and builds nothing.
+   `latest` stays with the newest release, a major tag with the newest of
+   that major: a release that ends after a newer one, its checks slower or
+   its failed push run again, goes out under its own version and leaves
+   them there.
 3. The run's summary names the image's id and the digest Docker Hub gave it.
 
 ## Letting a person in

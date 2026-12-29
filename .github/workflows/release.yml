@@ -65,6 +65,10 @@ jobs:
       IMAGE: ${{ needs.checks.outputs.image }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        # Every branch and every tag, for bin/deploy to tell whether a newer
+        # release is there.
+        fetch-depth: 0
     # Outside the checkout: bin/deploy refuses a working tree with a file
     # it does not know.
     - name: Download the image the checks built
