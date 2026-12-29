@@ -285,6 +285,8 @@ second: the browser would leave each out, a dead button and no word of why.
   focus goes to the next box; a letter changes nothing. A row of boxes wider
   than its card narrows to fit, up to nine of them; a longer code has one
   field.
+- A click on a label goes to the field under it, or to the first box of a
+  code.
 - A person who asked their system for less motion is carried nowhere: a view
   opens in place, and a script that scrolls asks `prefers-reduced-motion`
   before it says `smooth`, for a browser slides on that word whatever they

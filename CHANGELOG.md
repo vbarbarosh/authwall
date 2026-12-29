@@ -1477,6 +1477,9 @@
   `config/settings.yaml`, has all its boxes in the card. Their row was wider
   than it: the first and the last were cut off, and the focus on the last
   moved the whole card aside.
+- "Verification code", the words above the boxes of the code that confirms
+  an address, leads to the first box when it is clicked. It led nowhere: to
+  a field that is hidden there.
 - A code typed for a sign-in asked while `AUTHWALL_MAGIC_LINK` was `link`,
   after a restart that turned codes on, reads "Invalid or expired code",
   as any wrong one, and counts as one for the IP address that typed it.
