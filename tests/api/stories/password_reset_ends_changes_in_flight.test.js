@@ -1,6 +1,7 @@
 const assert = require('assert');
 const axios = require('axios');
 const config = require('../../../config');
+const db = require('../../../db');
 
 // See password_reset_ends_changes_in_flight.md. [concurrent]: each request
 // on a pooled connection of its own, as in production (mocha.api.js); the
@@ -23,7 +24,11 @@ describe('Password reset ends changes in flight | stories', function () {
         }
 
         const resetting = this.http_post_json('/auth/password-reset/confirm', {token, password: 'anns-new-pass-456', password_confirm: 'anns-new-pass-456'});
-        await new Promise(v => setTimeout(v, 5));
+
+        // The reset is ahead once its link is read: it has one password to
+        // hash, each change one to compare and one to hash. A change written
+        // before it would end the link, as every change of a password does.
+        await table_answer_wait('password_reset_tokens');
         const changing = change_from_each(mallorys, 'anns-pass-123', 'mallorys-pass');
         await Promise.all([resetting, ...changing]);
 
@@ -51,6 +56,21 @@ describe('Password reset ends changes in flight | stories', function () {
     });
 
 });
+
+// Waits for the database to answer the next query on this table.
+function table_answer_wait(table)
+{
+    return new Promise(function (resolve) {
+        db.on('query-response', answer_hear);
+
+        function answer_hear(rows, {sql}) {
+            if (sql.includes(table)) {
+                db.removeListener('query-response', answer_hear);
+                resolve();
+            }
+        }
+    });
+}
 
 // Browsers of their own, each with its cookies and the form's token.
 async function make_visitors(count)
