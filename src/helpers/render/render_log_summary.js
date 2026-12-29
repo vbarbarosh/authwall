@@ -107,10 +107,12 @@ function parse_log_summary_args(argv, now = new Date())
 function load_log_summary_requests(options)
 {
     const text = fs.readFileSync(options.file, {encoding: 'utf8'});
-    return parse_log_summary_requests(text, options);
+    return parse_log_summary_requests(text, options, path.dirname(options.file));
 }
 
-function parse_log_summary_requests(text, options = {})
+// The requests that ended in this text, a day's file. One begun before
+// midnight has its first line in the file of the day it began, in `logs_dir`.
+function parse_log_summary_requests(text, options = {}, logs_dir = null)
 {
     const requests = {};
     const responses = {};
@@ -133,8 +135,18 @@ function parse_log_summary_requests(text, options = {})
         }
 
         if (parsed.tags.includes('res_close')) {
-            responses[parsed.uid] = parse_res_close(parsed.message);
+            responses[parsed.uid] = {...parse_res_close(parsed.message), at: parsed.at, tags: parsed.tags};
             flush_complete(parsed.uid);
+        }
+    }
+
+    for (const day of new Set(Object.values(responses).map(v => day_begun_from_response(v)))) {
+        for (const line of day_log_read(logs_dir, day).split(/\r?\n/)) {
+            const parsed = parse_log_line(line);
+            if (parsed && responses[parsed.uid] && parsed.tags.includes('req_begin')) {
+                requests[parsed.uid] = parse_req_begin(parsed.message, options);
+                flush_complete(parsed.uid);
+            }
         }
     }
 
@@ -270,6 +282,27 @@ function parse_res_close(message)
         throw new Error(`Invalid res_close line: ${message}`);
     }
     return {status: match[1]};
+}
+
+// The text of a day's file, none where there is no such file.
+function day_log_read(logs_dir, day)
+{
+    const file = logs_dir && path.join(logs_dir, `app-${day}.log`);
+    return (file && fs.existsSync(file)) ? fs.readFileSync(file, {encoding: 'utf8'}) : '';
+}
+
+// The day a request began that is not in its last line's file: that line says
+// how long ago, "[+2.0310s]", and the day before at the latest. Null for a
+// line with no time.
+function day_begun_from_response({at, tags})
+{
+    const ended_at = Date.parse(at);
+    if (Number.isNaN(ended_at)) {
+        return null;
+    }
+    const elapsed_tag = tags.find(v => /^\+[\d.]+s$/.test(v)) ?? '+0s';
+    const midnight = Date.parse(at.slice(0, 10));
+    return format_date(new Date(Math.min(ended_at - parseFloat(elapsed_tag)*1000, midnight - 1)));
 }
 
 function consume_json_string(s, start, label)

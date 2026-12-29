@@ -1297,6 +1297,9 @@
   every notice of a sign-in or a new password went to the Gmail, none to
   the address just chosen. The profile's heading and `bin/activity-summary`
   name the account by its primary address too.
+- `bin/log-summary` counts a request that runs over midnight, on the day it
+  ended: its first line is found in the file of the day it began. It was in
+  neither day's count.
 - `bin/activity-summary` prints a busy period too. A night of password
   guessing left 200,000 events, and it stopped at "Maximum call stack size
   exceeded", on any database from about 125,000 events on. On SQLite it

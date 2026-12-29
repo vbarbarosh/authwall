@@ -254,6 +254,10 @@ Examples:
 `--group "GET /t/*"` reports all `GET /t/...` requests as one count instead of
 one row per id.
 
+A request counts on the day it ended, in UTC as the files are. One that runs
+over midnight has its first line in the file of the day it began, and that
+file is read for it where it lies beside this one.
+
 Its `IP` is the address Authwall took as the client, under
 [`AUTHWALL_TRUST_PROXY`](config.md#authwall_trust_proxy), as the rate limits
 and the sign-in history take it: the `client=` its `[req_begin]` line names.
