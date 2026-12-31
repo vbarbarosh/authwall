@@ -2035,7 +2035,7 @@
   could not mark across the words of a code line, and `$remote_addr`,
   whose `$` it read as an anchor. `^` and `!` are anchors only before a
   term, and `$` only after it.
-- The documentation draws its diagrams with Mermaid 11.17.2, the version
+- The documentation draws its diagrams with Mermaid 13.0.0, the version
   they were checked with, and with that version's file alone: the browser
   refuses any other the CDN may serve. Mermaid runs under its strict
   security; the diagrams' links still lead to the pages. It loaded
@@ -2089,6 +2089,10 @@
 - `@mdn/browser-compat-data` 8.1.14, for the tests alone: MDN's table of
   what each browser knows since when. The sign-in page is checked against
   it for the oldest browsers `.browserslistrc` names.
+- Mermaid 13.0.0 draws the documentation's diagrams; it was Mermaid 11.
+  They keep their colours and their arrangement; the lines now turn at
+  right angles, and a line's words sit in a tag. Its file is a quarter
+  smaller.
 
 ## 1.17.3
 

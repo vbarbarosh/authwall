@@ -36,6 +36,7 @@ The big blocks, with their options:
 ```mermaid
 flowchart LR
     subgraph authwall [Authwall]
+        direction TB
         server[HTTP server / proxy]
         flows[Sign-in flows]
         sessions[Sessions]

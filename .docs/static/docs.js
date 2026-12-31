@@ -3,12 +3,12 @@
     const TEXT_BLOCK_SELECTOR = 'p, li, td, th, pre, h1, h2, h3, h4, h5, h6, dt, dd, blockquote, figcaption, section, div';
 
     // Mermaid's classic build at the one version the diagrams were checked
-    // with: a tag such as @11 runs whatever the CDN holds under it on the
+    // with: a tag such as @13 runs whatever the CDN holds under it on the
     // day. The browser runs the file only when its bytes are the ones hashed
     // here, and refuses any other. A new version changes both lines; its hash
     // is `openssl dgst -sha384 -binary mermaid.min.js | openssl base64 -A`.
-    const MERMAID_URL = 'https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js';
-    const MERMAID_INTEGRITY = 'sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2';
+    const MERMAID_URL = 'https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js';
+    const MERMAID_INTEGRITY = 'sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F';
 
     let mermaid_rerender = null;
 
@@ -151,10 +151,19 @@
                 // strict keeps a diagram's text text, and its links to
                 // the docs' pages still work.
                 securityLevel: 'strict',
-                theme: (root.dataset.theme === 'dark') ? 'dark' : 'default',
-                // The dark theme's grey behind a link's words leaves them
-                // at 4.4 to 1; this one at 5.
-                themeVariables: (root.dataset.theme === 'dark') ? {edgeLabelBackground: '#505050'} : {},
+                // The themes the diagrams were drawn in, under the names
+                // Mermaid 13 keeps them by: its `default` and `dark` are
+                // new themes of its own.
+                theme: (root.dataset.theme === 'dark') ? 'classic-dark' : 'classic',
+                // A box as wide as its words, as it was: at Mermaid 13's
+                // 120 a diagram outgrows the page and its letters shrink.
+                flowchart: {minNodeWidth: 0},
+                // Mermaid 13 works three colours of the dark theme out of
+                // others, in CSS a browser before Chrome 119, Firefox 128
+                // or Safari 18 cannot compute: there the words came out
+                // black, on the theme's dark. Named here, by the values a
+                // newer browser comes to, they are the same in every one.
+                themeVariables: (root.dataset.theme === 'dark') ? {nodeTextColor: '#cccccc', clusterBkg: '#474949', flowchartEdgeLabelColor: '#cccccc'} : {},
             });
             for (const node of nodes) {
                 refresh_diagram(node, `mermaid-svg-${counter++}`);
