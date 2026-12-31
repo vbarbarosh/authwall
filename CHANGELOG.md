@@ -2057,10 +2057,14 @@
 
 ### Dependencies
 
-- All dependencies at their latest on 2026-12-12: `@sentry/node` 11.27,
-  `axios` 1.22.0, `sharp` 0.35.6, `mysql2` 3.26.6,
-  `@vbarbarosh/type-helpers` 0.4.1; `npm audit` of production clean
-  (`minimatch` 11.0.12, GHSA-3924-r96c-gp9w).
+- All dependencies at their latest on 2026-12-31: `@sentry/node` 11.30,
+  `axios` 1.23.0, `sharp` 0.35.6, `mysql2` 3.27.0, `nodemailer` 11.4.1,
+  `@vbarbarosh/type-helpers` 0.4.1. `npm audit` of production finds
+  nothing high (`minimatch` 11.0.31, GHSA-3924-r96c-gp9w and
+  GHSA-p9q2-3w37-w9wr). Two moderate findings stay, in code Authwall
+  never loads: `axios` 1.21.1, which `@vbarbarosh/node-helpers` brings
+  (GHSA-26pv-57r2-4g6r), and `glob` 14.0.9, which `@sentry/node` brings
+  (GHSA-ph72-6qx5-m2gq).
 - `@vbarbarosh/node-helpers` 3.80.3, which brings `axios` 1.21.1 in place
   of 1.20.0: `npm audit` failed for that one, GHSA-6746-99mh-37fc, and a
   release would have been refused. Authwall never loads that copy.
