@@ -26,7 +26,7 @@ that the data folder is mounted.
 | Command         | What it does                                                                                       |
 |-----------------|----------------------------------------------------------------------------------------------------|
 | `bin/configure` | Install the dependencies and the Playwright browsers, and check commit titles, after a `git pull`. |
-| `bin/clean`     | Delete everything that is not committed, `data/` and `.env` too: a fresh clone is left.            |
+| `bin/clean`     | Delete everything not committed but `data/`, and the containers and images: a fresh clone is left. |
 | `bin/run`       | Start Authwall (`npm start`).                                                                      |
 | `bin/watch`     | Start in watch mode — restarts on file changes, loads `.env` (`npm run watch`).                    |
 | `bin/test`      | Run the full test suite: unit, API, and end-to-end (`npm run test`).                               |
@@ -44,18 +44,38 @@ another `core.hooksPath`, keeps them, and `bin/configure` says titles
 are not checked there. git runs no `commit-msg` for a revert, a
 cherry-pick or a rebase's picks.
 
-`bin/clean` deletes everything that is not committed, for good and with
-no question: `node_modules/`, `build/`, `data/` with its database, its
-`secret.key` and its photos, `.env`, new files, edits. What is left is a
-fresh clone, which `bin/configure` makes work again; commits, branches
-and stashes stay. It first removes the containers of this folder: those
-`docker compose` started in it or below it, and every one that has a
-folder or a file of it mounted, started by hand too. One with the whole
-folder mounted, as a dev container has, goes on, unless `docker compose`
-started it here. Where Docker wrote `data/` as another user, it asks for
-the `sudo` password before anything goes. Given an argument it prints its
-usage and deletes nothing: `git status --short --ignored` shows what
-would go.
+`bin/clean` does the same as putting `data/` aside, cloning the
+repository again and putting `data/` back. Everything else that is not
+committed goes for good, with no question: `node_modules/`, `build/`,
+`.env`, new files, edits. `data/` stays, with the database, `secret.key`
+and the photos in it, and so do commits, branches and stashes.
+`bin/configure` makes the checkout work again.
+
+`.env` goes with every secret in it, while `data/mysql` keeps the
+`DB_PASSWORD` it was made with: given another one, Authwall cannot sign
+in to its database. Before the first `bin/clean`, move the file to
+`data/env` and leave a link in its place:
+
+```sh
+mv .env data/env
+ln -s data/env .env
+```
+
+`bin/clean` then deletes the link alone. Make it again, and the stack
+starts as before.
+
+The containers that `docker compose` started in this folder go too, and
+the images that `docker-compose.yaml` names, which are pulled or built
+again. A container started by hand, or by `docker compose` below this
+folder, as in `docs/examples/`, or through a symlink to it, goes on: end
+it first. Where `docker` points to another machine, that machine's go.
+
+`bin/clean --remove-data` deletes `data/` too. What a container wrote
+there as another user is not yours to delete: it is named, and the
+script fails. `podman unshare rm -rf data` deletes it, or
+`sudo rm -rf data` where docker is real; then run it again. Any other
+argument prints the usage and deletes nothing: see first what would go
+in `git status --short --ignored`, less its lines of `data/`.
 
 The suites stop at once where `NODE_ENV` is `production`: there
 `AUTHWALL_DB` may name the empty database of an install, which a run

@@ -987,9 +987,11 @@
   `bin/configure` set up: it says what is wrong and what to write. A
   clone with hooks of its own keeps them, and is told titles are not
   checked there ([CLI tools](docs/cli.md#running-and-development)).
-- `bin/clean` deletes everything that is not committed, `data/` and `.env`
-  too, after removing the folder's containers, one started by hand too:
-  what is left is a fresh clone, which `bin/configure` makes work again
+- `bin/clean` leaves a fresh clone, and `data/` as it was: everything else
+  that is not committed goes, `.env` too, with the containers that
+  `docker compose` started in the folder and the images
+  `docker-compose.yaml` names. `bin/clean --remove-data` deletes `data/`
+  too. `bin/configure` makes the clone work again
   ([CLI tools](docs/cli.md#running-and-development)).
 - `AUTHWALL_COOKIE_NAME`: the session cookie's name, for a second Authwall
   on the same host name, as `authwall.tasks.sid`. With one name the two

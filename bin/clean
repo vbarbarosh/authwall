@@ -36,9 +36,15 @@ function part_print
     printf '[%02d:%02d]\n' $((now / 60)) $((now % 60))
 }
 
-# It takes no argument: --help, -n or a folder's name must not pass for a yes.
-if [ $# -gt 0 ]; then
-    echo "usage: clean    deletes all that is not committed, data/ and edits too" >&2
+# data/ stays, unless it is asked to go too. Anything else, --help or a
+# folder's name, must not pass for a yes.
+stays=data
+if [ "$*" = --remove-data ]; then
+    stays=.git
+elif [ $# -gt 0 ]; then
+    echo "usage: clean                  deletes all that is not committed, but data/," >&2
+    echo "                              and the containers and images" >&2
+    echo "       clean --remove-data    deletes data/ too" >&2
     echo "see first what would go: git status --short --ignored" >&2
     exit 1
 fi
@@ -49,84 +55,35 @@ if [ ! -e .git ]; then
     exit 1
 fi
 
-# Reads the folders of a container, and tells whether it is of this checkout:
-# Compose was started in it or below it, or a part of it is mounted. An agent's
-# box is not: it has the whole of it mounted.
-function is_of_checkout
-{
-    local kind dir is_part=
-    while read -r kind dir; do
-        if [ "$dir" -ef . ]; then
-            [ $kind = compose ]
-            return $?
-        fi
-
-        # Not every one is a path: podman gives the name of a mounted image.
-        if [[ $dir == /* && `realpath -m "$dir"` == "$PWD"/* ]]; then
-            is_part=1
-        fi
-    done
-    [ "$is_part" ]
-}
-
-# The containers of docker-compose.yaml write data/ as users of their own,
-# MySQL for one: git, which deletes as you, would leave their files and fail.
-# With no docker here there are no containers to end, and all is done as you.
-as_owner=
+# Its containers and images are made again, as node_modules/ is. Stopped, not
+# killed: a database closes its files in data/, which stays.
 if command -v docker >/dev/null; then
-
-    # `docker` may be podman under docker's name.
-    if docker --version | grep -q podman; then
-        as_owner="podman unshare"
-        rm_options=--depend
-    else
-        rm_options=
-
-        # A password only where something here is not yours.
-        if [ "`find . ! -user $(id -u) -print -quit`" ]; then
-            as_owner="sudo -n"
-            sudo -v
-        fi
-    fi
-
-    # One that still runs would go on without its files. Only those of this
-    # checkout end: `docker compose down` goes by the folder's name, and ends
-    # the containers of another checkout that has the same.
     {
-        echo "ending those of $PWD"
+        ours="label=com.docker.compose.project.working_dir=$PWD"
+        docker ps -q --filter "$ours" | xargs -r docker stop
 
-        # Compose writes the folder it was started in on each of its
-        # containers. One started by hand has only its mounts.
-        format='compose {{index .Config.Labels "com.docker.compose.project.working_dir"}}{{range .Mounts}}
-mount {{.Source}}{{end}}'
-        names=`docker ps -a --format '{{.Names}}'`
-        for name in $names; do
-            # One that is gone by now is no error: podman ends with a
-            # container those that need it. Any other failure shows.
-            dirs=`docker container inspect --format "$format" $name \
-                2> >(grep -iv 'no such container' >&2)` || continue
-            if is_of_checkout <<< "$dirs"; then
-                docker rm -f $rm_options $name
-            fi
-        done
-    } 2>&1 | part_print containers
+        # tac is for podman: it lists the oldest first, and does not remove one
+        # that a newer one needs.
+        docker ps -aq --filter "$ours" | tac | xargs -r -n1 docker rm -f
+
+        # An image that is not there, or that a container elsewhere uses, is
+        # named and passed over.
+        sed -n 's/^ *image: //p' docker-compose.yaml | xargs -r docker rmi || true
+    } 2>&1 | part_print docker
 fi
 
-# Everything that is not committed goes for good, data/, .env and edits
-# included: what is left is a fresh clone of this commit.
+# As if data/ were put aside, the repository cloned again and data/ put back.
 {
-    # With no commit yet it fails here, and nothing is deleted. git then takes
-    # every file for changed, and writes each one again, as yours.
+    # With no commit yet it fails here, and nothing is deleted. The index is
+    # read anew, so that a file hidden from git is written back too.
+    git reset -q HEAD
     git read-tree HEAD
 
-    # A folder given to a container's user, data/authwall as the quick start
-    # says, is yours again, and git can write in it. One of the real root
-    # podman can only name, and git fails at it.
-    find . -type d ! -user $(id -u) -prune \
-        -exec $as_owner chown -R --reference=. {} + \
-        || echo "not to be given back from here; once: sudo chown -R $(id -u):$(id -g) ."
-    git reset --hard HEAD
-    $as_owner git clean -ffdx
+    # What is not yours to delete is named, and this fails at the end.
+    find . -mindepth 1 -maxdepth 1 ! -name .git ! -name "$stays" \
+        -exec rm -rf --one-file-system {} + || code=$?
+    git checkout -- . ":!$stays"
+    exit ${code:-0}
 } 2>&1 | part_print git
 
 EXIT_MESSAGE="${GREEN}bin/clean succeeded${RESET}"
