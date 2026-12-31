@@ -987,6 +987,10 @@
   `bin/configure` set up: it says what is wrong and what to write. A
   clone with hooks of its own keeps them, and is told titles are not
   checked there ([CLI tools](docs/cli.md#running-and-development)).
+- `bin/clean` deletes everything that is not committed, `data/` and `.env`
+  too, after ending the containers `docker compose` started in the folder:
+  what is left is a fresh clone, which `bin/configure` makes work again
+  ([CLI tools](docs/cli.md#running-and-development)).
 - `AUTHWALL_COOKIE_NAME`: the session cookie's name, for a second Authwall
   on the same host name, as `authwall.tasks.sid`. With one name the two
   signed each other out: a browser keeps one cookie per name and host,
@@ -1059,6 +1063,8 @@
 - `bin/build` ends with `bin/self-check`: the image is started as a fresh
   deployment starts it and probed, and one that fails is never pushed.
   Trivy scans that image, not the checkout.
+- `bin/configure` shows on every line the time since it started and the
+  step the line belongs to, and ends by saying whether it succeeded.
 - A WebSocket's upgrade refused (a target that is not a path, an
   Authwall page, no sign-in) or failing reaches the error handler, and
   Sentry hears of each; its status line is the same. A WebSocket the app

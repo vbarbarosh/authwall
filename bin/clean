@@ -1,0 +1,105 @@
+#!/bin/bash
+
+# http://www.gnu.org/software/bash/manual/bash.html#The-Set-Builtin
+# http://redsymbol.net/articles/unofficial-bash-strict-mode
+set -o nounset -o errexit -o pipefail
+
+script=`realpath $0`
+scriptdir=`dirname $script`
+scriptname=`basename $script`
+
+RED="\e[31m" GREEN="\e[32m" RESET="\e[0m"
+
+EXIT_MESSAGE="${RED}bin/clean failed${RESET}"
+
+# http://redsymbol.net/articles/bash-exit-traps/
+trap 'echo -e "$EXIT_MESSAGE"' EXIT
+cd $scriptdir/..
+
+# Prints a step's lines, each with the time since the script started and the
+# name of the part; the time alone closes the part (PROJ-33).
+function part_print
+{
+    local line now
+    local last_state_regex=$'\r([^\r]+\r*)$'
+    while IFS= read -r line || [ -n "$line" ]; do
+        now=$SECONDS
+
+        # A progress bar goes back (\r) and draws over its line, and over the
+        # time too: only what the line showed last is printed.
+        if [[ $line =~ $last_state_regex ]]; then
+            line=${BASH_REMATCH[1]}
+        fi
+        printf '[%02d:%02d %s] %s\n' $((now / 60)) $((now % 60)) "$1" "$line"
+    done
+    now=$SECONDS
+    printf '[%02d:%02d]\n' $((now / 60)) $((now % 60))
+}
+
+# It takes no argument: --help, -n or a folder's name must not pass for a yes.
+if [ $# -gt 0 ]; then
+    echo "usage: clean    deletes all that is not committed, data/ and edits too" >&2
+    echo "see first what would go: git status --short --ignored" >&2
+    exit 1
+fi
+
+# With no .git here, git would take the repository around this folder.
+if [ ! -e .git ]; then
+    echo "$PWD: not the root of a git checkout" >&2
+    exit 1
+fi
+
+# The containers of docker-compose.yaml write data/ as users of their own,
+# MySQL for one: git, which deletes as you, would leave their files and fail.
+# With no docker here there are no containers to end, and every file is yours.
+as_owner=
+if command -v docker >/dev/null; then
+
+    # `docker` may be podman under docker's name.
+    if docker --version | grep -q podman; then
+        as_owner="podman unshare"
+        rm_options=--depend
+    else
+        rm_options=
+
+        # A password only where something here is not yours.
+        if [ "`find . ! -user $(id -u) -print -quit`" ]; then
+            as_owner="sudo -n"
+            sudo -v
+        fi
+    fi
+
+    # One that still runs would go on without its files. Only those of this
+    # checkout end: `docker compose down` goes by the folder's name, and ends
+    # the containers of another checkout that has the same.
+    {
+        echo "ending those of $PWD"
+
+        # Compose writes the folder it was started in on each of its containers.
+        format='{{index .Config.Labels "com.docker.compose.project.working_dir"}}'
+        names=`docker ps -a --format '{{.Names}}'`
+        for name in $names; do
+            # One that ended meanwhile is no longer there to ask.
+            dir=`docker container inspect --format "$format" $name` || continue
+            if [ "$dir" -ef . ]; then
+                docker rm -f $rm_options $name
+            fi
+        done
+    } 2>&1 | part_print containers
+fi
+
+# Everything that is not committed goes for good, data/, .env and edits
+# included: what is left is a fresh clone of this commit. Before the first
+# commit there is no HEAD, and nothing goes.
+{
+    git reset --hard HEAD
+    $as_owner git clean -ffdx
+
+    # git leaves a committed folder to whoever owns it: data/authwall, given
+    # to the container's user as the quick start says, is yours again.
+    if [ "$as_owner" ]; then
+        $as_owner chown -R --reference=. data
+    fi
+} 2>&1 | part_print git
+
+EXIT_MESSAGE="${GREEN}bin/clean succeeded${RESET}"

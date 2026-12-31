@@ -26,6 +26,7 @@ that the data folder is mounted.
 | Command         | What it does                                                                                       |
 |-----------------|----------------------------------------------------------------------------------------------------|
 | `bin/configure` | Install the dependencies and the Playwright browsers, and check commit titles, after a `git pull`. |
+| `bin/clean`     | Delete everything that is not committed, `data/` and `.env` too: a fresh clone is left.            |
 | `bin/run`       | Start Authwall (`npm start`).                                                                      |
 | `bin/watch`     | Start in watch mode — restarts on file changes, loads `.env` (`npm run watch`).                    |
 | `bin/test`      | Run the full test suite: unit, API, and end-to-end (`npm run test`).                               |
@@ -42,6 +43,16 @@ and said so. A clone that runs hooks of its own, in `.git/hooks` or
 another `core.hooksPath`, keeps them, and `bin/configure` says titles
 are not checked there. git runs no `commit-msg` for a revert, a
 cherry-pick or a rebase's picks.
+
+`bin/clean` deletes everything that is not committed, for good and with
+no question: `node_modules/`, `build/`, `data/` with its database, its
+`secret.key` and its photos, `.env`, new files, edits. What is left is a
+fresh clone, which `bin/configure` makes work again; commits, branches
+and stashes stay. It first ends the containers `docker compose` started
+in this folder, and no others. Where Docker wrote `data/` as another
+user, it asks for the `sudo` password before anything goes. Given an
+argument it prints its usage and deletes nothing:
+`git status --short --ignored` shows what would go.
 
 The suites stop at once where `NODE_ENV` is `production`: there
 `AUTHWALL_DB` may name the empty database of an install, which a run

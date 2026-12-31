@@ -9,6 +9,7 @@ Node.js 26, Express 5, knex over SQLite, MySQL or PostgreSQL, CommonJS.
 | Command | What it does |
 |---|---|
 | `bin/configure` | after `git pull`: `npm install`, the Playwright browsers and the commit title check |
+| `bin/clean` | deletes for good all that is not committed, `node_modules/`, `data/`, `.env`, new files and edits, and ends this checkout's containers first. **No agent runs it in the folder it works in**: the work there is not committed; it is tried in a clone made for it |
 | `bin/run` | run the app |
 | `bin/watch` | run it, restarting on changes |
 | `bin/test` | every suite: unit, api, e2e (`npm test`) |
