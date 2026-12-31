@@ -22,7 +22,7 @@
     "migrate": "bin/migrate",
     "migrate:make": "knex migrate:make --env=sqlite",
     "migrate:rollback": "bin/migrate-rollback",
-    "lint": "npx --yes github:vbarbarosh/rules#fc5901b2bd8e6667fab04a8fa2e3b7fd7bd2ad6b .docs/static .githooks bin config db design src tests knexfile.js mocha.api.js mocha.unit.js playwright.config.js",
+    "lint": "CHECKS=rules/imports-sorted,rules/name-grammar,rules/block-layout,rules/tiny-arrows,rules/error-name,rules/catch-ignore,rules/return-out,rules/operator-spacing,rules/vocabulary,curly,no-restricted-syntax,func-style,@stylistic/indent,@stylistic/no-tabs,@stylistic/space-before-function-paren,vue/order-in-components,vue/script-indent,vue/v-bind-style,vue/v-on-style,vue/no-use-v-if-with-v-for,rules/vue-handler-return,rules/vue-public-method,rules/vue-class-order,rules/vue-layout-classes,rules/vue-hashtag-syntax,rules/vue-local-class-style,rules/vue-style-conventions,rules/style-rule-format npx --allow-remote=all --yes https://github.com/vbarbarosh/rules/archive/636365f47b99700d2f2304c3e4b863b5e1dc1a88.tar.gz .docs/static .githooks bin config db design src tests knexfile.js mocha.api.js mocha.unit.js playwright.config.js",
     "test": "npm run test:unit && npm run test:api && npm run test:e2e",
     "test:unit": "mocha --no-package --config mocha.unit.js",
     "test:api": "mocha --no-package --config mocha.api.js",
