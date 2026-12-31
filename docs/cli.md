@@ -48,11 +48,14 @@ cherry-pick or a rebase's picks.
 no question: `node_modules/`, `build/`, `data/` with its database, its
 `secret.key` and its photos, `.env`, new files, edits. What is left is a
 fresh clone, which `bin/configure` makes work again; commits, branches
-and stashes stay. It first ends the containers `docker compose` started
-in this folder, and no others. Where Docker wrote `data/` as another
-user, it asks for the `sudo` password before anything goes. Given an
-argument it prints its usage and deletes nothing:
-`git status --short --ignored` shows what would go.
+and stashes stay. It first removes the containers of this folder: those
+`docker compose` started in it or below it, and every one that has a
+folder or a file of it mounted, started by hand too. One with the whole
+folder mounted, as a dev container has, goes on, unless `docker compose`
+started it here. Where Docker wrote `data/` as another user, it asks for
+the `sudo` password before anything goes. Given an argument it prints its
+usage and deletes nothing: `git status --short --ignored` shows what
+would go.
 
 The suites stop at once where `NODE_ENV` is `production`: there
 `AUTHWALL_DB` may name the empty database of an install, which a run

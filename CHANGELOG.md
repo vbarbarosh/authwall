@@ -988,7 +988,7 @@
   clone with hooks of its own keeps them, and is told titles are not
   checked there ([CLI tools](docs/cli.md#running-and-development)).
 - `bin/clean` deletes everything that is not committed, `data/` and `.env`
-  too, after ending the containers `docker compose` started in the folder:
+  too, after removing the folder's containers, one started by hand too:
   what is left is a fresh clone, which `bin/configure` makes work again
   ([CLI tools](docs/cli.md#running-and-development)).
 - `AUTHWALL_COOKIE_NAME`: the session cookie's name, for a second Authwall

@@ -49,9 +49,29 @@ if [ ! -e .git ]; then
     exit 1
 fi
 
+# Reads the folders of a container, and tells whether it is of this checkout:
+# Compose was started in it or below it, or a part of it is mounted. An agent's
+# box is not: it has the whole of it mounted.
+function is_of_checkout
+{
+    local kind dir is_part=
+    while read -r kind dir; do
+        if [ "$dir" -ef . ]; then
+            [ $kind = compose ]
+            return $?
+        fi
+
+        # Not every one is a path: podman gives the name of a mounted image.
+        if [[ $dir == /* && `realpath -m "$dir"` == "$PWD"/* ]]; then
+            is_part=1
+        fi
+    done
+    [ "$is_part" ]
+}
+
 # The containers of docker-compose.yaml write data/ as users of their own,
 # MySQL for one: git, which deletes as you, would leave their files and fail.
-# With no docker here there are no containers to end, and every file is yours.
+# With no docker here there are no containers to end, and all is done as you.
 as_owner=
 if command -v docker >/dev/null; then
 
@@ -75,15 +95,17 @@ if command -v docker >/dev/null; then
     {
         echo "ending those of $PWD"
 
-        # Compose writes the folder it was started in on each of its containers.
-        format='{{index .Config.Labels "com.docker.compose.project.working_dir"}}'
+        # Compose writes the folder it was started in on each of its
+        # containers. One started by hand has only its mounts.
+        format='compose {{index .Config.Labels "com.docker.compose.project.working_dir"}}{{range .Mounts}}
+mount {{.Source}}{{end}}'
         names=`docker ps -a --format '{{.Names}}'`
         for name in $names; do
             # One that is gone by now is no error: podman ends with a
             # container those that need it. Any other failure shows.
-            dir=`docker container inspect --format "$format" $name \
+            dirs=`docker container inspect --format "$format" $name \
                 2> >(grep -iv 'no such container' >&2)` || continue
-            if [ "$dir" -ef . ]; then
+            if is_of_checkout <<< "$dirs"; then
                 docker rm -f $rm_options $name
             fi
         done
@@ -99,13 +121,10 @@ fi
 
     # A folder given to a container's user, data/authwall as the quick start
     # says, is yours again, and git can write in it. One of the real root
-    # podman can only name, and git fails at it. With -R, chown follows no
-    # link that a container still at work puts in a folder's place.
-    if [ "$as_owner" ]; then
-        find . -type d ! -user $(id -u) -prune \
-            -exec $as_owner chown -R --reference=. {} + \
-            || echo "these are the real root's; once: sudo chown -R $(id -u):$(id -g) ."
-    fi
+    # podman can only name, and git fails at it.
+    find . -type d ! -user $(id -u) -prune \
+        -exec $as_owner chown -R --reference=. {} + \
+        || echo "not to be given back from here; once: sudo chown -R $(id -u):$(id -g) ."
     git reset --hard HEAD
     $as_owner git clean -ffdx
 } 2>&1 | part_print git
