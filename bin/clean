@@ -79,8 +79,10 @@ if command -v docker >/dev/null; then
         format='{{index .Config.Labels "com.docker.compose.project.working_dir"}}'
         names=`docker ps -a --format '{{.Names}}'`
         for name in $names; do
-            # One that ended meanwhile is no longer there to ask.
-            dir=`docker container inspect --format "$format" $name` || continue
+            # One that is gone by now is no error: podman ends with a
+            # container those that need it. Any other failure shows.
+            dir=`docker container inspect --format "$format" $name \
+                2> >(grep -iv 'no such container' >&2)` || continue
             if [ "$dir" -ef . ]; then
                 docker rm -f $rm_options $name
             fi
