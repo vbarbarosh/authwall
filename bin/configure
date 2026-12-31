@@ -62,6 +62,12 @@ exec </dev/null
     fi
 } 2>&1 | part_print hooks
 
+# bin/clean deletes .env and keeps data/. Settings moved to data/env are read
+# through a link, which docker compose and bin/watch follow (PROJ-06).
+if [ -e data/env ] && [ ! -e .env ]; then
+    ln -sfnv data/env .env 2>&1 | part_print env
+fi
+
 npm install 2>&1 | part_print npm
 
 # The installer says nothing when the browsers are there already, so their

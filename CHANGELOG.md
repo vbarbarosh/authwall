@@ -1067,6 +1067,8 @@
   Trivy scans that image, not the checkout.
 - `bin/configure` shows on every line the time since it started and the
   step the line belongs to, and ends by saying whether it succeeded.
+- `bin/configure` makes `.env` a link to `data/env`, where that is there
+  and `.env` is not: settings kept in `data/env` outlive `bin/clean`.
 - A WebSocket's upgrade refused (a target that is not a path, an
   Authwall page, no sign-in) or failing reaches the error handler, and
   Sentry hears of each; its status line is the same. A WebSocket the app

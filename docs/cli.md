@@ -31,6 +31,10 @@ that the data folder is mounted.
 | `bin/watch`     | Start in watch mode — restarts on file changes, loads `.env` (`npm run watch`).                    |
 | `bin/test`      | Run the full test suite: unit, API, and end-to-end (`npm run test`).                               |
 
+Where `data/env` is there and `.env` is not, `bin/configure` makes `.env`
+a link to it: settings kept there outlive `bin/clean`, which deletes
+`.env`.
+
 `bin/configure` points git at `.githooks/` (`core.hooksPath`): a
 commit whose title breaks the commit rules is refused, and told what to
 write. A title is `scope: what changes`, the scope one or two words, all

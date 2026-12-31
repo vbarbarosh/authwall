@@ -62,9 +62,10 @@ Apply:
 - **ERR-01 to ERR-03** ([errors.md](https://vbarbarosh.github.io/rules/docs/errors.html)):
   `src/`, as Errors says below.
 - **PROJ**: the layout, `bin/` verbs, `data/`, `config/`, the README, the
-  pictures of `img/`. Read here as: the environment stays in `.env`, which
-  `bin/watch` and `docker compose` load, for PROJ-06 leaves an old project
-  as it is; the stories stay in `tests/api/stories/`, where they were
+  pictures of `img/`. Read here as: the environment is read from `.env`, by
+  `bin/watch` and `docker compose`, for PROJ-06 leaves an old project as
+  it is; kept in `data/env`, it has a link there, which `bin/configure`
+  makes; the stories stay in `tests/api/stories/`, where they were
   before PROJ-34.
 - **GIT**: every commit title, and the line of `CHANGELOG.md` a change
   brings (GIT-06).
