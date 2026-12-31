@@ -26,7 +26,8 @@ session's deadline counted from 1970. Either way Nina landed on sign-in
 again, every time, while the health check answered 200.
 
 With `standard_conforming_strings` off, the backslash in a string of the
-migrations' SQL escaped its closing quote, and the start stopped.
+migrations' SQL escaped its closing quote, and the start stopped. From
+PostgreSQL 19 on the setting is always on.
 
 A copy that finds knex's table made by another copy that moment waits for
 it. It knew the case by the words "already exists", and a server that

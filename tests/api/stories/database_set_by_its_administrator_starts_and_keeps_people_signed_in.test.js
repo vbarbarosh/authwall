@@ -94,6 +94,11 @@ describe('Database set by its administrator starts and keeps people signed in | 
         });
 
         it('starts and keeps a sign-up signed in with standard_conforming_strings off, and leaves it to the database', async function () {
+            // From PostgreSQL 19 on nobody can set it off: the server
+            // answers "non-standard string literals are not supported".
+            if (await postgres_version_num() >= 190000) {
+                this.skip();
+            }
             await using database = await make_database('standard_conforming_strings', 'off');
             assert.strictEqual(await sign_up_then_status(database.url), true);
             assert.strictEqual(await database.setting(), 'off');
@@ -138,6 +143,20 @@ function make_client(base)
             return res;
         },
     };
+}
+
+// The server's version as one number: 190000 for 19.0.
+async function postgres_version_num()
+{
+    const client = new Client({connectionString: DB});
+    await client.connect();
+    try {
+        const {rows} = await client.query('SHOW server_version_num');
+        return Number(rows[0].server_version_num);
+    }
+    finally {
+        await client.end();
+    }
 }
 
 // A database of its own, made with one setting as its administrator sets it.
