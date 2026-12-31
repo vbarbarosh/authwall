@@ -122,8 +122,10 @@ bin/password-hash < password.txt
 | `bin/build-docs`                  | Build the documentation site from `docs/` into `build/docs/`; the release run publishes it to GitHub Pages.                                        |
 
 `master` is the one branch, and a release is made from it only. `bin/release`
-refuses on another branch, on uncommitted changes, or when `master` is behind
-`origin/master`; it runs no tests and builds and pushes no image. It pushes
+refuses on another branch, on uncommitted changes, with no line under
+`## Unreleased` of the changelog, or when `master` is behind
+`origin/master`; it runs no tests and builds and pushes no image. Those
+lines get their heading, the version and the day of the release. It pushes
 `master` and its own tag together, or neither, and no other tag: a failed push
 takes its commit and its tag back, so the next run makes the same version. The
 `v*` tag it pushes starts `.github/workflows/release.yml`: the tag must be the

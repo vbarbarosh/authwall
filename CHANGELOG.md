@@ -1112,6 +1112,8 @@
 - The repository's `docker-compose.yaml` runs MySQL 8.4.13, the newest
   of the 8.4 line; it ran 8.4.8. The server brings a data folder made
   by 8.4.8 up to date at its first start.
+- `bin/release` stops when no line stands under `## Unreleased` here, and
+  a release's heading carries its day: `## 1.18.0 · 2027/01/15`.
 - A sign-in asks before it removes an account. Where an account holds
   an address it never confirmed and has nothing else to sign in with, a
   magic link, its code or a provider that vouches for the address took

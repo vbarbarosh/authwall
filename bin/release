@@ -41,6 +41,13 @@ if test -n "`git status -s`"; then
     exit 1
 fi
 
+# A release tells its users what changed: with no line under "## Unreleased"
+# the lines were forgotten, and the version's section would stand empty.
+if test -z "`sed -n '/^## Unreleased$/,/^## [0-9]/{/^- /p}' CHANGELOG.md`"; then
+    echo "error: CHANGELOG.md has no line under ## Unreleased" >&2
+    exit 1
+fi
+
 # A master behind origin would fail at the push, after the release commit
 # and its tag were made here.
 git fetch origin master
@@ -70,8 +77,9 @@ if ! grep -q "<meta name=\"authwall-version\" content=\"$version\">" design/publ
 fi
 
 # Each release has its own section in CHANGELOG.md: what is written under
-# "## Unreleased" becomes the version's, below a new empty Unreleased.
-sed -i "0,/^## Unreleased\$/s//## Unreleased\n\n## $version/" CHANGELOG.md
+# "## Unreleased" becomes the version's, below a new empty Unreleased. Its
+# heading is the version and the day of the release.
+sed -i "0,/^## Unreleased\$/s,,## Unreleased\n\n## $version · $(date +%Y/%m/%d)," CHANGELOG.md
 
 git add package.json package-lock.json design/public_html/spa.html CHANGELOG.md
 git commit -m "release: $tag"
