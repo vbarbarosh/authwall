@@ -2086,6 +2086,8 @@
   and the CI tests install no compiler any more. A dependency whose
   install script has no decision in `allowScripts` stops the image
   build, where it ran with a warning.
+- The image is built on Node.js 26.15.1 and Alpine 3.25.1, the newest
+  `node:26-alpine`.
 - `@mdn/browser-compat-data` 8.1.14, for the tests alone: MDN's table of
   what each browser knows since when. The sign-in page is checked against
   it for the oldest browsers `.browserslistrc` names.
